@@ -9,6 +9,7 @@ mod actions;
 mod bulk;
 mod bulk_delete;
 mod checks;
+mod choices;
 mod conditions;
 mod conflicts;
 mod duplicate;

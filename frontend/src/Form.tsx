@@ -239,7 +239,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                           field={f}
                           value={values[f.key]}
                           onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
-                          choicesUrl={`${endpoint(resource)}/options/${f.key}`}
+                          choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
                           uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                           savedUrl={
                             source && saved && values[f.key] === saved[f.key]

@@ -68,3 +68,14 @@ impl Resource {
         }
     }
 }
+
+impl Rows {
+    /// Those of these rows that also match `condition`.
+    pub(crate) fn and(self, condition: Condition) -> Rows {
+        match self {
+            Rows::All => Rows::Where(condition),
+            Rows::None => Rows::None,
+            Rows::Where(mine) => Rows::Where(Condition::all().add(mine).add(condition)),
+        }
+    }
+}

@@ -55,6 +55,7 @@ list is done.
 - Lock or hide fields depending on the record
 - Parse and format values in Rust
 - Rules across a record's fields
+- Limit which records can be chosen
 
 ## To do
 

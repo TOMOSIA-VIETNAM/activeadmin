@@ -23,6 +23,28 @@ To list those rows on the target's own page, add `has_many` to it:
 That list has a **New** button, which opens the form with this record already
 chosen and locked, as long as the field is on the form.
 
+## Limit what can be chosen
+
+Offer and accept only some records, by a condition on their columns:
+
+```rust
+use sea_orm::{ColumnTrait, Condition};
+
+Field::belongs_to("category_id", "categories", "name").choices_where(|_| async {
+    Condition::all().add(categories::Column::Active.eq(true))
+})
+```
+
+It works for many-to-many too. The function gets `ctx`, `user_pid` and `record`:
+the record as stored, or `None` for a new one and when editing many at once. It
+doesn't see what's being typed into the form.
+
+The server checks every save: a form, an edit in the list, a bulk edit or the
+API. What a record already points to may stay and is still named, so closing a
+category doesn't force its products to move; a copy of one has to choose again.
+Filters above a list still offer every record. The condition must be on the
+target's columns: a mistake there only shows when it runs.
+
 ## Many-to-many
 
 Tie a record to any number of others through a join table, such as one made by

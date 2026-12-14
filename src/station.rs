@@ -394,6 +394,18 @@ impl Station {
                     resource.name
                 )));
             }
+            if let Some(field) = resource
+                .fields
+                .iter()
+                .chain(asked.clone())
+                .find(|f| f.choices.is_some() && f.target.is_none())
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}` points to no records, so it can't use \
+                     `choices_where`",
+                    resource.name, field.key
+                )));
+            }
             if let Some((field, wrong)) = resource
                 .fields
                 .iter()

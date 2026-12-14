@@ -1,6 +1,6 @@
 //! Creating and editing.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, collections::HashMap};
 
 use serde_json::{Map, Value};
 
@@ -187,12 +187,24 @@ impl Actor<'_> {
             .map_err(Failure::Invalid)?;
         let targets = self.target_rows(resource).await;
         let all = &self.station.resources;
+        let mut narrowed = HashMap::new();
+        for field in resource.fields.iter().filter(|f| f.writable()) {
+            if input.contains_key(&field.key) {
+                let condition = resource.offered(field, self.ctx, self.pid, before).await;
+                if let Some(condition) = condition {
+                    narrowed.insert(field.key.as_str(), condition);
+                }
+            }
+        }
         let missing = relations::missing_references(
             &self.ctx.db,
             all,
             resource,
             &input,
-            &targets,
+            &relations::Limits {
+                rows: &targets,
+                narrowed,
+            },
             before,
             self.messages,
         )

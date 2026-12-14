@@ -23,6 +23,7 @@ use serde_json::Value;
 
 use crate::resource::{
     access::{Gate, When},
+    relations::ChoiceRule,
     Link,
 };
 use computed::Computer;
@@ -115,6 +116,9 @@ pub struct Field {
     /// Set by [`Field::max_size`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) max_size: Option<u64>,
+    /// Set by [`Field::choices_where`].
+    #[serde(skip)]
+    pub(crate) choices: Option<ChoiceRule>,
     /// Set by [`Field::parse`].
     #[serde(skip)]
     pub(crate) parser: Option<Parser>,
@@ -172,6 +176,7 @@ impl Field {
             pictures: false,
             accept: None,
             max_size: None,
+            choices: None,
             parser: None,
             formats: Formats::default(),
             lock_on_edit: false,

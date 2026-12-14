@@ -291,6 +291,24 @@ pub(super) async fn restore(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// The record `id` as it's stored, links included, if this user may reach it.
+async fn stored(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    id: &str,
+) -> Result<Value, Error> {
+    let id = resource.id(id).ok_or(Error::NotFound)?;
+    let reach = admin.rows(state, resource).await;
+    let mut row = resource
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
+    Ok(row)
+}
+
 #[derive(Deserialize)]
 pub(super) struct Asked {
     /// Text typed to narrow the choices.
@@ -298,6 +316,10 @@ pub(super) struct Asked {
     q: String,
     /// Or the ids to name, separated by commas.
     ids: Option<String>,
+    /// The record being chosen for, if it's one that exists.
+    record: Option<String>,
+    /// Everything there is, as a filter needs, not only what may be chosen.
+    any: Option<String>,
 }
 
 /// The records a `belongs_to` or many-to-many field can point to.
@@ -327,6 +349,20 @@ pub(super) async fn options(
     };
     let all = &state.station.resources;
     let other = relations::find(all, &target.resource).ok_or(Error::NotFound)?;
+    // Naming what's chosen already isn't choosing.
+    let field = owner.fields.iter().find(|f| f.key == field);
+    let narrowed = match field {
+        Some(field) if asked.ids.is_none() && asked.any.is_none() => {
+            let record = match &asked.record {
+                Some(id) => Some(stored(&admin, &state, owner, id).await?),
+                None => None,
+            };
+            owner
+                .offered(field, &state.ctx, &admin.pid, record.as_ref())
+                .await
+        }
+        _ => None,
+    };
     let wanted = match asked.ids {
         Some(ids) => Wanted::These(
             ids.split(',')
@@ -334,7 +370,7 @@ pub(super) async fn options(
                 .take(relations::MAX_NAMED)
                 .collect(),
         ),
-        None => Wanted::Matching(asked.q.trim().to_string()),
+        None => Wanted::Matching(asked.q.trim().to_string(), narrowed),
     };
     let choices = relations::choices(&state.ctx.db, all, target, reach, wanted).await?;
     Ok(Json(choices))

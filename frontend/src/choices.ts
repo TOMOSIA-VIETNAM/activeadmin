@@ -4,6 +4,10 @@ import { type Choice, request, shortId } from './api';
 /** The most the server offers at once (`CHOICES` in `resource/relations/mod.rs`). */
 export const AT_ONCE = 50;
 
+/** `url` with more in its query. */
+const asking = (url: string, more: Record<string, string>) =>
+  `${url}${url.includes('?') ? '&' : '?'}${new URLSearchParams(more)}`;
+
 export const nameOf = (choice: Choice) => String(choice.label ?? `#${shortId(choice.id)}`);
 
 /**
@@ -28,7 +32,7 @@ export function useMatches(url: string, text: string, onError: (e: unknown) => v
     let stale = false;
     const timer = setTimeout(
       () => {
-        request<Choice[]>(`${url}?${new URLSearchParams({ q: text })}`)
+        request<Choice[]>(asking(url, { q: text }))
           .then((found) => !stale && setMatches(found))
           .catch(onError);
       },
@@ -52,7 +56,7 @@ export function useNamed(url: string, ids: string[], known: Choice[], onError: (
 
   useEffect(() => {
     if (!missing) return;
-    request<Choice[]>(`${url}?${new URLSearchParams({ ids: missing })}`)
+    request<Choice[]>(asking(url, { ids: missing }))
       .then((found) => setNamed((all) => [...all, ...found]))
       .catch(onError);
   }, [url, missing]);

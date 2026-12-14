@@ -23,6 +23,9 @@ type Props = {
 export default function RecordSelect(props: Props) {
   const { id, url, value, onChange, none, className, label, onError } = props;
   const { first, searchable } = useChoices(url, onError);
+  // The saved value may be one that's no longer offered: name it all the same.
+  const outside = first && value && !first.some((c) => String(c.id) === value) ? [value] : [];
+  const name = useNamed(url, searchable ? [] : outside, first ?? [], onError);
   if (searchable) return <Search {...props} first={first!} />;
   return (
     <select
@@ -36,7 +39,7 @@ export default function RecordSelect(props: Props) {
     >
       <option value="">{none}</option>
       {/* Keep the saved value selectable even if it isn't in the list. */}
-      {value && !first?.some((c) => String(c.id) === value) && <option value={value}>#{value}</option>}
+      {value && !first?.some((c) => String(c.id) === value) && <option value={value}>{name(value)}</option>}
       {first?.map((c) => (
         <option key={c.id} value={c.id}>{nameOf(c)}</option>
       ))}
