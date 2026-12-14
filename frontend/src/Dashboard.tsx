@@ -15,7 +15,7 @@ function Bars({ bars }: { bars: Bar[] }) {
           <span className="truncate text-slate-500">{b.label}</span>
           <span className="h-3">
             <span
-              className="block h-full rounded-r bg-indigo-600"
+              className="block h-full rounded-r bg-brand-600"
               style={{ width: `${largest > 0 ? (Math.max(b.value, 0) / largest) * 100 : 0}%` }}
             />
           </span>

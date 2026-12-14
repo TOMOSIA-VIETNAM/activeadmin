@@ -8,9 +8,16 @@ type Props = {
 };
 
 const link =
-  'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 aria-[current=page]:bg-indigo-50 aria-[current=page]:font-medium aria-[current=page]:text-indigo-700';
+  'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700';
 
 type Entry = { href: string; label: string; icon: string | null; group: string | null };
+
+/** A stop on the line: filled where you are. */
+const Stop = () => (
+  <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center">
+    <span className="size-2.5 rounded-full border-2 border-slate-300 group-aria-[current=page]:border-brand-600 group-aria-[current=page]:bg-brand-600" />
+  </span>
+);
 
 /**
  * What has no group first, resources then pages, then each group in the order
@@ -37,15 +44,16 @@ export default function Menu({ meta, current }: Props) {
     <nav className="flex flex-col gap-4">
       {meta.dashboard && (
         <a href="#/" aria-current={here('#/')} className={link}>
+          <Stop />
           {t('app.dashboard')}
         </a>
       )}
       {grouped(meta).map(([key, { heading, members }]) => (
         <div key={key} className="flex flex-col gap-1">
-          <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{heading}</p>
+          <p className="px-3 pb-1 text-xs font-medium text-slate-500">{heading}</p>
           {members.map((e) => (
             <a key={e.href} href={e.href} aria-current={here(e.href)} className={link}>
-              {e.icon && <span aria-hidden="true">{e.icon}</span>}
+              {e.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center">{e.icon}</span> : <Stop />}
               {e.label}
             </a>
           ))}

@@ -1,23 +1,51 @@
 @import "tailwindcss";
 
+@theme {
+  /* Signal green: links, primary buttons, where you are. */
+  --color-brand-50: #e9f5f0;
+  --color-brand-100: #d2ebe1;
+  --color-brand-200: #a9d8c6;
+  --color-brand-500: #16855f;
+  --color-brand-600: #0f6b4f;
+  --color-brand-700: #0b533d;
+
+  /* A step up from the usual 14px, which tables make tiring to read. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+}
+
+/* Nothing tabbed to should end up under a form's Save bar. */
+html {
+  scroll-padding-bottom: 6rem;
+}
+
 body {
-  @apply min-h-screen bg-slate-100 text-slate-800 antialiased;
+  @apply min-h-screen bg-slate-50 text-slate-800 antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
 }
 
 @utility btn {
-  @apply inline-flex cursor-pointer items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-primary {
-  @apply inline-flex cursor-pointer items-center rounded-md border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand-600 bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-danger {
-  @apply inline-flex cursor-pointer items-center rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility input {
-  @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-100 disabled:text-slate-500;
+  @apply min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500;
 }
 @utility card {
-  @apply overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm;
+  @apply overflow-hidden rounded-xl border border-slate-200 bg-white;
+}
+/* One line of a menu that drops from a button. */
+@utility menu-item {
+  @apply block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
 /* Formatted text, shown and while being edited. */
@@ -55,7 +83,7 @@ body {
     white-space: pre-wrap;
   }
   a {
-    color: #4f46e5;
+    color: var(--color-brand-600);
     text-decoration: underline;
   }
   img {

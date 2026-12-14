@@ -8,6 +8,7 @@ import { Value } from './fields';
 import { t } from './i18n';
 import { readList, writeList } from './listUrl';
 import Notice from './Notice';
+import RowMenu from './RowMenu';
 import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 
@@ -160,6 +161,13 @@ export default function List({ resource, onError, related }: Props) {
     setQuery((c) => ({ ...c, page: 1 }));
   };
 
+  const clearFilters = () => {
+    setSearch('');
+    setFilters({});
+    setScope('');
+    setQuery((c) => ({ ...c, q: '', page: 1 }));
+  };
+
   const toggle = (id: Id) =>
     setSelected((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
 
@@ -187,7 +195,7 @@ export default function List({ resource, onError, related }: Props) {
         {related ? (
           <h2 className="text-lg font-semibold">{resource.label}</h2>
         ) : (
-          <h1 className="text-2xl font-semibold">{resource.label}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
         )}
         <div className="flex gap-2">
           {!related && resource.trash && (
@@ -203,7 +211,12 @@ export default function List({ resource, onError, related }: Props) {
           {!related && resource.exportable && (
             <button type="button" className="btn" onClick={exportCsv}>{t('actions.export')}</button>
           )}
-          {canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>}
+          {canAdd && (
+            <a href={newPage} className="btn-primary">
+              <span aria-hidden="true">+</span>
+              {t('actions.new')}
+            </a>
+          )}
         </div>
       </div>
 
@@ -211,22 +224,8 @@ export default function List({ resource, onError, related }: Props) {
 
       <div className="card">
         <Scopes scopes={resource.scopes} current={scope} onChange={showScope} />
-        {/* Always there, so picking a row doesn't move the table. */}
-        {selectable && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3 text-sm">
-            <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
-            {trashed ? (
-              <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
-            ) : (
-              <>
-                {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                <Actions resource={resource} ids={selected} onDone={done} onError={onError} />
-              </>
-            )}
-          </div>
-        )}
         {(searchable || filterable.length > 0 || resource.filters.length > 0) && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-slate-200 p-4">
             {searchable && (
               <input
                 className="input max-w-xs"
@@ -240,26 +239,40 @@ export default function List({ resource, onError, related }: Props) {
             <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
           </div>
         )}
+        {/* Always there, so picking a row doesn't move the table. */}
+        {selectable && (
+          <div className={`flex min-h-16 flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : ''}`}>
+            <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
+            {trashed ? (
+              <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
+            ) : (
+              <>
+                {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
+                <Actions resource={resource} ids={selected} onDone={done} onError={onError} />
+              </>
+            )}
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
               <tr>
                 {selectable && (
                   <th className="w-10 px-4 py-3">
                     <input
                       type="checkbox"
-                      className="size-4 accent-indigo-600"
+                      className="size-4 accent-brand-600"
                       aria-label={t('list.select_all')}
                       checked={allSelected}
                       onChange={() => setSelected(allSelected ? [] : pageIds)}
                     />
                   </th>
                 )}
-                <th className="px-4 py-3">ID</th>
+                <th className="px-4 py-3 font-medium">ID</th>
                 {columns.map((f) => (
-                  <th key={f.key} className="px-4 py-3">
+                  <th key={f.key} className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' ? 'text-right' : ''}`}>
                     {f.sortable ? (
-                      <button type="button" className="cursor-pointer uppercase hover:text-slate-900" onClick={() => sortBy(f.key)}>
+                      <button type="button" className="cursor-pointer hover:text-slate-900" onClick={() => sortBy(f.key)}>
                         {f.label} {sorted.key === f.key ? (sorted.dir === 'asc' ? '↑' : '↓') : '↕'}
                       </button>
                     ) : (
@@ -267,17 +280,17 @@ export default function List({ resource, onError, related }: Props) {
                     )}
                   </th>
                 ))}
-                <th className="px-4 py-3"><span className="sr-only">{t('list.actions')}</span></th>
+                <th className="sticky right-0 bg-slate-50 px-4 py-3"><span className="sr-only">{t('list.actions')}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data?.rows.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50">
+                <tr key={row.id} className="group/row hover:bg-slate-50">
                   {selectable && (
                     <td className="px-4 py-3">
                       <input
                         type="checkbox"
-                        className="size-4 accent-indigo-600"
+                        className="size-4 accent-brand-600"
                         aria-label={t('list.select_row', { id: row.id })}
                         checked={selected.includes(row.id)}
                         onChange={() => toggle(row.id)}
@@ -285,7 +298,7 @@ export default function List({ resource, onError, related }: Props) {
                     </td>
                   )}
                   <td className="px-4 py-3">
-                    <a href={`${base}/${row.id}`} className="font-medium text-indigo-600 hover:underline" title={String(row.id)}>#{shortId(row.id)}</a>
+                    <a href={`${base}/${row.id}`} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>#{shortId(row.id)}</a>
                   </td>
                   {columns.map((f) =>
                     editableCell(f, row) ? (
@@ -298,15 +311,24 @@ export default function List({ resource, onError, related }: Props) {
                         onError={onError}
                       />
                     ) : (
-                      <td key={f.key} className="max-w-xs truncate px-4 py-3">
-                        <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
+                      <td
+                        key={f.key}
+                        className={`max-w-xs truncate px-4 py-3 ${f.kind === 'number' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
+                      >
+                        {f === columns[0] && f.kind === 'text' && !f.component ? (
+                          <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
+                            <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
+                          </a>
+                        ) : (
+                          <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
+                        )}
                       </td>
                     ),
                   )}
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">
-                    <a href={`${base}/${row.id}`} className="px-2 hover:text-indigo-600">{t('actions.view')}</a>
+                  <td className="sticky right-0 whitespace-nowrap bg-white px-4 py-1.5 text-right group-hover/row:bg-slate-50">
                     {row._trashed ? (
-                      <span className="ml-2 inline-flex gap-2">
+                      <span className="inline-flex gap-2">
+                        <a href={`${base}/${row.id}`} className="btn">{t('actions.view')}</a>
                         <TrashButtons
                           resource={resource}
                           ids={[row.id]}
@@ -316,17 +338,24 @@ export default function List({ resource, onError, related }: Props) {
                         />
                       </span>
                     ) : (
-                      <>
-                        {(row._can ?? resource.can).update && (
-                          <a href={`${base}/${row.id}/edit`} className="px-2 hover:text-indigo-600">{t('actions.edit')}</a>
+                      <span className="inline-flex items-center gap-1">
+                        {(row._can ?? resource.can).update ? (
+                          <a href={`${base}/${row.id}/edit`} className="btn">{t('actions.edit')}</a>
+                        ) : (
+                          <a href={`${base}/${row.id}`} className="btn">{t('actions.view')}</a>
                         )}
-                        {resource.duplicate && (
-                          <a href={`${base}/new?copy=${row.id}`} className="px-2 hover:text-indigo-600">{t('actions.duplicate')}</a>
-                        )}
-                        {(row._can ?? resource.can).delete && (
-                          <button type="button" className="cursor-pointer px-2 hover:text-red-600" onClick={() => remove(row)}>{t('actions.delete')}</button>
-                        )}
-                      </>
+                        <RowMenu label={`#${shortId(row.id)}`}>
+                          <a href={`${base}/${row.id}`} className="menu-item">{t('actions.view')}</a>
+                          {resource.duplicate && (
+                            <a href={`${base}/new?copy=${row.id}`} className="menu-item">{t('actions.duplicate')}</a>
+                          )}
+                          {(row._can ?? resource.can).delete && (
+                            <button type="button" className="menu-item text-red-700 hover:bg-red-50" onClick={() => remove(row)}>
+                              {t('actions.delete')}
+                            </button>
+                          )}
+                        </RowMenu>
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -334,7 +363,12 @@ export default function List({ resource, onError, related }: Props) {
               {data?.rows.length === 0 && (
                 <tr>
                   <td colSpan={columns.length + (selectable ? 3 : 2)} className="px-4 py-12 text-center text-slate-500">
-                    {t(narrowed ? 'list.no_match' : 'list.empty')}
+                    <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+                    {narrowed ? (
+                      <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
+                    ) : (
+                      canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
+                    )}
                   </td>
                 </tr>
               )}
