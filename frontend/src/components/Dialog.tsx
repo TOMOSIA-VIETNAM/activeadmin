@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '../i18n';
 
 type Props = {
@@ -8,19 +8,29 @@ type Props = {
   submitDisabled: boolean;
   /** The button that goes ahead is red. */
   danger?: boolean;
+  wide?: boolean;
+  /** A click outside closes it. */
+  closesOnBackdrop?: boolean;
   onSubmit: () => void;
   onCancel: () => void;
   children: ReactNode;
 };
 
 /** A modal form, open for as long as it's shown. */
-export default function Dialog({ title, submit, submitDisabled, danger, onSubmit, onCancel, children }: Props) {
+export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
+
+  // A drag that ends outside, such as one selecting text, isn't a click there.
+  const pressedOutside = useRef(false);
+  const outside = ({ clientX: x, clientY: y }: MouseEvent) => {
+    const box = dialog.current!.getBoundingClientRect();
+    return x < box.left || x > box.right || y < box.top || y > box.bottom;
+  };
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -32,7 +42,13 @@ export default function Dialog({ title, submit, submitDisabled, danger, onSubmit
       ref={dialog}
       aria-label={title}
       onClose={onCancel}
-      className="card m-auto w-[calc(100%-2rem)] max-w-md text-left text-sm text-slate-900 backdrop:bg-slate-900/40"
+      onMouseDown={(e) => (pressedOutside.current = e.target === dialog.current && outside(e))}
+      onClick={(e) => {
+        if (closesOnBackdrop && pressedOutside.current && e.target === dialog.current && outside(e)) {
+          dialog.current?.close();
+        }
+      }}
+      className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-left text-sm text-slate-900 backdrop:bg-slate-900/40`}
     >
       <form onSubmit={send} noValidate className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">{title}</h2>

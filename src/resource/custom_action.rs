@@ -49,6 +49,14 @@ pub struct CustomAction {
     pub(crate) destructive: bool,
     /// Set by [`CustomAction::confirm_text`].
     pub(crate) confirm_text: Option<String>,
+    /// Set by [`CustomAction::description`].
+    pub(crate) description: Option<String>,
+    /// Set by [`CustomAction::confirm_label`].
+    pub(crate) confirm_label: Option<String>,
+    /// Set by [`CustomAction::wide`].
+    pub(crate) wide: bool,
+    /// Set by [`CustomAction::closes_on_backdrop`].
+    pub(crate) closes_on_backdrop: bool,
     pub(crate) requires: Action,
     /// What to ask for before running.
     pub(crate) fields: Vec<Field>,
@@ -115,6 +123,10 @@ impl CustomAction {
             confirm: false,
             destructive: false,
             confirm_text: None,
+            description: None,
+            confirm_label: None,
+            wide: false,
+            closes_on_backdrop: false,
             requires: Action::Update,
             fields: Vec::new(),
             allowed: None,
@@ -160,6 +172,53 @@ impl CustomAction {
     pub fn confirm_text(mut self, text: &str) -> Self {
         self.confirm_text = Some(text.to_string());
         self.confirm()
+    }
+
+    /// Say in the dialog what running it will do. It asks before running.
+    /// Translate it with `resources.{resource}.action_descriptions.{key}`.
+    #[must_use]
+    pub fn description(mut self, text: &str) -> Self {
+        self.description = Some(text.to_string());
+        self.confirm()
+    }
+
+    /// Call the dialog's button that runs it something else than the action.
+    /// It asks before running. Translate it with
+    /// `resources.{resource}.action_confirm_labels.{key}`.
+    #[must_use]
+    pub fn confirm_label(mut self, label: &str) -> Self {
+        self.confirm_label = Some(label.to_string());
+        self.confirm()
+    }
+
+    /// A wider dialog, for a longer form. Only for an action that has one.
+    #[must_use]
+    pub fn wide(mut self) -> Self {
+        self.wide = true;
+        self
+    }
+
+    /// Close the dialog on a click outside it, which it ignores otherwise.
+    /// What was typed is lost. Only for an action that has one.
+    #[must_use]
+    pub fn closes_on_backdrop(mut self) -> Self {
+        self.closes_on_backdrop = true;
+        self
+    }
+
+    /// Why the dialog's settings make no sense, if they don't.
+    pub(crate) fn wrong_dialog(&self) -> Option<&'static str> {
+        let blank = |text: &Option<String>| text.as_deref().is_some_and(|t| t.trim().is_empty());
+        let asks = self.confirm || !self.fields.is_empty();
+        if blank(&self.description) {
+            Some("has a blank `description`")
+        } else if blank(&self.confirm_label) {
+            Some("has a blank `confirm_label`")
+        } else if !asks && (self.wide || self.closes_on_backdrop) {
+            Some("has no dialog to be `wide` or close: give it `confirm` or a field")
+        } else {
+            None
+        }
     }
 
     /// The permission needed to run it. [`Action::Update`] unless changed.

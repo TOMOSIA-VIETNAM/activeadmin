@@ -501,6 +501,12 @@ impl Station {
                 )));
             }
             for action in &resource.actions {
+                if let Some(wrong) = action.wrong_dialog() {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: action `{}` {wrong}",
+                        resource.name, action.key
+                    )));
+                }
                 if let Some(field) = action.fields.iter().find(|f| {
                     f.target.is_some()
                         || matches!(f.kind, Kind::Computed | Kind::File | Kind::Aggregate)

@@ -39,12 +39,15 @@ export default function ActionForm({ action, count, running, onRun, onCancel, on
   return (
     <Dialog
       title={action.label}
-      submit={action.label}
+      submit={action.confirm_label ?? action.label}
       submitDisabled={running || !matches}
       danger={action.destructive}
+      wide={action.wide}
+      closesOnBackdrop={action.closes_on_backdrop}
       onSubmit={submit}
       onCancel={onCancel}
     >
+      {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
       {action.confirm && <p>{t('list.confirm_action', { action: action.label, count })}</p>}
       {action.fields.map((f) => (
         <div key={f.key}>

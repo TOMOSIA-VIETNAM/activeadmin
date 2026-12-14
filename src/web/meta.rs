@@ -89,6 +89,21 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 if let Some(text) = &action.confirm_text {
                     shown["confirm_text"] = text.as_str().into();
                 }
+                let text = |section: &str, written: &str| {
+                    messages.action_text(r, section, &action.key, written)
+                };
+                if let Some(written) = &action.description {
+                    shown["description"] = text("action_descriptions", written).into();
+                }
+                if let Some(written) = &action.confirm_label {
+                    shown["confirm_label"] = text("action_confirm_labels", written).into();
+                }
+                if action.wide {
+                    shown["wide"] = true.into();
+                }
+                if action.closes_on_backdrop {
+                    shown["closes_on_backdrop"] = true.into();
+                }
                 if let Some(view) = action.view {
                     shown["view"] = if view == View::Show { "show" } else { "index" }.into();
                 }

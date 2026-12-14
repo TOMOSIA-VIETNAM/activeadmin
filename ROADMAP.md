@@ -63,6 +63,7 @@ list is done.
 - Sort by several columns
 - Counts and sums of related records
 - Previous and next record on a record's page
+- A description, button name and width for an action's dialog
 
 ## To do
 
