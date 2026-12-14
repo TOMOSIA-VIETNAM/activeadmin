@@ -102,15 +102,40 @@ what was typed; both need an action that opens a dialog. Translate the texts
 with `resources.products.action_descriptions.send` and
 `resources.products.action_confirm_labels.send`.
 
+## Send back a file or a page
+
+`with_result` gets the same `ActionContext` as `with_context`, and returns an
+`ActionResult` in place of the text:
+
+```rust
+use stationmaster::{ActionResult, CustomAction};
+
+CustomAction::with_result("invoice", "Invoice", |action| async move {
+    let pdf = invoice(&action.ctx.db, &action.ids).await.map_err(|e| e.to_string())?;
+    Ok(ActionResult::success("Made").download("invoice.pdf", pdf))
+})
+```
+
+- `.download(name, bytes)` saves a file in the user's browser. It travels in the
+  reply, so it's at most 10 MiB.
+- `.redirect(to)` opens a page: `/admin/orders/12` shows that record with your
+  message, an `http(s)` address leaves the panel. Other kinds of address are
+  refused.
+
+The action has run either way; if what it sends back can't be used, the user is
+told so and the log says why. There's nothing to ask for a reload: the list or
+record is loaded again after every successful run.
+
 ## Without a record
 
 An import or a sync runs on no record in particular:
 
 ```rust
-CustomAction::standalone("sync", "Sync", |action| async move {
+CustomAction::with_context("sync", "Sync", |action| async move {
     sync(&action.ctx, &action.user_pid).await.map_err(|e| e.to_string())?;
     Ok("Synced".into())
 })
+.standalone()
 ```
 
 Its button is at the top of the list, with nothing to pick first. It takes

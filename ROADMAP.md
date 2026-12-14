@@ -74,6 +74,7 @@ list is done.
 - A default scope, counts on scope tabs, and leaving out "All"
 - Selecting every record that matches, not only a page
 - Filters that take several options, and default filters
+- Actions that hand over a file or open a page
 
 ## To do
 

@@ -13,8 +13,9 @@ import { type Locale, setLocale, t } from './i18n';
 import List from './List';
 import Login from './Login';
 import Menu from './Menu';
+import Notice from './Notice';
 import { place } from './place';
-import { href, mayLeave, NAVIGATED, readRoute } from './route';
+import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from './Show';
 import UserMenu from './UserMenu';
 
@@ -33,6 +34,8 @@ export default function App() {
   // Counts navigations: a list rewrites its own address without one.
   const [visit, setVisit] = useState(0);
   const [error, setError] = useState('');
+  // What an action said before sending the user here.
+  const [said, setSaid] = useState('');
   const [ready, setReady] = useState(false);
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
@@ -57,6 +60,7 @@ export default function App() {
       setPath(readRoute());
       setVisit((v) => v + 1);
       setError('');
+      setSaid(takeMessage());
       setMenu(false);
     };
     window.addEventListener(NAVIGATED, onChange);
@@ -154,6 +158,7 @@ export default function App() {
               {error}
             </p>
           )}
+          <Notice message={said} />
           {page()}
         </div>
       </main>

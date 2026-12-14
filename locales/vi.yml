@@ -139,6 +139,7 @@ values:
   true_label: Có
   false_label: Không
 errors:
+  action_result: "Action đã chạy, nhưng không dùng được kết quả nó gửi về."
   not_found_hint: "Có thể nó đã bị xoá, hoặc địa chỉ không đúng."
   load_failed: "Không tải được trang này"
   confirmation: "Gõ đúng %{text} để xác nhận."

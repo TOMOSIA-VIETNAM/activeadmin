@@ -197,13 +197,33 @@ export async function upload(url: string, file: File): Promise<string> {
 
 export const blobOf = async (url: string) => (await send(url, {}, 'application/json')).blob();
 
-/** Save a file to the user's computer. A plain link couldn't send the token. */
-export async function download(url: string, filename: string) {
+/** Save a file to the user's computer. */
+function save(blob: Blob, filename: string) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(await blobOf(url));
+  link.href = URL.createObjectURL(blob);
   link.download = filename;
   link.click();
   URL.revokeObjectURL(link.href);
+}
+
+/** Save what's at `url`. A plain link couldn't send the token. */
+export async function download(url: string, filename: string) {
+  save(await blobOf(url), filename);
+}
+
+/** What a custom action sends back. */
+export type ActionDone = {
+  message: string;
+  /** A page to open next. */
+  redirect?: string;
+  /** A file to save, in base64. */
+  download?: { name: string; data: string };
+};
+
+/** Save a file sent inside a reply. */
+export function saveSent({ name, data }: NonNullable<ActionDone['download']>) {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  save(new Blob([bytes], { type: 'application/octet-stream' }), name);
 }
 
 export const fileName = (path: string) => path.split('/').pop() ?? path;

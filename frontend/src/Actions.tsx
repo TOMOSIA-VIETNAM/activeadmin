@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ActionForm from './ActionForm';
-import { type CustomAction, endpoint, request, type Resource, type Id, type Row } from './api';
+import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type Row, saveSent } from './api';
+import { follow } from './route';
 
 type Props = {
   resource: Resource;
@@ -33,10 +34,12 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
   const run = (action: CustomAction, input: Record<string, unknown>, confirmation = '') => {
     setRunning(true);
     const body = { ids, input, confirmation };
-    return request<{ message: string }>(`${endpoint(resource)}/actions/${action.key}`, 'POST', body)
-      .then(({ message }) => {
+    return request<ActionDone>(`${endpoint(resource)}/actions/${action.key}`, 'POST', body)
+      .then(({ message, redirect, download }) => {
         setAsking(undefined);
+        if (download) saveSent(download);
         onDone(message);
+        if (redirect) follow(redirect, message);
       })
       .finally(() => setRunning(false));
   };

@@ -11,8 +11,49 @@ use super::{
 };
 use crate::Id;
 
-type Outcome = Result<String, String>;
+type Outcome = Result<ActionResult, String>;
 type Handler = dyn Fn(ActionContext) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync;
+
+/// What an action sends back when it went well: a message, and if wanted a
+/// file for the user or a page to open. For
+/// [`CustomAction::with_result`].
+///
+/// ```ignore
+/// Ok(ActionResult::success("Exported").download("report.csv", csv))
+/// Ok(ActionResult::success("Drafted").redirect("/admin/orders/12"))
+/// ```
+#[must_use]
+pub struct ActionResult {
+    pub(crate) message: String,
+    pub(crate) redirect: Option<String>,
+    /// A file's name and what's in it.
+    pub(crate) download: Option<(String, Vec<u8>)>,
+}
+
+impl ActionResult {
+    /// Show `message` as success.
+    pub fn success(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            redirect: None,
+            download: None,
+        }
+    }
+
+    /// Then open `to`: a path such as `/admin/orders/12`, or an `http(s)`
+    /// address. A page of the panel opens with the message on it; anything
+    /// else leaves the panel.
+    pub fn redirect(mut self, to: impl Into<String>) -> Self {
+        self.redirect = Some(to.into());
+        self
+    }
+
+    /// Have the user's browser save a file, of at most 10 MiB, as `name`.
+    pub fn download(mut self, name: impl Into<String>, bytes: impl Into<Vec<u8>>) -> Self {
+        self.download = Some((name.into(), bytes.into()));
+        self
+    }
+}
 
 /// Everything about one run of an action, as [`CustomAction::with_context`]
 /// gets it.
@@ -67,7 +108,7 @@ pub struct CustomAction {
     when: Option<When>,
     /// Set by [`CustomAction::visible_on`].
     pub(crate) view: Option<View>,
-    /// Made with [`CustomAction::standalone`].
+    /// Set by [`CustomAction::standalone`].
     pub(crate) standalone: bool,
     handler: Arc<Handler>,
 }
@@ -120,6 +161,26 @@ impl CustomAction {
         F: Fn(ActionContext) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<String, String>> + Send + 'static,
     {
+        Self::with_result(key, label, move |action| {
+            let ran = run(action);
+            async move { ran.await.map(ActionResult::success) }
+        })
+    }
+
+    /// Like [`CustomAction::with_context`], but `run` can send back more than
+    /// a message: see [`ActionResult`].
+    ///
+    /// ```ignore
+    /// CustomAction::with_result("invoice", "Invoice", |action| async move {
+    ///     let pdf = invoice(&action.ctx.db, &action.ids).await.map_err(|e| e.to_string())?;
+    ///     Ok(ActionResult::success("Made").download("invoice.pdf", pdf))
+    /// })
+    /// ```
+    pub fn with_result<F, Fut>(key: &str, label: &str, run: F) -> Self
+    where
+        F: Fn(ActionContext) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<ActionResult, String>> + Send + 'static,
+    {
         Self {
             key: key.to_string(),
             label: label.to_string(),
@@ -140,26 +201,23 @@ impl CustomAction {
         }
     }
 
-    /// An action on no record in particular, such as an import or a sync: its
-    /// button is at the top of the list and needs nothing picked.
+    /// Run on no record in particular, as an import or a sync does: the button
+    /// is at the top of the list and needs nothing picked.
     /// [`ActionContext::ids`] is empty, and the history, which is kept by
     /// record, notes nothing. [`rows`](crate::Resource::rows) has nothing to
     /// limit here, so keep to what the user may touch yourself.
     ///
     /// ```ignore
-    /// CustomAction::standalone("sync", "Sync", |action| async move {
+    /// CustomAction::with_context("sync", "Sync", |action| async move {
     ///     sync(&action.ctx, &action.user_pid).await.map_err(|e| e.to_string())?;
     ///     Ok("Synced".into())
     /// })
+    /// .standalone()
     /// ```
-    pub fn standalone<F, Fut>(key: &str, label: &str, run: F) -> Self
-    where
-        F: Fn(ActionContext) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = Result<String, String>> + Send + 'static,
-    {
-        let mut action = Self::with_context(key, label, run);
-        action.standalone = true;
-        action
+    #[must_use]
+    pub fn standalone(mut self) -> Self {
+        self.standalone = true;
+        self
     }
 
     /// Ask for a value before running. Any field kind but `belongs_to` and
