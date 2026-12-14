@@ -45,6 +45,12 @@ export type CustomAction = {
   destructive?: boolean;
   /** What has to be typed to run it. */
   confirm_text?: string;
+  /** What running it will do. */
+  description?: string;
+  /** What the button that runs it is called, if not by its own name. */
+  confirm_label?: string;
+  wide?: boolean;
+  closes_on_backdrop?: boolean;
   /** The one page it has a button on; both if not given. */
   view?: 'index' | 'show';
 };

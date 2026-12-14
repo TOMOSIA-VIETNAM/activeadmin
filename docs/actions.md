@@ -86,6 +86,22 @@ and the server refuses a run without the right text. That text guards against a
 slip, not against anyone, since it's on the screen: `requires` and `allowed_if`
 decide who may run it.
 
+### The dialog
+
+```rust
+CustomAction::new("send", "Send email", send)
+    .description("Customers get it at once, and it can't be taken back.")
+    .confirm_label("Send now")
+    .wide()
+    .closes_on_backdrop()
+```
+
+`description` and `confirm_label` make the action ask before running. `wide`
+suits a long form, and `closes_on_backdrop` closes it on a click outside, losing
+what was typed; both need an action that opens a dialog. Translate the texts
+with `resources.products.action_descriptions.send` and
+`resources.products.action_confirm_labels.send`.
+
 ## Edit many at once
 
 Say which fields may be changed on many records together:

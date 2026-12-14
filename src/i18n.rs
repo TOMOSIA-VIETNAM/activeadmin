@@ -94,6 +94,18 @@ impl Messages {
         self.get_or(&path, label)
     }
 
+    /// `resources.{resource}.{section}.{key}`, else what's written in code.
+    pub fn action_text(
+        &self,
+        resource: &Resource,
+        section: &str,
+        key: &str,
+        written: &str,
+    ) -> String {
+        let path = format!("resources.{}.{section}.{key}", resource.name);
+        self.get_or(&path, written)
+    }
+
     /// `resources.{resource}.filters.{key}`, else the label written in code.
     pub fn filter_label(&self, resource: &Resource, key: &str, label: &str) -> String {
         let path = format!("resources.{}.filters.{key}", resource.name);
