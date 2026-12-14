@@ -9,7 +9,9 @@ export type Trail = {
   address: string;
   page: number;
   perPage: number;
-  total: number;
+  total: number | null;
+  /** Whether there are pages after this one. */
+  more: boolean;
   /** The records of that page, in order. */
   ids: Id[];
 };
@@ -40,7 +42,7 @@ export function around(trail: Trail, id: string): { position: number; before: St
   return {
     position,
     before: at > 0 ? { id: trail.ids[at - 1] } : trail.page > 1 ? { page: trail.page - 1 } : undefined,
-    after: at < trail.ids.length - 1 ? { id: trail.ids[at + 1] } : position < trail.total ? { page: trail.page } : undefined,
+    after: at < trail.ids.length - 1 ? { id: trail.ids[at + 1] } : trail.more ? { page: trail.page } : undefined,
   };
 }
 

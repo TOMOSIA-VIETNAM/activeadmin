@@ -39,7 +39,7 @@ test('a reload updates the picks it has and keeps the rest', () => {
 /** A list of `pages`, noting which were asked for. */
 const paged = (pages: Row[][], asked: number[] = []) => async (number: number) => {
   asked.push(number);
-  return { rows: pages[number - 1] ?? [], total: 0, page: number, total_pages: pages.length };
+  return { rows: pages[number - 1] ?? [], total: null, page: number, total_pages: null, more: number < pages.length };
 };
 
 test('every row is gathered page by page, once each', async () => {

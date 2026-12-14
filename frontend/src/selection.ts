@@ -38,9 +38,9 @@ export const PAGE_SIZE = 100;
 export async function everyRow(page: (number: number) => Promise<List>): Promise<Row[]> {
   let all: Row[] = [];
   for (let number = 1; ; number++) {
-    const { rows, total_pages } = await page(number);
+    const { rows, more } = await page(number);
     // A row added meanwhile pushes others on to the next page: pick them once.
     all = pick(all, rows, true);
-    if (number >= total_pages || rows.length === 0 || all.length > MAX_PICKED) return all;
+    if (!more || rows.length === 0 || all.length > MAX_PICKED) return all;
   }
 }

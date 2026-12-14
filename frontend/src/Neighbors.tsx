@@ -34,6 +34,7 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
         address: address.toString(),
         page,
         total: list.total,
+        more: list.more,
         ids: list.rows.map((r) => r.id),
       });
     }
@@ -50,7 +51,7 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
       let ids = list.rows.map((r) => r.id);
       let target = forward ? movedUp(trail, id, ids) : ids.at(-1);
       // Nothing more on this page, so on to the next.
-      if (target === undefined && forward && page < list.total_pages) {
+      if (target === undefined && forward && list.more) {
         list = await fetchPage(++page);
         ids = list.rows.map((r) => r.id);
         target = ids.find((other) => !trail.ids.includes(other));
@@ -95,7 +96,8 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
     <div className="flex items-center gap-2 text-sm text-slate-500">
       {button(here.before, false, t('actions.previous_record'), '‹')}
       <span className="tabular-nums">
-        {here.position} / {trail.total}
+        {here.position}
+        {trail.total !== null && ` / ${trail.total}`}
       </span>
       {button(here.after, true, t('actions.next_record'), '›')}
     </div>

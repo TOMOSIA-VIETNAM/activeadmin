@@ -82,6 +82,11 @@ pub struct Resource {
     /// and whether each descends. Empty means newest first.
     pub(crate) sort: Vec<(String, bool)>,
     per_page: Option<u64>,
+    /// The station's page size and choices, set at `mount`.
+    pub(crate) usual_page_size: u64,
+    pub(crate) page_steps: Vec<u64>,
+    /// Set by [`Resource::countless`].
+    pub(crate) countless: bool,
     /// Set by [`Resource::lock_version`]: the column that tells versions apart.
     pub(crate) lock: Option<String>,
     /// Set by [`Resource::soft_delete`]: the column that marks deleted records.
@@ -145,6 +150,9 @@ impl Resource {
             prefilled: Vec::new(),
             sort: Vec::new(),
             per_page: None,
+            usual_page_size: list::PER_PAGE,
+            page_steps: list::PAGE_SIZES.to_vec(),
+            countless: false,
             lock: None,
             trash: None,
             rule: None,

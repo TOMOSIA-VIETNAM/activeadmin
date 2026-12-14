@@ -110,7 +110,20 @@ async fn page_of(
         None
     };
     let (page, per_page) = (query.page, query.per_page);
-    let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
+    // A countless list asks for one row over, to know if there's a next page.
+    let (mut rows, total, more) = if resource.countless {
+        let offset = (page - 1).saturating_mul(per_page);
+        let repo = &resource.repo;
+        let mut rows = repo
+            .rows(&state.ctx.db, &query, offset, per_page + 1)
+            .await?;
+        let more = rows.len() as u64 > per_page;
+        rows.truncate(per_page as usize);
+        (rows, None, more)
+    } else {
+        let (rows, total) = resource.repo.list(&state.ctx.db, query).await?;
+        (rows, Some(total), page < total.div_ceil(per_page))
+    };
     let allowed = allowed(admin, state, resource, &rows).await;
     relations::load_links(&state.ctx.db, resource, &mut rows).await?;
     add_labels(admin, state, resource, &mut rows).await?;
@@ -126,7 +139,8 @@ async fn page_of(
         "rows": rows,
         "total": total,
         "page": page,
-        "total_pages": total.div_ceil(per_page).max(1),
+        "total_pages": total.map(|total| total.div_ceil(per_page).max(1)),
+        "more": more,
     });
     if let Some(counts) = counts {
         body["scope_counts"] = counts.into();

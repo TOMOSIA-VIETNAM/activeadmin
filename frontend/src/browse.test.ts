@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { around, movedUp, type Trail } from './browse.ts';
 
-const trail = (page: number, ids: number[], total = 7): Trail => ({ query: '', address: '', page, perPage: 3, total, ids });
+// Seven records in pages of three.
+const trail = (page: number, ids: number[]): Trail => ({ query: '', address: '', page, perPage: 3, total: 7, more: page < 3, ids });
 
 test('a record knows its place and its neighbours', () => {
   assert.deepEqual(around(trail(2, [4, 5, 6]), '5'), { position: 5, before: { id: 4 }, after: { id: 6 } });
@@ -17,6 +18,12 @@ test('at the edge of a page, the next page is to be looked at', () => {
 test('there is nothing before the first or after the last', () => {
   assert.equal(around(trail(1, [1, 2, 3]), '1')?.before, undefined);
   assert.equal(around(trail(3, [7]), '7')?.after, undefined);
+});
+
+test('an uncounted list still says whether a next page follows', () => {
+  const uncounted = { ...trail(1, [1, 2, 3]), total: null };
+  assert.deepEqual(around(uncounted, '3')?.after, { page: 1 });
+  assert.equal(around({ ...uncounted, more: false }, '3')?.after, undefined);
 });
 
 test('a record that is not on the remembered page has no place', () => {

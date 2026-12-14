@@ -75,6 +75,9 @@ list:
   type_to_confirm: "Gõ %{text} để xác nhận"
   no_match: Không có kết quả phù hợp.
   count: "%{count} mục"
+  page_only: "Trang %{page}"
+  select_all_uncounted: "Chọn tất cả mục khớp"
+  too_many_matching: "Có hơn %{max} mục khớp: hãy lọc bớt để chọn tất cả."
   page: "Trang %{page}/%{total}"
   actions: Thao tác
   confirm_delete: "Xoá mục #%{id}?"

@@ -129,6 +129,33 @@ everything, and your dashboard cards query what they like.
 This is not permission: a record left out still opens by its address and can be
 changed. To keep users from records, use [`rows`](permissions.md).
 
+## Page size
+
+A list shows 20 rows, and the user can switch to 20, 50 or 100. Change either
+for the whole panel, or the size for one resource:
+
+```rust
+Station::new("Shop")
+    .per_page(25)
+    .per_page_steps(&[10, 25, 50, 100])
+    .resource(orders::resource().per_page(50))
+```
+
+A size is from 1 to 100. A list's own size is offered along with the steps, and
+a `per_page` in the address that isn't one of them is ignored.
+
+## Very large tables
+
+Counting millions of rows takes long. `countless` pages without it:
+
+```rust
+events::resource().countless()
+```
+
+The list shows no total and no number of pages, just **Previous** and **Next**,
+and doesn't go with `count_scopes`. Exporting still counts, to keep to its
+limit. Sorting and searching a large table still need the right indexes.
+
 ## Select rows
 
 Tick rows to edit, delete or run an action on them. Shift+click ticks every row

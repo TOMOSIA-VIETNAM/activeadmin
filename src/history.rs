@@ -88,7 +88,7 @@ pub(crate) async fn of(
         // The caller has checked the user may see the record.
         rows: Rows::All,
     };
-    Ok(repo.list(db, query).await?.0)
+    repo.rows(db, &query, 0, SHOWN).await
 }
 
 /// What to call each of these users, for those the app can name.
