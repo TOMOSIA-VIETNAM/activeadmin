@@ -96,6 +96,8 @@ function Dropdown({ label, options, value, onChange }: DropdownProps) {
 /** A typed filter, applied after a pause in typing. */
 function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'options'>) {
   const [text, setText] = useState(value);
+  // Cleared from outside: empty the box too.
+  useEffect(() => setText(value), [value]);
 
   useEffect(() => {
     if (text === value) return;

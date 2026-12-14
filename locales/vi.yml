@@ -17,6 +17,7 @@ actions:
   previous: Trước
   next: Sau
 app:
+  menu: Menu
   resources: Resources
   dashboard: Tổng quan
   pages: Trang
@@ -39,6 +40,8 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  more: "Thao tác khác cho"
+  clear_filters: "Xoá bộ lọc"
   search: Tìm kiếm
   all: Tất cả
   from: Từ

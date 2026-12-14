@@ -101,6 +101,15 @@ export default function Form({ resource, id, start, onError }: Props) {
         if (!(e instanceof ApiError && e.status === 422)) return onError(e);
         const wrong = Object.entries(e.fields);
         setErrors(e.fields);
+        // Take them to the first thing to put right, once its tab is open.
+        const first = fields.find((f) => e.fields[f.key]);
+        if (first) {
+          setTimeout(() => {
+            const input = document.getElementById(first.key);
+            input?.scrollIntoView({ block: 'center' });
+            input?.focus({ preventScroll: true });
+          });
+        }
         // What isn't about an input on this form is said below it.
         const unseen = wrong.filter(([key]) => !fields.some((f) => f.key === key));
         setRefusal(wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message);
@@ -138,7 +147,7 @@ export default function Form({ resource, id, start, onError }: Props) {
               <div className="divide-y divide-slate-100">
                 {group.map((f) => (
                   <div key={f.key} className="gap-4 px-6 py-4 sm:grid sm:grid-cols-4">
-                    <label htmlFor={f.key} className="pt-2 text-sm font-medium text-slate-500">
+                    <label htmlFor={f.key} className="pt-2 text-sm font-medium text-slate-700">
                       {f.label}
                       {/* A saved password may be left blank. */}
                       {f.required && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
@@ -196,7 +205,7 @@ export default function Form({ resource, id, start, onError }: Props) {
               {refusal}
             </p>
           )}
-          <div className="card flex justify-end gap-2 px-6 py-3">
+          <div className="card sticky bottom-3 flex justify-end gap-2 px-6 py-3 shadow-lg">
             <a href={back} className="btn">{t('actions.cancel')}</a>
             <button type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
           </div>

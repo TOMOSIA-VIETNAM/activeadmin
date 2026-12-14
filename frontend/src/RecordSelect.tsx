@@ -123,7 +123,7 @@ function Search({ id, url, value, onChange, none, className, label, onError, fir
               id={`${list}-${i}`}
               role="option"
               aria-selected={o.value === value}
-              className={`cursor-pointer px-3 py-1.5 ${i === at ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'}`}
+              className={`cursor-pointer px-3 py-1.5 ${i === at ? 'bg-brand-50 text-brand-700' : 'text-slate-700'}`}
               // Before the input loses focus and closes the list.
               onMouseDown={(e) => {
                 e.preventDefault();

@@ -29,7 +29,7 @@ export default function GlobalSearch({ onError }: { onError: (e: unknown) => voi
 
   return (
     <>
-      <button type="button" className="btn mb-4 w-full justify-between text-slate-500" onClick={() => setOpen(true)}>
+      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-4" onClick={() => setOpen(true)}>
         {t('search.open')}
         <kbd className="rounded border border-slate-200 px-1 text-xs text-slate-400">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
@@ -101,7 +101,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
         id={`found-${i}`}
         role="option"
         aria-selected={i === at}
-        className={`cursor-pointer px-4 py-2 ${i === at ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'}`}
+        className={`cursor-pointer px-4 py-2 ${i === at ? 'bg-brand-50 text-brand-700' : 'text-slate-700'}`}
         onClick={() => go(links[i])}
         onMouseEnter={() => setAt(i)}
       >
@@ -135,7 +135,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
         <ul id="found" role="listbox" className="max-h-[60vh] overflow-y-auto text-sm">
           {found?.groups.map((g) => (
             <li key={g.resource} role="presentation">
-              <p className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{g.label}</p>
+              <p className="px-4 pb-1 pt-3 text-xs font-medium text-slate-500">{g.label}</p>
               <ul role="group" aria-label={g.label}>
                 {g.results.map((r) =>
                   item(
@@ -145,7 +145,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
                     </span>,
                   ),
                 )}
-                {g.more && item(<span className="text-indigo-600">{t('search.more', { resource: g.label })}</span>)}
+                {g.more && item(<span className="text-brand-600">{t('search.more', { resource: g.label })}</span>)}
               </ul>
             </li>
           ))}

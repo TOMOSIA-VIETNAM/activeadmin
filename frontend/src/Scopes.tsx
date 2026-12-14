@@ -13,7 +13,7 @@ export default function Scopes({ scopes, current, onChange }: Props) {
           key={s.key}
           type="button"
           aria-pressed={s.key === current}
-          className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm text-slate-500 hover:text-slate-900 aria-pressed:border-indigo-600 aria-pressed:font-medium aria-pressed:text-indigo-700"
+          className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm text-slate-500 hover:text-slate-900 aria-pressed:border-brand-600 aria-pressed:font-medium aria-pressed:text-brand-700"
           onClick={() => onChange(s.key)}
         >
           {s.label}

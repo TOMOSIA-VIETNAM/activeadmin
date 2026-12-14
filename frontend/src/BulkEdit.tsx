@@ -92,7 +92,7 @@ function Dialog({ resource, ids, onDone, onCancel, onError }: Props & { onCancel
             <label className="mb-1 flex items-center gap-2 font-medium text-slate-600">
               <input
                 type="checkbox"
-                className="size-4 accent-indigo-600"
+                className="size-4 accent-brand-600"
                 checked={ticked.includes(f.key)}
                 onChange={(e) => tick(f.key, e.target.checked)}
               />

@@ -40,7 +40,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       return <>{new Date(String(value)).toLocaleString(locale())}</>;
     case 'select':
       return (
-        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
           {field.options.find((o) => o.value === value)?.label ?? String(value)}
         </span>
       );
@@ -48,7 +48,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       // No target: the user may not see what this points to.
       if (!field.target) return <>#{String(value)}</>;
       return (
-        <a href={`#/${field.target.resource}/${value}`} className="text-indigo-600 hover:underline">
+        <a href={`#/${field.target.resource}/${value}`} className="text-brand-600 hover:underline">
           {row._labels?.[field.key] ?? `#${value}`}
         </a>
       );
@@ -61,7 +61,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
         <button
           type="button"
           title={name}
-          className="flex cursor-pointer flex-col items-start gap-2 text-indigo-600 hover:underline"
+          className="flex cursor-pointer flex-col items-start gap-2 text-brand-600 hover:underline"
           onClick={() => download(url, name).catch((e) => window.alert(e.message))}
         >
           {image && <Picture source={url} path={path} large={large} />}
@@ -78,7 +78,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
             const chip = 'rounded-full bg-slate-100 px-2 py-0.5 text-xs';
             const name = Array.isArray(names) ? names[i] : `#${shortId(id)}`;
             return field.target ? (
-              <a key={id} href={`#/${field.target.resource}/${id}`} className={`${chip} text-indigo-600 hover:underline`}>
+              <a key={id} href={`#/${field.target.resource}/${id}`} className={`${chip} text-brand-600 hover:underline`}>
                 {name}
               </a>
             ) : (
@@ -101,7 +101,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       // Without a time, `new Date` would read it as UTC and may show the day before.
       return <>{new Date(`${value}T00:00:00`).toLocaleDateString(locale())}</>;
     case 'email':
-      return <a href={`mailto:${value}`} className="text-indigo-600 hover:underline">{String(value)}</a>;
+      return <a href={`mailto:${value}`} className="text-brand-600 hover:underline">{String(value)}</a>;
     case 'json':
       return <pre className="overflow-x-auto text-xs">{JSON.stringify(value, null, 2)}</pre>;
     default:
@@ -213,7 +213,7 @@ function ManyToMany({ field, value, onChange, choicesUrl, onError }: InputProps)
           <label key={id} className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 accent-indigo-600"
+              className="size-4 accent-brand-600"
               checked={chosen.includes(id)}
               onChange={(e) => onChange(e.target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))}
             />
@@ -290,7 +290,7 @@ function BuiltIn(props: InputProps) {
           id={field.key}
           name={field.key}
           type="checkbox"
-          className="size-4 accent-indigo-600"
+          className="size-4 accent-brand-600"
           checked={value === true}
           onChange={(e) => onChange(e.target.checked)}
         />

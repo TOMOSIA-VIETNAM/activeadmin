@@ -101,7 +101,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
         <input
           type="checkbox"
           role="switch"
-          className="size-4 cursor-pointer accent-indigo-600"
+          className="size-4 cursor-pointer accent-brand-600"
           aria-label={t('list.edit_cell', { field: field.label, id: shortId(row.id) })}
           checked={row[field.key] === true}
           aria-busy={saving}
@@ -119,7 +119,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
     };
     return (
       <td className="group max-w-xs cursor-pointer px-4 py-3" onClick={click}>
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${field.kind === 'number' ? 'flex-row-reverse' : ''}`}>
           <span className="min-w-0 truncate">
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
           </span>
@@ -127,7 +127,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
           <button
             ref={pencil}
             type="button"
-            className="cursor-pointer text-slate-400 opacity-0 hover:text-indigo-600 focus-visible:opacity-100 group-hover:opacity-100"
+            className="cursor-pointer text-slate-400 opacity-0 hover:text-brand-600 focus-visible:opacity-100 group-hover:opacity-100"
             aria-label={t('list.edit_cell', { field: field.label, id: shortId(row.id) })}
             onClick={open}
           >

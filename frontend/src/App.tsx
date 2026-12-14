@@ -29,6 +29,8 @@ export default function App() {
   const [visit, setVisit] = useState(0);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
+  // Whether the menu is showing on a narrow screen.
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     request<Locale>('/admin/api/locale')
@@ -44,6 +46,7 @@ export default function App() {
       setPath(readHash());
       setVisit((v) => v + 1);
       setError('');
+      setMenu(false);
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
@@ -99,24 +102,28 @@ export default function App() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-4 md:w-60 md:border-b-0 md:border-r">
-        <a href="#/" className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold">
-          <span className="grid size-8 place-items-center rounded-lg bg-indigo-600 text-sm text-white">
-            {meta.title.charAt(0)}
-          </span>
-          {meta.title}
-        </a>
-        {meta.search && <GlobalSearch onError={onError} />}
-        <Menu meta={meta} current={onDashboard ? '#/' : own ? `#/_pages/${own.key}` : `#/${resource?.name}`} />
-        <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
-          <LocaleSwitcher />
-          <button type="button" className="btn" onClick={() => logout()}>
-            {t('actions.sign_out')}
+      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-4 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
+        <div className="mb-4 flex items-center justify-between gap-3 md:mb-5">
+          <a href="#/" className="px-3 text-lg font-bold tracking-tight text-slate-900">
+            {meta.title}
+          </a>
+          <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
+            {t('app.menu')}
           </button>
+        </div>
+        {meta.search && <GlobalSearch onError={onError} />}
+        <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
+          <Menu meta={meta} current={onDashboard ? '#/' : own ? `#/_pages/${own.key}` : `#/${resource?.name}`} />
+          <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
+            <LocaleSwitcher />
+            <button type="button" className="btn" onClick={() => logout()}>
+              {t('actions.sign_out')}
+            </button>
+          </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           {error && (
             <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}

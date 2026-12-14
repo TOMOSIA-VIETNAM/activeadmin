@@ -49,7 +49,7 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
                 aria-selected={g === open}
                 onClick={() => setChosen(g.index)}
                 className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-medium ${
-                  g === open ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+                  g === open ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 {g.label}
