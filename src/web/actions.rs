@@ -26,6 +26,9 @@ pub(super) struct Chosen {
     /// What was typed into the action's form.
     #[serde(default)]
     input: Map<String, Value>,
+    /// The text typed to confirm it.
+    #[serde(default)]
+    confirmation: String,
 }
 
 pub(super) async fn run(
@@ -33,8 +36,13 @@ pub(super) async fn run(
     State(state): State<StationState>,
     Path((name, key)): Path<(String, String)>,
     headers: HeaderMap,
-    Json(Chosen { mut ids, input }): Json<Chosen>,
+    Json(chosen): Json<Chosen>,
 ) -> Result<Json<Value>, Error> {
+    let Chosen {
+        mut ids,
+        input,
+        confirmation,
+    } = chosen;
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let action = resource
         .actions
@@ -45,6 +53,19 @@ pub(super) async fn run(
         || !action.allows(&state.ctx, &admin.pid).await
     {
         return Err(Error::NotAllowed);
+    }
+    if let Some(text) = action.confirm_text.as_deref() {
+        if confirmation != text {
+            let message = admin
+                .lang
+                .messages
+                .t("errors.confirmation", &[("text", text)]);
+            // Not a field key, so it can't be taken for one of the inputs.
+            return Err(Error::Invalid(Map::from_iter([(
+                "_confirmation".to_string(),
+                message.into(),
+            )])));
+        }
     }
     ids.sort_unstable();
     ids.dedup();

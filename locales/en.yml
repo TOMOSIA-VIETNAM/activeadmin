@@ -57,6 +57,7 @@ list:
   select_all: Select all
   select_row: "Select item #%{id}"
   confirm_action: "%{action}: %{count} items. Are you sure?"
+  type_to_confirm: "Type %{text} to confirm"
   no_match: Nothing matches.
   count: "%{count} items"
   page: "Page %{page}/%{total}"
@@ -123,6 +124,7 @@ values:
   true_label: "Yes"
   false_label: "No"
 errors:
+  confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"
   too_short: "%{field} must be at least %{count} characters"

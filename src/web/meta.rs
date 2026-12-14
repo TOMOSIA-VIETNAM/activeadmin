@@ -77,6 +77,12 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     "confirm": action.confirm,
                     "fields": fields,
                 });
+                if action.destructive {
+                    shown["destructive"] = true.into();
+                }
+                if let Some(text) = &action.confirm_text {
+                    shown["confirm_text"] = text.as_str().into();
+                }
                 if let Some(view) = action.view {
                     shown["view"] = if view == View::Show { "show" } else { "index" }.into();
                 }

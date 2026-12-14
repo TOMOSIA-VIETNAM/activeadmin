@@ -73,6 +73,19 @@ CustomAction::new("publish", "Publish", publish)
 - **`visible_on`** puts the button only above the list (`View::Index`) or only
   on a record's page (`View::Show`). It isn't a permission.
 
+### Ones that are hard to undo
+
+```rust
+CustomAction::new("purge", "Purge", purge)
+    .destructive()           // a red button, and it asks before running
+    .confirm_text("PURGE")   // which also has to be typed, exactly
+```
+
+Each works without the other. The dialog says how many records it will run on,
+and the server refuses a run without the right text. That text guards against a
+slip, not against anyone, since it's on the screen: `requires` and `allowed_if`
+decide who may run it.
+
 ## Edit many at once
 
 Say which fields may be changed on many records together:
