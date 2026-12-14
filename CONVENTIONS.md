@@ -28,4 +28,6 @@
 - Text shown to users goes through i18n. `en.yml` and `vi.yml` have the same
   keys.
 - A new field kind comes with its constructor, validation, interface and tests.
+- How to use a feature is written in `docs/`, on the page it belongs to. The
+  README only introduces the panel and points there.
 - After editing `frontend/src`, rebuild and commit `frontend/dist`.

@@ -1,0 +1,83 @@
+# Getting started
+
+## Quick start
+
+In a Loco app created with the SaaS starter:
+
+```sh
+cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+
+cargo stationmaster install            # add the panel to the app
+cargo stationmaster resource product   # manage a table
+ADMIN_EMAILS=you@example.com cargo loco start
+```
+
+Open `/admin` and sign in with that email. If you have no account yet:
+
+```sh
+curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
+  -d '{"name":"You","email":"you@example.com","password":"change-me"}'
+```
+
+`resource` reads the model in `src/models/_entities/` and writes
+`src/admin/<table>.rs`, guessing each field from its column type. Edit that file
+to change labels or options. For a `category_id` dropdown, add `category`
+first. Columns that look secret (passwords, tokens) are left out.
+
+## Set it up by hand
+
+1. Add the dependency:
+
+```toml
+stationmaster = { git = "https://github.com/tungnt1203/stationmaster" }
+```
+
+   The app needs Loco's `auth` and database features, and a `users` table with
+   sign-in (Loco's SaaS starter has both).
+2. Describe a resource (any SeaORM entity with an integer or [UUID](#uuid-ids)
+   `id`):
+
+```rust
+Resource::new::<Entity, ActiveModel>("products", "Products")
+    .field(Field::text("name").searchable().sortable())
+    .field(Field::number("price").sortable())
+    .field(Field::select("status", &[("draft", "Draft")]).filterable())
+    .field(Field::textarea("description"))
+    .field(Field::datetime("created_at").label("Created").sortable())
+```
+
+3. Mount it in `impl Hooks for App`:
+
+```rust
+async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+    Station::new("My App")
+        .resource(products::resource())
+        .authorize(is_admin) // async fn(AppContext, user_pid: String) -> bool
+        .mount(router, ctx)
+}
+```
+
+4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
+   `authorize`, nobody is let in.
+
+## UUID ids
+
+A table with a UUID `id` works like any other, relations included. Nothing to
+configure. Two things to know:
+
+- Something has to make the id of a new record: a default in the database, or
+  your entity's `ActiveModelBehavior`:
+
+  ```rust
+  impl ActiveModelBehavior for ActiveModel {
+      fn new() -> Self {
+          Self {
+              id: Set(Uuid::new_v4()),
+              ..ActiveModelTrait::default()
+          }
+      }
+  }
+  ```
+
+- Random ids don't say which record is newest, so lists go by `created_at` if
+  the table has it.

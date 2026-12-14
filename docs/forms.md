@@ -1,0 +1,72 @@
+# Forms
+
+## Saving
+
+A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
+saves too. Leaving a form with unsaved changes asks first.
+
+## Long lists
+
+A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a
+box to type in, matching any part of a label. `belongs_to` and many-to-many do
+the same once there are many records.
+
+## Duplicate a record
+
+```rust
+products::resource()
+    .duplicable()
+    .duplicate_except(&["status"])   // optional
+```
+
+**Duplicate**, on a record and on its row, opens the form for a new one filled
+in from it. Nothing is created until the user saves, and saving is an ordinary
+create: the `Create` permission, `rows`, validations, hooks and history apply.
+
+`unique` fields, passwords, read-only fields and fields left off the form start
+as they would on any new record. Many-to-many
+choices are copied; the records of a `has_many` aren't. A copied file is the same
+file, which stays until no record holds it.
+
+## Prefill a new record
+
+Name the fields a link may fill in, for links from your own pages, emails or
+dashboards:
+
+```rust
+products::resource().prefillable(&["status", "category_id"])
+```
+
+`/admin/products/new?v.status=draft&v.category_id=3` then opens the form with
+both filled in. Give many-to-many ids with commas between them
+(`v.tags=1,2`), and a boolean as `true` or `false`.
+
+Other fields are ignored, as is a value the field can't hold. Nothing is
+created until the user saves, and saving is an ordinary create: the `Create`
+permission, `rows`, validations, hooks and history apply.
+
+Anyone can write such a link, so name only what's harmless to save without a
+second look. Passwords, files, formatted text and fields the form can't write
+stop `mount`.
+
+## Edit conflicts
+
+Two people open the same record; both save. Without this, the second save
+silently undoes the first. Name a column that tells versions apart:
+
+```rust
+products::resource().lock_version("updated_at")
+```
+
+The second person is then told what changed while they were editing, and chooses
+to load that version or save theirs over it.
+
+The column is a timestamp, set on every save, or an integer, counted up on every
+save. The panel writes it, so it can't be a field the form edits.
+
+Over the API, records come with `_version`. Send it back with a `PUT` or `PATCH`
+and an out-of-date one is refused with status 409; without it nothing is
+checked.
+
+Only changes that move the column are noticed. If your own code writes the
+table, custom actions included, have it move the column too.

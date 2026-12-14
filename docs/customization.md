@@ -1,0 +1,109 @@
+# Your own UI
+
+## Dashboard
+
+Add cards and the panel opens on a dashboard. A card runs your own query:
+
+```rust
+use stationmaster::Card;
+
+Station::new("My App")
+    .card(Card::value("users", "Users", |ctx| async move {
+        users::Entity::find().count(&ctx.db).await.map_err(|e| e.to_string())
+    }))
+    .card(Card::bars("by_status", "Products by status", |ctx| async move {
+        Ok(vec![("Draft".into(), 3.0), ("Published".into(), 12.0)])
+    }))
+```
+
+Everyone let into the panel sees every card. Limit one with
+`.authorize(|ctx, user_pid| async move { ... })`. Translate headings under
+`groups.Shop` and card titles under `cards.users`.
+
+## Your own pages
+
+For a report or a tool that isn't a table, add a page. Your server code loads
+the data:
+
+```rust
+use serde_json::json;
+use stationmaster::Page;
+
+Station::new("My App")
+    .page(
+        Page::new("sales", "Sales report")
+            .icon("📈")
+            .load(|request| async move {
+                let year = request.params.get("year").cloned();
+                sales_in(&request.ctx, year).await.map_err(|e| e.to_string())
+            }),
+    )
+    .script(include_str!("admin.js"))
+```
+
+and your JavaScript draws it, under the same key:
+
+```js
+// admin.js
+stationmaster.page('sales', {
+  render(el, data, { reload }) {
+    const total = document.createElement('p');
+    total.textContent = `Total: ${data.total}`;
+    const lastYear = document.createElement('button');
+    lastYear.className = 'btn';
+    lastYear.textContent = '2025';
+    // Loads again, with these as `request.params`.
+    lastYear.onclick = () => reload({ year: '2025' });
+    el.append(total, lastYear);
+  },
+});
+```
+
+`render` may return a function, called before the page is drawn again or left.
+Set text with `textContent`, not `innerHTML`: your data may hold what users
+typed.
+
+Everyone let into the panel sees every page. Limit one with
+`.authorize(|ctx, user_pid| async move { ... })`: a page runs your own queries,
+so resource permissions don't apply to it by themselves. `.group("Shop")` puts
+it under a menu heading with resources of that group, and `pages.sales` in a
+locale file translates its name.
+
+## Your own components
+
+When a field should look or behave differently, draw it with your own
+JavaScript. No build step, and nothing to fork:
+
+```rust
+// In the resource. The default matches what the slider starts at.
+Field::number("rating").component("stars").default(3)
+
+Station::new("My App").script(include_str!("admin.js"))
+```
+
+```js
+// admin.js
+stationmaster.field('stars', {
+  // In the list and on the record's page.
+  show(el, value) {
+    el.textContent = '★'.repeat(value);
+  },
+  // In the form. Call `onChange` with the new value.
+  edit(el, value, onChange) {
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = 1;
+    input.max = 5;
+    input.value = value ?? 3;
+    input.oninput = () => onChange(Number(input.value));
+    el.append(input);
+  },
+});
+```
+
+Leave out `show` or `edit` to keep the built-in one. The field's kind still
+decides what may be saved, so the server checks a `number` as before. A `json`
+field's value is its text while being edited. Both also get a last argument with
+`field`, and `show` with the whole `record`. Set text with `textContent`, not
+`innerHTML`: values come from your database. The script is public, so keep
+secrets out of it.
