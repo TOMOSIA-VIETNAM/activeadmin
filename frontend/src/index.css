@@ -9,9 +9,9 @@
   --color-brand-600: #0f6b4f;
   --color-brand-700: #0b533d;
 
-  /* A step up from the usual 14px, which tables make tiring to read. */
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.5rem;
+  /* The usual 14px of an admin: as much on a screen as can still be read. */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
 }
 
 /* Nothing tabbed to should end up under a form's Save bar. */
@@ -23,25 +23,28 @@ body {
   @apply min-h-screen bg-slate-50 text-slate-800 antialiased;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
+/* In the base layer, so an input can trade the outline for its own ring. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
 }
 
 @utility btn {
-  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-primary {
-  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-brand-600 bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3 py-1 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-danger {
-  @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility input {
-  @apply min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500;
+  @apply min-h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500;
 }
 @utility card {
-  @apply overflow-hidden rounded-xl border border-slate-200 bg-white;
+  @apply overflow-hidden rounded-lg border border-slate-200 bg-white;
 }
 @utility checkbox {
   @apply size-4 accent-brand-600;
@@ -52,7 +55,7 @@ body {
 }
 /* One line of a menu that drops from a button. */
 @utility menu-item {
-  @apply block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100;
+  @apply block w-full cursor-pointer rounded-md px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
 /* Formatted text, shown and while being edited. */

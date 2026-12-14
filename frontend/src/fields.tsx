@@ -62,7 +62,8 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'boolean':
       return <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
     case 'datetime':
-      return <>{new Date(String(value)).toLocaleString(locale())}</>;
+      // Seconds only widen the column.
+      return <>{new Date(String(value)).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })}</>;
     case 'select':
       return (
         <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">

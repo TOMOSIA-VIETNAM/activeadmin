@@ -107,9 +107,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-4 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
-        <div className="mb-4 flex items-center justify-between gap-3 md:mb-5">
-          <a href={href()} className="px-3 text-lg font-bold tracking-tight text-slate-900">
+      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:h-screen md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
+        <div className="mb-4 flex items-center justify-between gap-3 md:mb-3">
+          <a href={href()} className="px-2.5 text-base font-bold tracking-tight text-slate-900">
             {meta.title}
           </a>
           <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
@@ -127,8 +127,8 @@ export default function App() {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 flex-1 p-4 md:px-6 md:py-4">
+        <div className="mx-auto max-w-[96rem]">
           {error && (
             <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}

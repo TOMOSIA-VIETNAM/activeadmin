@@ -72,8 +72,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{titleOf(resource, id, row)}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
           <a href={list} className="btn">{t('actions.back')}</a>
@@ -115,9 +115,9 @@ export default function Show({ resource, resources, id, onError }: Props) {
           render={(fields) => (
             <dl className="divide-y divide-slate-100">
               {fields.map((f) => (
-                <div key={f.key} className="gap-4 px-6 py-4 text-sm sm:grid sm:grid-cols-4">
+                <div key={f.key} className="gap-4 px-4 py-2 text-sm sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
                   <dt className="font-medium text-slate-500">{f.label}</dt>
-                  <dd className="sm:col-span-3"><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
+                  <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
                 </div>
               ))}
             </dl>
@@ -130,7 +130,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
           const child = resources.find((r) => r.name === name);
           return (
             child && (
-              <section key={`${name}.${key}`} className="mt-8">
+              <section key={`${name}.${key}`} className="mt-5">
                 <List
                   resource={child}
                   related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}

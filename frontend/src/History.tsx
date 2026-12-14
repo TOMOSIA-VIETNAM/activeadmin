@@ -80,12 +80,12 @@ export default function History({ resource, id, version, onError }: Props) {
 
   if (!entries) return null;
   return (
-    <section className="mt-8">
-      <h2 className="mb-2 text-lg font-semibold">{t('history.title')}</h2>
+    <section className="mt-5">
+      <h2 className="mb-1.5 text-base font-semibold">{t('history.title')}</h2>
       <ol className="card divide-y divide-slate-100 text-sm">
-        {entries.length === 0 && <li className="px-6 py-4 text-slate-500">{t('history.empty')}</li>}
+        {entries.length === 0 && <li className="px-4 py-2 text-slate-500">{t('history.empty')}</li>}
         {entries.map((entry) => (
-          <li key={entry.id} className="px-6 py-3">
+          <li key={entry.id} className="px-4 py-2">
             <div className="flex flex-wrap justify-between gap-2">
               <span>
                 <span className="font-medium">{entry.user}</span>{' '}
@@ -98,7 +98,7 @@ export default function History({ resource, id, version, onError }: Props) {
               .map((f) => {
                 const change = entry.changes[f.key];
                 return (
-                  <div key={f.key} className="mt-1 break-words text-slate-500">
+                  <div key={f.key} className="mt-0.5 break-words text-slate-500">
                     {f.label}:{' '}
                     {change ? (
                       <>

@@ -30,7 +30,7 @@ export default function GlobalSearch({ onError }: { onError: (e: unknown) => voi
 
   return (
     <>
-      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-4" onClick={() => setOpen(true)}>
+      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-3" onClick={() => setOpen(true)}>
         {t('search.open')}
         <kbd className="rounded border border-slate-200 px-1 text-xs text-slate-400">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>

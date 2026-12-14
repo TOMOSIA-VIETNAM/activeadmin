@@ -97,7 +97,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
 
   if (toggle) {
     return (
-      <td className="px-4 py-3">
+      <td className="px-3 py-1.5">
         <input
           type="checkbox"
           role="switch"
@@ -118,7 +118,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
       if (!(event.target as Element).closest('a, button')) open();
     };
     return (
-      <td className="group max-w-xs cursor-pointer px-4 py-3" onClick={click}>
+      <td className="group max-w-xs cursor-pointer px-3 py-1.5" onClick={click}>
         <div className={`flex items-center gap-2 ${field.kind === 'number' ? 'flex-row-reverse' : ''}`}>
           <span className="min-w-0 truncate">
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
@@ -157,7 +157,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
   };
 
   return (
-    <td className="min-w-48 px-4 py-2">
+    <td className="min-w-48 px-3 py-0.5">
       <form onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input

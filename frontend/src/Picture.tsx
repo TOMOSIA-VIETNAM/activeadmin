@@ -41,6 +41,6 @@ export default function Picture({ source, path, large }: { source: string | Blob
   }, [source, path]);
 
   if (!src) return null;
-  const size = large ? 'max-h-64 max-w-full' : 'size-10 object-cover';
+  const size = large ? 'max-h-64 max-w-full' : 'size-7 object-cover';
   return <img src={src} alt={path.split('/').pop()} className={`rounded-md border border-slate-200 ${size}`} />;
 }
