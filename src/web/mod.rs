@@ -60,6 +60,7 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
         .route("/resources/{name}/export", get(export::csv))
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/resources/{name}/bulk", post(bulk::edit))
+        .route("/resources/{name}/bulk-delete", post(bulk::delete))
         .route(
             "/resources/{name}/uploads/{field}",
             post(files::upload).layer(DefaultBodyLimit::max(files::MAX_BYTES)),
