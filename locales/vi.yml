@@ -63,6 +63,8 @@ list:
   per_page: "%{count} dòng / trang"
   selected: "Đã chọn %{count}"
   clear_selection: Bỏ chọn
+  select_all_matching: "Chọn tất cả %{count}"
+  too_many_to_select: "Có %{count} mục khớp: lọc còn tối đa %{max} để chọn tất cả."
   too_many_selected: "Chọn tối đa %{max} mục để thao tác."
   edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"

@@ -72,6 +72,7 @@ list is done.
 - Filters on text fields
 - Actions that run on no record
 - A default scope, counts on scope tabs, and leaving out "All"
+- Selecting every record that matches, not only a page
 
 ## To do
 

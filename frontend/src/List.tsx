@@ -16,7 +16,7 @@ import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from './route';
 import { clicked, readOrder, writeOrder } from './sort';
-import { MAX_PICKED, pick, refresh, span } from './selection';
+import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
 
 type Props = {
   resource: Resource;
@@ -58,6 +58,10 @@ export default function List({ resource, onError, related }: Props) {
   /** The row clicked last, where a Shift+click starts from. */
   const anchor = useRef<Id>(undefined);
   const selected = picked.map((r) => r.id);
+  // Whether all the matching rows are being fetched, to be picked.
+  const [gathering, setGathering] = useState(false);
+  // Goes up when the list changes what it lists, which drops the picks.
+  const listing = useRef(0);
   const [notice, setNotice] = useState('');
   // Whether a narrow screen is showing the filters.
   const [unfolded, setUnfolded] = useState(false);
@@ -87,6 +91,10 @@ export default function List({ resource, onError, related }: Props) {
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
   // The trash is worked through one record at a time, so it has no limit.
   const tooMany = !trashed && picked.length > MAX_PICKED;
+  // With the whole page picked, the rest may be wanted too.
+  const more = allSelected && data && data.total > rows.length && picked.length < data.total ? data.total : 0;
+  // Some of what's picked is out of sight.
+  const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
 
   const editableCell = (f: Field, row: Row) =>
     f.inline_editable &&
@@ -177,7 +185,10 @@ export default function List({ resource, onError, related }: Props) {
   }, [query, filters, scope, trashed, version]);
 
   // Picks last through pages and sorting, not a change of what's listed.
-  useEffect(() => setPicked([]), [query.q, filters, scope, trashed]);
+  useEffect(() => {
+    listing.current++;
+    setPicked([]);
+  }, [query.q, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const order = query.sort ? readOrder(query.sort) : resource.sort;
@@ -189,6 +200,22 @@ export default function List({ resource, onError, related }: Props) {
     // The server only takes sortable columns, so build on those.
     const next = clicked(order.filter((o) => sortable(o.key)), key, adding);
     setQuery((c) => ({ ...c, page: 1, sort: writeOrder(next) }));
+  };
+
+  /** Pick every row the search, filters and scope match, on all pages. */
+  const pickAll = () => {
+    const asked = params();
+    asked.set('per_page', String(PAGE_SIZE));
+    const from = listing.current;
+    setGathering(true);
+    everyRow((page) => {
+      asked.set('page', String(page));
+      return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
+    })
+      // Unless what's listed changed meanwhile.
+      .then((all) => from === listing.current && setPicked(all))
+      .catch(onError)
+      .finally(() => setGathering(false));
   };
 
   const filterBy = (key: string, value: string) => {
@@ -351,6 +378,14 @@ export default function List({ resource, onError, related }: Props) {
         {selectable && (
           <div className={`${toolbar ? `col-start-1 row-start-1 sm:z-10 ${covered ? PHONE_DOCK : 'max-sm:hidden sm:invisible'}` : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
+            {more > 0 &&
+              (more > MAX_PICKED ? (
+                <span className="text-slate-500">{t('list.too_many_to_select', { count: more, max: MAX_PICKED })}</span>
+              ) : (
+                <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" disabled={gathering} onClick={pickAll}>
+                  {t('list.select_all_matching', { count: more })}
+                </button>
+              ))}
             {selected.length > 0 && (
               <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
                 {t('list.clear_selection')}
@@ -363,7 +398,7 @@ export default function List({ resource, onError, related }: Props) {
               ) : (
                 <>
                   {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                  <Actions resource={resource} ids={selected} view="index" only={runnable} rows={judged} onDone={done} onError={onError} />
+                  <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={runnable} rows={judged} onDone={done} onError={onError} />
                   {resource.can.delete && (
                     <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
                   )}

@@ -115,8 +115,14 @@ changed. To keep users from records, use [`rows`](permissions.md).
 
 Tick rows to edit, delete or run an action on them. Shift+click ticks every row
 between the last one clicked and this one. The selection stays while you change
-pages or sort, and is cleared by a new search, filter or scope. Up to 500
-records can be acted on at once. It isn't kept when you leave the list.
+pages or sort, and is cleared by a new search, filter or scope. It isn't kept
+when you leave the list.
+
+With a whole page ticked, "Select all 320" ticks every row that matches the
+search, filters and scope, on every page. The rows are picked then and there:
+what matches later isn't added. An action on picks you can't all see asks before
+it runs, with or without `.confirm()`. Up to 500 records can be acted on at
+once, so a longer list has to be narrowed first.
 
 ## Go through records
 

@@ -1,6 +1,6 @@
 // Which rows of a list are picked. Whole rows are kept, not only their ids, so
 // that what may be done to them is still known on another page.
-import type { Id, Row } from './api';
+import type { Id, List, Row } from './api';
 
 /** The most the server acts on at once: `MAX_RECORDS` in `web/actions.rs`. */
 export const MAX_PICKED = 500;
@@ -29,4 +29,18 @@ export function span(page: Row[], from: Id | undefined, clicked: Id): Row[] {
 export function refresh(picked: Row[], page: Row[]): Row[] {
   const now = new Map(page.map((r) => [r.id, r]));
   return picked.map((r) => now.get(r.id) ?? r);
+}
+
+/** The most rows the server hands over in one page: `MAX_PER_PAGE`. */
+export const PAGE_SIZE = 100;
+
+/** Every row of a list, asking for one page after another. */
+export async function everyRow(page: (number: number) => Promise<List>): Promise<Row[]> {
+  let all: Row[] = [];
+  for (let number = 1; ; number++) {
+    const { rows, total_pages } = await page(number);
+    // A row added meanwhile pushes others on to the next page: pick them once.
+    all = pick(all, rows, true);
+    if (number >= total_pages || rows.length === 0 || all.length > MAX_PICKED) return all;
+  }
 }
