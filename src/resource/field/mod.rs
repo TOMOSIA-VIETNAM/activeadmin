@@ -77,6 +77,8 @@ pub struct Field {
     pub on_index: bool,
     pub on_show: bool,
     pub on_form: bool,
+    /// Set by [`Field::inline_editable`].
+    pub inline_editable: bool,
     /// A hint under the input.
     pub help: Option<String>,
     /// Greyed-out text in an empty input.
@@ -124,6 +126,7 @@ impl Field {
             on_index: true,
             on_show: true,
             on_form: true,
+            inline_editable: false,
             help: None,
             placeholder: None,
             default: None,
@@ -275,6 +278,20 @@ impl Field {
     #[must_use]
     pub fn hide_on_form(mut self) -> Self {
         self.on_form = false;
+        self
+    }
+
+    /// Change it right in the list: click the cell, type, press Enter. A
+    /// checkbox saves as soon as it's clicked. The record is saved as if
+    /// edited by itself, so permissions, `rows`, validations, hooks and
+    /// history all apply.
+    ///
+    /// ```ignore
+    /// Field::boolean("active").inline_editable()
+    /// ```
+    #[must_use]
+    pub fn inline_editable(mut self) -> Self {
+        self.inline_editable = true;
         self
     }
 

@@ -295,7 +295,10 @@ impl Station {
                 )));
             }
             let wrong = resource.bad_lock().or_else(|| resource.bad_trash());
-            if let Some(wrong) = wrong.or_else(|| resource.bad_bulk()) {
+            if let Some(wrong) = wrong
+                .or_else(|| resource.bad_bulk())
+                .or_else(|| resource.bad_inline())
+            {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: {wrong}",
                     resource.name

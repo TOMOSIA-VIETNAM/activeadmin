@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
 import BulkEdit from './BulkEdit';
-import { download, endpoint, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
+import { download, endpoint, type Field, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
 import Filters from './Filters';
+import InlineCell from './InlineCell';
 import { Value } from './fields';
 import { t } from './i18n';
 import { readList, writeList } from './listUrl';
@@ -60,6 +61,14 @@ export default function List({ resource, onError, related }: Props) {
   const selectable = trashed ? bin.restore || bin.delete : bulk || resource.actions.length > 0;
   const pageIds = data?.rows.map((r) => r.id) ?? [];
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+
+  const editableCell = (f: Field, row: Row) =>
+    f.inline_editable &&
+    !f.readonly &&
+    // No target: the user may not see what there is to choose from.
+    (f.kind !== 'belongs_to' || f.target !== null) &&
+    !row._trashed &&
+    (row._can ?? resource.can).update;
 
   // Wait for a pause in typing before searching.
   useEffect(() => {
@@ -278,11 +287,22 @@ export default function List({ resource, onError, related }: Props) {
                   <td className="px-4 py-3">
                     <a href={`${base}/${row.id}`} className="font-medium text-indigo-600 hover:underline" title={String(row.id)}>#{shortId(row.id)}</a>
                   </td>
-                  {columns.map((f) => (
-                    <td key={f.key} className="max-w-xs truncate px-4 py-3">
-                      <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
-                    </td>
-                  ))}
+                  {columns.map((f) =>
+                    editableCell(f, row) ? (
+                      <InlineCell
+                        key={f.key}
+                        resource={resource}
+                        field={f}
+                        row={row}
+                        onSaved={() => setVersion((v) => v + 1)}
+                        onError={onError}
+                      />
+                    ) : (
+                      <td key={f.key} className="max-w-xs truncate px-4 py-3">
+                        <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
+                      </td>
+                    ),
+                  )}
                   <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">
                     <a href={`${base}/${row.id}`} className="px-2 hover:text-indigo-600">{t('actions.view')}</a>
                     {row._trashed ? (
