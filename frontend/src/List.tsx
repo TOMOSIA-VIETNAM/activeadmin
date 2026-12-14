@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import Actions, { actionsOn } from './Actions';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
@@ -13,6 +13,7 @@ import RowMenu from './RowMenu';
 import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from './route';
+import { MAX_PICKED, pick, refresh, span } from './selection';
 
 type Props = {
   resource: Resource;
@@ -41,7 +42,11 @@ export default function List({ resource, onError, related }: Props) {
   const [scope, setScope] = useState(start.get('scope') ?? '');
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
   const [version, setVersion] = useState(0);
-  const [selected, setSelected] = useState<Id[]>([]);
+  // The chosen rows, from whichever pages they were chosen on.
+  const [picked, setPicked] = useState<Row[]>([]);
+  /** The row clicked last, where a Shift+click starts from. */
+  const anchor = useRef<Id>(undefined);
+  const selected = picked.map((r) => r.id);
   const [notice, setNotice] = useState('');
 
   // The foreign key would repeat the same record on every row.
@@ -62,11 +67,13 @@ export default function List({ resource, onError, related }: Props) {
   const bin = { restore: resource.can.update, delete: resource.can.delete };
   const bulk = resource.bulk.length > 0;
   const selectable = trashed ? bin.restore || bin.delete : bulk || resource.can.delete || actionsOn(resource, 'index').length > 0;
-  const pageIds = data?.rows.map((r) => r.id) ?? [];
+  const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
-  const judged = data?.rows.filter((r) => selected.includes(r.id) && r._can) ?? [];
+  const judged = picked.filter((r) => r._can);
   const runnable = judged.length > 0 ? judged.flatMap((r) => r._can!.actions) : undefined;
-  const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+  const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  // The trash is worked through one record at a time, so it has no limit.
+  const tooMany = !trashed && picked.length > MAX_PICKED;
 
   const editableCell = (f: Field, row: Row) =>
     f.inline_editable &&
@@ -132,8 +139,7 @@ export default function List({ resource, onError, related }: Props) {
           setQuery((c) => ({ ...c, page: next.total_pages }));
         } else {
           setData(next);
-          // Never act on rows that are no longer on screen.
-          setSelected((ids) => ids.filter((id) => next.rows.some((r) => r.id === id)));
+          setPicked((chosen) => refresh(chosen, next.rows));
         }
       })
       .catch(onError);
@@ -141,6 +147,9 @@ export default function List({ resource, onError, related }: Props) {
       stale = true;
     };
   }, [query, filters, scope, trashed, version]);
+
+  // Picks last through pages and sorting, not a change of what's listed.
+  useEffect(() => setPicked([]), [query.q, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const sorted = query.sort
@@ -162,7 +171,6 @@ export default function List({ resource, onError, related }: Props) {
 
   const showTrash = (shown: boolean) => {
     setTrashed(shown);
-    setSelected([]);
     setNotice('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
@@ -175,12 +183,23 @@ export default function List({ resource, onError, related }: Props) {
     setQuery((c) => ({ ...c, q: '', page: 1 }));
   };
 
-  const toggle = (id: Id) =>
-    setSelected((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
+  const toggle = (row: Row, event: ChangeEvent<HTMLInputElement>) => {
+    const { checked } = event.target;
+    const from = (event.nativeEvent as MouseEvent).shiftKey ? anchor.current : undefined;
+    anchor.current = row.id;
+    setPicked((chosen) => pick(chosen, span(rows, from, row.id), checked));
+  };
 
   const done = (message: string) => {
     setNotice(message);
-    setSelected([]);
+    setPicked([]);
+    setVersion((v) => v + 1);
+  };
+
+  /** After one row is deleted or restored, the other picks stay. */
+  const forget = (row: Row) => {
+    setNotice('');
+    setPicked((chosen) => pick(chosen, [row], false));
     setVersion((v) => v + 1);
   };
 
@@ -188,7 +207,7 @@ export default function List({ resource, onError, related }: Props) {
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
     if (!window.confirm(t(question, { id: row.id }))) return;
     request(endpoint(resource, row.id), 'DELETE')
-      .then(() => setVersion((v) => v + 1))
+      .then(() => forget(row))
       .catch(onError);
   };
 
@@ -250,17 +269,25 @@ export default function List({ resource, onError, related }: Props) {
         {selectable && (
           <div className={`flex min-h-16 flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : ''}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
-            {trashed ? (
-              <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
-            ) : (
-              <>
-                {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                <Actions resource={resource} ids={selected} view="index" only={runnable} rows={judged} onDone={done} onError={onError} />
-                {resource.can.delete && (
-                  <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
-                )}
-              </>
+            {selected.length > 0 && (
+              <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
+                {t('list.clear_selection')}
+              </button>
             )}
+            {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: MAX_PICKED })}</span>}
+            <fieldset disabled={tooMany} className="contents">
+              {trashed ? (
+                <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
+              ) : (
+                <>
+                  {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
+                  <Actions resource={resource} ids={selected} view="index" only={runnable} rows={judged} onDone={done} onError={onError} />
+                  {resource.can.delete && (
+                    <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
+                  )}
+                </>
+              )}
+            </fieldset>
           </div>
         )}
         <div className="overflow-x-auto">
@@ -274,7 +301,7 @@ export default function List({ resource, onError, related }: Props) {
                       className="checkbox"
                       aria-label={t('list.select_all')}
                       checked={allSelected}
-                      onChange={() => setSelected(allSelected ? [] : pageIds)}
+                      onChange={() => setPicked((chosen) => pick(chosen, rows, !allSelected))}
                     />
                   </th>
                 )}
@@ -303,7 +330,9 @@ export default function List({ resource, onError, related }: Props) {
                         className="checkbox"
                         aria-label={t('list.select_row', { id: row.id })}
                         checked={selected.includes(row.id)}
-                        onChange={() => toggle(row.id)}
+                        // Shift+click would otherwise also select the page's text.
+                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                        onChange={(e) => toggle(row, e)}
                       />
                     </td>
                   )}
@@ -345,7 +374,7 @@ export default function List({ resource, onError, related }: Props) {
                           resource={resource}
                           ids={[row.id]}
                           can={row._can ?? bin}
-                          onDone={() => done('')}
+                          onDone={() => forget(row)}
                           onError={onError}
                         />
                       </span>

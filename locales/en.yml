@@ -52,6 +52,8 @@ list:
   page_size: Rows per page
   per_page: "%{count} per page"
   selected: "%{count} selected"
+  clear_selection: Clear selection
+  too_many_selected: "Select %{max} or fewer to act on them."
   edit_cell: "Edit %{field} of #%{id}"
   skipped: "(Skipped %{count} this can't be done to.)"
   select_all: Select all

@@ -31,3 +31,5 @@
 - How to use a feature is written in `docs/`, on the page it belongs to. The
   README only introduces the panel and points there.
 - After editing `frontend/src`, rebuild and commit `frontend/dist`.
+- Logic in the UI that can be kept apart from React has tests beside it, run
+  with `npm test` in `frontend` (Node 22.18 or newer).
