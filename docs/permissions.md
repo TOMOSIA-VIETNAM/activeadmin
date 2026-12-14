@@ -91,3 +91,10 @@ sent. A field they may not edit is like a `readonly` one.
 
 When such a user creates a record, a column that can't be empty needs a default
 from the database or from [`before_save`](records.md#hooks).
+
+## What a user sees
+
+A record that doesn't exist, or that's outside `rows`, shows a "not found" page,
+and so does a resource the user may not read, so neither gives away what's
+there. Opening a form without the permission to save it says so at once. The
+server checks every request whatever the pages show.

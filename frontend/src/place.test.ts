@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { place } from './place.ts';
+
+const meta = { dashboard: false, resources: [{ name: 'posts' }], pages: [{ key: 'stats' }] };
+const at = (path: string, known = meta) => place(path.split('/'), known);
+
+test('a resource has a list, new, show and edit', () => {
+  assert.deepEqual(at('posts'), { page: 'list', name: 'posts' });
+  assert.deepEqual(at('posts/'), { page: 'list', name: 'posts' });
+  assert.deepEqual(at('posts/new'), { page: 'new', name: 'posts' });
+  assert.deepEqual(at('posts/3'), { page: 'show', name: 'posts', id: '3' });
+  assert.deepEqual(at('posts/3/edit'), { page: 'edit', name: 'posts', id: '3' });
+});
+
+test('the panel starts on the dashboard, else the first resource or page', () => {
+  assert.deepEqual(at('', { ...meta, dashboard: true }), { page: 'dashboard' });
+  assert.deepEqual(at(''), { page: 'list', name: 'posts' });
+  assert.deepEqual(at('', { ...meta, resources: [] }), { page: 'custom', key: 'stats' });
+  assert.deepEqual(at('', { ...meta, resources: [], pages: [] }), { page: 'empty' });
+});
+
+test('any other address is not found', () => {
+  assert.deepEqual(at('_pages/stats'), { page: 'custom', key: 'stats' });
+  for (const path of ['nothing', 'nothing/3', '_pages', '_pages/nothing', '_pages/stats/x', 'posts/3/x', 'posts/new/edit', 'posts/3/edit/x']) {
+    assert.deepEqual(at(path), { page: 'not_found' }, path);
+  }
+});

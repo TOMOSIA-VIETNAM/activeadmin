@@ -1,6 +1,9 @@
 language:
   name: Tiếng Việt
 actions:
+  home: "Về trang đầu"
+  to_list: "Về danh sách"
+  retry: "Thử lại"
   new: Thêm mới
   export: Xuất CSV
   restore: Khôi phục
@@ -126,6 +129,8 @@ values:
   true_label: Có
   false_label: Không
 errors:
+  not_found_hint: "Có thể nó đã bị xoá, hoặc địa chỉ không đúng."
+  load_failed: "Không tải được trang này"
   confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"

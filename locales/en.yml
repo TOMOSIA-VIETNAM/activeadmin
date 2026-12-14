@@ -1,6 +1,9 @@
 language:
   name: English
 actions:
+  home: "Go to the first page"
+  to_list: "Back to the list"
+  retry: "Try again"
   new: New
   save: Save
   cancel: Cancel
@@ -126,6 +129,8 @@ values:
   true_label: "Yes"
   false_label: "No"
 errors:
+  not_found_hint: "It may have been deleted, or the address is wrong."
+  load_failed: "This page couldn't be loaded"
   confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"

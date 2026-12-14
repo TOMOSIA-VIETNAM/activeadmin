@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
+import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
@@ -147,10 +148,16 @@ export default function Form({ resource, id, start, onError }: Props) {
     setValues(opened.current);
   };
 
-  useEffect(() => {
+  // Why there's no record to start from.
+  const [failed, setFailed] = useState<Error>();
+  const load = () => {
     if (!source) return;
-    request<Row>(endpoint(resource, source)).then(copy ? fill : show).catch(onError);
-  }, []);
+    setFailed(undefined);
+    request<Row>(endpoint(resource, source))
+      .then(copy ? fill : show)
+      .catch((e: Error) => (e instanceof ApiError && e.status === 401 ? onError(e) : setFailed(e)));
+  };
+  useEffect(load, []);
 
   /** Save what's in the form over `version` of the record. */
   const save = (version?: unknown) => {
@@ -200,6 +207,18 @@ export default function Form({ resource, id, start, onError }: Props) {
   /** The fields they changed since this form loaded the record. */
   const changed =
     theirs && saved ? shown.filter((f) => JSON.stringify(theirs[f.key]) !== JSON.stringify(saved[f.key])) : [];
+
+  if (failed) return <LoadFailed error={failed} list={listPage(resource.name)} onRetry={load} />;
+  // Better said now than when saving.
+  const allowed = id ? !saved || (saved._can ?? resource.can).update : resource.can.create;
+  if (!allowed) {
+    return (
+      <ErrorPage title={saved?._trashed ? t('list.in_trash') : t('errors.not_allowed')}>
+        {id && <a href={`${base}/${id}`} className="btn">{t('actions.view')}</a>}
+        <a href={listPage(resource.name)} className="btn">{t('actions.to_list')}</a>
+      </ErrorPage>
+    );
+  }
 
   return (
     <>
