@@ -354,6 +354,12 @@ impl Station {
                     resource.name, field.key
                 )));
             }
+            if resource.hidden_from_menu && resource.group.is_some() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: it's in a menu group and hidden from the menu",
+                    resource.name
+                )));
+            }
             let sort = resource.starting_sort();
             for (at, (column, _)) in sort.iter().enumerate() {
                 let figure = resource

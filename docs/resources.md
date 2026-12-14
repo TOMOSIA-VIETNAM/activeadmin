@@ -74,3 +74,14 @@ products::resource().group("Shop").icon("box")
 
 The sidebar can be collapsed to its icons. An entry without one then shows its
 first letter.
+
+A resource reached from somewhere else, such as the lines of an order, can stay
+out of the menu:
+
+```rust
+line_items::resource().hide_from_menu()
+```
+
+Its pages still open by their address, and `belongs_to` choices, `has_many`
+lists and the search work as before. It keeps nobody out: that's what
+[permissions](permissions.md) are for. It can't have a `group` as well.

@@ -58,6 +58,8 @@ pub struct Resource {
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
     pub(crate) global_search: bool,
+    /// Set by [`Resource::hide_from_menu`].
+    pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
     pub(crate) exportable: bool,
     /// Set by [`Resource::duplicable`].
@@ -122,6 +124,7 @@ impl Resource {
             filters: Vec::new(),
             bulk: Vec::new(),
             global_search: true,
+            hidden_from_menu: false,
             exportable: false,
             duplicable: false,
             not_copied: Vec::new(),
@@ -172,6 +175,16 @@ impl Resource {
     #[must_use]
     pub fn icon(mut self, icon: &str) -> Self {
         self.icon = Some(icon.to_string());
+        self
+    }
+
+    /// Leave it out of the menu, for records reached from somewhere else: the
+    /// lines of an order, say. Its pages, `belongs_to` choices, `has_many`
+    /// lists and the search work as before, and so does who may do what: this
+    /// keeps nobody out.
+    #[must_use]
+    pub fn hide_from_menu(mut self) -> Self {
+        self.hidden_from_menu = true;
         self
     }
 

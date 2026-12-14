@@ -164,6 +164,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "label": messages.resource_label(r),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
             "icon": r.icon,
+            "in_menu": !r.hidden_from_menu,
             "fields": fields,
             "sections": sections,
             "has_many": has_many,

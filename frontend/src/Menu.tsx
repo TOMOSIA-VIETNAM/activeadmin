@@ -23,7 +23,7 @@ type Entry = { href: string; label: string; icon: string | null; group: string |
  * it first appears.
  */
 function grouped(meta: Meta) {
-  const resources: Entry[] = meta.resources.map((r) => ({ ...r, href: href(r.name) }));
+  const resources: Entry[] = meta.resources.filter((r) => r.in_menu).map((r) => ({ ...r, href: href(r.name) }));
   const pages: Entry[] = meta.pages.map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
   const groups = new Map<string, { heading: string; members: Entry[] }>();
   const add = (key: string, heading: string, entry: Entry) => {
@@ -40,7 +40,7 @@ function grouped(meta: Meta) {
 export default function Menu({ meta, current, narrow }: Props) {
   const here = (href: string) => (href === current ? 'page' : undefined);
   // Room for icons only if anything has one, so the labels line up.
-  const icons = [...meta.resources, ...meta.pages].some((e) => e.icon);
+  const icons = [...meta.resources.filter((r) => r.in_menu), ...meta.pages].some((e) => e.icon);
   const entry = (to: string, label: string, drawn: ReactNode) => (
     <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
       <a href={to} aria-current={here(to)} className={`${link} ${narrow ? 'md:justify-center md:px-0' : ''}`}>

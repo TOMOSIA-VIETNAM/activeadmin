@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { place } from './place.ts';
 
-const meta = { dashboard: false, resources: [{ name: 'posts' }], pages: [{ key: 'stats' }] };
+const meta = { dashboard: false, resources: [{ name: 'posts', in_menu: true }], pages: [{ key: 'stats' }] };
 const at = (path: string, known = meta) => place(path.split('/'), known);
 
 test('a resource has a list, new, show and edit', () => {
@@ -18,6 +18,14 @@ test('the panel starts on the dashboard, else the first resource or page', () =>
   assert.deepEqual(at(''), { page: 'list', name: 'posts' });
   assert.deepEqual(at('', { ...meta, resources: [] }), { page: 'custom', key: 'stats' });
   assert.deepEqual(at('', { ...meta, resources: [], pages: [] }), { page: 'empty' });
+});
+
+test('what the menu leaves out has its pages, but the panel does not start there', () => {
+  const lines = { name: 'lines', in_menu: false };
+  const known = { ...meta, resources: [lines, ...meta.resources] };
+  assert.deepEqual(at('', known), { page: 'list', name: 'posts' });
+  assert.deepEqual(at('lines/3', known), { page: 'show', name: 'lines', id: '3' });
+  assert.deepEqual(at('', { ...meta, resources: [lines] }), { page: 'custom', key: 'stats' });
 });
 
 test('any other address is not found', () => {
