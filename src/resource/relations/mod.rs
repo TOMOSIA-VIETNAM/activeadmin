@@ -2,12 +2,15 @@
 //! them backwards.
 
 mod many;
+mod offered;
 
 pub(crate) use many::Link;
+pub(crate) use offered::ChoiceRule;
+pub use offered::Choosing;
 
 use std::collections::{HashMap, HashSet};
 
-use sea_orm::{DatabaseConnection, DatabaseTransaction, DbErr};
+use sea_orm::{Condition, DatabaseConnection, DatabaseTransaction, DbErr};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
@@ -22,14 +25,23 @@ pub(crate) const MAX_NAMED: usize = 500;
 
 /// Which choices are asked for.
 pub(crate) enum Wanted {
-    /// The newest ones whose name holds this text; all of them if it's empty.
-    Matching(String),
+    /// The newest ones whose name holds this text, all of them if it's empty,
+    /// among those also matching the condition.
+    Matching(String, Option<Condition>),
     /// These ones, to name what's already chosen.
     These(Vec<Id>),
 }
 
 /// For each resource a record points to, by name, the rows the user may reach.
 pub(crate) type Targets<'a> = HashMap<&'a str, Rows>;
+
+/// What limits the records a save may point at.
+pub(crate) struct Limits<'a> {
+    /// The rows of each target this user may reach.
+    pub rows: &'a Targets<'a>,
+    /// A field's own condition on its target, by field.
+    pub narrowed: HashMap<&'a str, Condition>,
+}
 
 fn reachable<'a>(targets: &'a Targets, name: &str) -> &'a Rows {
     // Everything pointed at is listed; if not, give away nothing.
@@ -68,9 +80,12 @@ pub(crate) async fn choices(
         return Ok(Vec::new());
     };
     let rows = match wanted {
-        Wanted::Matching(text) => {
+        Wanted::Matching(text, narrowed) => {
             let column = &target.display;
-            let offered = other.live(reach);
+            let mut offered = other.live(reach);
+            if let Some(condition) = narrowed {
+                offered = offered.and(condition);
+            }
             other
                 .repo
                 .matching(db, column, &text, CHOICES, &offered)
@@ -241,7 +256,7 @@ pub(crate) async fn missing_references(
     resources: &[Resource],
     owner: &Resource,
     input: &Map<String, Value>,
-    targets: &Targets<'_>,
+    limits: &Limits<'_>,
     before: Option<&Value>,
     messages: &Messages,
 ) -> Result<Map<String, Value>, DbErr> {
@@ -250,12 +265,13 @@ pub(crate) async fn missing_references(
         let (Some(target), Some(value)) = (&field.target, input.get(&field.key)) else {
             continue;
         };
-        let reach = reachable(targets, &target.resource);
+        let reach = reachable(limits.rows, &target.resource);
         let Some(other) = find(resources, &target.resource) else {
             continue;
         };
         let mut ids = ids_in(value);
-        let limited = !matches!(reach, Rows::All) || other.trash.is_some();
+        let condition = limits.narrowed.get(field.key.as_str());
+        let limited = !matches!(reach, Rows::All) || other.trash.is_some() || condition.is_some();
         if let (Some(before), true) = (before, limited) {
             let held = ids_in(&before[&field.key]);
             ids.retain(|id| !held.contains(id));
@@ -266,7 +282,10 @@ pub(crate) async fn missing_references(
         let wanted = ids.len();
         // A number can't be looked up among UUIDs, nor the other way round.
         let found = if ids.iter().all(|id| other.takes(*id)) {
-            let offered = other.live(reach);
+            let mut offered = other.live(reach);
+            if let Some(condition) = condition {
+                offered = offered.and(condition.clone());
+            }
             other
                 .repo
                 .pick(db, Some(ids), CHOICES, &offered)

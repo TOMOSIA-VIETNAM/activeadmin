@@ -54,7 +54,7 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
       <div className="flex items-center gap-2 text-sm text-slate-500">
         <span aria-hidden>{field.label}</span>
         <RecordSelect
-          url={`${endpoint(resource)}/options/${field.key}`}
+          url={`${endpoint(resource)}/options/${field.key}?any=1`}
           value={value}
           onChange={onChange}
           none={t('list.all')}

@@ -164,7 +164,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
             field={field}
             value={value}
             onChange={setValue}
-            choicesUrl={`${endpoint(resource)}/options/${field.key}`}
+            choicesUrl={`${endpoint(resource)}/options/${field.key}?record=${encodeURIComponent(row.id)}`}
             uploadUrl=""
             onError={onError}
           />

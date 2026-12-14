@@ -33,6 +33,7 @@ pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
 pub use list::CustomFilter;
 pub(crate) use list::MAX_PER_PAGE;
+pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
 
 /// One admin page over a database table, which must have an `id` column: an
