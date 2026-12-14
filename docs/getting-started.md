@@ -60,6 +60,14 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
    `authorize`, nobody is let in.
 
+## Caching and compression
+
+Browsers, and a CDN in front of the app, keep the interface's scripts and styles
+for a year: their names change when they do. The page itself, and your own
+scripts, are asked about each time and sent again only once they've changed.
+These files are sent with Brotli or gzip to a browser that takes it; there is
+nothing to set up.
+
 ## UUID ids
 
 A table with a UUID `id` works like any other, relations included. Nothing to

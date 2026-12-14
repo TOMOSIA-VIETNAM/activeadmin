@@ -9,6 +9,7 @@ mod action_confirmation;
 mod action_dialog;
 mod action_visibility;
 mod actions;
+mod asset_cache;
 mod bulk;
 mod bulk_delete;
 mod checks;

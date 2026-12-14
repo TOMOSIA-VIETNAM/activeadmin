@@ -1,10 +1,12 @@
 //! The built interface (`cd frontend && npm run build`), embedded in the binary,
 //! and the app's own scripts.
 
+use std::hash::{DefaultHasher, Hasher};
+
 use axum::{
     extract::State,
-    http::{header, Uri},
-    response::IntoResponse,
+    http::{header, HeaderMap, StatusCode, Uri},
+    response::{IntoResponse, Response},
 };
 use include_dir::{include_dir, Dir};
 
@@ -13,6 +15,36 @@ use super::{error::Error, StationState};
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
 const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
+
+/// For a file with a hash of what's in it in its name: it never changes.
+const FOR_GOOD: &str = "public, max-age=31536000, immutable";
+/// Keep it, but ask each time whether it has changed.
+const ASK_FIRST: &str = "no-cache";
+
+/// `response` for a file whose address stays the same when it changes: sent
+/// only if the browser hasn't got this version.
+fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> Response {
+    let mut hasher = DefaultHasher::new();
+    hasher.write(&body);
+    // Weak, as it holds however the body is compressed on the way.
+    let tag = format!("\"{:016x}\"", hasher.finish());
+    let known = request
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|seen| seen.trim().trim_start_matches("W/") == tag);
+    if known {
+        *response.status_mut() = StatusCode::NOT_MODIFIED;
+    } else {
+        *response.body_mut() = body.into();
+    }
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, ASK_FIRST.parse().expect("a header"));
+    let tag = format!("W/{tag}").parse().expect("a header");
+    headers.insert(header::ETAG, tag);
+    response
+}
 
 /// What the app's scripts call to register their components and pages.
 const REGISTRY: &str = "window.stationmaster = {
@@ -24,23 +56,26 @@ const REGISTRY: &str = "window.stationmaster = {
 ";
 
 /// The app's scripts, each in its own scope.
-pub(super) async fn custom(State(state): State<StationState>) -> impl IntoResponse {
+pub(super) async fn custom(State(state): State<StationState>, request: HeaderMap) -> Response {
     let scripts: String = state
         .station
         .scripts
         .iter()
         .map(|script| format!(";(() => {{\n{script}\n}})();\n"))
         .collect();
-    (
-        [(header::CONTENT_TYPE, JAVASCRIPT)],
-        format!("{REGISTRY}{scripts}"),
+    let response = [(header::CONTENT_TYPE, JAVASCRIPT)].into_response();
+    unless_known(
+        &request,
+        format!("{REGISTRY}{scripts}").into_bytes(),
+        response,
     )
 }
 
 pub(super) async fn ui(
     State(state): State<StationState>,
     uri: Uri,
-) -> Result<impl IntoResponse, Error> {
+    request: HeaderMap,
+) -> Result<Response, Error> {
     let path = uri
         .path()
         .trim_start_matches("/admin")
@@ -79,5 +114,9 @@ pub(super) async fn ui(
         // No other page may frame the panel and trick someone into clicking.
         (header::X_FRAME_OPTIONS, "DENY"),
     ];
-    Ok((headers, body))
+    if path == "index.html" {
+        return Ok(unless_known(&request, body, headers.into_response()));
+    }
+    let cached = [(header::CACHE_CONTROL, FOR_GOOD)];
+    Ok((headers, cached, body).into_response())
 }
