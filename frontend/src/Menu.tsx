@@ -9,16 +9,9 @@ type Props = {
 };
 
 const link =
-  'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700';
+  'group flex min-h-8 items-center gap-2 rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700';
 
 type Entry = { href: string; label: string; icon: string | null; group: string | null };
-
-/** A stop on the line: filled where you are. */
-const Stop = () => (
-  <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center">
-    <span className="size-2.5 rounded-full border-2 border-slate-300 group-aria-[current=page]:border-brand-600 group-aria-[current=page]:bg-brand-600" />
-  </span>
-);
 
 /**
  * What has no group first, resources then pages, then each group in the order
@@ -41,20 +34,24 @@ function grouped(meta: Meta) {
 
 export default function Menu({ meta, current }: Props) {
   const here = (href: string) => (href === current ? 'page' : undefined);
+  // Room for icons only if anything has one, so the labels line up.
+  const icons = [...meta.resources, ...meta.pages].some((e) => e.icon);
+  const icon = (of?: string | null) =>
+    icons && <span aria-hidden="true" className="w-4 shrink-0 text-center">{of}</span>;
   return (
-    <nav className="flex flex-col gap-4">
+    <nav className="flex flex-col gap-3">
       {meta.dashboard && (
         <a href={href()} aria-current={here(href())} className={link}>
-          <Stop />
+          {icon()}
           {t('app.dashboard')}
         </a>
       )}
       {grouped(meta).map(([key, { heading, members }]) => (
-        <div key={key} className="flex flex-col gap-1">
-          <p className="px-3 pb-1 text-xs font-medium text-slate-500">{heading}</p>
+        <div key={key} className="flex flex-col gap-0.5">
+          <p className="px-2.5 pb-0.5 text-xs font-medium text-slate-500">{heading}</p>
           {members.map((e) => (
             <a key={e.href} href={e.href} aria-current={here(e.href)} className={link}>
-              {e.icon ? <span aria-hidden="true" className="w-4 shrink-0 text-center">{e.icon}</span> : <Stop />}
+              {icon(e.icon)}
               {e.label}
             </a>
           ))}

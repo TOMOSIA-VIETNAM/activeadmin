@@ -1,3 +1,4 @@
+import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
 import { around, recall } from './browse';
@@ -72,10 +73,20 @@ export default function Show({ resource, resources, id, onError }: Props) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{titleOf(resource, id, row)}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Crumbs href={list} label={resource.label} />
+          <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
+          {/* Apart from the rest, so it isn't hit on the way to them. */}
+          {!row?._trashed && can?.delete && (
+            <>
+              <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
+            </>
+          )}
           <a href={list} className="btn">{t('actions.back')}</a>
           {row?._trashed ? (
             <TrashButtons
@@ -91,9 +102,6 @@ export default function Show({ resource, resources, id, onError }: Props) {
           ) : (
             <>
               {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
-              {can?.delete && (
-                <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
-              )}
               {row && resource.duplicate && (
                 <a href={`${base}/new?copy=${id}`} className="btn">{t('actions.duplicate')}</a>
               )}
@@ -115,22 +123,21 @@ export default function Show({ resource, resources, id, onError }: Props) {
           render={(fields) => (
             <dl className="divide-y divide-slate-100">
               {fields.map((f) => (
-                <div key={f.key} className="gap-4 px-6 py-4 text-sm sm:grid sm:grid-cols-4">
+                <div key={f.key} className="gap-4 px-4 py-2 text-sm sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
                   <dt className="font-medium text-slate-500">{f.label}</dt>
-                  <dd className="sm:col-span-3"><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
+                  <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
                 </div>
               ))}
             </dl>
           )}
         />
       )}
-      {row && resource.history && <History resource={resource} id={id} version={row} onError={onError} />}
       {row &&
         resource.has_many.map(({ resource: name, key }) => {
           const child = resources.find((r) => r.name === name);
           return (
             child && (
-              <section key={`${name}.${key}`} className="mt-8">
+              <section key={`${name}.${key}`} className="mt-5">
                 <List
                   resource={child}
                   related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}
@@ -140,6 +147,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
             )
           );
         })}
+      {row && resource.history && <History resource={resource} id={id} version={row} onError={onError} />}
     </>
   );
 }

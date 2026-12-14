@@ -38,7 +38,7 @@ login:
 bulk:
   deleted: "Deleted %{count}."
   not_deleted: "%{count} couldn't be deleted: %{reasons}"
-  title: "Edit %{count} items"
+  title: "Edit selected (%{count})"
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
@@ -83,7 +83,7 @@ form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
   replace_file: "Replace file"
-  new_title: "New: %{resource}"
+  new_title: "New record"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…
   leave: Leave without saving? Your changes will be lost.

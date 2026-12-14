@@ -1,5 +1,6 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import Actions, { actionsOn } from './Actions';
+import Icon from './components/Icon';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
@@ -235,15 +236,19 @@ export default function List({ resource, onError, related }: Props) {
     download(`${endpoint(resource)}/export?${params()}`, `${resource.name}.csv`).catch(onError);
   };
 
+  const toolbar = searchable || filterable.length > 0 || resource.filters.length > 0;
+  // What can be done with the picked rows lies over the search and filters.
+  const covered = toolbar && selectable && selected.length > 0;
+
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         {related ? (
           <h2 className="text-lg font-semibold">{resource.label}</h2>
         ) : (
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!related && resource.trash && (
             <button
               type="button"
@@ -251,15 +256,19 @@ export default function List({ resource, onError, related }: Props) {
               aria-pressed={trashed}
               onClick={() => showTrash(!trashed)}
             >
+              <Icon name="trash" />
               {t('list.trash')}
             </button>
           )}
           {!related && resource.exportable && (
-            <button type="button" className="btn" onClick={exportCsv}>{t('actions.export')}</button>
+            <button type="button" className="btn" onClick={exportCsv}>
+              <Icon name="download" />
+              {t('actions.export')}
+            </button>
           )}
           {canAdd && (
             <a href={newPage} className="btn-primary">
-              <span aria-hidden="true">+</span>
+              <Icon name="plus" />
               {t('actions.new')}
             </a>
           )}
@@ -270,24 +279,30 @@ export default function List({ resource, onError, related }: Props) {
 
       <div className="card">
         <Scopes scopes={resource.scopes} current={scope} onChange={showScope} />
-        {(searchable || filterable.length > 0 || resource.filters.length > 0) && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-slate-200 p-4">
+        <div className="relative">
+        {toolbar && (
+          <div inert={covered} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
-              <input
-                className="input max-w-xs"
-                type="search"
-                aria-label={t('list.search')}
-                placeholder={`${t('list.search')}…`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <div className="relative w-full max-w-xs">
+                <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
+                  <Icon name="search" />
+                </span>
+                <input
+                  className="input pl-8"
+                  type="search"
+                  aria-label={t('list.search')}
+                  placeholder={`${t('list.search')}…`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
             )}
             <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
           </div>
         )}
-        {/* Always there, so picking a row doesn't move the table. */}
+        {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
         {selectable && (
-          <div className={`flex min-h-16 flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : ''}`}>
+          <div className={`${toolbar && !covered ? 'hidden' : 'flex'} ${toolbar ? 'absolute inset-x-0 top-0 z-10 min-h-full' : 'min-h-12'} flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
             {selected.length > 0 && (
               <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
@@ -310,12 +325,13 @@ export default function List({ resource, onError, related }: Props) {
             </fieldset>
           </div>
         )}
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
               <tr>
                 {selectable && (
-                  <th className="w-10 px-4 py-3">
+                  <th className="w-10 px-3 py-2">
                     <input
                       type="checkbox"
                       className="checkbox"
@@ -325,14 +341,14 @@ export default function List({ resource, onError, related }: Props) {
                     />
                   </th>
                 )}
-                <th className="px-4 py-3 font-medium">ID</th>
+                <th className="px-3 py-2 font-medium">ID</th>
                 {columns.map((f) => {
                   const at = marked.findIndex((o) => o.key === f.key);
                   const by = marked[at];
                   return (
                     <th
                       key={f.key}
-                      className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''}`}
+                      className={`whitespace-nowrap px-3 py-2 font-medium ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''}`}
                       aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
                     >
                       {f.sortable ? (
@@ -351,14 +367,14 @@ export default function List({ resource, onError, related }: Props) {
                     </th>
                   );
                 })}
-                <th className="sticky right-0 bg-slate-50 px-4 py-3"><span className="sr-only">{t('list.actions')}</span></th>
+                <th className="sticky right-0 bg-slate-50 px-3 py-2"><span className="sr-only">{t('list.actions')}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data?.rows.map((row) => (
                 <tr key={row.id} className="group/row hover:bg-slate-50">
                   {selectable && (
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-1.5">
                       <input
                         type="checkbox"
                         className="checkbox"
@@ -370,7 +386,7 @@ export default function List({ resource, onError, related }: Props) {
                       />
                     </td>
                   )}
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-1.5">
                     <a href={`${base}/${row.id}`} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>#{shortId(row.id)}</a>
                   </td>
                   {columns.map((f) =>
@@ -388,7 +404,7 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <td
                         key={f.key}
-                        className={`max-w-xs truncate px-4 py-3 ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
+                        className={`max-w-xs truncate px-3 py-1.5 ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
                       >
                         {f === columns[0] && f.kind === 'text' && !f.component ? (
                           <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
@@ -400,7 +416,7 @@ export default function List({ resource, onError, related }: Props) {
                       </td>
                     ),
                   )}
-                  <td className="sticky right-0 whitespace-nowrap bg-white px-4 py-1.5 text-right group-hover/row:bg-slate-50">
+                  <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
                     {row._trashed ? (
                       <span className="inline-flex gap-2">
                         <a href={`${base}/${row.id}`} className="btn">{t('actions.view')}</a>
@@ -415,9 +431,9 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <span className="inline-flex items-center gap-1">
                         {(row._can ?? resource.can).update ? (
-                          <a href={`${base}/${row.id}/edit`} className="btn">{t('actions.edit')}</a>
+                          <a href={`${base}/${row.id}/edit`} className="btn min-h-7 px-2 py-0.5">{t('actions.edit')}</a>
                         ) : (
-                          <a href={`${base}/${row.id}`} className="btn">{t('actions.view')}</a>
+                          <a href={`${base}/${row.id}`} className="btn min-h-7 px-2 py-0.5">{t('actions.view')}</a>
                         )}
                         <RowMenu label={`#${shortId(row.id)}`}>
                           <a href={`${base}/${row.id}`} className="menu-item">{t('actions.view')}</a>
@@ -451,7 +467,7 @@ export default function List({ resource, onError, related }: Props) {
           </table>
         </div>
         {data && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
+          <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
             <div className="flex items-center gap-3">
               <span>{t('list.count', { count: data.total })}</span>
               {data.total > resource.page_sizes[0] && (

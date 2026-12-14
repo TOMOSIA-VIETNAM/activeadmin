@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { ApiError, request, session } from './api';
+import Mark from './components/Mark';
 import { t } from './i18n';
 import LocaleSwitcher from './LocaleSwitcher';
 
@@ -24,7 +25,10 @@ export default function Login({ notice, onLogin }: { notice: string; onLogin: ()
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <form onSubmit={submit} noValidate className="card w-full max-w-sm space-y-4 p-6">
-        <h1 className="text-xl font-semibold">{t('login.title')}</h1>
+        <div className="flex flex-col items-center gap-2">
+          <Mark title={document.title} />
+          <h1 className="text-lg font-semibold">{t('login.title')}</h1>
+        </div>
         <label className="block text-sm font-medium">
           {t('login.email')}
           <input className="input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -35,7 +39,9 @@ export default function Login({ notice, onLogin }: { notice: string; onLogin: ()
         </label>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button type="submit" className="btn-primary w-full justify-center">{t('actions.sign_in')}</button>
-        <LocaleSwitcher />
+        <div className="flex justify-center empty:hidden">
+          <LocaleSwitcher />
+        </div>
       </form>
     </main>
   );

@@ -1,3 +1,4 @@
+import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
@@ -222,7 +223,8 @@ export default function Form({ resource, id, start, onError }: Props) {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">
+      <Crumbs href={listPage(resource.name)} label={resource.label} />
+      <h1 className="mb-3 text-xl font-semibold">
         {id
           ? title
             ? t('form.edit_record', { title })
@@ -232,7 +234,7 @@ export default function Form({ resource, id, start, onError }: Props) {
             : t('form.new_title', { resource: resource.label })}
       </h1>
       {values && (
-        <form onSubmit={submit} noValidate className="space-y-6">
+        <form onSubmit={submit} noValidate className="space-y-4">
           <Sections
             resource={resource}
             fields={shown}
@@ -240,14 +242,14 @@ export default function Form({ resource, id, start, onError }: Props) {
             render={(group) => (
               <div className="divide-y divide-slate-100">
                 {group.map((f) => (
-                  <div key={f.key} className="gap-4 px-6 py-4 sm:grid sm:grid-cols-4">
-                    <label htmlFor={f.key} className="pt-2 text-sm font-medium text-slate-700">
+                  <div key={f.key} className="gap-4 px-4 py-2 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
+                    <label htmlFor={f.key} className="pt-1.5 text-sm font-medium text-slate-700">
                       {f.label}
                       {/* A saved password may be left blank. */}
                       {f.required && !locked.includes(f.key) && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
                     </label>
                     {/* The record it's being added to is settled. */}
-                    <fieldset className="min-w-0 sm:col-span-3" disabled={parent !== undefined && given.includes(f)}>
+                    <fieldset className="min-w-0 max-w-3xl" disabled={parent !== undefined && given.includes(f)}>
                       {locked.includes(f.key) ? (
                         // As it's stored, whatever kind it is: there's nothing to type into.
                         <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
@@ -306,7 +308,7 @@ export default function Form({ resource, id, start, onError }: Props) {
               {refusal}
             </p>
           )}
-          <div className="card sticky bottom-3 flex justify-end gap-2 px-6 py-3 shadow-lg">
+          <div className="card sticky bottom-3 flex justify-end gap-2 px-4 py-2 shadow-lg">
             <a href={back} className="btn">{t('actions.cancel')}</a>
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
           </div>

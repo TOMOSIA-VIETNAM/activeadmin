@@ -7,13 +7,13 @@ type Props = { scopes: Resource['scopes']; current: string; onChange: (key: stri
 export default function Scopes({ scopes, current, onChange }: Props) {
   if (scopes.length === 0) return null;
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 pt-2">
+    <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-1 pt-1">
       {[{ key: '', label: t('list.all') }, ...scopes].map((s) => (
         <button
           key={s.key}
           type="button"
           aria-pressed={s.key === current}
-          className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm text-slate-500 hover:text-slate-900 aria-pressed:border-brand-600 aria-pressed:font-medium aria-pressed:text-brand-700"
+          className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-3 py-1.5 text-sm text-slate-500 hover:text-slate-900 aria-pressed:border-brand-600 aria-pressed:font-medium aria-pressed:text-brand-700"
           onClick={() => onChange(s.key)}
         >
           {s.label}

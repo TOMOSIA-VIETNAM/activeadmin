@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
 import { AT_ONCE, nameOf } from './choices';
-import { locale, t } from './i18n';
+import { moment } from './fields';
+import { t } from './i18n';
 
 type Entry = {
   id: number;
@@ -80,25 +81,25 @@ export default function History({ resource, id, version, onError }: Props) {
 
   if (!entries) return null;
   return (
-    <section className="mt-8">
-      <h2 className="mb-2 text-lg font-semibold">{t('history.title')}</h2>
+    <section className="mt-5">
+      <h2 className="mb-1.5 text-base font-semibold">{t('history.title')}</h2>
       <ol className="card divide-y divide-slate-100 text-sm">
-        {entries.length === 0 && <li className="px-6 py-4 text-slate-500">{t('history.empty')}</li>}
+        {entries.length === 0 && <li className="px-4 py-2 text-slate-500">{t('history.empty')}</li>}
         {entries.map((entry) => (
-          <li key={entry.id} className="px-6 py-3">
+          <li key={entry.id} className="px-4 py-2">
             <div className="flex flex-wrap justify-between gap-2">
               <span>
                 <span className="font-medium">{entry.user}</span>{' '}
                 {t(`history.${entry.action}`, { action: entry.label ?? '' })}
               </span>
-              <time className="text-slate-500">{new Date(entry.at).toLocaleString(locale())}</time>
+              <time className="text-slate-500">{moment(entry.at)}</time>
             </div>
             {resource.fields
               .filter((f) => f.key in entry.changes)
               .map((f) => {
                 const change = entry.changes[f.key];
                 return (
-                  <div key={f.key} className="mt-1 break-words text-slate-500">
+                  <div key={f.key} className="mt-0.5 break-words text-slate-500">
                     {f.label}:{' '}
                     {change ? (
                       <>

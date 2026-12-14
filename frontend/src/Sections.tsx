@@ -30,11 +30,11 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
   }, [errors]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {loose.length > 0 && <div className="card">{render(loose)}</div>}
       {panels.map((g) => (
         <section key={g.index}>
-          <h2 className="mb-2 text-lg font-semibold">{g.label}</h2>
+          <h2 className="mb-1.5 text-base font-semibold">{g.label}</h2>
           <div className="card">{render(g.fields)}</div>
         </section>
       ))}
@@ -48,7 +48,7 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
                 role="tab"
                 aria-selected={g === open}
                 onClick={() => setChosen(g.index)}
-                className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-medium ${
+                className={`-mb-px cursor-pointer border-b-2 px-3 py-1.5 text-sm font-medium ${
                   g === open ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >

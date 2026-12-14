@@ -27,6 +27,20 @@ type ValueProps = {
   large?: boolean;
 };
 
+/** A date and time as the panel writes it; seconds would only widen a column. */
+export const moment = (value: string) =>
+  new Date(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+
+/** By a choice's place among the options. */
+const TONES = [
+  'bg-slate-100 text-slate-700 ring-slate-200',
+  'bg-brand-50 text-brand-700 ring-brand-200',
+  'bg-amber-50 text-amber-800 ring-amber-200',
+  'bg-sky-50 text-sky-800 ring-sky-200',
+  'bg-violet-50 text-violet-800 ring-violet-200',
+  'bg-rose-50 text-rose-800 ring-rose-200',
+];
+
 /** How a stored value reads in the table and on the detail page. */
 export function Value({ field, row, recordUrl, large }: ValueProps) {
   const value = row[field.key];
@@ -62,13 +76,15 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'boolean':
       return <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
     case 'datetime':
-      return <>{new Date(String(value)).toLocaleString(locale())}</>;
-    case 'select':
+      return <>{moment(String(value))}</>;
+    case 'select': {
+      const at = field.options.findIndex((o) => o.value === value);
       return (
-        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-          {field.options.find((o) => o.value === value)?.label ?? String(value)}
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[Math.max(at, 0) % TONES.length]}`}>
+          {field.options[at]?.label ?? String(value)}
         </span>
       );
+    }
     case 'belongs_to':
       // No target: the user may not see what this points to.
       if (!field.target) return <>#{String(value)}</>;

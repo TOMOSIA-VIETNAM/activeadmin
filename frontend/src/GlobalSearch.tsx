@@ -1,3 +1,4 @@
+import Icon from './components/Icon';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { type Id, request, shortId } from './api';
 import { t } from './i18n';
@@ -30,8 +31,11 @@ export default function GlobalSearch({ onError }: { onError: (e: unknown) => voi
 
   return (
     <>
-      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-4" onClick={() => setOpen(true)}>
-        {t('search.open')}
+      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-3" onClick={() => setOpen(true)}>
+        <span className="flex items-center gap-2">
+          <Icon name="search" />
+          {t('search.open')}
+        </span>
         <kbd className="rounded border border-slate-200 px-1 text-xs text-slate-400">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       {open && <Panel onClose={() => setOpen(false)} onError={onError} />}
