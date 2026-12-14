@@ -19,6 +19,10 @@ export type Field = {
   sortable: boolean;
   searchable: boolean;
   filterable: boolean;
+  /** Whether its filter takes several options, separated by commas. */
+  filter_many: boolean;
+  /** What its filter is set to when the list opens. */
+  filter_default: string | null;
   on_index: boolean;
   on_show: boolean;
   on_form: boolean;
@@ -57,7 +61,14 @@ export type CustomAction = {
   view?: 'index' | 'show';
 };
 /** A filter the app wrote. Without choices, the user types the value. */
-export type CustomFilter = { key: string; label: string; choices: { value: string; label: string }[] | null };
+export type CustomFilter = {
+  key: string;
+  label: string;
+  choices: { value: string; label: string }[] | null;
+  /** Whether several of them may be picked. */
+  many: boolean;
+  default: string | null;
+};
 export type Resource = {
   /** Whether the menu lists it. */
   in_menu: boolean;

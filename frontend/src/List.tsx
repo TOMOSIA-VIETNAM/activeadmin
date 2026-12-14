@@ -16,6 +16,7 @@ import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from './route';
 import { clicked, readOrder, writeOrder } from './sort';
+import { changed, type Values } from './filtering';
 import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
 
 type Props = {
@@ -39,12 +40,23 @@ export default function List({ resource, onError, related }: Props) {
     sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
-  const [filters, setFilters] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
+  const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  // What the filters are set to before being touched; the trash shows everything.
+  const usualFilters = (inTrash: boolean): Values => {
+    if (inTrash) return {};
+    const fields = resource.fields
+      .filter((f) => f.filterable && f.key !== related?.key)
+      .map((f) => [f.key, f.filter_default] as const);
+    const own = resource.filters.map((f) => [f.key, f.default] as const);
+    return Object.fromEntries([...fields, ...own].filter((one): one is [string, string] => one[1] !== null));
+  };
+  const [filters, setFilters] = useState<Values>(() => ({
+    // A link from a count asks for no defaults, to show what was counted.
+    ...(start.get('defaults') === '0' ? {} : usualFilters(trashed)),
+    ...Object.fromEntries(
       [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
     ),
-  );
-  const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  }));
   // The tab a list opens on; the trash shows everything.
   const usualScope = (inTrash: boolean) => (inTrash ? '' : (resource.default_scope ?? ''));
   const [scope, setScope] = useState(() => {
@@ -143,7 +155,7 @@ export default function List({ resource, onError, related }: Props) {
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
-    for (const [key, value] of Object.entries(filters)) if (value) kept.set(`f.${key}`, value);
+    for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
     return kept;
   };
 
@@ -231,6 +243,8 @@ export default function List({ resource, onError, related }: Props) {
   const showTrash = (shown: boolean) => {
     setTrashed(shown);
     if (resource.default_scope) setScope(usualScope(shown));
+    // Filters left alone follow along; ones the user set stay.
+    if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
     setNotice('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));

@@ -73,6 +73,7 @@ list is done.
 - Actions that run on no record
 - A default scope, counts on scope tabs, and leaving out "All"
 - Selecting every record that matches, not only a page
+- Filters that take several options, and default filters
 
 ## To do
 

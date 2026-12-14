@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from './api';
 import { type Option } from './Combobox';
 import { t } from './i18n';
+import MultiSelect from './MultiSelect';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 
@@ -79,6 +80,10 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
         ]
       : field.options;
 
+  if (field.filter_many) {
+    return <MultiSelect id={`filter-${field.key}`} label={field.label} options={options} value={value} onChange={onChange} />;
+  }
+
   return <Dropdown id={field.key} label={field.label} options={options} value={value} onChange={onChange} />;
 }
 
@@ -121,6 +126,9 @@ function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'id' | 'opti
 }
 
 function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<DropdownProps, 'value' | 'onChange'>) {
+  if (filter.choices && filter.many) {
+    return <MultiSelect id={`filter-${filter.key}`} label={filter.label} options={filter.choices} value={value} onChange={onChange} />;
+  }
   return filter.choices ? (
     <Dropdown id={filter.key} label={filter.label} options={filter.choices} value={value} onChange={onChange} />
   ) : (

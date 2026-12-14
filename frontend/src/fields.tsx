@@ -64,7 +64,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       if (!tally?.to) return figure;
       const to =
         tally.to === 'list'
-          ? `${href(tally.resource)}?${new URLSearchParams({ [`f.${tally.key}`]: String(row.id), scope: '' })}`
+          ? `${href(tally.resource)}?${new URLSearchParams({ [`f.${tally.key}`]: String(row.id), scope: '', defaults: '0' })}`
           : // The record's own page lists what was counted.
             href(`${recordUrl.split('/').slice(-2).join('/')}`);
       return (

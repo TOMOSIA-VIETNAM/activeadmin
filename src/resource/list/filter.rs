@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use sea_orm::Value;
 use serde_json::{json, Map};
 
-use crate::resource::{field::is_date, Field, Kind, Resource};
+use crate::resource::{field::is_date, Choice, Field, Kind, Resource};
 use crate::{i18n::Messages, repo};
 
 /// A filter's query parameter is this followed by the column: `f.status=draft`.
@@ -141,6 +141,11 @@ impl Resource {
             {
                 None
             }
+            (How::Equals(parse), None) if field.filter_many => text
+                .split(',')
+                .map(|one| parse(field, one))
+                .collect::<Option<_>>()
+                .map(repo::Filter::In),
             (How::Equals(parse), None) => parse(field, text).map(repo::Filter::Equals),
             (How::Contains, None) => Some(repo::Filter::Contains(text.to_string())),
             (How::Range, Some(end @ ("from" | "to"))) => {
@@ -158,6 +163,48 @@ impl Resource {
             }
             _ => None,
         }
+    }
+
+    /// Why the filters' settings make no sense, if they don't.
+    pub(crate) fn wrong_filters(&self) -> Option<String> {
+        let comma = |choices: &[Choice]| choices.iter().any(|c| c.value.contains(','));
+        for field in &self.fields {
+            let key = &field.key;
+            if field.filter_many && field.kind != Kind::Select {
+                return Some(format!(
+                    "field `{key}`: only a `select` can be `filterable_many`"
+                ));
+            }
+            if field.filter_many && comma(&field.options) {
+                return Some(format!(
+                    "field `{key}` is `filterable_many`, so no option's value can hold a `,`"
+                ));
+            }
+            if let Some(value) = &field.filter_default {
+                if !field.filterable || self.column_filter(field, None, value).is_none() {
+                    return Some(format!(
+                        "field `{key}` has a `filter_default` of `{value}`, which its filter \
+                         doesn't take"
+                    ));
+                }
+            }
+        }
+        for filter in &self.filters {
+            let key = &filter.key;
+            if filter.many && filter.choices.as_deref().is_some_and(comma) {
+                return Some(format!(
+                    "filter `{key}` takes several, so no choice's value can hold a `,`"
+                ));
+            }
+            if let Some(value) = &filter.default {
+                if value.is_empty() || !filter.takes(value) {
+                    return Some(format!(
+                        "filter `{key}` has a default of `{value}`, which it doesn't take"
+                    ));
+                }
+            }
+        }
+        None
     }
 
     /// A number the column can be compared with.

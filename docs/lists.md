@@ -34,6 +34,21 @@ whatever the case (on SQLite, only for unaccented letters). Filters
 combine with each other and with search. In the API they're `f.` parameters:
 `?f.status=draft&f.price.from=10&f.created_at.to=2026-01-31`.
 
+### Several options, and defaults
+
+```rust
+Field::select("status", &[("draft", "Draft"), ("published", "Published")])
+    .filterable_many()      // rows with any of the ticked ones
+    .filter_default("draft") // ticked when the list opens
+```
+
+Several options are separated by commas, `?f.status=draft,published`, so their
+values can't hold one. A default is what the filter is set to when the list
+opens: `"draft"`, `"true"`, a related record's id, or `"draft,published"`. It
+isn't for ranges. The panel sets it, also in `has_many` lists; the API gives
+every row unless asked, and the trash opens unfiltered. A link from a
+[count of related records](relations.md) skips the defaults.
+
 ### Your own filters
 
 When one column isn't enough, write the condition yourself. The user picks from
@@ -57,6 +72,9 @@ products::resource()
         Condition::all().add(products::Column::Sku.starts_with(text))
     }))
 ```
+
+`CustomFilter::multi_select` takes the same choices and hands your condition all
+that are ticked. `.default("low")` sets any custom filter from the start.
 
 A dropdown only ever passes one of its choices. Typed text is whatever the user
 wrote: give it to the database as a value, as above, never as part of raw SQL.
