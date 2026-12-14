@@ -1,5 +1,5 @@
-//! Narrowing the list to rows where a column equals a chosen value, or lies
-//! in a range. Also reads the app's own filters (`custom_filter.rs`).
+//! Narrowing the list to rows where a column equals a chosen value, holds
+//! what was typed, or lies in a range. Also reads the app's own filters (`custom_filter.rs`).
 //!
 //! To make another kind of field filterable, give it an arm in [`how`] and an
 //! input in the interface (`frontend/src/Filters.tsx`).
@@ -25,6 +25,8 @@ enum How {
     Equals(Parser),
     /// `f.price.from=10&f.price.to=20`, either end alone.
     Range,
+    /// `f.sku=ab-1`, anywhere in the text.
+    Contains,
 }
 
 /// `None` for kinds that can't be filtered.
@@ -41,11 +43,9 @@ fn how(kind: Kind) -> Option<How> {
             text.parse::<Id>().ok().map(Into::into)
         })),
         Kind::Number | Kind::Date | Kind::Datetime => Some(How::Range),
-        Kind::Text
-        | Kind::Textarea
-        | Kind::Computed
+        Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
+        Kind::Computed
         | Kind::Aggregate
-        | Kind::Email
         | Kind::Password
         | Kind::Json
         | Kind::ManyToMany
@@ -142,6 +142,7 @@ impl Resource {
                 None
             }
             (How::Equals(parse), None) => parse(field, text).map(repo::Filter::Equals),
+            (How::Contains, None) => Some(repo::Filter::Contains(text.to_string())),
             (How::Range, Some(end @ ("from" | "to"))) => {
                 let upper = end == "to";
                 let bound = match field.kind {

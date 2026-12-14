@@ -69,6 +69,7 @@ list is done.
 - Inputs on a form with no column, read by hooks
 - Resources left out of the menu
 - A default condition on what lists and choices show
+- Filters on text fields
 
 ## To do
 

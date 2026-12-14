@@ -24,10 +24,13 @@ Mark a field and the list gets a filter for it:
 Field::select("status", &[("draft", "Draft")]).filterable() // a dropdown
 Field::number("price").filterable()                         // from … to …
 Field::datetime("created_at").filterable()                  // from … to …
+Field::text("sku").filterable()                             // contains …
 ```
 
 `select`, `boolean` and `belongs_to` fields get a dropdown; `number`, `date` and
-`datetime` fields get a range, either end of which may be left empty. Filters
+`datetime` fields get a range, either end of which may be left empty. `text`,
+`textarea` and `email` fields get a box and match what's typed anywhere in them,
+whatever the case (on SQLite, only for unaccented letters). Filters
 combine with each other and with search. In the API they're `f.` parameters:
 `?f.status=draft&f.price.from=10&f.created_at.to=2026-01-31`.
 
