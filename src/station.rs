@@ -9,7 +9,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use crate::resource::MAX_PER_PAGE;
+use crate::resource::{MAX_PER_PAGE, MAX_SORT};
 use crate::View;
 use loco_rs::{app::AppContext, Error, Result};
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
@@ -326,10 +326,24 @@ impl Station {
                     )));
                 }
             }
-            let (sort, _) = resource.starting_sort();
-            if resource.repo.nullable(&sort).is_none() {
+            let sort = resource.starting_sort();
+            for (at, (column, _)) in sort.iter().enumerate() {
+                if resource.repo.nullable(column).is_none() {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: can't sort by `{column}`, there's no such column",
+                        resource.name
+                    )));
+                }
+                if sort[..at].iter().any(|(other, _)| other == column) {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: sorts by `{column}` twice",
+                        resource.name
+                    )));
+                }
+            }
+            if sort.len() > MAX_SORT {
                 return Err(Error::Message(format!(
-                    "admin resource `{}`: can't sort by `{sort}`, there's no such column",
+                    "admin resource `{}`: a list sorts by {MAX_SORT} columns at most",
                     resource.name
                 )));
             }

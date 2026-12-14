@@ -90,13 +90,7 @@ impl Resource {
                     if theirs.title.as_ref() == Some(&field.key) {
                         theirs.title = None;
                     }
-                    if theirs
-                        .sort
-                        .as_ref()
-                        .is_some_and(|(key, _)| key == &field.key)
-                    {
-                        theirs.sort = None;
-                    }
+                    theirs.sort.retain(|(key, _)| key != &field.key);
                     continue;
                 }
             }

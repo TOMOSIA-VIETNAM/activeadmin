@@ -63,7 +63,7 @@ export type Resource = {
   /** Whether the list can be downloaded as CSV. */
   exportable: boolean;
   /** The order the list starts in. */
-  sort: { key: string; descending: boolean };
+  sort: { key: string; descending: boolean }[];
   per_page: number;
   page_sizes: number[];
   /** Whether records show who changed them. */

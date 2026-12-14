@@ -11,5 +11,5 @@ mod query;
 mod scope;
 
 pub use custom_filter::CustomFilter;
-pub(crate) use paging::MAX_PER_PAGE;
+pub(crate) use paging::{MAX_PER_PAGE, MAX_SORT};
 pub(super) use scope::Scope;

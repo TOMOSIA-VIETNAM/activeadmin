@@ -45,6 +45,7 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  sort_hint: "Shift+click để sắp theo nhiều cột"
   more: "Thao tác khác cho"
   clear_filters: "Xoá bộ lọc"
   search: Tìm kiếm

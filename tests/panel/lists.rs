@@ -113,7 +113,7 @@ async fn a_list_starts_in_its_own_order_and_page_size() {
     let products = &meta["resources"][0];
     assert_eq!(
         products["sort"],
-        json!({ "key": "price", "descending": false })
+        json!([{ "key": "price", "descending": false }])
     );
     assert_eq!(products["page_sizes"], json!([2, 20, 50, 100]));
 }

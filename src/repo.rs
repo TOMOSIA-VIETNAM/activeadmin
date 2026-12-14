@@ -22,7 +22,8 @@ pub(crate) struct Query {
     /// Text to look for, and the columns to look in.
     pub search: Option<(String, Vec<String>)>,
     /// Column and whether it's descending.
-    pub sort: (String, bool),
+    /// Columns to order by, and whether each descends.
+    pub sort: Vec<(String, bool)>,
     /// Only rows where every one of these columns passes.
     pub filters: Vec<(String, Filter)>,
     /// A further condition every row must meet.
@@ -376,12 +377,16 @@ where
             select = select.filter(any);
         }
         let total = select.clone().count(db).await?;
-        let (sort, descending) = &query.sort;
-        let order = if *descending { Order::Desc } else { Order::Asc };
+        let mut last = Order::Desc;
+        for (name, descending) in &query.sort {
+            last = if *descending { Order::Desc } else { Order::Asc };
+            select = select.order_by(column::<E>(name)?, last.clone());
+        }
+        // Equal values need a fixed order, or pages overlap.
+        if !query.sort.iter().any(|(name, _)| name == "id") {
+            select = select.order_by(column::<E>("id")?, last);
+        }
         let models = select
-            .order_by(column::<E>(sort)?, order.clone())
-            // Equal values need a fixed order, or pages overlap.
-            .order_by(column::<E>("id")?, order)
             .offset((query.page - 1).saturating_mul(query.per_page))
             .limit(query.per_page)
             .all(db)

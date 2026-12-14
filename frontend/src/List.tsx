@@ -13,6 +13,7 @@ import RowMenu from './RowMenu';
 import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from './route';
+import { clicked, readOrder, writeOrder } from './sort';
 import { MAX_PICKED, pick, refresh, span } from './selection';
 
 type Props = {
@@ -30,8 +31,7 @@ export default function List({ resource, onError, related }: Props) {
   const [query, setQuery] = useState({
     q: start.get('q') ?? '',
     page: Number(start.get('page')) || 1,
-    sort: start.get('sort') ?? '',
-    dir: start.get('dir') ?? 'asc',
+    sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
   const [filters, setFilters] = useState<Record<string, string>>(() =>
@@ -117,10 +117,7 @@ export default function List({ resource, onError, related }: Props) {
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if (query.sort) {
-      kept.set('sort', query.sort);
-      kept.set('dir', query.dir);
-    }
+    if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope) kept.set('scope', scope);
@@ -152,12 +149,16 @@ export default function List({ resource, onError, related }: Props) {
   useEffect(() => setPicked([]), [query.q, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
-  const sorted = query.sort
-    ? { key: query.sort, dir: query.dir }
-    : { key: resource.sort.key, dir: resource.sort.descending ? 'desc' : 'asc' };
+  const order = query.sort ? readOrder(query.sort) : resource.sort;
+  const sortable = (key: string) => resource.fields.some((f) => f.key === key && f.sortable);
+  // Those with a heading to say so.
+  const marked = order.filter((o) => columns.some((f) => f.sortable && f.key === o.key));
 
-  const sortBy = (key: string) =>
-    setQuery((c) => ({ ...c, page: 1, sort: key, dir: sorted.key === key && sorted.dir === 'asc' ? 'desc' : 'asc' }));
+  const sortBy = (key: string, adding: boolean) => {
+    // The server only takes sortable columns, so build on those.
+    const next = clicked(order.filter((o) => sortable(o.key)), key, adding);
+    setQuery((c) => ({ ...c, page: 1, sort: writeOrder(next) }));
+  };
 
   const filterBy = (key: string, value: string) => {
     setFilters((c) => ({ ...c, [key]: value }));
@@ -306,17 +307,31 @@ export default function List({ resource, onError, related }: Props) {
                   </th>
                 )}
                 <th className="px-4 py-3 font-medium">ID</th>
-                {columns.map((f) => (
-                  <th key={f.key} className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' ? 'text-right' : ''}`}>
-                    {f.sortable ? (
-                      <button type="button" className="cursor-pointer hover:text-slate-900" onClick={() => sortBy(f.key)}>
-                        {f.label} {sorted.key === f.key ? (sorted.dir === 'asc' ? '↑' : '↓') : '↕'}
-                      </button>
-                    ) : (
-                      f.label
-                    )}
-                  </th>
-                ))}
+                {columns.map((f) => {
+                  const at = marked.findIndex((o) => o.key === f.key);
+                  const by = marked[at];
+                  return (
+                    <th
+                      key={f.key}
+                      className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' ? 'text-right' : ''}`}
+                      aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
+                    >
+                      {f.sortable ? (
+                        <button
+                          type="button"
+                          className="cursor-pointer select-none hover:text-slate-900"
+                          title={t('list.sort_hint')}
+                          onClick={(e) => sortBy(f.key, e.shiftKey)}
+                        >
+                          {f.label} {by ? (by.descending ? '↓' : '↑') : '↕'}
+                          {by && marked.length > 1 && <sup className="ml-0.5 text-brand-600">{at + 1}</sup>}
+                        </button>
+                      ) : (
+                        f.label
+                      )}
+                    </th>
+                  );
+                })}
                 <th className="sticky right-0 bg-slate-50 px-4 py-3"><span className="sr-only">{t('list.actions')}</span></th>
               </tr>
             </thead>

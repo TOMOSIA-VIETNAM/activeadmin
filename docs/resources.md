@@ -18,6 +18,19 @@ products::resource()
     .per_page(50)
 ```
 
+Break ties with up to two more columns:
+
+```rust
+products::resource()
+    .default_sort("status")
+    .then_sort_desc("price")    // or .then_sort("name")
+```
+
+A user sorts by a column marked `sortable` by clicking its heading, and adds
+more with Shift+click: once for smallest first, again to turn it round, a third
+time to drop it. The address keeps it as `?sort=status,-price`, which the API
+and the CSV export take too.
+
 The column needn't be a field. Users can still sort by any `sortable` column and
 switch between page sizes.
 
