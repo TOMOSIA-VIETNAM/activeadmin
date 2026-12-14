@@ -1,9 +1,10 @@
 import type { Meta } from './api';
 import { t } from './i18n';
+import { href } from './route';
 
 type Props = {
   meta: Meta;
-  /** The address of what's being looked at; `#/` is the dashboard. */
+  /** The address of what's being looked at. */
   current?: string;
 };
 
@@ -24,8 +25,8 @@ const Stop = () => (
  * it first appears.
  */
 function grouped(meta: Meta) {
-  const resources: Entry[] = meta.resources.map((r) => ({ ...r, href: `#/${r.name}` }));
-  const pages: Entry[] = meta.pages.map((p) => ({ ...p, href: `#/_pages/${p.key}` }));
+  const resources: Entry[] = meta.resources.map((r) => ({ ...r, href: href(r.name) }));
+  const pages: Entry[] = meta.pages.map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
   const groups = new Map<string, { heading: string; members: Entry[] }>();
   const add = (key: string, heading: string, entry: Entry) => {
     const group = groups.get(key) ?? { heading, members: [] };
@@ -43,7 +44,7 @@ export default function Menu({ meta, current }: Props) {
   return (
     <nav className="flex flex-col gap-4">
       {meta.dashboard && (
-        <a href="#/" aria-current={here('#/')} className={link}>
+        <a href={href()} aria-current={here(href())} className={link}>
           <Stop />
           {t('app.dashboard')}
         </a>

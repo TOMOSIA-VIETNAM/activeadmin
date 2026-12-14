@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, Field, Station};
+use stationmaster::{Card, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories, categories_resource, context, products_resource, App, CATEGORIES,
@@ -56,6 +56,37 @@ async fn serves_the_interface_without_a_token() {
     let app = App::new().await;
     let (status, _) = app.send("GET", "/admin", None, None, None).await;
     assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn every_page_has_an_address_of_its_own() {
+    let app = App::new().await;
+    for page in [
+        "/admin/",
+        "/admin/products",
+        "/admin/products/3/edit",
+        "/admin/_pages/reports",
+    ] {
+        let (status, _) = app.send("GET", page, None, None, None).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+    }
+    // But what isn't there stays not found.
+    for missing in ["/admin/api/nothing", "/admin/static/js/nothing.js"] {
+        let (status, _) = app.send("GET", missing, None, None, None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
+    }
+}
+
+#[tokio::test]
+async fn refuses_a_resource_at_an_address_the_panel_uses() {
+    let ctx = context().await;
+    for name in ["api", "static", "pictures"] {
+        let resource =
+            Resource::new::<categories::Entity, categories::ActiveModel>(name, "Categories")
+                .field(Field::text("name"));
+        let panel = Station::new("Test").resource(resource);
+        assert!(panel.mount(Router::new(), &ctx).is_err(), "{name}");
+    }
 }
 
 #[tokio::test]

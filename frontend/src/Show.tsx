@@ -9,13 +9,14 @@ import { listPage } from './listUrl';
 import Notice from './Notice';
 import Sections from './Sections';
 import TrashButtons from './TrashButtons';
+import { go, href } from './route';
 
 type Props = { resource: Resource; resources: Resource[]; id: string; onError: (e: unknown) => void };
 
 export default function Show({ resource, resources, id, onError }: Props) {
   const [row, setRow] = useState<Row>();
   const [notice, setNotice] = useState('');
-  const base = `#/${resource.name}`;
+  const base = href(resource.name);
   // Nothing is offered until it's known what this record allows.
   const can = row && (row._can ?? resource.can);
 
@@ -34,7 +35,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
     if (!window.confirm(t(question, { id }))) return;
     request(endpoint(resource, id), 'DELETE')
       .then(() => {
-        location.hash = listPage(resource.name);
+        go(listPage(resource.name));
       })
       .catch(onError);
   };
@@ -51,7 +52,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
               ids={[row.id]}
               can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
               onDone={(gone) => {
-                if (gone) location.hash = listPage(resource.name);
+                if (gone) go(listPage(resource.name));
                 else load();
               }}
               onError={onError}

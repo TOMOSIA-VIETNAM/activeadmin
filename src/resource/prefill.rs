@@ -5,7 +5,7 @@ use super::{Kind, Resource};
 
 impl Resource {
     /// Let a link fill these fields of the form for a new record, as in
-    /// `/admin#/products/new?v.status=draft&v.category_id=3`. Nothing is
+    /// `/admin/products/new?v.status=draft&v.category_id=3`. Nothing is
     /// created until the user saves. Give many-to-many ids with commas between
     /// them, and a boolean as `true` or `false`.
     ///

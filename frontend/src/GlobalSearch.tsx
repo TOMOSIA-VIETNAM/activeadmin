@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { type Id, request, shortId } from './api';
 import { t } from './i18n';
+import { go, href } from './route';
 
 type Group = {
   resource: string;
@@ -65,17 +66,17 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
 
   // Every line that leads somewhere, in the order they're shown.
   const links = (found?.groups ?? []).flatMap((g) => [
-    ...g.results.map((r) => `#/${g.resource}/${r.id}`),
-    ...(g.more ? [`#/${g.resource}?${new URLSearchParams({ q: found!.for })}`] : []),
+    ...g.results.map((r) => href(`${g.resource}/${r.id}`)),
+    ...(g.more ? [href(`${g.resource}?${new URLSearchParams({ q: found!.for })}`)] : []),
   ]);
 
   useEffect(() => {
     document.getElementById(`found-${at}`)?.scrollIntoView({ block: 'nearest' });
   }, [at]);
 
-  const go = (link: string) => {
+  const visit = (link: string) => {
     onClose();
-    location.hash = link;
+    go(link);
   };
 
   const key = (event: KeyboardEvent) => {
@@ -85,7 +86,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
       setAt((now) => Math.min(Math.max(now + step, 0), links.length - 1));
     } else if (event.key === 'Enter' && links[at]) {
       event.preventDefault();
-      go(links[at]);
+      visit(links[at]);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       onClose();
@@ -102,7 +103,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
         role="option"
         aria-selected={i === at}
         className={`cursor-pointer px-4 py-2 ${i === at ? 'bg-brand-50 text-brand-700' : 'text-slate-700'}`}
-        onClick={() => go(links[i])}
+        onClick={() => visit(links[i])}
         onMouseEnter={() => setAt(i)}
       >
         {content}

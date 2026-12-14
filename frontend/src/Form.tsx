@@ -5,6 +5,7 @@ import { Input } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
 import Sections from './Sections';
+import { go, href } from './route';
 
 type Props = {
   resource: Resource;
@@ -64,11 +65,11 @@ const prefilled = (fields: Field[], allowed: string[], start?: URLSearchParams) 
 
 export default function Form({ resource, id, start, onError }: Props) {
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
-  const base = `#/${resource.name}`;
+  const base = href(resource.name);
   // The relations the address fills in, and where it came from.
   const given = fields.filter((f) => f.kind === 'belongs_to' && start?.has(f.key));
   const from = start?.get('from');
-  const parent = from && given.length > 0 ? `#/${from}/${start!.get(given[0].key)}` : undefined;
+  const parent = from && given.length > 0 ? href(`${from}/${start!.get(given[0].key)}`) : undefined;
   // The record a new one is being filled in from.
   const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
   const source = copy ?? id;
@@ -140,7 +141,7 @@ export default function Form({ resource, id, start, onError }: Props) {
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         // Back to the record it was added to, where it's now listed.
-        location.hash = parent ?? `${base}/${row.id}`;
+        go(parent ?? `${base}/${row.id}`);
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
