@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from './api';
 import CustomPage from './CustomPage';
 import Dashboard from './Dashboard';
+import { NotFoundPage } from './ErrorPage';
 import Form from './Form';
 import GlobalSearch from './GlobalSearch';
 import LocaleSwitcher from './LocaleSwitcher';
@@ -9,6 +10,7 @@ import { type Locale, setLocale, t } from './i18n';
 import List from './List';
 import Login from './Login';
 import Menu from './Menu';
+import { place } from './place';
 import { href, mayLeave, NAVIGATED, readRoute } from './route';
 import Show from './Show';
 
@@ -77,25 +79,29 @@ export default function App() {
   if (!loggedIn) return <Login notice={notice} onLogin={() => setLoggedIn(true)} />;
   if (!meta) return <p className="p-6 text-slate-500">{error || t('app.loading')}</p>;
 
-  const [name, second, third] = path.parts;
-  const onDashboard = meta.dashboard && !name;
-  const resource = meta.resources.find((r) => r.name === name) ?? meta.resources[0];
-  // With no resource to open, the panel starts on its first page.
-  const own =
-    name === '_pages' ? meta.pages.find((p) => p.key === second) : !resource && !onDashboard ? meta.pages[0] : undefined;
+  const at = place(path.parts, meta);
+  const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
 
   const page = () => {
-    if (onDashboard) return <Dashboard onError={onError} />;
-    if (own) return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;
-    if (!resource) return <p>{t('app.no_resources')}</p>;
+    if (at.page === 'dashboard') return <Dashboard onError={onError} />;
+    if (at.page === 'custom') {
+      const own = meta.pages.find((p) => p.key === at.key)!;
+      return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;
+    }
+    if (at.page === 'empty') return <p>{t('app.no_resources')}</p>;
+    if (at.page === 'not_found' || !resource) return <NotFoundPage />;
     // `key` gives each page fresh state when the URL changes.
     const key = `${resource.name}/${visit}`;
     const props = { key, resource, onError };
-    if (second === 'new') return <Form {...props} start={new URLSearchParams(path.query)} />;
-    if (second && third === 'edit') return <Form {...props} id={second} />;
-    if (second) return <Show {...props} resources={meta.resources} id={second} />;
+    if (at.page === 'new') return <Form {...props} start={new URLSearchParams(path.query)} />;
+    if (at.page === 'edit') return <Form {...props} id={at.id} />;
+    if (at.page === 'show') return <Show {...props} resources={meta.resources} id={at.id} />;
     return <List {...props} />;
   };
+
+  // The menu entry for this page, if it has one.
+  const current =
+    at.page === 'dashboard' ? href() : at.page === 'custom' ? href(`_pages/${at.key}`) : resource ? href(resource.name) : '';
 
   return (
     <div className="min-h-screen md:flex">
@@ -110,7 +116,7 @@ export default function App() {
         </div>
         {meta.search && <GlobalSearch onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
-          <Menu meta={meta} current={href(onDashboard ? '' : own ? `_pages/${own.key}` : resource?.name)} />
+          <Menu meta={meta} current={current} />
           <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
             <LocaleSwitcher />
             <button type="button" className="btn" onClick={() => mayLeave() && logout()}>

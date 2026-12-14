@@ -1,0 +1,34 @@
+// Which page of the panel an address asks for.
+import type { Meta } from './api';
+
+export type Place =
+  | { page: 'dashboard' }
+  | { page: 'custom'; key: string }
+  | { page: 'list' | 'new'; name: string }
+  | { page: 'show' | 'edit'; name: string; id: string }
+  /** The panel has nothing to show at all. */
+  | { page: 'empty' }
+  /** No such page, or one this user doesn't get to hear of. */
+  | { page: 'not_found' };
+
+type Known = Pick<Meta, 'dashboard'> & { resources: { name: string }[]; pages: { key: string }[] };
+
+const NOT_FOUND: Place = { page: 'not_found' };
+
+/** `parts` are those of the address after `/admin`. */
+export function place(parts: string[], meta: Known): Place {
+  const [name, second, third, ...more] = parts.filter(Boolean);
+  if (name === undefined) {
+    if (meta.dashboard) return { page: 'dashboard' };
+    if (meta.resources.length) return { page: 'list', name: meta.resources[0].name };
+    return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
+  }
+  if (name === '_pages') {
+    const known = third === undefined && meta.pages.some((p) => p.key === second);
+    return known ? { page: 'custom', key: second } : NOT_FOUND;
+  }
+  if (more.length || !meta.resources.some((r) => r.name === name)) return NOT_FOUND;
+  if (second === undefined) return { page: 'list', name };
+  if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: second };
+  return third === 'edit' && second !== 'new' ? { page: 'edit', name, id: second } : NOT_FOUND;
+}

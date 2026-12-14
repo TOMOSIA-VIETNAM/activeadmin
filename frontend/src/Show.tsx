@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
-import { endpoint, request, type Resource, type Row, titleOf } from './api';
+import { ApiError, endpoint, request, type Resource, type Row, titleOf } from './api';
+import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
 import { t } from './i18n';
@@ -20,8 +21,19 @@ export default function Show({ resource, resources, id, onError }: Props) {
   // Nothing is offered until it's known what this record allows.
   const can = row && (row._can ?? resource.can);
 
+  // Why there's no record to show.
+  const [failed, setFailed] = useState<Error>();
+
   const load = () => {
-    request<Row>(endpoint(resource, id)).then(setRow).catch(onError);
+    setFailed(undefined);
+    request<Row>(endpoint(resource, id))
+      .then(setRow)
+      .catch((e: Error) => {
+        const status = e instanceof ApiError ? e.status : 0;
+        // Signed out; or a passing failure to reload what's already shown.
+        if (status === 401 || (row && status !== 403 && status !== 404)) onError(e);
+        else setFailed(e);
+      });
   };
   useEffect(load, []);
 
@@ -39,6 +51,16 @@ export default function Show({ resource, resources, id, onError }: Props) {
       })
       .catch(onError);
   };
+
+  if (failed) {
+    return (
+      <>
+        {/* What the action that removed the record had to say. */}
+        <Notice message={notice} />
+        <LoadFailed error={failed} list={listPage(resource.name)} onRetry={load} />
+      </>
+    );
+  }
 
   return (
     <>
