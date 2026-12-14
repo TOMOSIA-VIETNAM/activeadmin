@@ -62,6 +62,9 @@ export default function Show({ resource, resources, id, onError }: Props) {
               {can?.delete && (
                 <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
               )}
+              {row && resource.duplicate && (
+                <a href={`${base}/new?copy=${id}`} className="btn">{t('actions.duplicate')}</a>
+              )}
               {can?.update && <a href={`${base}/${id}/edit`} className="btn-primary">{t('actions.edit')}</a>}
             </>
           )}

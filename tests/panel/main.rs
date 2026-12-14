@@ -8,6 +8,7 @@ mod access;
 mod actions;
 mod bulk;
 mod conflicts;
+mod duplicate;
 mod export;
 mod field_rules;
 mod fields;

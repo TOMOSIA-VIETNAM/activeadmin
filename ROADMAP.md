@@ -22,6 +22,7 @@ list is done.
 - Your own pages
 - Edit many records at once
 - Edit in the list
+- Duplicate a record
 - Scopes
 - Field types: text, number, boolean, select, date, email, password, JSON
 - Field options: help, placeholder, default, show or hide per page

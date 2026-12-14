@@ -9,6 +9,7 @@ actions:
   cancel: Huỷ
   delete: Xoá
   edit: Sửa
+  duplicate: Nhân bản
   view: Xem
   back: Quay lại
   sign_in: Đăng nhập
@@ -71,6 +72,7 @@ form:
   uploading: Đang tải lên…
   remove_file: Gỡ file
   edit_record: "Sửa %{title}"
+  duplicate_title: "Nhân bản %{title}"
 conflict:
   title: Người khác đã sửa bản ghi này trong lúc bạn đang sửa
   changed: "Họ đã đổi: %{fields}"

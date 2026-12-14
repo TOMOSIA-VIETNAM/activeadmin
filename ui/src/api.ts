@@ -57,6 +57,8 @@ export type Resource = {
   trash: boolean;
   /** The fields this user may change on many records at once. */
   bulk: string[];
+  /** The fields a copy of a record starts with; `null` if it can't be copied. */
+  duplicate: string[] | null;
   /** The custom actions this user may run. */
   actions: CustomAction[];
   /** What the signed-in user may do besides reading. */

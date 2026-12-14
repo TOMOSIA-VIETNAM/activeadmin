@@ -498,6 +498,23 @@ The field has to be shown in the list and be writable. Long text, JSON, rich
 text, passwords, files and many-to-many fields are edited on the form; marking
 one stops `mount`.
 
+## Duplicate a record
+
+```rust
+products::resource()
+    .duplicable()
+    .duplicate_except(&["status"])   // optional
+```
+
+**Duplicate**, on a record and on its row, opens the form for a new one filled
+in from it. Nothing is created until the user saves, and saving is an ordinary
+create: the `Create` permission, `rows`, validations, hooks and history apply.
+
+`unique` fields, passwords, read-only fields and fields left off the form start
+as they would on any new record. Many-to-many
+choices are copied; the records of a `has_many` aren't. A copied file is the same
+file, which stays until no record holds it.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
