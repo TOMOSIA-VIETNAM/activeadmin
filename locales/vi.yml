@@ -52,6 +52,8 @@ list:
   page_size: Số dòng mỗi trang
   per_page: "%{count} dòng / trang"
   selected: "Đã chọn %{count}"
+  clear_selection: Bỏ chọn
+  too_many_selected: "Chọn tối đa %{max} mục để thao tác."
   edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả

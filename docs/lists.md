@@ -75,6 +75,13 @@ products::resource().scope("published", "Published", || {
 Translate the tab with `resources.products.scopes.published`. A scope is a
 shortcut, not a permission: the "All" tab still shows every row.
 
+## Select rows
+
+Tick rows to edit, delete or run an action on them. Shift+click ticks every row
+between the last one clicked and this one. The selection stays while you change
+pages or sort, and is cleared by a new search, filter or scope. Up to 500
+records can be acted on at once. It isn't kept when you leave the list.
+
 ## Edit in the list
 
 Mark the fields that can be changed without opening the record:

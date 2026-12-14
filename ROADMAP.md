@@ -58,6 +58,7 @@ list is done.
 - Limit which records can be chosen
 - Offer an action by record, user and page
 - Red buttons and typed confirmation for actions that are hard to undo
+- Keep the selection across pages; Shift+click selects a range
 
 ## To do
 
