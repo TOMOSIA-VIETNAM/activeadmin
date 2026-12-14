@@ -25,7 +25,8 @@ pub struct ActionContext {
     pub locale: String,
     /// The request's headers, names in lower case, without its credentials.
     pub headers: HashMap<String, String>,
-    /// The chosen records, which all exist.
+    /// The chosen records, which all exist; none for a
+    /// [`standalone`](CustomAction::standalone) action.
     pub ids: Vec<Id>,
     /// What was typed into the action's form, by field key.
     pub input: Map<String, Value>,
@@ -66,6 +67,8 @@ pub struct CustomAction {
     when: Option<When>,
     /// Set by [`CustomAction::visible_on`].
     pub(crate) view: Option<View>,
+    /// Made with [`CustomAction::standalone`].
+    pub(crate) standalone: bool,
     handler: Arc<Handler>,
 }
 
@@ -132,8 +135,31 @@ impl CustomAction {
             allowed: None,
             when: None,
             view: None,
+            standalone: false,
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
+    }
+
+    /// An action on no record in particular, such as an import or a sync: its
+    /// button is at the top of the list and needs nothing picked.
+    /// [`ActionContext::ids`] is empty, and the history, which is kept by
+    /// record, notes nothing. [`rows`](crate::Resource::rows) has nothing to
+    /// limit here, so keep to what the user may touch yourself.
+    ///
+    /// ```ignore
+    /// CustomAction::standalone("sync", "Sync", |action| async move {
+    ///     sync(&action.ctx, &action.user_pid).await.map_err(|e| e.to_string())?;
+    ///     Ok("Synced".into())
+    /// })
+    /// ```
+    pub fn standalone<F, Fut>(key: &str, label: &str, run: F) -> Self
+    where
+        F: Fn(ActionContext) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<String, String>> + Send + 'static,
+    {
+        let mut action = Self::with_context(key, label, run);
+        action.standalone = true;
+        action
     }
 
     /// Ask for a value before running. Any field kind but `belongs_to` and
@@ -275,6 +301,19 @@ impl CustomAction {
 
     pub(crate) fn applies_to(&self, record: &Value) -> bool {
         self.when.as_ref().is_none_or(|when| when.holds(record))
+    }
+
+    /// Why this can't be a standalone action as set up, if it can't.
+    pub(crate) fn wrong_standalone(&self) -> Option<&'static str> {
+        if !self.standalone {
+            None
+        } else if self.when.is_some() {
+            Some("has no record for `only_when` to judge")
+        } else if self.view.is_some() {
+            Some("is on the list only, so it takes no `visible_on`")
+        } else {
+            None
+        }
     }
 
     pub(crate) fn depends_on_record(&self) -> bool {

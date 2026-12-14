@@ -140,7 +140,8 @@ async fn allowed(
     let delete = admin.may(state, resource, Action::Delete).await;
     let mut actions = Vec::new();
     for action in &resource.actions {
-        if admin.may(state, resource, action.requires).await
+        if !action.standalone
+            && admin.may(state, resource, action.requires).await
             && action.allows(&state.ctx, &admin.pid).await
         {
             actions.push(action);

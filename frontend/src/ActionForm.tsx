@@ -48,7 +48,9 @@ export default function ActionForm({ action, count, running, onRun, onCancel, on
       onCancel={onCancel}
     >
       {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
-      {action.confirm && <p>{t('list.confirm_action', { action: action.label, count })}</p>}
+      {action.confirm && (
+        <p>{t(action.standalone ? 'list.confirm_standalone' : 'list.confirm_action', { action: action.label, count })}</p>
+      )}
       {action.fields.map((f) => (
         <div key={f.key}>
           <label htmlFor={f.key} className="mb-1 block font-medium text-slate-500">

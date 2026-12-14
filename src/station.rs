@@ -535,7 +535,7 @@ impl Station {
                 )));
             }
             for action in &resource.actions {
-                if let Some(wrong) = action.wrong_dialog() {
+                if let Some(wrong) = action.wrong_dialog().or_else(|| action.wrong_standalone()) {
                     return Err(Error::Message(format!(
                         "admin resource `{}`: action `{}` {wrong}",
                         resource.name, action.key

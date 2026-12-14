@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use super::{auth::Admin, error::Error, StationState};
 use crate::{
     resource::{validate_input, ActionContext},
-    Action,
+    Action, CustomAction, Resource,
 };
 
 /// Most records one run, or one bulk edit, may cover.
@@ -69,29 +69,14 @@ pub(super) async fn run(
     }
     ids.sort_unstable();
     ids.dedup();
-    if ids.is_empty() || ids.len() > MAX_RECORDS || !ids.iter().all(|id| resource.takes(*id)) {
-        return Err(Error::BadSelection);
-    }
-    let reach = admin.rows(&state, resource).await;
-    let found = resource
-        .repo
-        .pick(&state.ctx.db, Some(ids.clone()), MAX_RECORDS as u64, &reach)
-        .await?;
-    if found.len() != ids.len() {
-        return Err(Error::NotFound);
-    }
     // Run on the records that allow it, and say how many didn't.
-    let mut refused = Vec::new();
-    for record in &found {
-        let may = resource.allows_record(&state.ctx, &admin.pid, action.requires, record);
-        if resource.trashed(record) || !action.applies_to(record) || !may.await {
-            refused.extend(Id::from_json(&record["id"]));
-        }
-    }
-    ids.retain(|id| !refused.contains(id));
-    if ids.is_empty() {
-        return Err(Error::RecordNotAllowed);
-    }
+    let refused = if !action.standalone {
+        refuse(&admin, &state, resource, action, &mut ids).await?
+    } else if ids.is_empty() {
+        Vec::new()
+    } else {
+        return Err(Error::BadSelection);
+    };
     let input = validate_input(resource, &action.fields, &input, &admin.lang.messages)
         .map_err(Error::Invalid)?;
     let context = ActionContext {
@@ -113,6 +98,40 @@ pub(super) async fn run(
         admin.actor(&state).note(resource, id, &done, None).await;
     }
     Ok(Json(json!({ "message": message, "skipped": refused })))
+}
+
+/// Take out of `ids`, the chosen records, those the action may not run on,
+/// and return them.
+async fn refuse(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    action: &CustomAction,
+    ids: &mut Vec<Id>,
+) -> Result<Vec<Id>, Error> {
+    if ids.is_empty() || ids.len() > MAX_RECORDS || !ids.iter().all(|id| resource.takes(*id)) {
+        return Err(Error::BadSelection);
+    }
+    let reach = admin.rows(state, resource).await;
+    let found = resource
+        .repo
+        .pick(&state.ctx.db, Some(ids.clone()), MAX_RECORDS as u64, &reach)
+        .await?;
+    if found.len() != ids.len() {
+        return Err(Error::NotFound);
+    }
+    let mut refused = Vec::new();
+    for record in &found {
+        let may = resource.allows_record(&state.ctx, &admin.pid, action.requires, record);
+        if resource.trashed(record) || !action.applies_to(record) || !may.await {
+            refused.extend(Id::from_json(&record["id"]));
+        }
+    }
+    ids.retain(|id| !refused.contains(id));
+    if ids.is_empty() {
+        return Err(Error::RecordNotAllowed);
+    }
+    Ok(refused)
 }
 
 /// The headers an action may look at.

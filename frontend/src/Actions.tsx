@@ -5,7 +5,9 @@ import { type CustomAction, endpoint, request, type Resource, type Id, type Row 
 type Props = {
   resource: Resource;
   /** The records to run on. */
-  ids: Id[];
+  ids?: Id[];
+  /** Offer the actions that run on no record, rather than those that do. */
+  standalone?: boolean;
   /** The page the buttons are on. */
   view: 'index' | 'show';
   /** The keys of the actions to offer; all of them if not given. */
@@ -18,10 +20,10 @@ type Props = {
 };
 
 export const actionsOn = (resource: Resource, view: Props['view']) =>
-  resource.actions.filter((a) => !a.view || a.view === view);
+  resource.actions.filter((a) => !a.standalone && (!a.view || a.view === view));
 
 /** One button per custom action. Those that ask for input open a form. */
-export default function Actions({ resource, ids, view, only, rows, onDone, onError }: Props) {
+export default function Actions({ resource, ids = [], standalone, view, only, rows, onDone, onError }: Props) {
   const [running, setRunning] = useState(false);
   const [asking, setAsking] = useState<CustomAction>();
 
@@ -41,20 +43,25 @@ export default function Actions({ resource, ids, view, only, rows, onDone, onErr
   const count = (key: string) =>
     ids.length - (rows?.filter((r) => r._can && !r._can.actions.includes(key)).length ?? 0);
 
+  const offered = standalone
+    ? resource.actions.filter((a) => a.standalone)
+    : actionsOn(resource, view).filter((a) => !only || only.includes(a.key));
+  const nothing = !standalone && ids.length === 0;
+
   return (
     <>
-      {actionsOn(resource, view).filter((a) => !only || only.includes(a.key)).map((a) => (
+      {offered.map((a) => (
         <button
           key={a.key}
           type="button"
           className={a.destructive ? 'btn-danger' : 'btn'}
-          disabled={running || ids.length === 0}
+          disabled={running || nothing}
           onClick={() => (a.confirm || a.fields.length > 0 ? setAsking(a) : run(a, {}).catch(onError))}
         >
           {a.label}
         </button>
       ))}
-      {asking && ids.length > 0 && (
+      {asking && !nothing && (
         <ActionForm
           key={asking.key}
           action={asking}

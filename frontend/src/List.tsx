@@ -276,6 +276,19 @@ export default function List({ resource, onError, related }: Props) {
               {t('actions.export')}
             </button>
           )}
+          {!related && !trashed && (
+            <Actions
+              resource={resource}
+              standalone
+              view="index"
+              // What's picked stays: the action didn't run on it.
+              onDone={(message) => {
+                setNotice(message);
+                setVersion((v) => v + 1);
+              }}
+              onError={onError}
+            />
+          )}
           {canAdd && (
             <a href={newPage} className="btn-primary">
               <Icon name="plus" />

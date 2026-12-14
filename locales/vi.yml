@@ -68,6 +68,7 @@ list:
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả
   select_row: "Chọn mục #%{id}"
+  confirm_standalone: "%{action}: bạn chắc chứ?"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
   type_to_confirm: "Gõ %{text} để xác nhận"
   no_match: Không có kết quả phù hợp.

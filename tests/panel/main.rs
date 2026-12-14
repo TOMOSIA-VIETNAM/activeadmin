@@ -41,6 +41,7 @@ mod rich_text;
 mod rows;
 mod search;
 mod sorting;
+mod standalone_actions;
 mod trash;
 mod validations;
 mod virtual_inputs;
