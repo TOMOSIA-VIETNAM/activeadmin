@@ -255,7 +255,7 @@ export default function List({ resource, onError, related }: Props) {
             ) : (
               <>
                 {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                <Actions resource={resource} ids={selected} view="index" only={runnable} onDone={done} onError={onError} />
+                <Actions resource={resource} ids={selected} view="index" only={runnable} rows={judged} onDone={done} onError={onError} />
                 {resource.can.delete && (
                   <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
                 )}

@@ -3,31 +3,49 @@ import { ApiError, type CustomAction } from './api';
 import Dialog from './components/Dialog';
 import FieldError from './components/FieldError';
 import { Input } from './fields';
+import { t } from './i18n';
 
 type Props = {
   action: CustomAction;
+  /** How many records it will run on. */
+  count: number;
   running: boolean;
-  onRun: (input: Record<string, unknown>) => Promise<void>;
+  onRun: (input: Record<string, unknown>, confirmation: string) => Promise<void>;
   onCancel: () => void;
   onError: (e: unknown) => void;
 };
 
-/** A dialog asking for what an action needs before it runs. */
-export default function ActionForm({ action, running, onRun, onCancel, onError }: Props) {
+/** A dialog asking for what an action needs, or whether to go ahead. */
+export default function ActionForm({ action, count, running, onRun, onCancel, onError }: Props) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     Object.fromEntries(action.fields.filter((f) => f.default !== null).map((f) => [f.key, f.default])),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [typed, setTyped] = useState('');
+  const matches = !action.confirm_text || typed === action.confirm_text;
   const submit = () => {
+    if (!matches) return;
     setErrors({});
-    onRun(values).catch((e) => {
+    onRun(values, typed).catch((e) => {
       if (e instanceof ApiError && e.status === 422 && Object.keys(e.fields).length > 0) setErrors(e.fields);
-      else onError(e);
+      else {
+        // With nothing filled in to lose, get out of the way of the message.
+        if (action.fields.length === 0) onCancel();
+        onError(e);
+      }
     });
   };
 
   return (
-    <Dialog title={action.label} submit={action.label} submitDisabled={running} onSubmit={submit} onCancel={onCancel}>
+    <Dialog
+      title={action.label}
+      submit={action.label}
+      submitDisabled={running || !matches}
+      danger={action.destructive}
+      onSubmit={submit}
+      onCancel={onCancel}
+    >
+      {action.confirm && <p>{t('list.confirm_action', { action: action.label, count })}</p>}
       {action.fields.map((f) => (
         <div key={f.key}>
           <label htmlFor={f.key} className="mb-1 block font-medium text-slate-500">
@@ -46,6 +64,22 @@ export default function ActionForm({ action, running, onRun, onCancel, onError }
           <FieldError message={errors[f.key]} />
         </div>
       ))}
+      {action.confirm_text && (
+        <div>
+          <label htmlFor="_confirmation" className="mb-1 block font-medium text-slate-500">
+            {t('list.type_to_confirm', { text: action.confirm_text })}
+          </label>
+          <input
+            id="_confirmation"
+            className="input"
+            autoComplete="off"
+            spellCheck={false}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <FieldError message={errors._confirmation} />
+        </div>
+      )}
     </Dialog>
   );
 }

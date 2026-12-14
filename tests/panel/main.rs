@@ -5,6 +5,7 @@
 mod support;
 
 mod access;
+mod action_confirmation;
 mod action_visibility;
 mod actions;
 mod bulk;

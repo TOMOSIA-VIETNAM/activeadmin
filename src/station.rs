@@ -471,6 +471,17 @@ impl Station {
                     resource.name, action.key
                 )));
             }
+            if let Some(action) = resource.actions.iter().find(|a| {
+                a.confirm_text
+                    .as_deref()
+                    .is_some_and(|t| t.is_empty() || t.trim() != t)
+            }) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: action `{}` needs a `confirm_text` someone can type: \
+                     not empty, with no spaces around it",
+                    resource.name, action.key
+                )));
+            }
             for action in &resource.actions {
                 if let Some(field) = action
                     .fields

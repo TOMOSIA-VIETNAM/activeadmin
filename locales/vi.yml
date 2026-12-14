@@ -57,6 +57,7 @@ list:
   select_all: Chọn tất cả
   select_row: "Chọn mục #%{id}"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
+  type_to_confirm: "Gõ %{text} để xác nhận"
   no_match: Không có kết quả phù hợp.
   count: "%{count} mục"
   page: "Trang %{page}/%{total}"
@@ -123,6 +124,7 @@ values:
   true_label: Có
   false_label: Không
 errors:
+  confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"
   too_short: "%{field} phải có ít nhất %{count} ký tự"

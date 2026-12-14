@@ -39,6 +39,10 @@ export type CustomAction = {
   label: string;
   confirm: boolean;
   fields: Field[];
+  /** Hard to undo, so its buttons are red. */
+  destructive?: boolean;
+  /** What has to be typed to run it. */
+  confirm_text?: string;
   /** The one page it has a button on; both if not given. */
   view?: 'index' | 'show';
 };

@@ -6,13 +6,15 @@ type Props = {
   /** What the button that goes ahead is called. */
   submit: string;
   submitDisabled: boolean;
+  /** The button that goes ahead is red. */
+  danger?: boolean;
   onSubmit: () => void;
   onCancel: () => void;
   children: ReactNode;
 };
 
 /** A modal form, open for as long as it's shown. */
-export default function Dialog({ title, submit, submitDisabled, onSubmit, onCancel, children }: Props) {
+export default function Dialog({ title, submit, submitDisabled, danger, onSubmit, onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
@@ -37,7 +39,7 @@ export default function Dialog({ title, submit, submitDisabled, onSubmit, onCanc
         {children}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onCancel}>{t('actions.cancel')}</button>
-          <button type="submit" className="btn-primary" disabled={submitDisabled}>{submit}</button>
+          <button type="submit" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit}</button>
         </div>
       </form>
     </dialog>

@@ -45,6 +45,10 @@ pub struct CustomAction {
     pub(crate) key: String,
     pub(crate) label: String,
     pub(crate) confirm: bool,
+    /// Set by [`CustomAction::destructive`].
+    pub(crate) destructive: bool,
+    /// Set by [`CustomAction::confirm_text`].
+    pub(crate) confirm_text: Option<String>,
     pub(crate) requires: Action,
     /// What to ask for before running.
     pub(crate) fields: Vec<Field>,
@@ -109,6 +113,8 @@ impl CustomAction {
             key: key.to_string(),
             label: label.to_string(),
             confirm: false,
+            destructive: false,
+            confirm_text: None,
             requires: Action::Update,
             fields: Vec::new(),
             allowed: None,
@@ -132,6 +138,28 @@ impl CustomAction {
     pub fn confirm(mut self) -> Self {
         self.confirm = true;
         self
+    }
+
+    /// Mark it as hard to undo: its button is red, and it asks before running.
+    #[must_use]
+    pub fn destructive(mut self) -> Self {
+        self.destructive = true;
+        self.confirm()
+    }
+
+    /// Ask the user to type `text`, exactly, before running. The server checks
+    /// it too. It guards against a slip, not against anyone: the text is on
+    /// the screen.
+    ///
+    /// ```ignore
+    /// CustomAction::new("purge", "Purge", purge)
+    ///     .destructive()
+    ///     .confirm_text("PURGE")
+    /// ```
+    #[must_use]
+    pub fn confirm_text(mut self, text: &str) -> Self {
+        self.confirm_text = Some(text.to_string());
+        self.confirm()
     }
 
     /// The permission needed to run it. [`Action::Update`] unless changed.

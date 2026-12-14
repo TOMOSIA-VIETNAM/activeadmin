@@ -57,6 +57,7 @@ list is done.
 - Rules across a record's fields
 - Limit which records can be chosen
 - Offer an action by record, user and page
+- Red buttons and typed confirmation for actions that are hard to undo
 
 ## To do
 
