@@ -3,7 +3,8 @@
 use axum::{extract::State, http::HeaderMap, Json};
 use serde_json::{json, Value};
 
-use super::{auth::Admin, locale::Lang, StationState};
+use super::{auth::Admin, locale::Lang, totals, StationState};
+use crate::resource::{relations, Resource, Tally};
 use crate::Action;
 use crate::View;
 
@@ -33,7 +34,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     let mut readable = Vec::new();
     for resource in &state.station.resources {
         if admin.may(&state, resource, Action::Read).await {
-            readable.push(resource.for_user(&state.ctx, &admin.pid).await);
+            let theirs = resource.for_user(&state.ctx, &admin.pid).await;
+            readable.push(totals::visible(&admin, &state, theirs).await);
         }
     }
 
@@ -53,7 +55,11 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     field.target = None;
                     field.filterable = false;
                 }
-                field
+                let mut shown = json!(field);
+                if let Some(tally) = &f.tally {
+                    shown["tally"] = linked(&state, r, tally);
+                }
+                shown
             })
             .collect();
         let has_many: Vec<_> = r
@@ -194,4 +200,26 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "resources": resources,
         "dashboard": dashboard,
     }))
+}
+
+/// Where a figure leads: the list of what's counted if it can be filtered down
+/// to it, else the record's own page if that lists them.
+fn linked(state: &StationState, owner: &Resource, tally: &Tally) -> Value {
+    let filterable =
+        relations::find(&state.station.resources, &tally.resource).is_some_and(|child| {
+            child
+                .fields
+                .iter()
+                .any(|f| f.key == tally.key && f.filterable)
+        });
+    let listed = owner
+        .has_many
+        .iter()
+        .any(|m| m.resource == tally.resource && m.key == tally.key);
+    let to = if filterable {
+        Some("list")
+    } else {
+        listed.then_some("record")
+    };
+    json!({ "resource": tally.resource, "key": tally.key, "to": to })
 }

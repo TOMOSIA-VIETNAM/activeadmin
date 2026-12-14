@@ -45,6 +45,30 @@ category doesn't force its products to move; a copy of one has to choose again.
 Filters above a list still offer every record. The condition must be on the
 target's columns: a mistake there only shows when it runs.
 
+## Counts and sums
+
+Show how many records point at each one, or add up a column of theirs:
+
+```rust
+categories::resource()
+    .field(Field::count("products_count", "products", "category_id").sortable())
+    .field(Field::sum("stock_total", "products", "category_id", "stock"))
+```
+
+The second and third arguments name the other resource and its `belongs_to`
+field. Each column takes one query for the whole page, and sorting by it uses a
+subquery, so index the foreign key on large tables. `default_sort` takes a
+sortable one too.
+
+Only records the user can reach, outside the trash, are counted. A user who may
+not read them, or see the column added up, doesn't get the field.
+
+A figure links to the list it counts when the foreign key is `filterable`,
+otherwise to the record's page if `has_many` lists them there.
+
+`sum` takes integer and float columns, not decimals. Many-to-many links aren't
+counted, and a resource counting its own table can't sort by the figure.
+
 ## Many-to-many
 
 Tie a record to any number of others through a join table, such as one made by

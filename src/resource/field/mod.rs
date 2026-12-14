@@ -9,11 +9,13 @@ mod password;
 pub(crate) mod picture;
 pub(crate) mod rich_text;
 mod rules;
+mod tally;
 mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
 pub use format::View;
+pub(crate) use tally::Tally;
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
 pub(crate) use validation::{validate_input, Write};
@@ -50,6 +52,8 @@ pub enum Kind {
     ManyToMany,
     File,
     RichText,
+    /// [`Field::count`] or [`Field::sum`].
+    Aggregate,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -104,6 +108,9 @@ pub struct Field {
     pub(crate) constraints: Constraints,
     #[serde(skip)]
     pub(crate) link: Option<Link>,
+    /// Set by [`Field::count`] and [`Field::sum`].
+    #[serde(skip)]
+    pub(crate) tally: Option<Tally>,
     /// Which of the resource's panels or tabs it's in.
     pub(crate) section: Option<usize>,
     /// Set by [`Field::component`].
@@ -171,6 +178,7 @@ impl Field {
             rules: Rules::default(),
             constraints: Constraints::default(),
             link: None,
+            tally: None,
             section: None,
             component: None,
             pictures: false,
@@ -382,7 +390,10 @@ impl Field {
 
     /// Whether the resource's own table has a column for it.
     pub(crate) fn stored(&self) -> bool {
-        !matches!(self.kind, Kind::Computed | Kind::ManyToMany)
+        !matches!(
+            self.kind,
+            Kind::Computed | Kind::ManyToMany | Kind::Aggregate
+        )
     }
 
     /// Whether a submitted value may be saved.

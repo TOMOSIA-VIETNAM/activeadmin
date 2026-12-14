@@ -313,7 +313,7 @@ export default function List({ resource, onError, related }: Props) {
                   return (
                     <th
                       key={f.key}
-                      className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' ? 'text-right' : ''}`}
+                      className={`whitespace-nowrap px-4 py-3 font-medium ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''}`}
                       aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
                     >
                       {f.sortable ? (
@@ -369,7 +369,7 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <td
                         key={f.key}
-                        className={`max-w-xs truncate px-4 py-3 ${f.kind === 'number' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
+                        className={`max-w-xs truncate px-4 py-3 ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
                       >
                         {f === columns[0] && f.kind === 'text' && !f.component ? (
                           <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">

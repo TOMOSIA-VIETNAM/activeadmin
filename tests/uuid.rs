@@ -389,3 +389,29 @@ async fn a_history_made_for_numbers_is_refused_at_boot() {
         .expect_err("mounted");
     assert!(error.to_string().contains("subject_id"), "{error}");
 }
+
+#[tokio::test]
+async fn records_with_uuids_are_counted_and_sorted_by_it() {
+    let ctx = context().await;
+    let router = Station::new("Test")
+        .resource(
+            authors_resource().field(Field::count("written", "posts", "author_id").sortable()),
+        )
+        .resource(posts_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App(router);
+    let ann = app.make(AUTHORS, json!({ "name": "Ann" })).await;
+    app.make(AUTHORS, json!({ "name": "Bob" })).await;
+    app.make(POSTS, json!({ "title": "Hello", "author_id": ann }))
+        .await;
+
+    let list = app.get(&format!("{AUTHORS}?sort=-written")).await;
+    let rows = list["rows"].as_array().unwrap();
+    let written: Vec<_> = rows
+        .iter()
+        .map(|r| (r["name"].as_str().unwrap(), r["written"].as_i64().unwrap()))
+        .collect();
+    assert_eq!(written, [("Ann", 1), ("Bob", 0)], "{list}");
+}
