@@ -1,3 +1,4 @@
+import Icon from './components/Icon';
 import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
@@ -83,11 +84,17 @@ export default function Show({ resource, resources, id, onError }: Props) {
           {/* Apart from the rest, so it isn't hit on the way to them. */}
           {!row?._trashed && can?.delete && (
             <>
-              <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
+              <button type="button" className="btn-danger" onClick={remove}>
+                <Icon name="trash" />
+                {t('actions.delete')}
+              </button>
               <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
             </>
           )}
-          <a href={list} className="btn">{t('actions.back')}</a>
+          <a href={list} className="btn">
+            <Icon name="back" />
+            {t('actions.back')}
+          </a>
           {row?._trashed ? (
             <TrashButtons
               resource={resource}
@@ -103,9 +110,15 @@ export default function Show({ resource, resources, id, onError }: Props) {
             <>
               {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
               {row && resource.duplicate && (
-                <a href={`${base}/new?copy=${id}`} className="btn">{t('actions.duplicate')}</a>
+                <a href={`${base}/new?copy=${id}`} className="btn">
+                  <Icon name="copy" />
+                  {t('actions.duplicate')}
+                </a>
               )}
-              {can?.update && <a href={`${base}/${id}/edit`} className="btn-primary">{t('actions.edit')}</a>}
+              {can?.update && <a href={`${base}/${id}/edit`} className="btn-primary">
+                <Icon name="edit" />
+                {t('actions.edit')}
+              </a>}
             </>
           )}
         </div>

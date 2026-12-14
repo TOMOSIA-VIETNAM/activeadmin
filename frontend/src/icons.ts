@@ -42,6 +42,7 @@ export const PATHS = {
   eye: 'M2 12c5-9 15-9 20 0-5 9-15 9-20 0ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   edit: 'M4 20l1-5L16 4l4 4L9 19ZM13 7l4 4',
   copy: 'M9 9h11v11H9ZM15 9V4H4v11h5',
+  back: 'M19 12H5M11 6l-6 6 6 6',
   restore: 'M4 5v5h5M5 10a8 8 0 1 1 0 5',
   sidebar: 'M4 5h16v14H4ZM10 5v14',
 };
