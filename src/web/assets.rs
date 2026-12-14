@@ -1,4 +1,4 @@
-//! The built interface (`cd ui && npm run build`), embedded in the binary,
+//! The built interface (`cd frontend && npm run build`), embedded in the binary,
 //! and the app's own scripts.
 
 use axum::{
@@ -10,7 +10,7 @@ use include_dir::{include_dir, Dir};
 
 use super::{error::Error, StationState};
 
-static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/ui/dist");
+static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
 const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
 
