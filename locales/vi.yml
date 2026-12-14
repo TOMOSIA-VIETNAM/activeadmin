@@ -1,6 +1,8 @@
 language:
   name: Tiếng Việt
 actions:
+  previous_record: "Bản ghi trước (K)"
+  next_record: "Bản ghi sau (J)"
   home: "Về trang đầu"
   to_list: "Về danh sách"
   retry: "Thử lại"

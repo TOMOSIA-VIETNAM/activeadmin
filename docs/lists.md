@@ -82,6 +82,14 @@ between the last one clicked and this one. The selection stays while you change
 pages or sort, and is cleared by a new search, filter or scope. Up to 500
 records can be acted on at once. It isn't kept when you leave the list.
 
+## Go through records
+
+A record opened from a list has buttons to the one before and after it, in the
+list's search, filters and order, with its place such as `3 / 120`. `K` and `J`
+do the same. It carries on across pages, also when a change takes the record out
+of the filter. A record that isn't on the page of the list last seen has no
+buttons.
+
 ## Edit in the list
 
 Mark the fields that can be changed without opening the record:

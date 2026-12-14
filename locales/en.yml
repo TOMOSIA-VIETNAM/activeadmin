@@ -1,6 +1,8 @@
 language:
   name: English
 actions:
+  previous_record: "Previous record (K)"
+  next_record: "Next record (J)"
   home: "Go to the first page"
   to_list: "Back to the list"
   retry: "Try again"
