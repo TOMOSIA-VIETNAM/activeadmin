@@ -25,6 +25,9 @@ type Props = {
   related?: { url: string; key: string; from: string; id: string };
 };
 
+/** Where the bar for picked rows goes on a narrow screen. */
+const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:shadow-lg';
+
 export default function List({ resource, onError, related }: Props) {
   const [data, setData] = useState<Page>();
   // A list inside a record's page leaves the address to the record.
@@ -50,6 +53,8 @@ export default function List({ resource, onError, related }: Props) {
   const anchor = useRef<Id>(undefined);
   const selected = picked.map((r) => r.id);
   const [notice, setNotice] = useState('');
+  // Whether a narrow screen is showing the filters.
+  const [unfolded, setUnfolded] = useState(false);
 
   // The foreign key would repeat the same record on every row.
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
@@ -239,6 +244,11 @@ export default function List({ resource, onError, related }: Props) {
   const toolbar = searchable || filterable.length > 0 || resource.filters.length > 0;
   // What can be done with the picked rows lies over the search and filters.
   const covered = toolbar && selectable && selected.length > 0;
+  const hasFilters = filterable.length > 0 || resource.filters.length > 0;
+  // On a phone the bar is docked at the foot instead, and covers nothing up here.
+  const overlaid = window.matchMedia('(min-width: 40rem)').matches;
+  // A date's two ends count once.
+  const applied = new Set(Object.keys(filters).filter((k) => filters[k]).map((k) => k.split('.')[0])).size;
 
   return (
     <>
@@ -281,9 +291,9 @@ export default function List({ resource, onError, related }: Props) {
         <Scopes scopes={resource.scopes} current={scope} onChange={showScope} />
         <div className="grid">
         {toolbar && (
-          <div inert={covered} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
+          <div inert={covered && overlaid} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
-              <div className="relative w-full max-w-xs">
+              <div className="relative min-w-0 flex-1 sm:w-full sm:max-w-xs sm:flex-none">
                 <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
                   <Icon name="search" />
                 </span>
@@ -297,12 +307,29 @@ export default function List({ resource, onError, related }: Props) {
                 />
               </div>
             )}
-            <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
+            {/* A phone folds the filters away; they'd push the rows off the screen. */}
+            {hasFilters && (
+              <button
+                type="button"
+                className="btn sm:hidden"
+                aria-expanded={unfolded}
+                onClick={() => setUnfolded((open) => !open)}
+              >
+                <Icon name="filter" />
+                {t('list.filters')}
+                {applied > 0 && (
+                  <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
+                )}
+              </button>
+            )}
+            <div className={`${unfolded ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-x-4 gap-y-2 sm:contents`}>
+              <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
+            </div>
           </div>
         )}
         {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
         {selectable && (
-          <div className={`${toolbar && !covered ? 'invisible' : ''} ${toolbar ? 'z-10 col-start-1 row-start-1' : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
+          <div className={`${toolbar ? `col-start-1 row-start-1 sm:z-10 ${covered ? PHONE_DOCK : 'max-sm:hidden sm:invisible'}` : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
             {selected.length > 0 && (
               <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
@@ -512,6 +539,7 @@ export default function List({ resource, onError, related }: Props) {
           </div>
         )}
       </div>
+      {covered && <div className="h-32 sm:hidden" />}
     </>
   );
 }

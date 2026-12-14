@@ -53,6 +53,7 @@ search:
 list:
   sort_hint: "Shift+click để sắp theo nhiều cột"
   clear_filters: "Xoá bộ lọc"
+  filters: Bộ lọc
   search: Tìm kiếm
   all: Tất cả
   from: Từ

@@ -53,6 +53,7 @@ search:
 list:
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
+  filters: Filters
   search: Search
   all: All
   from: From

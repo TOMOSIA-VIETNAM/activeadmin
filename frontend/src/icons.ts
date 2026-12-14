@@ -43,6 +43,7 @@ export const PATHS = {
   edit: 'M4 20l1-5L16 4l4 4L9 19ZM13 7l4 4',
   copy: 'M9 9h11v11H9ZM15 9V4H4v11h5',
   back: 'M19 12H5M11 6l-6 6 6 6',
+  filter: 'M4 5h16l-6 7v6l-4 2v-8Z',
   restore: 'M4 5v5h5M5 10a8 8 0 1 1 0 5',
   sidebar: 'M4 5h16v14H4ZM10 5v14',
 };
