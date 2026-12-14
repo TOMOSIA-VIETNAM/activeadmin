@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
+import FieldError from './components/FieldError';
 import { Input } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
@@ -217,7 +218,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                         onError={onError}
                       />
                       {f.help && <p className="mt-1 text-sm text-slate-500">{f.help}</p>}
-                      {errors[f.key] && <p role="alert" className="mt-1 text-sm text-red-600">{errors[f.key]}</p>}
+                      <FieldError message={errors[f.key]} />
                       {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
                     </fieldset>
                   </div>

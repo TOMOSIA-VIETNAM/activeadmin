@@ -43,6 +43,13 @@ body {
 @utility card {
   @apply overflow-hidden rounded-xl border border-slate-200 bg-white;
 }
+@utility checkbox {
+  @apply size-4 accent-brand-600;
+}
+/* What floats over the page: a menu, a list of suggestions. */
+@utility popup {
+  @apply border border-slate-200 bg-white shadow-lg;
+}
 /* One line of a menu that drops from a button. */
 @utility menu-item {
   @apply block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100;

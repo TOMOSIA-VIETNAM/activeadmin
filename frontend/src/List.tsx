@@ -261,7 +261,7 @@ export default function List({ resource, onError, related }: Props) {
                   <th className="w-10 px-4 py-3">
                     <input
                       type="checkbox"
-                      className="size-4 accent-brand-600"
+                      className="checkbox"
                       aria-label={t('list.select_all')}
                       checked={allSelected}
                       onChange={() => setSelected(allSelected ? [] : pageIds)}
@@ -290,7 +290,7 @@ export default function List({ resource, onError, related }: Props) {
                     <td className="px-4 py-3">
                       <input
                         type="checkbox"
-                        className="size-4 accent-brand-600"
+                        className="checkbox"
                         aria-label={t('list.select_row', { id: row.id })}
                         checked={selected.includes(row.id)}
                         onChange={() => toggle(row.id)}

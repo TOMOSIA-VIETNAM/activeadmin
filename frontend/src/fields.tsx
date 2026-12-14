@@ -225,7 +225,7 @@ function ManyToMany({ field, value, onChange, choicesUrl, onError }: InputProps)
           <label key={id} className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 accent-brand-600"
+              className="checkbox"
               checked={chosen.includes(id)}
               onChange={(e) => onChange(e.target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))}
             />
@@ -302,7 +302,7 @@ function BuiltIn(props: InputProps) {
           id={field.key}
           name={field.key}
           type="checkbox"
-          className="size-4 accent-brand-600"
+          className="checkbox"
           checked={value === true}
           onChange={(e) => onChange(e.target.checked)}
         />
