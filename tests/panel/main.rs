@@ -7,6 +7,7 @@ mod support;
 mod access;
 mod actions;
 mod bulk;
+mod bulk_delete;
 mod conflicts;
 mod duplicate;
 mod export;

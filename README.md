@@ -491,6 +491,13 @@ the reason; the others are saved.
 Fields that are read-only, `unique`, passwords, files or rich text can't be
 listed. One edit covers at most 500 records.
 
+## Delete many at once
+
+Anyone who may delete records can select rows in the list and press **Delete**.
+Each record is deleted as if by itself, so permissions, `rows`, hooks, history
+and [the trash](#trash) apply, and a record still in use stays. Those that
+couldn't go are listed with the reason. One go covers at most 500 records.
+
 ## Edit in the list
 
 Mark the fields that can be changed without opening the record:

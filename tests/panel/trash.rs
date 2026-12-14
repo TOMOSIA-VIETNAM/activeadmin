@@ -269,3 +269,20 @@ async fn refuses_a_trash_column_that_cant_work() {
     let (status, _) = app.get("/admin/api/resources/categories?trashed=1").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn deleting_many_moves_them_here_and_never_further() {
+    let app = app(folders(), notes()).await;
+    let (_, folder) = app.post(FOLDERS, json!({ "name": "Kept" })).await;
+    let url = format!("{FOLDERS}/bulk-delete");
+    let ask = json!({ "ids": [folder["id"]] });
+
+    let (status, body) = app.post(&url, ask.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["deleted"], 1, "{body}");
+    assert_eq!(app.get(&format!("{FOLDERS}?trashed=1")).await.1["total"], 1);
+    // Asking again doesn't delete it for good.
+    let (_, body) = app.post(&url, ask).await;
+    assert_eq!(body["deleted"], 0, "{body}");
+    assert_eq!(app.get(&format!("{FOLDERS}?trashed=1")).await.1["total"], 1);
+}

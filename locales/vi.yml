@@ -31,6 +31,8 @@ login:
   failed: Email hoặc mật khẩu không đúng
   expired: Phiên đăng nhập đã hết hạn
 bulk:
+  deleted: "Đã xoá %{count}."
+  not_deleted: "%{count} mục không xoá được: %{reasons}"
   title: "Sửa %{count} mục"
   hint: Tick ô muốn đổi. Những ô còn lại giữ nguyên.
   saved: "Đã lưu %{count} mục."
@@ -61,6 +63,8 @@ list:
   actions: Thao tác
   confirm_delete: "Xoá mục #%{id}?"
   confirm_trash: "Chuyển mục #%{id} vào thùng rác?"
+  confirm_delete_selected: "Xoá %{count} mục? Không thể hoàn tác."
+  confirm_trash_selected: "Chuyển %{count} mục vào thùng rác?"
   confirm_forever: "Xoá vĩnh viễn mục #%{id}? Không thể hoàn tác."
   confirm_restore_selected: "Khôi phục %{count} mục?"
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."

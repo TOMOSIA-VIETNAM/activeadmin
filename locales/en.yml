@@ -31,6 +31,8 @@ login:
   failed: Wrong email or password
   expired: Your session has expired
 bulk:
+  deleted: "Deleted %{count}."
+  not_deleted: "%{count} couldn't be deleted: %{reasons}"
   title: "Edit %{count} items"
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
@@ -61,6 +63,8 @@ list:
   actions: Actions
   confirm_delete: "Delete item #%{id}?"
   confirm_trash: "Move item #%{id} to the trash?"
+  confirm_delete_selected: "Delete %{count} items? This can't be undone."
+  confirm_trash_selected: "Move %{count} items to the trash?"
   confirm_forever: "Delete item #%{id} forever? This can't be undone."
   confirm_restore_selected: "Restore %{count} items?"
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
