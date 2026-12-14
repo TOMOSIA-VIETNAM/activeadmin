@@ -44,8 +44,14 @@ export default function List({ resource, onError, related }: Props) {
       [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
     ),
   );
-  const [scope, setScope] = useState(start.get('scope') ?? '');
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  // The tab a list opens on; the trash shows everything.
+  const usualScope = (inTrash: boolean) => (inTrash ? '' : (resource.default_scope ?? ''));
+  const [scope, setScope] = useState(() => {
+    const asked = start.get('scope');
+    // With no "All" tab, asking for everything gets the usual one.
+    return asked === null || (asked === '' && resource.without_all) ? usualScope(trashed) : asked;
+  });
   const [version, setVersion] = useState(0);
   // The chosen rows, from whichever pages they were chosen on.
   const [picked, setPicked] = useState<Row[]>([]);
@@ -60,7 +66,7 @@ export default function List({ resource, onError, related }: Props) {
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
   const searchable = resource.fields.some((f) => f.searchable);
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
-  const narrowed = scope !== '' || query.q !== '' || Object.values(filters).some(Boolean);
+  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(filters).some(Boolean);
   const base = href(resource.name);
   // A new related record needs the form to take the foreign key.
   const canAdd =
@@ -127,7 +133,7 @@ export default function List({ resource, onError, related }: Props) {
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
-    if (scope) kept.set('scope', scope);
+    if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
     for (const [key, value] of Object.entries(filters)) if (value) kept.set(`f.${key}`, value);
     return kept;
@@ -197,6 +203,7 @@ export default function List({ resource, onError, related }: Props) {
 
   const showTrash = (shown: boolean) => {
     setTrashed(shown);
+    if (resource.default_scope) setScope(usualScope(shown));
     setNotice('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
@@ -205,7 +212,7 @@ export default function List({ resource, onError, related }: Props) {
   const clearFilters = () => {
     setSearch('');
     setFilters({});
-    setScope('');
+    setScope(usualScope(trashed));
     setQuery((c) => ({ ...c, q: '', page: 1 }));
   };
 
@@ -301,7 +308,7 @@ export default function List({ resource, onError, related }: Props) {
       <Notice message={notice} />
 
       <div className="card">
-        <Scopes scopes={resource.scopes} current={scope} onChange={showScope} />
+        <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />
         <div className="grid">
         {toolbar && (
           <div inert={covered && overlaid} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">

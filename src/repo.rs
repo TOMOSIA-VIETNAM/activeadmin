@@ -90,6 +90,8 @@ pub(crate) trait Repo: Send + Sync {
     ) -> Result<SelectStatement, DbErr>;
     /// For a timestamp column, whether it keeps a time zone; else `None`.
     fn time_zoned(&self, column: &str) -> Option<bool>;
+    /// How many rows `query` asks for, over all its pages.
+    async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr>;
     async fn list(&self, db: &DatabaseConnection, query: Query)
         -> Result<(Vec<Value>, u64), DbErr>;
     async fn find(
@@ -350,6 +352,43 @@ where
     })
 }
 
+/// The rows `query` asks for, in no particular order.
+fn filtered<E, A>(backend: DatabaseBackend, query: &Query) -> Result<Select<E>, DbErr>
+where
+    E: EntityTrait,
+    E::Column: FromStr,
+    E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+    A: ActiveModelTrait<Entity = E> + ActiveModelBehavior + TryIntoModel<E::Model> + Send + 'static,
+{
+    let mut select = within(E::find(), &query.rows);
+    for (name, filter) in &query.filters {
+        select = match filter {
+            Filter::Matches(condition) => select.filter(condition.clone()),
+            Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
+            Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
+            Filter::From(bound) => {
+                let column = column::<E>(name)?;
+                select.filter(compare::<E, A>(backend, column, bound, false)?)
+            }
+            Filter::To(bound) => {
+                let column = column::<E>(name)?;
+                select.filter(compare::<E, A>(backend, column, bound, true)?)
+            }
+        };
+    }
+    if let Some(scope) = &query.scope {
+        select = select.filter(scope.clone());
+    }
+    if let Some((text, columns)) = &query.search {
+        let mut any = Condition::any();
+        for name in columns {
+            any = any.add(holds(backend, column::<E>(name)?, text));
+        }
+        select = select.filter(any);
+    }
+    Ok(select)
+}
+
 #[async_trait]
 impl<E, A> Repo for SeaRepo<E, A>
 where
@@ -474,38 +513,18 @@ where
             .into_query())
     }
 
+    async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr> {
+        filtered::<E, A>(db.get_database_backend(), query)?
+            .count(db)
+            .await
+    }
+
     async fn list(
         &self,
         db: &DatabaseConnection,
         query: Query,
     ) -> Result<(Vec<Value>, u64), DbErr> {
-        let mut select = within(E::find(), &query.rows);
-        for (name, filter) in &query.filters {
-            let backend = db.get_database_backend();
-            select = match filter {
-                Filter::Matches(condition) => select.filter(condition.clone()),
-                Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
-                Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
-                Filter::From(bound) => {
-                    let column = column::<E>(name)?;
-                    select.filter(compare::<E, A>(backend, column, bound, false)?)
-                }
-                Filter::To(bound) => {
-                    let column = column::<E>(name)?;
-                    select.filter(compare::<E, A>(backend, column, bound, true)?)
-                }
-            };
-        }
-        if let Some(scope) = &query.scope {
-            select = select.filter(scope.clone());
-        }
-        if let Some((text, columns)) = &query.search {
-            let mut any = Condition::any();
-            for name in columns {
-                any = any.add(holds(db.get_database_backend(), column::<E>(name)?, text));
-            }
-            select = select.filter(any);
-        }
+        let mut select = filtered::<E, A>(db.get_database_backend(), &query)?;
         let total = select.clone().count(db).await?;
         let mut last = Order::Desc;
         for (name, descending) in &query.sort {

@@ -1,14 +1,22 @@
 import type { Resource } from './api';
-import { t } from './i18n';
+import { locale, t } from './i18n';
 
-type Props = { scopes: Resource['scopes']; current: string; onChange: (key: string) => void };
+type Props = {
+  resource: Resource;
+  current: string;
+  /** How many rows each tab holds, if the resource counts them. */
+  counts?: Record<string, number>;
+  onChange: (key: string) => void;
+};
 
-/** Tabs over a list: everything, then each scope. */
-export default function Scopes({ scopes, current, onChange }: Props) {
+/** Tabs over a list: everything, unless left out, then each scope. */
+export default function Scopes({ resource, current, counts, onChange }: Props) {
+  const { scopes, without_all } = resource;
   if (scopes.length === 0) return null;
+  const all = without_all ? [] : [{ key: '', label: t('list.all') }];
   return (
     <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-1 pt-1">
-      {[{ key: '', label: t('list.all') }, ...scopes].map((s) => (
+      {[...all, ...scopes].map((s) => (
         <button
           key={s.key}
           type="button"
@@ -17,6 +25,9 @@ export default function Scopes({ scopes, current, onChange }: Props) {
           onClick={() => onChange(s.key)}
         >
           {s.label}
+          {counts?.[s.key] !== undefined && (
+            <span className="ml-1.5 text-xs tabular-nums text-slate-400">{counts[s.key].toLocaleString(locale())}</span>
+          )}
         </button>
       ))}
     </div>

@@ -104,6 +104,11 @@ async fn page_of(
     mut query: crate::repo::Query,
 ) -> Result<Json<Value>, Error> {
     query.totals = totals::orders(admin, state, resource, &query.sort).await?;
+    let counts = if resource.count_scopes {
+        Some(scope_counts(state, resource, &mut query).await?)
+    } else {
+        None
+    };
     let (page, per_page) = (query.page, query.per_page);
     let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
     let allowed = allowed(admin, state, resource, &rows).await;
@@ -117,12 +122,36 @@ async fn page_of(
     for (row, can) in rows.iter_mut().zip(allowed) {
         row["_can"] = can;
     }
-    Ok(Json(json!({
+    let mut body = json!({
         "rows": rows,
         "total": total,
         "page": page,
         "total_pages": total.div_ceil(per_page).max(1),
-    })))
+    });
+    if let Some(counts) = counts {
+        body["scope_counts"] = counts.into();
+    }
+    Ok(Json(body))
+}
+
+/// How many rows each tab would show, with the rest of `query` as it is. "All"
+/// goes by the empty key.
+async fn scope_counts(
+    state: &StationState,
+    resource: &Resource,
+    query: &mut crate::repo::Query,
+) -> Result<serde_json::Map<String, Value>, Error> {
+    let chosen = query.scope.take();
+    let mut counts = serde_json::Map::new();
+    let all = (!resource.without_all).then_some("");
+    let keys = resource.scopes.iter().map(|s| s.key.as_str());
+    for key in all.into_iter().chain(keys) {
+        query.scope = resource.condition_of(key);
+        let count = resource.repo.count(&state.ctx.db, query).await?;
+        counts.insert(key.to_string(), count.into());
+    }
+    query.scope = chosen;
+    Ok(counts)
 }
 
 /// What this user may do with each record, if the resource judges them one by

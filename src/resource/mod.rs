@@ -60,6 +60,12 @@ pub struct Resource {
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
     pub(crate) global_search: bool,
+    /// Set by [`Resource::default_scope`].
+    pub(crate) default_scope: Option<String>,
+    /// Set by [`Resource::without_all`].
+    pub(crate) without_all: bool,
+    /// Set by [`Resource::count_scopes`].
+    pub(crate) count_scopes: bool,
     /// Set by [`Resource::list_where`].
     list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
     /// Set by [`Resource::hide_from_menu`].
@@ -130,6 +136,9 @@ impl Resource {
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
+            default_scope: None,
+            without_all: false,
+            count_scopes: false,
             exportable: false,
             duplicable: false,
             not_copied: Vec::new(),
