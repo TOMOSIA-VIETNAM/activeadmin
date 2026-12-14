@@ -41,7 +41,9 @@ pub(super) async fn run(
         .iter()
         .find(|a| a.key == key)
         .ok_or(Error::NotFound)?;
-    if !admin.may(&state, resource, action.requires).await {
+    if !admin.may(&state, resource, action.requires).await
+        || !action.allows(&state.ctx, &admin.pid).await
+    {
         return Err(Error::NotAllowed);
     }
     ids.sort_unstable();
@@ -61,7 +63,7 @@ pub(super) async fn run(
     let mut refused = Vec::new();
     for record in &found {
         let may = resource.allows_record(&state.ctx, &admin.pid, action.requires, record);
-        if resource.trashed(record) || !may.await {
+        if resource.trashed(record) || !action.applies_to(record) || !may.await {
             refused.extend(Id::from_json(&record["id"]));
         }
     }

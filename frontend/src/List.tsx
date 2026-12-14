@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Actions from './Actions';
+import Actions, { actionsOn } from './Actions';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { download, endpoint, type Field, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
@@ -61,8 +61,11 @@ export default function List({ resource, onError, related }: Props) {
   // What can be done with what's in the trash.
   const bin = { restore: resource.can.update, delete: resource.can.delete };
   const bulk = resource.bulk.length > 0;
-  const selectable = trashed ? bin.restore || bin.delete : bulk || resource.can.delete || resource.actions.length > 0;
+  const selectable = trashed ? bin.restore || bin.delete : bulk || resource.can.delete || actionsOn(resource, 'index').length > 0;
   const pageIds = data?.rows.map((r) => r.id) ?? [];
+  // Actions that would run on at least one of the selected rows, if rows differ.
+  const judged = data?.rows.filter((r) => selected.includes(r.id) && r._can) ?? [];
+  const runnable = judged.length > 0 ? judged.flatMap((r) => r._can!.actions) : undefined;
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
 
   const editableCell = (f: Field, row: Row) =>
@@ -252,7 +255,7 @@ export default function List({ resource, onError, related }: Props) {
             ) : (
               <>
                 {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                <Actions resource={resource} ids={selected} onDone={done} onError={onError} />
+                <Actions resource={resource} ids={selected} view="index" only={runnable} onDone={done} onError={onError} />
                 {resource.can.delete && (
                   <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
                 )}

@@ -56,6 +56,7 @@ list is done.
 - Parse and format values in Rust
 - Rules across a record's fields
 - Limit which records can be chosen
+- Offer an action by record, user and page
 
 ## To do
 

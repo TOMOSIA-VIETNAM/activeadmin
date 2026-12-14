@@ -52,6 +52,27 @@ The returned text is shown to the user, as success for `Ok` and as an error for
 `.requires(Action::Delete)`. Translate its label with
 `resources.products.actions.publish`.
 
+### When and for whom
+
+```rust
+use stationmaster::View;
+
+CustomAction::new("publish", "Publish", publish)
+    .only_when(|post| post["status"] == "draft")
+    .allowed_if(|ctx, user_pid| async move { is_editor(&ctx, &user_pid).await })
+    .visible_on(View::Show)
+```
+
+- **`only_when`** looks at each record as stored. A record's page leaves the
+  button out where it doesn't apply, and the list does when none of the selected
+  rows qualifies. Records it doesn't apply to are skipped and counted; if none
+  is left, the run is refused. The record isn't locked meanwhile, so check in
+  your own code whatever must hold.
+- **`allowed_if`** decides who gets the button and may run it, on top of the
+  permission in `requires`.
+- **`visible_on`** puts the button only above the list (`View::Index`) or only
+  on a record's page (`View::Show`). It isn't a permission.
+
 ## Edit many at once
 
 Say which fields may be changed on many records together:

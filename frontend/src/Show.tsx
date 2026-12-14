@@ -59,7 +59,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
             />
           ) : (
             <>
-              {row && <Actions resource={resource} ids={[row.id]} only={row._can?.actions} onDone={done} onError={onError} />}
+              {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
               {can?.delete && (
                 <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
               )}

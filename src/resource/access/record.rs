@@ -44,7 +44,7 @@ impl Resource {
     }
 
     pub(crate) fn judges_records(&self) -> bool {
-        self.record_rule.is_some()
+        self.record_rule.is_some() || self.actions.iter().any(|a| a.depends_on_record())
     }
 
     /// Whether user `pid` may do `action` to `record`, as far as the record

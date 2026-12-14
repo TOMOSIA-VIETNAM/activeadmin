@@ -53,7 +53,7 @@ list:
   per_page: "%{count} per page"
   selected: "%{count} selected"
   edit_cell: "Edit %{field} of #%{id}"
-  skipped: "(Skipped %{count} you can't do this to.)"
+  skipped: "(Skipped %{count} this can't be done to.)"
   select_all: Select all
   select_row: "Select item #%{id}"
   confirm_action: "%{action}: %{count} items. Are you sure?"

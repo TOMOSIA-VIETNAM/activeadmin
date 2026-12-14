@@ -13,7 +13,7 @@ type Check = dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + S
 pub(crate) struct Gate(Arc<Check>);
 
 impl Gate {
-    fn new<F, Fut>(check: F) -> Self
+    pub(crate) fn new<F, Fut>(check: F) -> Self
     where
         F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
@@ -21,7 +21,7 @@ impl Gate {
         Self(Arc::new(move |ctx, pid| Box::pin(check(ctx, pid))))
     }
 
-    async fn passes(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn passes(&self, ctx: &AppContext, pid: &str) -> bool {
         (self.0)(ctx.clone(), pid.to_string()).await
     }
 }

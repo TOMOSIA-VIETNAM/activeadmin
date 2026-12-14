@@ -53,7 +53,7 @@ list:
   per_page: "%{count} dòng / trang"
   selected: "Đã chọn %{count}"
   edit_cell: "Sửa %{field} của #%{id}"
-  skipped: "(Đã bỏ qua %{count} mục không được phép.)"
+  skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả
   select_row: "Chọn mục #%{id}"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"

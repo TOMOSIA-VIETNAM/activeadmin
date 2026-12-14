@@ -11,11 +11,11 @@ use crate::resource::{Field, Kind, Resource};
 pub(crate) struct When(Arc<dyn Fn(&Value) -> bool + Send + Sync>);
 
 impl When {
-    fn new(check: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
+    pub(crate) fn new(check: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
         Self(Arc::new(check))
     }
 
-    fn holds(&self, record: &Value) -> bool {
+    pub(crate) fn holds(&self, record: &Value) -> bool {
         (self.0)(record)
     }
 }

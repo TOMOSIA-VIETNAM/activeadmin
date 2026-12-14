@@ -137,7 +137,9 @@ async fn allowed(
     let delete = admin.may(state, resource, Action::Delete).await;
     let mut actions = Vec::new();
     for action in &resource.actions {
-        if admin.may(state, resource, action.requires).await {
+        if admin.may(state, resource, action.requires).await
+            && action.allows(&state.ctx, &admin.pid).await
+        {
             actions.push(action);
         }
     }
@@ -147,7 +149,7 @@ async fn allowed(
         let trashed = resource.trashed(record);
         let mut runs = Vec::new();
         for action in &actions {
-            if !trashed && may(action.requires).await {
+            if !trashed && action.applies_to(record) && may(action.requires).await {
                 runs.push(&action.key);
             }
         }

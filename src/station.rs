@@ -10,6 +10,7 @@ use std::{
 };
 
 use crate::resource::MAX_PER_PAGE;
+use crate::View;
 use loco_rs::{app::AppContext, Error, Result};
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
@@ -457,6 +458,17 @@ impl Station {
                     "admin resource `{}`: field `{}` can't take pictures, only a `rich_text` \
                      field of a resource can",
                     resource.name, field.key
+                )));
+            }
+            if let Some(action) = resource
+                .actions
+                .iter()
+                .find(|a| a.view == Some(View::Export))
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: action `{}` has no place in an export; give \
+                     `visible_on` `Index` or `Show`",
+                    resource.name, action.key
                 )));
             }
             for action in &resource.actions {
