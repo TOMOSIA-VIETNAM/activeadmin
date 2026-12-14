@@ -64,6 +64,7 @@ list is done.
 - Counts and sums of related records
 - Previous and next record on a record's page
 - A description, button name and width for an action's dialog
+- Saving and deleting with the app's own code
 
 ## To do
 

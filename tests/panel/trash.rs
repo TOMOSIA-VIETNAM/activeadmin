@@ -286,3 +286,34 @@ async fn deleting_many_moves_them_here_and_never_further() {
     assert_eq!(body["deleted"], 0, "{body}");
     assert_eq!(app.get(&format!("{FOLDERS}?trashed=1")).await.1["total"], 1);
 }
+
+#[tokio::test]
+async fn destroy_with_replaces_only_deleting_for_good() {
+    // Keeps the folder, under another name.
+    let resource = folders().destroy_with(|folder| async move {
+        let sql = format!(
+            "UPDATE folders SET name = 'archived' WHERE id = {}",
+            folder.record["id"]
+        );
+        folder
+            .ctx
+            .db
+            .execute_unprepared(&sql)
+            .await
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    });
+    let app = app(resource, notes()).await;
+    let (url, _) = made(&app, FOLDERS, json!({ "name": "Work" })).await;
+
+    assert_eq!(app.delete(&url).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(app.get(&url).await.1["name"], "Work");
+
+    let forever = format!("{url}?forever=1");
+    assert_eq!(app.delete(&forever).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(app.get(&url).await.1["name"], "archived");
+    // It's still there, so the history says it was edited.
+    let entries = app.get(&format!("{url}/history")).await.1;
+    assert_eq!(entries[0]["action"], "update", "{entries}");
+    assert_eq!(entries[0]["changes"]["name"], json!(["Work", "archived"]));
+}

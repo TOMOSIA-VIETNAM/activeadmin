@@ -45,6 +45,10 @@ impl<'a> Actor<'a> {
             .deleting(self.ctx, self.pid, &before)
             .await
             .map_err(Failure::Rejected)?;
+        if let Some(done) = target.destroyed_by_app(self.ctx, self.pid, &before).await {
+            done.map_err(Failure::Rejected)?;
+            return self.after_destroy_with(target, id, before).await;
+        }
         // Together: if the database refuses the delete, the links stay.
         let transaction = self.ctx.db.begin().await?;
         relations::unlink(&transaction, all, target, id).await?;
@@ -53,15 +57,40 @@ impl<'a> Actor<'a> {
         if !deleted {
             return Err(Failure::NotFound);
         }
-        self.discard(target, &before, None).await;
+        self.gone(target, id, &before).await;
+        Ok(())
+    }
+
+    /// The app did the deleting. It may have kept the record, cancelled say.
+    async fn after_destroy_with(
+        &self,
+        target: &Resource,
+        id: Id,
+        before: Value,
+    ) -> Result<(), Failure> {
+        match target.repo.find(&self.ctx.db, id, &Rows::All).await? {
+            None => self.gone(target, id, &before).await,
+            Some(after) => {
+                self.discard(target, &before, Some(&after)).await;
+                let changes = target.changes(&before, &after);
+                if !changes.is_empty() {
+                    self.note(target, id, "update", Some(changes)).await;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What follows a record being removed for good.
+    async fn gone(&self, target: &Resource, id: Id, before: &Value) {
+        self.discard(target, before, None).await;
         let done = if target.trash.is_some() {
             "force_delete"
         } else {
             "delete"
         };
         self.note(target, id, done, None).await;
-        target.deleted(self.ctx, self.pid, &before).await;
-        Ok(())
+        target.deleted(self.ctx, self.pid, before).await;
     }
 
     /// Take record `id` of the resource called `name` out of the trash.

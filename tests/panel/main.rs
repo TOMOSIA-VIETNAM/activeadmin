@@ -28,6 +28,7 @@ mod hooks;
 mod inline;
 mod interface;
 mod lists;
+mod overrides;
 mod pages;
 mod prefill;
 mod record_rules;
