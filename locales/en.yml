@@ -67,6 +67,8 @@ list:
   trash: Trash
   in_trash: This record is in the trash.
 form:
+  choose_file: "Choose file"
+  replace_file: "Replace file"
   new_title: "New: %{resource}"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…

@@ -67,6 +67,8 @@ list:
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
 form:
+  choose_file: "Chọn file"
+  replace_file: "Đổi file khác"
   new_title: "Thêm %{resource}"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…

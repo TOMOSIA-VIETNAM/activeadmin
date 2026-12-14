@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
+import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
+import { AT_ONCE, nameOf } from './choices';
 import { locale, t } from './i18n';
 
 type Entry = {
@@ -13,16 +14,46 @@ type Entry = {
   changes: Record<string, [unknown, unknown] | null>;
 };
 
-function words(field: Field, value: unknown): string {
+/** What a record a field points to is called. */
+type Named = (field: Field, id: Id) => string;
+
+/**
+ * The names of every record the history mentions. One that's gone, or out of
+ * the user's reach, stays `#id`.
+ */
+function useNames(resource: Resource, entries: Entry[] | undefined): Named {
+  const [names, setNames] = useState(new Map<string, string>());
+
+  useEffect(() => {
+    // No target: not a link, or one the user may not follow.
+    for (const field of resource.fields.filter((f) => f.target)) {
+      const ids = [...new Set((entries ?? []).flatMap((e) => [e.changes[field.key] ?? []].flat(2)))]
+        .filter((id) => typeof id === 'number' || typeof id === 'string');
+      for (let at = 0; at < ids.length; at += AT_ONCE) {
+        const wanted = new URLSearchParams({ ids: ids.slice(at, at + AT_ONCE).join(',') });
+        request<Choice[]>(`${endpoint(resource)}/options/${field.key}?${wanted}`)
+          .then((found) =>
+            setNames((known) => new Map([...known, ...found.map((c) => [`${field.key}:${c.id}`, nameOf(c)] as const)])),
+          )
+          // The ids still say what changed.
+          .catch(() => {});
+      }
+    }
+  }, [entries]);
+
+  return (field, id) => names.get(`${field.key}:${id}`) ?? `#${shortId(id)}`;
+}
+
+function words(field: Field, value: unknown, named: Named): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (Array.isArray(value)) return value.length ? value.map((id: Id) => `#${shortId(id)}`).join(', ') : '—';
+  if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
     case 'boolean':
       return t(value ? 'values.true_label' : 'values.false_label');
     case 'select':
       return field.options.find((o) => o.value === value)?.label ?? String(value);
     case 'belongs_to':
-      return `#${shortId(value as Id)}`;
+      return named(field, value as Id);
     case 'file':
       return fileName(String(value));
     default:
@@ -41,6 +72,7 @@ type Props = {
 /** What has happened to a record, newest first. */
 export default function History({ resource, id, version, onError }: Props) {
   const [entries, setEntries] = useState<Entry[]>();
+  const named = useNames(resource, entries);
 
   useEffect(() => {
     request<Entry[]>(`${endpoint(resource, id)}/history`).then(setEntries).catch(onError);
@@ -70,8 +102,8 @@ export default function History({ resource, id, version, onError }: Props) {
                     {f.label}:{' '}
                     {change ? (
                       <>
-                        <span className="line-through">{words(f, change[0])}</span> →{' '}
-                        <span className="text-slate-800">{words(f, change[1])}</span>
+                        <span className="line-through">{words(f, change[0], named)}</span> →{' '}
+                        <span className="text-slate-800">{words(f, change[1], named)}</span>
                       </>
                     ) : (
                       t('history.changed')
