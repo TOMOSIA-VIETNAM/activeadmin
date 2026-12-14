@@ -62,6 +62,7 @@ list is done.
 - "Not found" and "not allowed" pages inside the panel
 - Sort by several columns
 - Counts and sums of related records
+- Previous and next record on a record's page
 
 ## To do
 

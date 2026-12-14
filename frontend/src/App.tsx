@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from './api';
+import { forgetTrails } from './browse';
 import CustomPage from './CustomPage';
 import Dashboard from './Dashboard';
 import { NotFoundPage } from './ErrorPage';
@@ -53,6 +54,7 @@ export default function App() {
 
   const logout = (reason = '') => {
     session.clear();
+    forgetTrails();
     setNotice(reason);
     setMeta(undefined);
     setLoggedIn(false);

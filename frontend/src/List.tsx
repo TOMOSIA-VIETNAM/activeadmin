@@ -2,6 +2,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import Actions, { actionsOn } from './Actions';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
+import { remember } from './browse';
 import { download, endpoint, type Field, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
 import Filters from './Filters';
 import InlineCell from './InlineCell';
@@ -112,8 +113,8 @@ export default function List({ resource, onError, related }: Props) {
     return all;
   };
 
-  useEffect(() => {
-    if (related) return;
+  /** The same, as the address writes it. */
+  const address = () => {
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
@@ -123,13 +124,19 @@ export default function List({ resource, onError, related }: Props) {
     if (scope) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
     for (const [key, value] of Object.entries(filters)) if (value) kept.set(`f.${key}`, value);
-    writeList(resource.name, kept);
+    return kept;
+  };
+
+  useEffect(() => {
+    if (!related) writeList(resource.name, address());
   }, [query, filters, scope, trashed]);
 
   useEffect(() => {
     // A slower, older response must not overwrite a newer one.
     let stale = false;
-    request<Page>(`${related?.url ?? endpoint(resource)}?${params()}`)
+    const asked = params();
+    const shown = address().toString();
+    request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`)
       .then((next) => {
         if (stale) return;
         if (next.rows.length === 0 && next.page > 1) {
@@ -137,6 +144,18 @@ export default function List({ resource, onError, related }: Props) {
         } else {
           setData(next);
           setPicked((chosen) => refresh(chosen, next.rows));
+          // For going through these from a record's page.
+          if (!related) {
+            asked.delete('page');
+            remember(resource.name, {
+              query: asked.toString(),
+              address: shown,
+              page: next.page,
+              perPage: Number(query.per_page),
+              total: next.total,
+              ids: next.rows.map((r) => r.id),
+            });
+          }
         }
       })
       .catch(onError);

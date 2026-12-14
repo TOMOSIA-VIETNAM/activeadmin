@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
+import { around, recall } from './browse';
 import { ApiError, endpoint, request, type Resource, type Row, titleOf } from './api';
 import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
 import { t } from './i18n';
 import List from './List';
+import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
 import Notice from './Notice';
 import Sections from './Sections';
@@ -18,6 +20,12 @@ export default function Show({ resource, resources, id, onError }: Props) {
   const [row, setRow] = useState<Row>();
   const [notice, setNotice] = useState('');
   const base = href(resource.name);
+  // The list this record was opened from, if it's among what that showed.
+  const [trail] = useState(() => {
+    const kept = recall(resource.name);
+    return kept && around(kept, id) ? kept : undefined;
+  });
+  const list = trail ? `${base}${trail.address && `?${trail.address}`}` : listPage(resource.name);
   // Nothing is offered until it's known what this record allows.
   const can = row && (row._can ?? resource.can);
 
@@ -66,8 +74,9 @@ export default function Show({ resource, resources, id, onError }: Props) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">{titleOf(resource, id, row)}</h1>
-        <div className="flex flex-wrap gap-2">
-          <a href={listPage(resource.name)} className="btn">{t('actions.back')}</a>
+        <div className="flex flex-wrap items-center gap-2">
+          {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
+          <a href={list} className="btn">{t('actions.back')}</a>
           {row?._trashed ? (
             <TrashButtons
               resource={resource}
