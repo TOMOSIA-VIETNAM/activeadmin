@@ -3,6 +3,7 @@
 mod access;
 mod changes;
 mod custom_action;
+mod duplicate;
 mod field;
 mod hooks;
 mod list;
@@ -55,6 +56,10 @@ pub struct Resource {
     pub(crate) global_search: bool,
     /// Whether its list can be downloaded.
     pub(crate) exportable: bool,
+    /// Set by [`Resource::duplicable`].
+    duplicable: bool,
+    /// Set by [`Resource::duplicate_except`].
+    not_copied: Vec<String>,
     /// Set by [`Resource::default_sort`]: a column, and whether it descends.
     pub(crate) sort: Option<(String, bool)>,
     per_page: Option<u64>,
@@ -108,6 +113,8 @@ impl Resource {
             bulk: Vec::new(),
             global_search: true,
             exportable: false,
+            duplicable: false,
+            not_copied: Vec::new(),
             sort: None,
             per_page: None,
             lock: None,

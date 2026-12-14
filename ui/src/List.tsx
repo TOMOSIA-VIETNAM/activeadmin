@@ -320,6 +320,9 @@ export default function List({ resource, onError, related }: Props) {
                         {(row._can ?? resource.can).update && (
                           <a href={`${base}/${row.id}/edit`} className="px-2 hover:text-indigo-600">{t('actions.edit')}</a>
                         )}
+                        {resource.duplicate && (
+                          <a href={`${base}/new?copy=${row.id}`} className="px-2 hover:text-indigo-600">{t('actions.duplicate')}</a>
+                        )}
                         {(row._can ?? resource.can).delete && (
                           <button type="button" className="cursor-pointer px-2 hover:text-red-600" onClick={() => remove(row)}>{t('actions.delete')}</button>
                         )}

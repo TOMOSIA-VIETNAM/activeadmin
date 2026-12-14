@@ -6,6 +6,7 @@ actions:
   cancel: Cancel
   delete: Delete
   edit: Edit
+  duplicate: Duplicate
   view: View
   back: Back
   sign_in: Sign in
@@ -71,6 +72,7 @@ form:
   uploading: Uploading…
   remove_file: Remove
   edit_record: "Edit: %{title}"
+  duplicate_title: "Duplicate: %{title}"
 conflict:
   title: Someone else changed this record while you were editing it
   changed: "They changed: %{fields}"

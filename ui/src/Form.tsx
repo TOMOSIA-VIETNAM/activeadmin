@@ -8,7 +8,10 @@ import Sections from './Sections';
 type Props = {
   resource: Resource;
   id?: string;
-  /** For a new record started from another's page: its id, and that resource. */
+  /**
+   * For a new record: the id and resource of the page it was started from, or
+   * the record to `copy`.
+   */
   start?: URLSearchParams;
   onError: (e: unknown) => void;
 };
@@ -36,9 +39,12 @@ export default function Form({ resource, id, start, onError }: Props) {
   const given = fields.filter((f) => f.kind === 'belongs_to' && start?.has(f.key));
   const from = start?.get('from');
   const parent = from && given.length > 0 ? `#/${from}/${start!.get(given[0].key)}` : undefined;
-  const back = id ? `${base}/${id}` : (parent ?? listPage(resource.name));
+  // The record a new one is being filled in from.
+  const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
+  const source = copy ?? id;
+  const back = source ? `${base}/${source}` : (parent ?? listPage(resource.name));
   const [values, setValues] = useState<Record<string, unknown> | undefined>(
-    id ? undefined : { ...defaults(fields), ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])) },
+    source ? undefined : { ...defaults(fields), ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])) },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   // Why a save was refused, when it isn't about one field.
@@ -58,9 +64,18 @@ export default function Form({ resource, id, start, onError }: Props) {
     setValues(editable(fields, row));
   };
 
+  /** Start a new record with what may be copied from `row`. */
+  const fill = (row: Row) => {
+    setSaved(row);
+    setTitle(titleOf(resource, copy!, row));
+    const loaded = editable(fields, row);
+    const copied = fields.filter((f) => resource.duplicate!.includes(f.key));
+    setValues({ ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) });
+  };
+
   useEffect(() => {
-    if (!id) return;
-    request<Row>(endpoint(resource, id)).then(show).catch(onError);
+    if (!source) return;
+    request<Row>(endpoint(resource, source)).then(copy ? fill : show).catch(onError);
   }, []);
 
   /** Save what's in the form over `version` of the record. */
@@ -109,7 +124,9 @@ export default function Form({ resource, id, start, onError }: Props) {
           ? title
             ? t('form.edit_record', { title })
             : t('form.edit_title', { resource: resource.label, id })
-          : t('form.new_title', { resource: resource.label })}
+          : copy && title
+            ? t('form.duplicate_title', { title })
+            : t('form.new_title', { resource: resource.label })}
       </h1>
       {values && (
         <form onSubmit={submit} noValidate className="space-y-6">
@@ -135,7 +152,9 @@ export default function Form({ resource, id, start, onError }: Props) {
                         choicesUrl={`${endpoint(resource)}/options/${f.key}`}
                         uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                         savedUrl={
-                          id && saved && values[f.key] === saved[f.key] ? `${endpoint(resource, id)}/files/${f.key}` : undefined
+                          source && saved && values[f.key] === saved[f.key]
+                            ? `${endpoint(resource, source)}/files/${f.key}`
+                            : undefined
                         }
                         onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
                         onError={onError}

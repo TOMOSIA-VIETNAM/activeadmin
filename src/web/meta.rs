@@ -103,9 +103,23 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .map(|s| json!({ "label": messages.section_label(r, &s.label), "tab": s.tab }))
             .collect();
         let update = admin.may(&state, r, Action::Update).await;
+        let create = admin.may(&state, r, Action::Create).await;
+        // A copy can't take a link they may not choose.
+        let duplicate = r.copied_fields().filter(|_| create).map(|mut keys| {
+            keys.retain(|key| {
+                !r.fields.iter().any(|f| {
+                    f.key == *key
+                        && f.target
+                            .as_ref()
+                            .is_some_and(|t| hidden.contains(t.resource.as_str()))
+                })
+            });
+            keys
+        });
         let bulk: Vec<_> = r.bulk_fields().filter(|_| update).collect();
         resources.push(json!({
             "bulk": bulk,
+            "duplicate": duplicate,
             "name": r.name,
             "label": messages.resource_label(r),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
@@ -123,7 +137,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "history": state.station.history.is_some(),
             "trash": r.trash.is_some(),
             "can": {
-                "create": admin.may(&state, r, Action::Create).await,
+                "create": create,
                 "update": update,
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
