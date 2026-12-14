@@ -5,6 +5,7 @@ mod bulk;
 mod custom_filter;
 mod export;
 mod filter;
+mod inline;
 mod paging;
 mod query;
 mod scope;

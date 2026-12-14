@@ -480,6 +480,24 @@ the reason; the others are saved.
 Fields that are read-only, `unique`, passwords, files or rich text can't be
 listed. One edit covers at most 500 records.
 
+## Edit in the list
+
+Mark the fields that can be changed without opening the record:
+
+```rust
+Field::boolean("active").inline_editable()
+Field::select("status", &[("draft", "Draft"), ("published", "Published")]).inline_editable()
+```
+
+Click a cell, change the value and press **Enter**, or **Esc** to leave it as it
+was. A checkbox saves as soon as it's clicked. Each save is a `PATCH` of that one
+field, so permissions, `rows`, validations, hooks, history and
+[edit conflicts](#edit-conflicts) all apply, and what's wrong is said in the cell.
+
+The field has to be shown in the list and be writable. Long text, JSON, rich
+text, passwords, files and many-to-many fields are edited on the form; marking
+one stops `mount`.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`

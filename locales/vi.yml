@@ -46,6 +46,7 @@ list:
   page_size: Số dòng mỗi trang
   per_page: "%{count} dòng / trang"
   selected: "Đã chọn %{count}"
+  edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không được phép.)"
   select_all: Chọn tất cả
   select_row: "Chọn mục #%{id}"

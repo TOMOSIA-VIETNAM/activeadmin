@@ -15,6 +15,7 @@ mod files;
 mod filters;
 mod history;
 mod hooks;
+mod inline;
 mod interface;
 mod lists;
 mod pages;

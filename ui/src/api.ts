@@ -18,6 +18,8 @@ export type Field = {
   on_index: boolean;
   on_show: boolean;
   on_form: boolean;
+  /** Changed right in the list. */
+  inline_editable: boolean;
   help: string | null;
   placeholder: string | null;
   default: unknown;
