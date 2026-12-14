@@ -33,13 +33,13 @@ body {
 }
 
 @utility btn {
-  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 shadow-xs hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 shadow-xs hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-primary {
-  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3 py-1 text-sm font-semibold text-white shadow-xs hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3 py-1 text-sm font-semibold text-white shadow-xs hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-danger {
-  @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility input {
   @apply min-h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500;

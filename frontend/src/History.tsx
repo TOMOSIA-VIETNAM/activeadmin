@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
 import { AT_ONCE, nameOf } from './choices';
-import { locale, t } from './i18n';
+import { moment } from './fields';
+import { t } from './i18n';
 
 type Entry = {
   id: number;
@@ -91,7 +92,7 @@ export default function History({ resource, id, version, onError }: Props) {
                 <span className="font-medium">{entry.user}</span>{' '}
                 {t(`history.${entry.action}`, { action: entry.label ?? '' })}
               </span>
-              <time className="text-slate-500">{new Date(entry.at).toLocaleString(locale())}</time>
+              <time className="text-slate-500">{moment(entry.at)}</time>
             </div>
             {resource.fields
               .filter((f) => f.key in entry.changes)

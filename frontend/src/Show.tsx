@@ -132,7 +132,6 @@ export default function Show({ resource, resources, id, onError }: Props) {
           )}
         />
       )}
-      {row && resource.history && <History resource={resource} id={id} version={row} onError={onError} />}
       {row &&
         resource.has_many.map(({ resource: name, key }) => {
           const child = resources.find((r) => r.name === name);
@@ -148,6 +147,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
             )
           );
         })}
+      {row && resource.history && <History resource={resource} id={id} version={row} onError={onError} />}
     </>
   );
 }

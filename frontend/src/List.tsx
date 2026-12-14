@@ -242,13 +242,13 @@ export default function List({ resource, onError, related }: Props) {
 
   return (
     <>
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         {related ? (
           <h2 className="text-lg font-semibold">{resource.label}</h2>
         ) : (
           <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!related && resource.trash && (
             <button
               type="button"

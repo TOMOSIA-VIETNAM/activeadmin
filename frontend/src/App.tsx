@@ -109,7 +109,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:h-screen md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
+      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="mb-4 flex items-center justify-between gap-3 md:mb-3">
           <a href={href()} className="flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900">
             <Mark title={meta.title} />

@@ -27,6 +27,10 @@ type ValueProps = {
   large?: boolean;
 };
 
+/** A date and time as the panel writes it; seconds would only widen a column. */
+export const moment = (value: string) =>
+  new Date(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+
 /** By a choice's place among the options. */
 const TONES = [
   'bg-slate-100 text-slate-700 ring-slate-200',
@@ -72,8 +76,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'boolean':
       return <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
     case 'datetime':
-      // Seconds only widen the column.
-      return <>{new Date(String(value)).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })}</>;
+      return <>{moment(String(value))}</>;
     case 'select': {
       const at = field.options.findIndex((o) => o.value === value);
       return (
