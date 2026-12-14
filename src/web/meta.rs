@@ -131,7 +131,13 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                         .collect()
                 });
                 let label = messages.filter_label(r, &f.key, &f.label);
-                json!({ "key": f.key, "label": label, "choices": choices })
+                json!({
+                    "key": f.key,
+                    "label": label,
+                    "choices": choices,
+                    "many": f.many,
+                    "default": f.default,
+                })
             })
             .collect();
         let sections: Vec<_> = r

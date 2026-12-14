@@ -87,6 +87,10 @@ pub struct Field {
     pub sortable: bool,
     pub searchable: bool,
     pub filterable: bool,
+    /// Set by [`Field::filterable_many`].
+    pub filter_many: bool,
+    /// Set by [`Field::filter_default`].
+    pub filter_default: Option<String>,
     pub on_index: bool,
     pub on_show: bool,
     pub on_form: bool,
@@ -168,6 +172,8 @@ impl Field {
             sortable: false,
             searchable: false,
             filterable: false,
+            filter_many: false,
+            filter_default: None,
             on_index: true,
             on_show: true,
             on_form: true,
@@ -304,6 +310,26 @@ impl Field {
     #[must_use]
     pub fn searchable(mut self) -> Self {
         self.searchable = true;
+        self
+    }
+
+    /// Let the list be narrowed to any of several options of a `select`:
+    /// `f.status=draft,published`. Implies [`filterable`](Field::filterable).
+    /// An option's value can't hold a `,`.
+    #[must_use]
+    pub fn filterable_many(mut self) -> Self {
+        self.filterable = true;
+        self.filter_many = true;
+        self
+    }
+
+    /// What this field's filter is set to when the list opens, written as in
+    /// the URL: `"draft"`, `"true"`, or `"draft,published"` for one that takes
+    /// several. The interface sets it; a request to the API without the filter
+    /// still gets every row, as does the trash. Not for ranges.
+    #[must_use]
+    pub fn filter_default(mut self, value: &str) -> Self {
+        self.filter_default = Some(value.to_string());
         self
     }
 

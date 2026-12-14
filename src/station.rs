@@ -653,6 +653,12 @@ impl Station {
                     resource.name, field.key
                 )));
             }
+            if let Some(wrong) = resource.wrong_filters() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {wrong}",
+                    resource.name
+                )));
+            }
             for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
                 let found = self.resources.iter().any(|r| {
                     r.name == target.resource && r.repo.nullable(&target.display).is_some()

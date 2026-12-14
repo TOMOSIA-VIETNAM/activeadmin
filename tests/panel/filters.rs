@@ -168,6 +168,125 @@ async fn tabs_say_how_many_rows_each_would_show() {
     assert_eq!(list["scope_counts"], json!({ "published": 0, "cheap": 0 }));
 }
 
+/// Products whose status takes several options, and a filter of its own that does.
+fn many_filtered() -> Resource {
+    Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name").filterable())
+        .field(Field::number("price").filterable())
+        .field(
+            Field::select(
+                "status",
+                &[
+                    ("draft", "Draft"),
+                    ("published", "Published"),
+                    ("gone", "Gone"),
+                ],
+            )
+            .filterable_many()
+            .filter_default("draft,published"),
+        )
+        .filter(
+            CustomFilter::multi_select(
+                "size",
+                "Size",
+                &[("small", "Small"), ("big", "Big")],
+                |picked| {
+                    picked.iter().fold(Condition::any(), |any, size| {
+                        any.add(match *size {
+                            "small" => products::Column::Price.lt(10),
+                            _ => products::Column::Price.gte(10),
+                        })
+                    })
+                },
+            )
+            .default("small"),
+        )
+}
+
+#[tokio::test]
+async fn a_filter_may_take_several_options() {
+    let app = app_with(many_filtered()).await;
+    for (name, price, status) in [("A", 1, "draft"), ("B", 50, "published"), ("C", 2, "gone")] {
+        let body = json!({ "name": name, "price": price, "status": status });
+        app.post(PRODUCTS, body).await;
+    }
+    for (query, total) in [
+        // A default is the panel's to set.
+        ("", 3),
+        ("f.status=draft", 1),
+        ("f.status=draft,published", 2),
+        ("f.size=small", 2),
+        ("f.size=small,big&f.status=gone,published", 2),
+    ] {
+        let list = app.get(&format!("{PRODUCTS}?{query}")).await.1;
+        assert_eq!(list["total"], total, "{query}: {list}");
+    }
+    // One unknown option spoils the lot.
+    for query in [
+        "f.status=draft,lost",
+        "f.status=draft,",
+        "f.size=small,huge",
+    ] {
+        let (status, body) = app.get(&format!("{PRODUCTS}?{query}")).await;
+        assert_eq!(status, 422, "{query}: {body}");
+    }
+
+    let meta = app.get("/admin/api/meta").await.1;
+    let resource = &meta["resources"][0];
+    assert_eq!(resource["fields"][2]["filter_many"], true);
+    assert_eq!(resource["fields"][2]["filter_default"], "draft,published");
+    assert_eq!(resource["filters"][0]["many"], true);
+    assert_eq!(resource["filters"][0]["default"], "small");
+}
+
+#[tokio::test]
+async fn refuses_filters_that_cannot_work() {
+    let ctx = context().await;
+    let status = || Field::select("status", &[("draft", "Draft")]);
+    let base = || Resource::new::<products::Entity, products::ActiveModel>("products", "Products");
+    let size = || CustomFilter::select("size", "Size", &[("big", "Big")], |_| Condition::all());
+    for (resource, said) in [
+        (
+            base().field(Field::text("name").filterable_many()),
+            "only a `select`",
+        ),
+        (
+            base().field(Field::select("status", &[("a,b", "A")]).filterable_many()),
+            "can hold a `,`",
+        ),
+        (
+            base().field(status().filterable().filter_default("gone")),
+            "doesn't take",
+        ),
+        (
+            base().field(status().filter_default("draft")),
+            "doesn't take",
+        ),
+        (
+            base().field(Field::number("price").filterable().filter_default("1")),
+            "doesn't take",
+        ),
+        (base().filter(size().default("huge")), "doesn't take"),
+        (
+            base().filter(CustomFilter::multi_select(
+                "size",
+                "Size",
+                &[("a,b", "A")],
+                |_| Condition::all(),
+            )),
+            "can hold a `,`",
+        ),
+    ] {
+        let refused = Station::new("Test")
+            .resource(resource)
+            .resource(categories_resource())
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(refused.contains(said), "{refused}");
+    }
+}
+
 #[tokio::test]
 async fn refuses_tabs_that_cannot_work() {
     let ctx = context().await;

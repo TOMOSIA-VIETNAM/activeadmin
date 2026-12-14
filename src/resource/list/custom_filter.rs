@@ -27,6 +27,10 @@ pub struct CustomFilter {
     pub(crate) label: String,
     /// `None` when the user types the value instead of picking it.
     pub(crate) choices: Option<Vec<Choice>>,
+    /// Whether several choices may be picked, separated by `,`.
+    pub(crate) many: bool,
+    /// Set by [`CustomFilter::default`].
+    pub(crate) default: Option<String>,
     condition: Make,
 }
 
@@ -48,8 +52,44 @@ impl CustomFilter {
             key: key.to_string(),
             label: label.to_string(),
             choices: Some(choices),
+            many: false,
+            default: None,
             condition: Arc::new(condition),
         }
+    }
+
+    /// A list of `(value, label)` choices, any number of which may be picked.
+    /// `condition` is given those picked, at least one, each among `choices`.
+    /// A value can't hold a `,`.
+    ///
+    /// ```ignore
+    /// CustomFilter::multi_select(
+    ///     "stock",
+    ///     "Stock",
+    ///     &[("out", "Sold out"), ("low", "Running low")],
+    ///     |picked| {
+    ///         picked.iter().fold(Condition::any(), |any, value| any.add(stock(value)))
+    ///     },
+    /// )
+    /// ```
+    pub fn multi_select<F>(key: &str, label: &str, choices: &[(&str, &str)], condition: F) -> Self
+    where
+        F: Fn(&[&str]) -> Condition + Send + Sync + 'static,
+    {
+        let split = move |text: &str| condition(&text.split(',').collect::<Vec<_>>());
+        Self {
+            many: true,
+            ..Self::select(key, label, choices, split)
+        }
+    }
+
+    /// What the filter is set to when the list opens, as in the URL. The
+    /// interface sets it; a request to the API without the filter still gets
+    /// every row, as does the trash.
+    #[must_use]
+    pub fn default(mut self, value: &str) -> Self {
+        self.default = Some(value.to_string());
+        self
     }
 
     /// A box to type in. `condition` is given whatever was typed, so pass it
@@ -62,17 +102,28 @@ impl CustomFilter {
             key: key.to_string(),
             label: label.to_string(),
             choices: None,
+            many: false,
+            default: None,
             condition: Arc::new(condition),
         }
     }
 
-    /// The condition for `value`, or `None` if it isn't one of the choices.
-    pub(crate) fn condition(&self, value: &str) -> Option<Condition> {
-        let known = self
-            .choices
-            .as_ref()
-            .is_none_or(|all| all.iter().any(|c| c.value == value));
-        known.then(|| (self.condition)(value))
+    /// Whether `text` is one of the choices, or several where that's allowed.
+    pub(crate) fn takes(&self, text: &str) -> bool {
+        let Some(all) = &self.choices else {
+            return true;
+        };
+        let known = |value: &str| all.iter().any(|c| c.value == value);
+        if self.many {
+            text.split(',').all(known)
+        } else {
+            known(text)
+        }
+    }
+
+    /// The condition for `text`, or `None` if it isn't something to filter by.
+    pub(crate) fn condition(&self, text: &str) -> Option<Condition> {
+        self.takes(text).then(|| (self.condition)(text))
     }
 }
 
