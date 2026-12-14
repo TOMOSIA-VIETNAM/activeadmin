@@ -66,6 +66,7 @@ list is done.
 - A description, button name and width for an action's dialog
 - Saving and deleting with the app's own code
 - Caching headers and compression for the interface's files
+- Inputs on a form with no column, read by hooks
 
 ## To do
 

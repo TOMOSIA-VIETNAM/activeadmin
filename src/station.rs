@@ -326,6 +326,32 @@ impl Station {
                     )));
                 }
             }
+            for field in &resource.fields {
+                let wrong = field.bad_virtual().or_else(|| {
+                    let column = resource.repo.nullable(&field.key).is_some();
+                    (field.virtual_input && column)
+                        .then_some("the table has this column, which would never be saved")
+                });
+                let in_bulk = field.virtual_input && resource.bulk_fields().any(|k| k == field.key);
+                if let Some(wrong) = wrong.or(in_bulk.then_some("it can't be edited in bulk")) {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: field `{}` can't be a `virtual_input`: {wrong}",
+                        resource.name, field.key
+                    )));
+                }
+            }
+            if let Some(field) = resource
+                .actions
+                .iter()
+                .flat_map(|a| &a.fields)
+                .find(|f| f.virtual_input)
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}` of an action is never saved, so it needs no \
+                     `virtual_input`",
+                    resource.name, field.key
+                )));
+            }
             let sort = resource.starting_sort();
             for (at, (column, _)) in sort.iter().enumerate() {
                 let figure = resource
