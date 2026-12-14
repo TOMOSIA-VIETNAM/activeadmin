@@ -147,16 +147,27 @@ function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onErro
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-3 py-1 text-sm">
+    <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
       {source && imageType(path) && <Picture source={source} path={path} />}
       {path && <span className="font-medium">{fileName(path)}</span>}
+      {/* The browser's own control speaks its own language and forgets the saved file. */}
       <input
         id={field.key}
         type="file"
-        className="text-slate-500 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+        className="peer sr-only"
         disabled={uploading}
-        onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])}
+        onChange={(e) => {
+          if (e.target.files?.[0]) pick(e.target.files[0]);
+          // So the same file can be picked again after removing it.
+          e.target.value = '';
+        }}
       />
+      <label
+        htmlFor={field.key}
+        className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:cursor-default peer-disabled:opacity-40"
+      >
+        {t(path ? 'form.replace_file' : 'form.choose_file')}
+      </label>
       {uploading && <span className="text-slate-400">{t('form.uploading')}</span>}
       {path && !field.required && (
         <button type="button" className="cursor-pointer text-red-600 hover:underline" onClick={() => onChange(null)}>
