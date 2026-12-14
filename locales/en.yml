@@ -68,6 +68,7 @@ list:
   skipped: "(Skipped %{count} this can't be done to.)"
   select_all: Select all
   select_row: "Select item #%{id}"
+  confirm_standalone: "%{action}: are you sure?"
   confirm_action: "%{action}: %{count} items. Are you sure?"
   type_to_confirm: "Type %{text} to confirm"
   no_match: Nothing matches.

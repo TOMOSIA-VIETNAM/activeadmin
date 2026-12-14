@@ -83,6 +83,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     "confirm": action.confirm,
                     "fields": fields,
                 });
+                if action.standalone {
+                    shown["standalone"] = true.into();
+                }
                 if action.destructive {
                     shown["destructive"] = true.into();
                 }

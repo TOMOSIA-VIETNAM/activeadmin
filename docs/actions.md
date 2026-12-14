@@ -102,6 +102,23 @@ what was typed; both need an action that opens a dialog. Translate the texts
 with `resources.products.action_descriptions.send` and
 `resources.products.action_confirm_labels.send`.
 
+## Without a record
+
+An import or a sync runs on no record in particular:
+
+```rust
+CustomAction::standalone("sync", "Sync", |action| async move {
+    sync(&action.ctx, &action.user_pid).await.map_err(|e| e.to_string())?;
+    Ok("Synced".into())
+})
+```
+
+Its button is at the top of the list, with nothing to pick first. It takes
+inputs, confirmation and `requires` (`Update` unless changed) like any action,
+but not `only_when` or `visible_on`. The history is kept by record, so these
+runs aren't in it, and [`rows`](permissions.md) doesn't limit what your code
+touches.
+
 ## Edit many at once
 
 Say which fields may be changed on many records together:

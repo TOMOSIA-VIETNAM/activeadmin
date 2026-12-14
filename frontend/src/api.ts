@@ -37,6 +37,8 @@ export type Field = {
 
 export type HasMany = { resource: string; key: string };
 export type CustomAction = {
+  /** Runs on no record; its button is at the top of the list. */
+  standalone?: boolean;
   key: string;
   label: string;
   confirm: boolean;
