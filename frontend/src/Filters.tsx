@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from './api';
+import { type Option } from './Combobox';
 import { t } from './i18n';
+import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 
-type Option = { value: string; label: string };
 
 type Props = {
   resource: Resource;
@@ -74,27 +75,29 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
         ]
       : field.options;
 
-  return <Dropdown label={field.label} options={options} value={value} onChange={onChange} />;
+  return <Dropdown id={field.key} label={field.label} options={options} value={value} onChange={onChange} />;
 }
 
-type DropdownProps = { label: string; options: Option[]; value: string; onChange: (value: string) => void };
+type DropdownProps = {
+  id: string;
+  label: string;
+  options: Option[];
+  value: string;
+  onChange: (value: string) => void;
+};
 
-function Dropdown({ label, options, value, onChange }: DropdownProps) {
+function Dropdown({ id, label, ...props }: DropdownProps) {
+  // Not a `<label>`: a click on a listed option would go on to reopen the list.
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-500">
-      {label}
-      <select className="input w-auto" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{t('list.all')}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </select>
-    </label>
+    <div className="flex items-center gap-2 text-sm text-slate-500">
+      <span aria-hidden>{label}</span>
+      <OptionSelect {...props} id={`filter-${id}`} label={label} none={t('list.all')} className="input w-auto" />
+    </div>
   );
 }
 
 /** A typed filter, applied after a pause in typing. */
-function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'options'>) {
+function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'id' | 'options'>) {
   const [text, setText] = useState(value);
   // Cleared from outside: empty the box too.
   useEffect(() => setText(value), [value]);
@@ -115,7 +118,7 @@ function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'options'>) 
 
 function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<DropdownProps, 'value' | 'onChange'>) {
   return filter.choices ? (
-    <Dropdown label={filter.label} options={filter.choices} value={value} onChange={onChange} />
+    <Dropdown id={filter.key} label={filter.label} options={filter.choices} value={value} onChange={onChange} />
   ) : (
     <TextFilter label={filter.label} value={value} onChange={onChange} />
   );
