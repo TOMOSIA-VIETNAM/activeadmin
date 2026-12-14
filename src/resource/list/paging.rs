@@ -3,9 +3,10 @@
 use crate::resource::Resource;
 
 /// Rows on a page unless the resource says otherwise.
-const PER_PAGE: u64 = 20;
-/// Sizes a user can switch between, besides the resource's own.
-const PAGE_SIZES: [u64; 3] = [PER_PAGE, 50, 100];
+pub(crate) const PER_PAGE: u64 = 20;
+/// Sizes a user can switch between, besides the resource's own, unless the
+/// station says otherwise.
+pub(crate) const PAGE_SIZES: [u64; 3] = [PER_PAGE, 50, 100];
 /// Most columns a list is sorted by at once.
 pub(crate) const MAX_SORT: usize = 3;
 /// Most rows a page may hold.
@@ -54,11 +55,22 @@ impl Resource {
         self
     }
 
-    /// Rows on a page of the list, from 1 to 100. It's 20 otherwise. Users can
-    /// still switch to 20, 50 or 100.
+    /// Rows on a page of the list, from 1 to 100. Otherwise it's the
+    /// station's [`per_page`](crate::Station::per_page), or 20. Users can still
+    /// switch to the [`per_page_steps`](crate::Station::per_page_steps).
     #[must_use]
     pub fn per_page(mut self, rows: u64) -> Self {
         self.per_page = Some(rows);
+        self
+    }
+
+    /// Page through the list without counting its rows, for a table so large
+    /// that `COUNT(*)` is slow. The list says neither how many there are nor
+    /// how many pages, only whether there's a next one. Not with
+    /// [`count_scopes`](Resource::count_scopes).
+    #[must_use]
+    pub fn countless(mut self) -> Self {
+        self.countless = true;
         self
     }
 
@@ -75,12 +87,12 @@ impl Resource {
     }
 
     pub(crate) fn page_size(&self) -> u64 {
-        self.per_page.unwrap_or(PER_PAGE)
+        self.per_page.unwrap_or(self.usual_page_size)
     }
 
     /// Every size the user can pick, smallest first.
     pub(crate) fn page_sizes(&self) -> Vec<u64> {
-        let mut sizes = PAGE_SIZES.to_vec();
+        let mut sizes = self.page_steps.clone();
         sizes.push(self.page_size());
         sizes.sort_unstable();
         sizes.dedup();

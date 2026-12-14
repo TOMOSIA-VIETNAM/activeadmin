@@ -75,6 +75,7 @@ list is done.
 - Selecting every record that matches, not only a page
 - Filters that take several options, and default filters
 - Actions that hand over a file or open a page
+- Page sizes set for the whole panel, and lists that don't count their rows
 
 ## To do
 

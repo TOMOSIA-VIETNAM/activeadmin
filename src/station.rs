@@ -34,6 +34,10 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    /// Set by [`Station::per_page`].
+    per_page: Option<u64>,
+    /// Set by [`Station::per_page_steps`].
+    per_page_steps: Option<Vec<u64>>,
     pub(crate) cards: Vec<Card>,
     pub(crate) pages: Vec<Page>,
     /// The app's own JavaScript.
@@ -51,6 +55,8 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            per_page: None,
+            per_page_steps: None,
             cards: Vec::new(),
             pages: Vec::new(),
             scripts: Vec::new(),
@@ -80,6 +86,26 @@ impl Station {
         if !locales.is_empty() {
             self.locales = locales.iter().map(ToString::to_string).collect();
         }
+        self
+    }
+
+    /// Rows on a page of every list, from 1 to 100; 20 otherwise.
+    /// [`Resource::per_page`] overrides it.
+    #[must_use]
+    pub fn per_page(mut self, rows: u64) -> Self {
+        self.per_page = Some(rows);
+        self
+    }
+
+    /// The page sizes users can switch between, each from 1 to 100, in place
+    /// of 20, 50 and 100. A list's own size is offered besides.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").per_page(25).per_page_steps(&[10, 25, 50, 100])
+    /// ```
+    #[must_use]
+    pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
+        self.per_page_steps = Some(steps.to_vec());
         self
     }
 
@@ -237,12 +263,39 @@ impl Station {
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
     pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+        self.check_page_sizes()?;
         self.check_declarations()?;
+        for resource in &mut self.resources {
+            if let Some(rows) = self.per_page {
+                resource.usual_page_size = rows;
+            }
+            if let Some(steps) = &self.per_page_steps {
+                resource.page_steps.clone_from(steps);
+            }
+        }
         for locale in &self.locales {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
         Ok(router.merge(web::router(ctx.clone(), self)))
+    }
+
+    fn check_page_sizes(&self) -> Result<()> {
+        let holds = |rows: &u64| (1..=MAX_PER_PAGE).contains(rows);
+        let wrong = if self.per_page.is_some_and(|rows| !holds(&rows)) {
+            "`per_page`"
+        } else if self
+            .per_page_steps
+            .as_ref()
+            .is_some_and(|steps| steps.is_empty() || !steps.iter().all(holds))
+        {
+            "`per_page_steps`"
+        } else {
+            return Ok(());
+        };
+        Err(Error::Message(format!(
+            "admin station: {wrong}: a page holds from 1 to {MAX_PER_PAGE} rows"
+        )))
     }
 
     /// Catch typos at boot rather than on first use.
@@ -382,6 +435,12 @@ impl Station {
             if sort.len() > MAX_SORT {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: a list sorts by {MAX_SORT} columns at most",
+                    resource.name
+                )));
+            }
+            if resource.countless && resource.count_scopes {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `countless` lists don't `count_scopes`",
                     resource.name
                 )));
             }

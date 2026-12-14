@@ -48,9 +48,12 @@ async fn within(
     }
     let reach = admin.rows(state, resource).await;
     let params = HashMap::from([("q".to_string(), text.to_string())]);
-    let mut query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
-    query.per_page = SHOWN;
-    let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
+    let query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
+    // One over, to say there are more without counting them.
+    let repo = &resource.repo;
+    let mut rows = repo.rows(&state.ctx.db, &query, 0, SHOWN + 1).await?;
+    let more = rows.len() as u64 > SHOWN;
+    rows.truncate(SHOWN as usize);
 
     // A number may be an id: that record comes first.
     let typed = text.trim_start_matches('#').parse::<Id>();
@@ -73,7 +76,7 @@ async fn within(
         "resource": resource.name,
         "label": admin.lang.messages.resource_label(resource),
         "results": results,
-        "more": total > SHOWN,
+        "more": more,
     })))
 }
 

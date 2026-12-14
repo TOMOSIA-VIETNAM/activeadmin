@@ -75,6 +75,9 @@ list:
   type_to_confirm: "Type %{text} to confirm"
   no_match: Nothing matches.
   count: "Total: %{count}"
+  page_only: "Page %{page}"
+  select_all_uncounted: "Select all that match"
+  too_many_matching: "More than %{max} match: narrow the list to select them all."
   page: "Page %{page}/%{total}"
   actions: Actions
   confirm_delete: "Delete item #%{id}?"

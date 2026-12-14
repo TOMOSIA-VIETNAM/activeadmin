@@ -138,9 +138,12 @@ export type Row = {
 export type Choice = { id: Id; label: string };
 export type List = {
   rows: Row[];
-  total: number;
+  /** `null`, as is `total_pages`, on a list that isn't counted. */
+  total: number | null;
   page: number;
-  total_pages: number;
+  total_pages: number | null;
+  /** Whether there is a next page. */
+  more: boolean;
   /** Rows per tab, by scope; "All" is under ''. */
   scope_counts?: Record<string, number>;
 };

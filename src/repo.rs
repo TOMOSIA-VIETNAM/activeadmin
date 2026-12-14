@@ -94,6 +94,16 @@ pub(crate) trait Repo: Send + Sync {
     fn time_zoned(&self, column: &str) -> Option<bool>;
     /// How many rows `query` asks for, over all its pages.
     async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr>;
+    /// Up to `limit` of the rows `query` asks for, in its order, from
+    /// `offset`. Unlike [`Repo::list`], nothing is counted.
+    async fn rows(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<Value>, DbErr>;
+    /// The page `query` asks for, and how many rows there are in all.
     async fn list(&self, db: &DatabaseConnection, query: Query)
         -> Result<(Vec<Value>, u64), DbErr>;
     async fn find(
@@ -527,8 +537,20 @@ where
         db: &DatabaseConnection,
         query: Query,
     ) -> Result<(Vec<Value>, u64), DbErr> {
-        let mut select = filtered::<E, A>(db.get_database_backend(), &query)?;
-        let total = select.clone().count(db).await?;
+        let total = self.count(db, &query).await?;
+        let offset = (query.page - 1).saturating_mul(query.per_page);
+        let rows = self.rows(db, &query, offset, query.per_page).await?;
+        Ok((rows, total))
+    }
+
+    async fn rows(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<Value>, DbErr> {
+        let mut select = filtered::<E, A>(db.get_database_backend(), query)?;
         let mut last = Order::Desc;
         for (name, descending) in &query.sort {
             last = if *descending { Order::Desc } else { Order::Asc };
@@ -544,13 +566,8 @@ where
         if !query.sort.iter().any(|(name, _)| name == "id") {
             select = select.order_by(column::<E>("id")?, last);
         }
-        let models = select
-            .offset((query.page - 1).saturating_mul(query.per_page))
-            .limit(query.per_page)
-            .all(db)
-            .await?;
-        let rows = models.iter().map(to_json).collect::<Result<_, _>>()?;
-        Ok((rows, total))
+        let models = select.offset(offset).limit(limit).all(db).await?;
+        models.iter().map(to_json).collect()
     }
 
     async fn find(

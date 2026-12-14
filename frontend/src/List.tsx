@@ -72,6 +72,8 @@ export default function List({ resource, onError, related }: Props) {
   const selected = picked.map((r) => r.id);
   // Whether all the matching rows are being fetched, to be picked.
   const [gathering, setGathering] = useState(false);
+  // How many matching rows were found when last gathering them all.
+  const [found, setFound] = useState<number>();
   // Goes up when the list changes what it lists, which drops the picks.
   const listing = useRef(0);
   const [notice, setNotice] = useState('');
@@ -104,7 +106,10 @@ export default function List({ resource, onError, related }: Props) {
   // The trash is worked through one record at a time, so it has no limit.
   const tooMany = !trashed && picked.length > MAX_PICKED;
   // With the whole page picked, the rest may be wanted too.
-  const more = allSelected && data && data.total > rows.length && picked.length < data.total ? data.total : 0;
+  // Uncounted lists only say how many match once they've all been asked for.
+  const matching = data?.total ?? found;
+  const offerAll =
+    allSelected && !!data && (data.page > 1 || data.more) && (matching === undefined || picked.length < matching);
   // Some of what's picked is out of sight.
   const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
 
@@ -172,7 +177,9 @@ export default function List({ resource, onError, related }: Props) {
       .then((next) => {
         if (stale) return;
         if (next.rows.length === 0 && next.page > 1) {
-          setQuery((c) => ({ ...c, page: next.total_pages }));
+          // Uncounted, the last page is unknown: step back if this one emptied.
+          const back = next.total_pages ?? (data?.page === next.page ? next.page - 1 : 1);
+          setQuery((c) => ({ ...c, page: back }));
         } else {
           setData(next);
           setPicked((chosen) => refresh(chosen, next.rows));
@@ -185,6 +192,7 @@ export default function List({ resource, onError, related }: Props) {
               page: next.page,
               perPage: Number(query.per_page),
               total: next.total,
+              more: next.more,
               ids: next.rows.map((r) => r.id),
             });
           }
@@ -200,6 +208,7 @@ export default function List({ resource, onError, related }: Props) {
   useEffect(() => {
     listing.current++;
     setPicked([]);
+    setFound(undefined);
   }, [query.q, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
@@ -225,7 +234,11 @@ export default function List({ resource, onError, related }: Props) {
       return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
     })
       // Unless what's listed changed meanwhile.
-      .then((all) => from === listing.current && setPicked(all))
+      .then((all) => {
+        if (from !== listing.current) return;
+        setFound(all.length);
+        if (all.length <= MAX_PICKED) setPicked(all);
+      })
       .catch(onError)
       .finally(() => setGathering(false));
   };
@@ -392,12 +405,16 @@ export default function List({ resource, onError, related }: Props) {
         {selectable && (
           <div className={`${toolbar ? `col-start-1 row-start-1 sm:z-10 ${covered ? PHONE_DOCK : 'max-sm:hidden sm:invisible'}` : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
-            {more > 0 &&
-              (more > MAX_PICKED ? (
-                <span className="text-slate-500">{t('list.too_many_to_select', { count: more, max: MAX_PICKED })}</span>
+            {offerAll &&
+              (matching !== undefined && matching > MAX_PICKED ? (
+                <span className="text-slate-500">
+                  {data.total === null
+                    ? t('list.too_many_matching', { max: MAX_PICKED })
+                    : t('list.too_many_to_select', { count: matching, max: MAX_PICKED })}
+                </span>
               ) : (
                 <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" disabled={gathering} onClick={pickAll}>
-                  {t('list.select_all_matching', { count: more })}
+                  {matching === undefined ? t('list.select_all_uncounted') : t('list.select_all_matching', { count: matching })}
                 </button>
               ))}
             {selected.length > 0 && (
@@ -586,8 +603,8 @@ export default function List({ resource, onError, related }: Props) {
         {data && (
           <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
             <div className="flex items-center gap-3">
-              <span>{t('list.count', { count: data.total })}</span>
-              {data.total > resource.page_sizes[0] && (
+              {data.total !== null && <span>{t('list.count', { count: data.total })}</span>}
+              {(data.total !== null ? data.total > resource.page_sizes[0] : data.page > 1 || data.more || data.rows.length > resource.page_sizes[0]) && (
                 <select
                   className="input w-auto"
                   aria-label={t('list.page_size')}
@@ -602,8 +619,10 @@ export default function List({ resource, onError, related }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <button type="button" className="btn" disabled={data.page <= 1} onClick={() => setQuery((c) => ({ ...c, page: c.page - 1 }))}>{t('actions.previous')}</button>
-              {t('list.page', { page: data.page, total: data.total_pages })}
-              <button type="button" className="btn" disabled={data.page >= data.total_pages} onClick={() => setQuery((c) => ({ ...c, page: c.page + 1 }))}>{t('actions.next')}</button>
+              {data.total_pages === null
+                ? t('list.page_only', { page: data.page })
+                : t('list.page', { page: data.page, total: data.total_pages })}
+              <button type="button" className="btn" disabled={!data.more} onClick={() => setQuery((c) => ({ ...c, page: c.page + 1 }))}>{t('actions.next')}</button>
             </div>
           </div>
         )}

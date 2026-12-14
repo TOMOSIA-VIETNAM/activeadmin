@@ -5,7 +5,7 @@ use serde_json::json;
 use stationmaster::{Field, Resource, Station};
 
 use crate::support::{
-    categories_resource, context, names, products, products_resource, App, PRODUCTS,
+    app_with, categories_resource, context, names, products, products_resource, App, PRODUCTS,
 };
 
 #[tokio::test]
@@ -133,5 +133,90 @@ async fn a_list_cannot_be_declared_wrong() {
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
         assert!(error.to_string().contains(complaint), "{error}");
+    }
+}
+
+#[tokio::test]
+async fn the_station_sets_page_sizes_for_every_list() {
+    let ctx = context().await;
+    let station = Station::new("Test")
+        .per_page(2)
+        .per_page_steps(&[2, 4])
+        .resource(products_resource())
+        .resource(categories_resource().per_page(3))
+        .authorize(|_, _| async { true });
+    let router = station.mount(Router::new(), &ctx).unwrap();
+    let app = App { router };
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(meta["resources"][0]["per_page"], 2);
+    assert_eq!(meta["resources"][0]["page_sizes"], json!([2, 4]));
+    // A resource's own size is offered besides.
+    assert_eq!(meta["resources"][1]["per_page"], 3);
+    assert_eq!(meta["resources"][1]["page_sizes"], json!([2, 3, 4]));
+
+    for name in ["A", "B", "C", "D", "E"] {
+        app.post(
+            PRODUCTS,
+            json!({ "name": name, "price": 1, "status": "draft" }),
+        )
+        .await;
+    }
+    for (asked, shown) in [("", 2), ("per_page=4", 4), ("per_page=50", 2)] {
+        let list = app.get(&format!("{PRODUCTS}?{asked}")).await.1;
+        assert_eq!(
+            list["rows"].as_array().unwrap().len(),
+            shown,
+            "{asked}: {list}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_countless_list_says_only_whether_more_follows() {
+    let app = app_with(products_resource().per_page(2).countless()).await;
+    for name in ["A", "B", "C", "D"] {
+        app.post(
+            PRODUCTS,
+            json!({ "name": name, "price": 1, "status": "draft" }),
+        )
+        .await;
+    }
+    for (asked, rows, more) in [
+        ("page=1", 2, true),
+        ("page=2", 2, false),
+        ("page=3", 0, false),
+        ("q=A", 1, false),
+    ] {
+        let list = app.get(&format!("{PRODUCTS}?{asked}")).await.1;
+        assert_eq!(
+            list["rows"].as_array().unwrap().len(),
+            rows,
+            "{asked}: {list}"
+        );
+        assert_eq!(list["more"], more, "{asked}: {list}");
+        assert_eq!(list["total"], json!(null));
+        assert_eq!(list["total_pages"], json!(null));
+    }
+}
+
+#[tokio::test]
+async fn refuses_page_settings_that_cannot_work() {
+    let ctx = context().await;
+    let station = || Station::new("Test").resource(categories_resource());
+    let counted = products_resource()
+        .scope("all", "All", sea_orm::Condition::all)
+        .count_scopes()
+        .countless();
+    for (station, said) in [
+        (station().per_page(0), "`per_page`"),
+        (station().per_page_steps(&[]), "`per_page_steps`"),
+        (station().per_page_steps(&[10, 500]), "`per_page_steps`"),
+        (station().resource(counted), "count_scopes"),
+    ] {
+        let refused = station
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(refused.contains(said), "{refused}");
     }
 }
