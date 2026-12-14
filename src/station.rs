@@ -141,8 +141,10 @@ impl Station {
         self
     }
 
-    /// What the history calls a user, given their `pid`. Without it, or when
-    /// it returns `None`, the `pid` itself is shown.
+    /// What the panel calls a user, given their `pid`: in the history, and at
+    /// the foot of the menu for whoever is signed in. Without it, or when it
+    /// returns `None`, the history shows the `pid` itself and the menu says
+    /// "Account".
     #[must_use]
     pub fn user_name<F, Fut>(mut self, name: F) -> Self
     where

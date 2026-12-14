@@ -176,6 +176,8 @@ async fn the_menu_knows_groups_and_icons() {
     assert_eq!(meta["resources"][0]["icon"], "📦");
     assert_eq!(meta["resources"][1]["group"], Value::Null);
     assert_eq!(meta["dashboard"], false);
+    // No `user_name` was given.
+    assert_eq!(meta["user"], Value::Null);
 }
 
 #[tokio::test]

@@ -23,6 +23,8 @@ actions:
   next: Sau
 app:
   menu: Menu
+  account: Tài khoản
+  language: Ngôn ngữ
   collapse: Thu gọn thanh bên
   expand: Mở rộng thanh bên
   resources: Dữ liệu
