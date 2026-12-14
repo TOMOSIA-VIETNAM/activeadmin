@@ -19,7 +19,10 @@ pub(crate) use validation::{validate_input, Write};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::resource::{access::Gate, Link};
+use crate::resource::{
+    access::{Gate, When},
+    Link,
+};
 use computed::Computer;
 use constraints::Constraints;
 use password::Hasher;
@@ -109,6 +112,18 @@ pub struct Field {
     /// Set by [`Field::max_size`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) max_size: Option<u64>,
+    /// Set by [`Field::readonly_on_edit`].
+    #[serde(skip)]
+    pub(crate) lock_on_edit: bool,
+    /// Set by [`Field::readonly_when`].
+    #[serde(skip)]
+    pub(crate) lock_when: Option<When>,
+    /// Set by [`Field::visible_when`].
+    #[serde(skip)]
+    pub(crate) show_when: Option<When>,
+    /// Set by [`Field::hide_if_blank`].
+    #[serde(skip)]
+    pub(crate) hide_if_blank: bool,
     /// Set by [`Field::visible_if`].
     #[serde(skip)]
     pub(crate) see: Option<Gate>,
@@ -148,6 +163,10 @@ impl Field {
             pictures: false,
             accept: None,
             max_size: None,
+            lock_on_edit: false,
+            lock_when: None,
+            show_when: None,
+            hide_if_blank: false,
             see: None,
             edit: None,
         }

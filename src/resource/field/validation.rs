@@ -86,6 +86,29 @@ impl Resource {
     }
 }
 
+impl Field {
+    /// Whether `sent` says what's already `stored`.
+    pub(crate) fn unchanged(&self, sent: &Value, stored: &Value) -> bool {
+        // A password is stored hashed, so only a blank leaves it.
+        if self.kind == Kind::Password {
+            return is_blank(Some(sent));
+        }
+        let plain = |value: &Value| match value {
+            Value::Null => String::new(),
+            Value::String(text) => text.clone(),
+            // The order links were picked in doesn't matter.
+            Value::Array(items) => {
+                let mut items: Vec<String> = items.iter().map(Value::to_string).collect();
+                items.sort();
+                items.join(",")
+            }
+            Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), |n| n.to_string()),
+            other => other.to_string(),
+        };
+        sent == stored || plain(sent) == plain(stored)
+    }
+}
+
 /// Reject numbers an integer column can't hold: fractions and overflows.
 fn fits(value: Value, range: Option<(i128, i128)>) -> Result<Value, &'static str> {
     let (Some((min, max)), Value::Number(n)) = (range, &value) else {

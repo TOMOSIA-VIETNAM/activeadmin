@@ -87,6 +87,12 @@ export type Row = {
   _version?: unknown;
   /** What the user may do with this record, if that differs between records. */
   _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[] };
+  /** Fields that can't be changed on this record. */
+  _locked?: string[];
+  /** Fields that don't apply to this record. */
+  _hidden?: string[];
+  /** Fields left off its page for having no value. */
+  _blank?: string[];
   /** Set on a record that's in the trash. */
   _trashed?: boolean;
 } & Record<string, unknown>;

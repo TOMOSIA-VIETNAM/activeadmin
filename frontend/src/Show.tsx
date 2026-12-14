@@ -80,7 +80,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
       {row && (
         <Sections
           resource={resource}
-          fields={resource.fields.filter((f) => f.on_show)}
+          fields={resource.fields.filter((f) => f.on_show && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
           render={(fields) => (
             <dl className="divide-y divide-slate-100">
               {fields.map((f) => (

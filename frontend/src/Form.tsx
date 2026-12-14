@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
-import { Input } from './fields';
+import { Input, Value } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
 import Sections from './Sections';
@@ -105,6 +105,10 @@ export default function Form({ resource, id, start, onError }: Props) {
   const [title, setTitle] = useState<string>();
   // The record as someone else saved it while this form was open.
   const [theirs, setTheirs] = useState<Row>();
+  // Editing, not copying: the record says what doesn't apply or is locked.
+  const hidden = (id && saved?._hidden) || [];
+  const locked = (id && saved?._locked) || [];
+  const shown = fields.filter((f) => !hidden.includes(f.key));
 
   // The form as it was opened, to tell whether leaving would lose anything.
   const opened = useRef(values);
@@ -157,7 +161,7 @@ export default function Form({ resource, id, start, onError }: Props) {
     const unchanged = (f: Field) => f.kind === 'file' && saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
     if (version !== undefined) body._version = version;
-    for (const f of fields.filter(unchanged)) delete body[f.key];
+    for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
@@ -173,7 +177,7 @@ export default function Form({ resource, id, start, onError }: Props) {
         const wrong = Object.entries(e.fields);
         setErrors(e.fields);
         // Take them to the first thing to put right, once its tab is open.
-        const first = fields.find((f) => e.fields[f.key]);
+        const first = shown.find((f) => e.fields[f.key]);
         if (first) {
           setTimeout(() => {
             const input = document.getElementById(first.key);
@@ -182,7 +186,7 @@ export default function Form({ resource, id, start, onError }: Props) {
           });
         }
         // What isn't about an input on this form is said below it.
-        const unseen = wrong.filter(([key]) => !fields.some((f) => f.key === key));
+        const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
         setRefusal(wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message);
       })
       .finally(() => setSaving(false));
@@ -195,7 +199,7 @@ export default function Form({ resource, id, start, onError }: Props) {
 
   /** The fields they changed since this form loaded the record. */
   const changed =
-    theirs && saved ? fields.filter((f) => JSON.stringify(theirs[f.key]) !== JSON.stringify(saved[f.key])) : [];
+    theirs && saved ? shown.filter((f) => JSON.stringify(theirs[f.key]) !== JSON.stringify(saved[f.key])) : [];
 
   return (
     <>
@@ -212,7 +216,7 @@ export default function Form({ resource, id, start, onError }: Props) {
         <form onSubmit={submit} noValidate className="space-y-6">
           <Sections
             resource={resource}
-            fields={fields}
+            fields={shown}
             errors={errors}
             render={(group) => (
               <div className="divide-y divide-slate-100">
@@ -221,24 +225,31 @@ export default function Form({ resource, id, start, onError }: Props) {
                     <label htmlFor={f.key} className="pt-2 text-sm font-medium text-slate-700">
                       {f.label}
                       {/* A saved password may be left blank. */}
-                      {f.required && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
+                      {f.required && !locked.includes(f.key) && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
                     </label>
                     {/* The record it's being added to is settled. */}
                     <fieldset className="min-w-0 sm:col-span-3" disabled={parent !== undefined && given.includes(f)}>
-                      <Input
-                        field={f}
-                        value={values[f.key]}
-                        onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
-                        choicesUrl={`${endpoint(resource)}/options/${f.key}`}
-                        uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
-                        savedUrl={
-                          source && saved && values[f.key] === saved[f.key]
-                            ? `${endpoint(resource, source)}/files/${f.key}`
-                            : undefined
-                        }
-                        onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
-                        onError={onError}
-                      />
+                      {locked.includes(f.key) ? (
+                        // As it's stored, whatever kind it is: there's nothing to type into.
+                        <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
+                          <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />
+                        </div>
+                      ) : (
+                        <Input
+                          field={f}
+                          value={values[f.key]}
+                          onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
+                          choicesUrl={`${endpoint(resource)}/options/${f.key}`}
+                          uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
+                          savedUrl={
+                            source && saved && values[f.key] === saved[f.key]
+                              ? `${endpoint(resource, source)}/files/${f.key}`
+                              : undefined
+                          }
+                          onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+                          onError={onError}
+                        />
+                      )}
                       {f.help && <p className="mt-1 text-sm text-slate-500">{f.help}</p>}
                       <FieldError message={errors[f.key]} />
                       {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}

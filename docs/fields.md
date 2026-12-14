@@ -33,6 +33,34 @@ Labels come from column names (`category_id` reads "Category"). Fields on
 `NOT NULL` columns are required unless marked `optional`; checkboxes never are.
 See [CONVENTIONS.md](../CONVENTIONS.md).
 
+## Depending on the record
+
+Lock or leave out a field by what the record holds:
+
+```rust
+Field::text("sku").readonly_on_edit()   // set once, when created
+Field::number("price").readonly_when(|order| order["status"] == "paid")
+Field::datetime("published_at").visible_when(|post| post["status"] == "published")
+Field::text("stripe_id").hide_if_blank()
+```
+
+The closures get the record as it's stored, with every column, declared or not.
+They run for every row of a list, so keep them quick. A new record isn't asked:
+its form has every field. The form doesn't react while being filled in; save to
+see the difference.
+
+**Locking** is enforced by the server. The form shows the value greyed out, its
+cell in the list can't be edited, and a different value is refused with the
+field's name, so a bulk edit lists the records it couldn't change. It's judged
+before the save, so one save may change the price and mark the order paid. Your
+hooks and custom actions can still write the column. To lock by who is signed
+in, use [`editable_if`](permissions.md#fields-per-user).
+
+**Hiding is not a permission.** `visible_when` leaves the field off the record's
+page, its edit form and its cell in the list; `hide_if_blank` off the record's
+page. The value is still sent, searched, sorted and exported. To keep it from
+people, use [`visible_if`](permissions.md#fields-per-user).
+
 ## Validations
 
 The common rules are ready-made:

@@ -71,6 +71,8 @@ export default function List({ resource, onError, related }: Props) {
     // No target: the user may not see what there is to choose from.
     (f.kind !== 'belongs_to' || f.target !== null) &&
     !row._trashed &&
+    !row._locked?.includes(f.key) &&
+    !row._hidden?.includes(f.key) &&
     (row._can ?? resource.can).update;
 
   // Wait for a pause in typing before searching.
@@ -315,6 +317,8 @@ export default function List({ resource, onError, related }: Props) {
                         onSaved={() => setVersion((v) => v + 1)}
                         onError={onError}
                       />
+                    ) : row._hidden?.includes(f.key) ? (
+                      <td key={f.key} />
                     ) : (
                       <td
                         key={f.key}
