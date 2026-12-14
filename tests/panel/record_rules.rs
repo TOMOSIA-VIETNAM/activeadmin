@@ -81,7 +81,7 @@ async fn an_action_skips_the_records_it_may_not_run_on() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
         body["message"],
-        "Touched. (Skipped 1 you can't do this to.)"
+        "Touched. (Skipped 1 this can't be done to.)"
     );
     assert_eq!(body["skipped"], json!([published]));
     assert_eq!(*ran.lock().unwrap(), vec![Id::Int(draft.as_i64().unwrap())]);

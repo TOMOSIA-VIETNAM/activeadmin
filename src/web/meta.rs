@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, StationState};
 use crate::Action;
+use crate::View;
 
 /// The panel's text. Public: the sign-in page needs it.
 pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap) -> Json<Value> {
@@ -66,14 +67,20 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .collect();
         let mut actions = Vec::new();
         for action in &r.actions {
-            if admin.may(&state, r, action.requires).await {
+            if admin.may(&state, r, action.requires).await
+                && action.allows(&state.ctx, &admin.pid).await
+            {
                 let fields: Vec<_> = action.fields.iter().map(|f| messages.field(r, f)).collect();
-                actions.push(json!({
+                let mut shown = json!({
                     "key": action.key,
                     "label": messages.action_label(r, &action.key, &action.label),
                     "confirm": action.confirm,
                     "fields": fields,
-                }));
+                });
+                if let Some(view) = action.view {
+                    shown["view"] = if view == View::Show { "show" } else { "index" }.into();
+                }
+                actions.push(shown);
             }
         }
         let scopes: Vec<_> = r

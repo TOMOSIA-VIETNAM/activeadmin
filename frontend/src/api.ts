@@ -34,7 +34,14 @@ export type Field = {
 };
 
 export type HasMany = { resource: string; key: string };
-export type CustomAction = { key: string; label: string; confirm: boolean; fields: Field[] };
+export type CustomAction = {
+  key: string;
+  label: string;
+  confirm: boolean;
+  fields: Field[];
+  /** The one page it has a button on; both if not given. */
+  view?: 'index' | 'show';
+};
 /** A filter the app wrote. Without choices, the user types the value. */
 export type CustomFilter = { key: string; label: string; choices: { value: string; label: string }[] | null };
 export type Resource = {

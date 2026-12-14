@@ -5,7 +5,10 @@ use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 use loco_rs::app::AppContext;
 use serde_json::{Map, Value};
 
-use super::{Action, Field, Resource};
+use super::{
+    access::{Gate, When},
+    Action, Field, Resource, View,
+};
 use crate::Id;
 
 type Outcome = Result<String, String>;
@@ -45,6 +48,12 @@ pub struct CustomAction {
     pub(crate) requires: Action,
     /// What to ask for before running.
     pub(crate) fields: Vec<Field>,
+    /// Set by [`CustomAction::allowed_if`].
+    allowed: Option<Gate>,
+    /// Set by [`CustomAction::only_when`].
+    when: Option<When>,
+    /// Set by [`CustomAction::visible_on`].
+    pub(crate) view: Option<View>,
     handler: Arc<Handler>,
 }
 
@@ -102,6 +111,9 @@ impl CustomAction {
             confirm: false,
             requires: Action::Update,
             fields: Vec::new(),
+            allowed: None,
+            when: None,
+            view: None,
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
     }
@@ -127,6 +139,59 @@ impl CustomAction {
     pub fn requires(mut self, action: Action) -> Self {
         self.requires = action;
         self
+    }
+
+    /// Only users `check` says yes to, given their `pid`, get the button or
+    /// may run it. This adds to [`requires`](CustomAction::requires).
+    ///
+    /// ```ignore
+    /// .allowed_if(|ctx, pid| async move { is_editor(&ctx, &pid).await })
+    /// ```
+    #[must_use]
+    pub fn allowed_if<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.allowed = Some(Gate::new(check));
+        self
+    }
+
+    /// Run only on records `applies` says yes of, as they're stored, with
+    /// every column. The button is left out where it wouldn't run, and other
+    /// records among those chosen are skipped and counted.
+    ///
+    /// ```ignore
+    /// .only_when(|post| post["status"] == "draft")
+    /// ```
+    #[must_use]
+    pub fn only_when(mut self, applies: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
+        self.when = Some(When::new(applies));
+        self
+    }
+
+    /// Put the button only above the list ([`View::Index`]) or only on a
+    /// record's page ([`View::Show`]). It's where the button is, not a
+    /// permission.
+    #[must_use]
+    pub fn visible_on(mut self, view: View) -> Self {
+        self.view = Some(view);
+        self
+    }
+
+    pub(crate) async fn allows(&self, ctx: &AppContext, user_pid: &str) -> bool {
+        match &self.allowed {
+            Some(gate) => gate.passes(ctx, user_pid).await,
+            None => true,
+        }
+    }
+
+    pub(crate) fn applies_to(&self, record: &Value) -> bool {
+        self.when.as_ref().is_none_or(|when| when.holds(record))
+    }
+
+    pub(crate) fn depends_on_record(&self) -> bool {
+        self.when.is_some()
     }
 
     pub(crate) async fn run(&self, action: ActionContext) -> Outcome {
