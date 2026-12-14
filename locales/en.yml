@@ -71,6 +71,7 @@ list:
   trash: Trash
   in_trash: This record is in the trash.
 form:
+  too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
   replace_file: "Replace file"
   new_title: "New: %{resource}"
@@ -141,6 +142,8 @@ errors:
   in_use_hidden: "Can't delete: other records use it"
   database: Database error
   storage: Couldn't reach file storage
+  file_too_big: "%{field} can be at most %{size}"
+  file_type: "%{field} must be one of: %{types}"
   not_a_picture: Pictures must be PNG, JPEG, GIF or WebP
   outside_rows: "Not saved: you wouldn't be able to see this record afterwards"
   not_found: Not found

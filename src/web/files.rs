@@ -18,11 +18,8 @@ use crate::{
         picture::{self, Picture},
         safe_name,
     },
-    Action, Kind, Resource,
+    Action, Field, Kind, Resource,
 };
-
-/// Biggest file that can be uploaded.
-pub(super) const MAX_BYTES: usize = 10 * 1024 * 1024;
 
 #[derive(Deserialize)]
 pub(super) struct Named {
@@ -60,6 +57,9 @@ pub(super) async fn upload(
     if resource.fields.iter().any(|f| f.key == field && f.readonly) {
         return Err(Error::NotAllowed);
     }
+    if let Some(field) = resource.fields.iter().find(|f| f.key == field) {
+        check(&admin, resource, field, &filename, &content)?;
+    }
     let id = uuid::Uuid::new_v4();
     let (stored_at, path) = if takes_pictures(resource, &field) {
         let extension = picture::extension_of(&content).ok_or(Error::NotAPicture)?;
@@ -83,6 +83,31 @@ pub(super) async fn upload(
         .await
         .map_err(|e| Error::Storage(e.to_string()))?;
     Ok((StatusCode::CREATED, Json(json!({ "path": path }))))
+}
+
+/// Refuse a file the field doesn't take, naming the field.
+fn check(
+    admin: &Admin,
+    resource: &Resource,
+    field: &Field,
+    filename: &str,
+    content: &[u8],
+) -> Result<(), Error> {
+    let messages = &admin.lang.messages;
+    let label = messages.field_label(resource, field);
+    let limit = field.size_limit();
+    let message = if content.len() as u64 > limit {
+        let size = format!("{} MB", (limit as f64 / 1_048_576.0 * 10.0).round() / 10.0);
+        messages.t("errors.file_too_big", &[("field", &label), ("size", &size)])
+    } else if !field.accepts_file(&safe_name(filename), content) {
+        let kinds = field.accept.as_deref().unwrap_or_default().join(", ");
+        messages.t("errors.file_type", &[("field", &label), ("types", &kinds)])
+    } else {
+        return Ok(());
+    };
+    Err(Error::Invalid(
+        [(field.key.clone(), message.into())].into_iter().collect(),
+    ))
 }
 
 /// A picture shown in formatted text. Asks for no sign-in: see

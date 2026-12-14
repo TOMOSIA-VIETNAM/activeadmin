@@ -186,8 +186,26 @@ async fn after_context(ctx: AppContext) -> Result<AppContext> {
 ```
 
 Images (PNG, JPEG, GIF, WebP, AVIF) are previewed in the list, on the record's
-page and in the form. Uploads are limited to 10 MB and clicking one downloads
-it rather than opening it in the browser.
+page and in the form. Clicking one downloads it rather than opening it in the
+browser.
+
+A field takes any file up to 10 MB unless it says otherwise:
+
+```rust
+Field::file("photo").accept(&["image/*"])
+Field::file("contract")
+    .accept(&["application/pdf", ".docx"])
+    .max_size(50 * 1024 * 1024)
+```
+
+A type (`image/*`, `audio/*`, `video/*`, or one such as `application/pdf`) is
+told by what's in the file, and the name must end to match. An extension
+(`.csv`) only looks at the name, which anyone can change, so keep it for kinds
+that can't be told by their content. A type that can't be is refused at boot.
+Files already saved aren't checked again.
+
+An upload is held in memory while it's stored, so don't raise `max_size` further
+than you need, and let a proxy in front of the app take requests that big.
 
 When a record is deleted, or its file replaced or removed, the panel deletes
 the old file, unless another record still holds it. It only deletes files it

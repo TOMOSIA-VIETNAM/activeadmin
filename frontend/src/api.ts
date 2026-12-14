@@ -5,6 +5,10 @@ export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'date
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
   pictures: boolean;
+  /** What a `file` field takes: types and extensions. */
+  accept?: string[];
+  /** The biggest file a `file` field takes, in bytes, if it says. */
+  max_size?: number;
   key: string;
   label: string;
   kind: Kind;

@@ -361,6 +361,17 @@ impl Station {
                     resource.name, field.key
                 )));
             }
+            if let Some((field, wrong)) = resource
+                .fields
+                .iter()
+                .chain(asked.clone())
+                .find_map(|f| Some((f, f.bad_upload_rule()?)))
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}`: {wrong}",
+                    resource.name, field.key
+                )));
+            }
             for field in &resource.fields {
                 let within = field.constraints.unique.as_ref();
                 if let Some(column) = within.and_then(|u| u.within.as_ref()) {

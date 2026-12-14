@@ -56,7 +56,7 @@ impl Resource {
             let nullable = self.repo.nullable(&field.key).unwrap_or(false);
             let range = self.repo.integer_range(&field.key);
             let accepted = field
-                .accept(submitted.or(default), nullable, range)
+                .check_value(submitted.or(default), nullable, range)
                 .and_then(|value| match value.as_str() {
                     Some(path)
                         if field.kind == Kind::File
@@ -115,7 +115,7 @@ pub(crate) fn validate_input(
         let value = input.get(&field.key).or(field.default.as_ref());
         // A checkbox is never blank: untouched means "no".
         let nullable = !field.required && field.kind != Kind::Boolean;
-        match field.accept(value, nullable, None) {
+        match field.check_value(value, nullable, None) {
             Ok(value) => {
                 clean.insert(field.key.clone(), value);
             }
@@ -178,7 +178,7 @@ pub(in crate::resource) fn is_date(text: &str) -> bool {
 impl Field {
     /// Everything a submitted value goes through: conversion, the column's
     /// limits, the ready-made rules, the app's own, then hashing.
-    fn accept(
+    fn check_value(
         &self,
         value: Option<&Value>,
         nullable: bool,
