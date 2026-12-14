@@ -6,6 +6,7 @@ import { locale, t } from './i18n';
 import Picture, { imageType } from './Picture';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
+import { href } from './route';
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
 const RichEditor = lazy(() => import('./RichEditor'));
@@ -49,7 +50,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       // No target: the user may not see what this points to.
       if (!field.target) return <>#{String(value)}</>;
       return (
-        <a href={`#/${field.target.resource}/${value}`} className="text-brand-600 hover:underline">
+        <a href={href(`${field.target.resource}/${value}`)} className="text-brand-600 hover:underline">
           {row._labels?.[field.key] ?? `#${value}`}
         </a>
       );
@@ -79,7 +80,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
             const chip = 'rounded-full bg-slate-100 px-2 py-0.5 text-xs';
             const name = Array.isArray(names) ? names[i] : `#${shortId(id)}`;
             return field.target ? (
-              <a key={id} href={`#/${field.target.resource}/${id}`} className={`${chip} text-brand-600 hover:underline`}>
+              <a key={id} href={href(`${field.target.resource}/${id}`)} className={`${chip} text-brand-600 hover:underline`}>
                 {name}
               </a>
             ) : (

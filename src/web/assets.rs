@@ -45,7 +45,16 @@ pub(super) async fn ui(
         .path()
         .trim_start_matches("/admin")
         .trim_start_matches('/');
-    let path = if path.is_empty() { "index.html" } else { path };
+    // What the API doesn't answer isn't a page.
+    if path == "api" || path.starts_with("api/") {
+        return Err(Error::NotFound);
+    }
+    // Any address but a file's is a page of the panel.
+    let path = if path.starts_with("static/") {
+        path
+    } else {
+        "index.html"
+    };
     let file = UI.get_file(path).ok_or(Error::NotFound)?;
     let content_type = match path.rsplit('.').next() {
         Some("html") => "text/html; charset=utf-8",

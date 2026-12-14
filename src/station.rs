@@ -24,6 +24,9 @@ use crate::{
 type Authorize =
     Box<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
+/// Names that would take the address of something else under `/admin`.
+const RESERVED: [&str; 3] = ["api", "static", "pictures"];
+
 pub struct Station {
     pub(crate) title: String,
     /// Offered languages; the first is the default.
@@ -288,6 +291,12 @@ impl Station {
         }
         let mut names = HashSet::new();
         for resource in &self.resources {
+            if RESERVED.contains(&resource.name.as_str()) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}` has a name the panel serves itself",
+                    resource.name
+                )));
+            }
             if !names.insert(&resource.name) {
                 return Err(Error::Message(format!(
                     "admin resource `{}` is registered twice",

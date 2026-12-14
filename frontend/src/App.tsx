@@ -9,23 +9,19 @@ import { type Locale, setLocale, t } from './i18n';
 import List from './List';
 import Login from './Login';
 import Menu from './Menu';
+import { href, readRoute } from './route';
 import Show from './Show';
 
-// Routes: #/ (the dashboard, if any), #/{resource}, #/{resource}/new, #/{resource}/{id}[/edit],
-// and #/_pages/{key} for the app's own pages.
+// Routes under `/admin`: nothing (the dashboard, if any), {resource}, {resource}/new,
+// {resource}/{id}[/edit], and _pages/{key} for the app's own pages.
 // `new` may be followed by `?{key}={id}&from={resource}`, to start a related record,
 // by `?v.{key}={value}` to fill fields in,
 // and a list by what it's showing (see `listUrl.ts`).
-const readHash = () => {
-  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  return { parts: path.split('/'), query };
-};
-
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(() => session.get() !== null);
   const [notice, setNotice] = useState('');
   const [meta, setMeta] = useState<Meta>();
-  const [path, setPath] = useState(readHash);
+  const [path, setPath] = useState(readRoute);
   // Counts navigations: a list rewrites its own address without one.
   const [visit, setVisit] = useState(0);
   const [error, setError] = useState('');
@@ -44,13 +40,15 @@ export default function App() {
 
   useEffect(() => {
     const onChange = () => {
-      setPath(readHash());
+      // An old `#/` address: it's about to be rewritten.
+      if (location.hash.startsWith('#/')) return;
+      setPath(readRoute());
       setVisit((v) => v + 1);
       setError('');
       setMenu(false);
     };
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
+    window.addEventListener('popstate', onChange);
+    return () => window.removeEventListener('popstate', onChange);
   }, []);
 
   const logout = (reason = '') => {
@@ -105,7 +103,7 @@ export default function App() {
     <div className="min-h-screen md:flex">
       <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-4 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="mb-4 flex items-center justify-between gap-3 md:mb-5">
-          <a href="#/" className="px-3 text-lg font-bold tracking-tight text-slate-900">
+          <a href={href()} className="px-3 text-lg font-bold tracking-tight text-slate-900">
             {meta.title}
           </a>
           <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
@@ -114,7 +112,7 @@ export default function App() {
         </div>
         {meta.search && <GlobalSearch onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
-          <Menu meta={meta} current={onDashboard ? '#/' : own ? `#/_pages/${own.key}` : `#/${resource?.name}`} />
+          <Menu meta={meta} current={href(onDashboard ? '' : own ? `_pages/${own.key}` : resource?.name)} />
           <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
             <LocaleSwitcher />
             <button type="button" className="btn" onClick={() => logout()}>

@@ -11,6 +11,7 @@ import Notice from './Notice';
 import RowMenu from './RowMenu';
 import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
+import { href } from './route';
 
 type Props = {
   resource: Resource;
@@ -47,7 +48,7 @@ export default function List({ resource, onError, related }: Props) {
   const searchable = resource.fields.some((f) => f.searchable);
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
   const narrowed = scope !== '' || query.q !== '' || Object.values(filters).some(Boolean);
-  const base = `#/${resource.name}`;
+  const base = href(resource.name);
   // A new related record needs the form to take the foreign key.
   const canAdd =
     !trashed &&

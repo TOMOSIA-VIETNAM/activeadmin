@@ -535,7 +535,7 @@ dashboards:
 products::resource().prefillable(&["status", "category_id"])
 ```
 
-`/admin#/products/new?v.status=draft&v.category_id=3` then opens the form with
+`/admin/products/new?v.status=draft&v.category_id=3` then opens the form with
 both filled in. Give many-to-many ids with commas between them
 (`v.tags=1,2`), and a boolean as `true` or `false`.
 
