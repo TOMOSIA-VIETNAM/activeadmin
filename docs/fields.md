@@ -33,6 +33,39 @@ Labels come from column names (`category_id` reads "Category"). Fields on
 `NOT NULL` columns are required unless marked `optional`; checkboxes never are.
 See [CONVENTIONS.md](../CONVENTIONS.md).
 
+## Rules across fields
+
+`validate`, on the resource, sees the whole record as it would be after saving:
+what's stored, with what's being written over it.
+
+```rust
+bookings::resource().validate(|booking, errors| {
+    if booking["ends_on"].as_str() < booking["starts_on"].as_str() {
+        errors.add("ends_on", "Must be after the start");
+    }
+})
+```
+
+Each message shows under its field, and the message may be a key from your
+locale files. It runs once every field has passed its own rules, however the
+record is saved: form, list, bulk edit or API.
+
+A rule that has to look something up goes in [`before_save`](records.md#hooks),
+which can refuse a field too:
+
+```rust
+.before_save(|mut booking| async move {
+    if overlaps(&booking.ctx, &booking.values).await? {
+        booking.refuse("starts_on", "Already booked");
+    }
+    Ok(booking)
+})
+```
+
+`validate` doesn't see what `before_save` changes afterwards. Neither stops two
+people saving at the same moment, so keep a constraint in the database for what
+must never happen.
+
 ## Depending on the record
 
 Lock or leave out a field by what the record holds:

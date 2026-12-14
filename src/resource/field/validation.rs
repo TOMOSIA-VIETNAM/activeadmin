@@ -25,7 +25,7 @@ pub(crate) enum Write {
 impl Resource {
     /// Validate editable fields, reporting all problems at once. Keys the
     /// resource doesn't declare as editable are dropped.
-    pub(crate) fn validate(
+    pub(crate) fn check_input(
         &self,
         input: &Map<String, Value>,
         messages: &Messages,

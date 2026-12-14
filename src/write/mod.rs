@@ -66,18 +66,6 @@ impl From<DbErr> for Failure {
     }
 }
 
-impl From<Refused> for Failure {
-    fn from(refused: Refused) -> Self {
-        match refused {
-            Refused::ByApp(message) => Self::Rejected(message),
-            // A bug in the app: logged like any other the database finds.
-            Refused::UnknownColumn(column) => Self::Database(DbErr::Custom(format!(
-                "before_save set `{column}`, which isn't a column"
-            ))),
-        }
-    }
-}
-
 impl<'a> Actor<'a> {
     pub(crate) async fn may(&self, resource: &Resource, action: Action) -> bool {
         resource.allows(self.ctx, self.pid, action).await
@@ -95,6 +83,18 @@ impl<'a> Actor<'a> {
             Ok(resource.for_user(self.ctx, self.pid).await)
         } else {
             Err(Failure::NotAllowed)
+        }
+    }
+
+    /// Why `before_save` said no, as they're told.
+    pub(crate) fn refused(&self, resource: &Resource, refused: Refused) -> Failure {
+        match refused {
+            Refused::ByApp(message) => Failure::Rejected(message),
+            Refused::Fields(errors) => Failure::Invalid(resource.explain(errors, self.messages)),
+            // A bug in the app: logged like any other the database finds.
+            Refused::UnknownColumn(column) => Failure::Database(DbErr::Custom(format!(
+                "before_save set `{column}`, which isn't a column"
+            ))),
         }
     }
 
