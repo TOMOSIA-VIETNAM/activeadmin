@@ -1,0 +1,19 @@
+# stationmaster docs
+
+| Page | What's in it |
+|---|---|
+| [Getting started](getting-started.md) | Install the panel and describe the first resource. |
+| [Resources](resources.md) | Titles, order, layout and the menu. |
+| [Fields](fields.md) | Field types, their options, validations and computed values. |
+| [Relations](relations.md) | `belongs_to`, `has_many` and many-to-many. |
+| [Files and rich text](files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
+| [Lists and search](lists.md) | Search, filters, scopes, editing in place and export. |
+| [Forms](forms.md) | Saving, duplicating, prefilling and edit conflicts. |
+| [Actions and bulk changes](actions.md) | Your own buttons, and changing or deleting many records. |
+| [Hooks, trash and history](records.md) | Run code around changes, undo deleting, see who did what. |
+| [Permissions](permissions.md) | Who gets in, and which records and fields they see. |
+| [Your own UI](customization.md) | A dashboard, your own pages and field components. |
+| [Languages](languages.md) | Translate labels and messages. |
+
+Working on stationmaster itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
+[the roadmap](../ROADMAP.md).

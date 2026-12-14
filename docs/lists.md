@@ -1,0 +1,105 @@
+# Lists and search
+
+## Search everything
+
+Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
+field. Results are grouped by resource, a few of each, and typing a number also
+finds the record with that id.
+
+People only find what they could see anyway: their resources, their `rows`,
+their fields. Records are named by the resource's `title`, else by its first
+searchable field.
+
+To leave a resource out:
+
+```rust
+logs::resource().hide_from_global_search()
+```
+
+## Filters
+
+Mark a field and the list gets a filter for it:
+
+```rust
+Field::select("status", &[("draft", "Draft")]).filterable() // a dropdown
+Field::number("price").filterable()                         // from … to …
+Field::datetime("created_at").filterable()                  // from … to …
+```
+
+`select`, `boolean` and `belongs_to` fields get a dropdown; `number`, `date` and
+`datetime` fields get a range, either end of which may be left empty. Filters
+combine with each other and with search. In the API they're `f.` parameters:
+`?f.status=draft&f.price.from=10&f.created_at.to=2026-01-31`.
+
+### Your own filters
+
+When one column isn't enough, write the condition yourself. The user picks from
+a dropdown, or types:
+
+```rust
+use sea_orm::{ColumnTrait, Condition};
+use stationmaster::CustomFilter;
+
+products::resource()
+    .filter(CustomFilter::select(
+        "stock",
+        "Stock",
+        &[("out", "Sold out"), ("low", "Running low")],
+        |value| match value {
+            "out" => Condition::all().add(products::Column::Stock.eq(0)),
+            _ => Condition::all().add(products::Column::Stock.between(1, 5)),
+        },
+    ))
+    .filter(CustomFilter::text("sku", "SKU starts with", |text| {
+        Condition::all().add(products::Column::Sku.starts_with(text))
+    }))
+```
+
+A dropdown only ever passes one of its choices. Typed text is whatever the user
+wrote: give it to the database as a value, as above, never as part of raw SQL.
+Translate the name with `resources.products.filters.stock`, and the choices with
+`resources.products.options.stock.out`.
+
+## Scopes
+
+Tabs above a list, each showing the rows that match a condition:
+
+```rust
+use sea_orm::{ColumnTrait, Condition};
+
+products::resource().scope("published", "Published", || {
+    Condition::all().add(products::Column::Status.eq("published"))
+})
+```
+
+Translate the tab with `resources.products.scopes.published`. A scope is a
+shortcut, not a permission: the "All" tab still shows every row.
+
+## Edit in the list
+
+Mark the fields that can be changed without opening the record:
+
+```rust
+Field::boolean("active").inline_editable()
+Field::select("status", &[("draft", "Draft"), ("published", "Published")]).inline_editable()
+```
+
+Click a cell, change the value and press **Enter**, or **Esc** to leave it as it
+was. A checkbox saves as soon as it's clicked. Each save is a `PATCH` of that one
+field, so permissions, `rows`, validations, hooks, history and
+[edit conflicts](forms.md#edit-conflicts) all apply, and what's wrong is said in the cell.
+
+The field has to be shown in the list and be writable. Long text, JSON, rich
+text, passwords, files and many-to-many fields are edited on the form; marking
+one stops `mount`.
+
+## Export
+
+```rust
+products::resource().exportable()
+```
+
+The list gets an **Export CSV** button for anyone who may read it. It downloads
+every row matching the current search, filters and scope, in the current order,
+up to 10,000. Foreign keys and choices are written by name, and passwords are
+left out.

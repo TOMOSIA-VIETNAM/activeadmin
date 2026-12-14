@@ -1,0 +1,119 @@
+# Files and rich text
+
+## Files
+
+```rust
+Field::file("attachment") // a text column, holding the file's path
+```
+
+Files go to your app's [Loco storage](https://loco.rs/docs/the-app/storage/),
+which does nothing until you set it up in `impl Hooks for App`:
+
+```rust
+use loco_rs::storage::{self, Storage};
+
+async fn after_context(ctx: AppContext) -> Result<AppContext> {
+    let store = storage::drivers::local::new_with_prefix("uploads")?;
+    Ok(ctx
+        .into_builder()
+        .storage(Storage::single(store).into())
+        .build())
+}
+```
+
+Images (PNG, JPEG, GIF, WebP, AVIF) are previewed in the list, on the record's
+page and in the form. Clicking one downloads it rather than opening it in the
+browser.
+
+A field takes any file up to 10 MB unless it says otherwise:
+
+```rust
+Field::file("photo").accept(&["image/*"])
+Field::file("contract")
+    .accept(&["application/pdf", ".docx"])
+    .max_size(50 * 1024 * 1024)
+```
+
+A type (`image/*`, `audio/*`, `video/*`, or one such as `application/pdf`) is
+told by what's in the file, and the name must end to match. An extension
+(`.csv`) only looks at the name, which anyone can change, so keep it for kinds
+that can't be told by their content. A type that can't be is refused at boot.
+Files already saved aren't checked again.
+
+An upload is held in memory while it's stored, so don't raise `max_size` further
+than you need, and let a proxy in front of the app take requests that big.
+
+When a record is deleted, or its file replaced or removed, the panel deletes
+the old file, unless another record still holds it. It only deletes files it
+uploaded itself.
+
+A file is left behind if its form is never saved, or if the record is changed
+outside the panel's create, edit and delete. Clear those out with a task:
+
+```rust
+// src/tasks/clean_uploads.rs
+use std::time::Duration;
+
+use loco_rs::{prelude::*, task::Vars};
+
+pub struct CleanUploads;
+
+#[async_trait]
+impl Task for CleanUploads {
+    fn task(&self) -> TaskInfo {
+        TaskInfo {
+            name: "clean_uploads".to_string(),
+            detail: "Delete uploads no record holds".to_string(),
+        }
+    }
+
+    async fn run(&self, ctx: &AppContext, _vars: &Vars) -> Result<()> {
+        // Newer files may belong to a form that's still open.
+        let day = Duration::from_secs(24 * 60 * 60);
+        let deleted = crate::admin::station().delete_unused_uploads(ctx, day).await?;
+        println!("Deleted {deleted} files");
+        Ok(())
+    }
+}
+```
+
+Add `pub mod clean_uploads;` to `src/tasks/mod.rs` and
+`tasks.register(tasks::clean_uploads::CleanUploads);` to `register_tasks` in
+`src/app.rs`, then run `cargo loco task clean_uploads`, by hand or on a
+schedule. Don't share the storage with another database: its files would look
+unused.
+
+## Rich text
+
+```rust
+Field::rich_text("body") // a text column, holding HTML
+```
+
+The form gets an editor with headings, bold, italic, strikethrough, links,
+quotes, code and lists. The record's page shows the result; the list, CSV export
+and history show its words.
+
+The server keeps only that formatting, both when saving and when reading, so a
+script can't hide in the column even if something else wrote it. Links must be
+`http`, `https` or `mailto`, and open in a new tab. Saving a record through the
+panel therefore drops any other markup the column held, such as tables.
+
+If your own pages print this column, clean it there too: other code may write to
+it.
+
+### Pictures
+
+```rust
+Field::rich_text("body").pictures()
+```
+
+Drop, paste or pick a PNG, JPEG, GIF or WebP of up to 10 MB. It's kept in the
+app's Loco storage (see [Files](#files) to set one up) and the HTML holds its
+address, `/admin/pictures/…`, so your own pages can show it as it is.
+
+**Anyone with that address can see the picture**, signed in or not. The address
+holds a random id and can't be guessed. Don't turn this on for text whose
+pictures must stay private.
+
+Pictures from other sites are dropped, and so are captions. A picture no text
+shows any more is deleted by `delete_unused_uploads`, like an abandoned upload.
