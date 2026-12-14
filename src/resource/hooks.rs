@@ -6,6 +6,7 @@ use loco_rs::app::AppContext;
 use serde_json::{Map, Value};
 
 use super::{Errors, Resource};
+use crate::Id;
 
 /// A record about to be saved, as [`Resource::before_save`] gets it.
 #[non_exhaustive]
@@ -25,6 +26,12 @@ impl Saving {
     #[must_use]
     pub fn is_new(&self) -> bool {
         self.before.is_none()
+    }
+
+    /// The record being edited, or `None` for a new one.
+    #[must_use]
+    pub fn id(&self) -> Option<Id> {
+        self.before.as_ref().and_then(|b| Id::from_json(&b["id"]))
     }
 
     /// Don't save: `message` is wrong with `field`, and is shown under it. As
@@ -75,6 +82,8 @@ type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 pub(crate) type DeleteHook = Arc<dyn Fn(Deletion) -> Boxed<Result<(), String>> + Send + Sync>;
 
+pub(crate) type SaveWith = Arc<dyn Fn(Saving) -> Boxed<Result<Id, String>> + Send + Sync>;
+
 pub(crate) type BeforeSave = Arc<dyn Fn(Saving) -> Boxed<Result<Saving, String>> + Send + Sync>;
 pub(crate) type AfterSave = Arc<dyn Fn(Saved) -> Boxed<Result<(), String>> + Send + Sync>;
 
@@ -118,6 +127,61 @@ impl Resource {
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
         self.after_save = Some(Arc::new(move |saved| Box::pin(hook(saved))));
+        self
+    }
+
+    /// Write records yourself instead of the panel: through a service, or into
+    /// several tables. It gets what would have been written, after the form
+    /// has been checked and [`before_save`](Resource::before_save) has had its
+    /// say, and returns the id of the saved record. An `Err` is shown to the
+    /// user.
+    ///
+    /// Write every value you're given: a
+    /// [`lock_version`](Resource::lock_version) is among them. The panel saves
+    /// many-to-many choices itself. It can't keep what you write inside
+    /// [`rows`](Resource::rows): a record saved out of the user's reach stays
+    /// saved, and they are told so.
+    ///
+    /// ```ignore
+    /// orders::resource().save_with(|order| async move {
+    ///     match order.id() {
+    ///         Some(id) => amend(&order.ctx, id, order.values).await,
+    ///         None => place(&order.ctx, order.values).await,
+    ///     }
+    /// })
+    /// ```
+    #[must_use]
+    pub fn save_with<F, Fut>(mut self, save: F) -> Self
+    where
+        F: Fn(Saving) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<Id, String>> + Send + 'static,
+    {
+        self.save_with = Some(Arc::new(move |saving| Box::pin(save(saving))));
+        self
+    }
+
+    /// Delete records yourself instead of the panel: to cancel an order rather
+    /// than remove it. The panel still checks who may, and refuses while other
+    /// records point at it. An `Err` is shown to the user. Any many-to-many
+    /// links are yours to remove.
+    ///
+    /// With [`soft_delete`](Resource::soft_delete), deleting still moves a
+    /// record to the trash; this replaces deleting it from there for good.
+    /// [`after_delete`](Resource::after_delete) runs only if the record is
+    /// gone afterwards.
+    ///
+    /// ```ignore
+    /// orders::resource().destroy_with(|order| async move {
+    ///     cancel(&order.ctx, &order.record["id"]).await
+    /// })
+    /// ```
+    #[must_use]
+    pub fn destroy_with<F, Fut>(mut self, destroy: F) -> Self
+    where
+        F: Fn(Deletion) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<(), String>> + Send + 'static,
+    {
+        self.destroy_with = Some(Arc::new(move |deletion| Box::pin(destroy(deletion))));
         self
     }
 
@@ -174,6 +238,36 @@ impl Resource {
         if let Err(error) = hook(deletion(ctx, user_pid, record)).await {
             tracing::error!(target: "loco_rs::stationmaster", resource = %self.name, %error, "after_delete failed");
         }
+    }
+
+    /// Delete `record` with the app's own code, if it brought any.
+    pub(crate) async fn destroyed_by_app(
+        &self,
+        ctx: &AppContext,
+        user_pid: &str,
+        record: &Value,
+    ) -> Option<Result<(), String>> {
+        let destroy = self.destroy_with.as_ref()?;
+        Some(destroy(deletion(ctx, user_pid, record)).await)
+    }
+
+    /// Write a record with the app's own code, if it brought any.
+    pub(crate) async fn saved_by_app(
+        &self,
+        ctx: &AppContext,
+        user_pid: &str,
+        before: Option<&Value>,
+        values: &Map<String, Value>,
+    ) -> Option<Result<Id, String>> {
+        let save = self.save_with.as_ref()?;
+        let saving = Saving {
+            ctx: ctx.clone(),
+            user_pid: user_pid.to_string(),
+            before: before.cloned(),
+            values: values.clone(),
+            refused: Errors::default(),
+        };
+        Some(save(saving).await)
     }
 
     /// What to write, once the app's hook has had its say.

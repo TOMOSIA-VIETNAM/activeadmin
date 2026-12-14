@@ -47,6 +47,37 @@ Hooks run when the panel creates, edits or deletes a record, not for custom
 actions. For rules that must hold however a row is written, use SeaORM's
 `ActiveModelBehavior`.
 
+## Saving and deleting your own way
+
+A hook runs around the write. To replace the write itself, say to go through a
+service, or to cancel an order rather than remove it:
+
+```rust
+orders::resource()
+    .save_with(|order| async move {
+        match order.id() {
+            Some(id) => amend(&order.ctx, id, order.values).await,
+            None => place(&order.ctx, order.values).await,
+        }
+    })
+    .destroy_with(|order| async move { cancel(&order.ctx, &order.record["id"]).await })
+```
+
+Forms, edits in the list, bulk edits and bulk deletes all go through them. Before
+they run, the panel has checked who may, `rows`, locked fields and the form, and
+has run `before_save` or `before_delete`. An `Err` is shown to the user.
+
+`save_with` returns the id of the record it saved. Write every value it gets, a
+`lock_version` among them; many-to-many choices are saved by the panel. The panel
+can't keep what you write inside [`rows`](permissions.md): a record saved out of
+the user's reach stays saved, and they are told so.
+
+`destroy_with` isn't run while other records point at the one being deleted, and
+removing many-to-many links is up to it. If the record is still there afterwards,
+it goes into the history as an edit and `after_delete` doesn't run. With a
+[trash](#trash), deleting still moves a record there, and `destroy_with` replaces
+deleting it for good.
+
 ## Trash
 
 To make deleting undoable, name a nullable timestamp column:

@@ -36,12 +36,18 @@ impl Actor<'_> {
         }
         let reach = self.rows(resource).await;
         let columns: Vec<String> = input.keys().cloned().collect();
-        let row = resource
-            .repo
-            .create(&self.ctx.db, input, &reach)
+        let row = match resource
+            .saved_by_app(self.ctx, self.pid, None, &input)
             .await
-            .map_err(|e| self.write_failed(whole, &columns, e))?
-            .ok_or(Failure::OutsideRows)?;
+        {
+            Some(id) => self.written(resource, id).await?,
+            None => resource
+                .repo
+                .create(&self.ctx.db, input, &reach)
+                .await
+                .map_err(|e| self.write_failed(whole, &columns, e))?
+                .ok_or(Failure::OutsideRows)?,
+        };
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(resource, id, "create", None).await;
@@ -111,6 +117,11 @@ impl Actor<'_> {
                 .find(&self.ctx.db, id, &reach)
                 .await?
                 .ok_or(Failure::NotFound)?
+        } else if let Some(id) = resource
+            .saved_by_app(self.ctx, self.pid, Some(&before), &input)
+            .await
+        {
+            self.written(resource, id).await?
         } else {
             let columns: Vec<String> = input.keys().cloned().collect();
             let expected = expected.as_ref().map(|(column, seen)| (*column, seen));
@@ -134,6 +145,21 @@ impl Actor<'_> {
         }
         resource.saved(self.ctx, self.pid, Some(before), &row).await;
         Ok(row)
+    }
+
+    /// The record the app's `save_with` says it saved, as stored now.
+    async fn written(
+        &self,
+        resource: &Resource,
+        saved: Result<Id, String>,
+    ) -> Result<Value, Failure> {
+        let id = saved.map_err(Failure::Rejected)?;
+        let reach = self.rows(resource).await;
+        let row = resource.repo.find(&self.ctx.db, id, &reach).await?;
+        row.ok_or_else(|| {
+            tracing::warn!(target: "loco_rs::stationmaster", resource = %resource.name, ?id, "save_with wrote a record this user can't reach");
+            Failure::OutsideRows
+        })
     }
 
     /// Refuse to change what's locked on this record, and go on without those
