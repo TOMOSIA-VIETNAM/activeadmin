@@ -58,7 +58,7 @@ async fn counted<'a>(
 ) -> Option<(&'a Resource, Rows)> {
     let child = relations::find(&state.station.resources, &tally.resource)?;
     let reach = admin.rows(state, child).await;
-    Some((child, child.live(&reach)))
+    Some((child, child.listed(child.live(&reach))))
 }
 
 /// Put each row's figures in it.

@@ -55,7 +55,7 @@ async fn within(
     // A number may be an id: that record comes first.
     let typed = text.trim_start_matches('#').parse::<Id>();
     if let Some(id) = typed.ok().filter(|id| resource.takes(*id)) {
-        let live = resource.live(&reach);
+        let live = resource.listed(resource.live(&reach));
         if let Some(row) = resource.repo.find(&state.ctx.db, id, &live).await? {
             rows.retain(|other| other["id"] != row["id"]);
             rows.insert(0, row);

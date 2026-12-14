@@ -16,7 +16,9 @@ mod trash;
 
 use std::{marker::PhantomData, str::FromStr, sync::Arc};
 
-use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
+use sea_orm::{
+    ActiveModelBehavior, ActiveModelTrait, Condition, EntityTrait, IntoActiveModel, TryIntoModel,
+};
 use serde::{de::DeserializeOwned, Serialize};
 
 use crate::{
@@ -58,6 +60,8 @@ pub struct Resource {
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
     pub(crate) global_search: bool,
+    /// Set by [`Resource::list_where`].
+    list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
     /// Set by [`Resource::hide_from_menu`].
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
@@ -125,6 +129,7 @@ impl Resource {
             bulk: Vec::new(),
             global_search: true,
             hidden_from_menu: false,
+            list_where: None,
             exportable: false,
             duplicable: false,
             not_copied: Vec::new(),

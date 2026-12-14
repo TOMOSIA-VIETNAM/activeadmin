@@ -76,12 +76,13 @@ pub(super) fn list_query(
     rows: Rows,
 ) -> Result<crate::repo::Query, Error> {
     let mut query = resource.query(params);
-    query.rows = rows;
+    // The trash shows all there is, to find what was deleted.
+    let trashed = params.get("trashed").is_some_and(|t| t == "1");
+    query.rows = if trashed { rows } else { resource.listed(rows) };
     query.filters = resource
         .filters(params, &lang.messages)
         .map_err(Error::Invalid)?;
     // The list, or its trash.
-    let trashed = params.get("trashed").is_some_and(|t| t == "1");
     match resource.in_trash(trashed) {
         Some(condition) => query
             .filters

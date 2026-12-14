@@ -28,6 +28,7 @@ mod history;
 mod hooks;
 mod inline;
 mod interface;
+mod list_where;
 mod lists;
 mod menu;
 mod overrides;
