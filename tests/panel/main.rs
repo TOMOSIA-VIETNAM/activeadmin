@@ -29,6 +29,7 @@ mod hooks;
 mod inline;
 mod interface;
 mod lists;
+mod menu;
 mod overrides;
 mod pages;
 mod prefill;

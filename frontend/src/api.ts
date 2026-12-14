@@ -57,6 +57,8 @@ export type CustomAction = {
 /** A filter the app wrote. Without choices, the user types the value. */
 export type CustomFilter = { key: string; label: string; choices: { value: string; label: string }[] | null };
 export type Resource = {
+  /** Whether the menu lists it. */
+  in_menu: boolean;
   name: string;
   label: string;
   /** The menu heading it sits under. */

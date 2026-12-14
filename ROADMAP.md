@@ -67,6 +67,7 @@ list is done.
 - Saving and deleting with the app's own code
 - Caching headers and compression for the interface's files
 - Inputs on a form with no column, read by hooks
+- Resources left out of the menu
 
 ## To do
 
