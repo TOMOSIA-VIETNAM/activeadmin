@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Row } from './api';
-import { pick, refresh, span } from './selection.ts';
+import { everyRow, MAX_PICKED, pick, refresh, span } from './selection.ts';
 
 const row = (id: number, name = ''): Row => ({ id, name }) as Row;
 const ids = (rows: Row[]) => rows.map((r) => r.id);
@@ -34,4 +34,24 @@ test('without a start on this page, a span is the clicked row', () => {
 test('a reload updates the picks it has and keeps the rest', () => {
   const picked = refresh([row(1, 'old'), row(9, 'elsewhere')], [row(1, 'new'), row(2)]);
   assert.deepEqual(picked, [row(1, 'new'), row(9, 'elsewhere')]);
+});
+
+/** A list of `pages`, noting which were asked for. */
+const paged = (pages: Row[][], asked: number[] = []) => async (number: number) => {
+  asked.push(number);
+  return { rows: pages[number - 1] ?? [], total: 0, page: number, total_pages: pages.length };
+};
+
+test('every row is gathered page by page, once each', async () => {
+  const asked: number[] = [];
+  const all = await everyRow(paged([[row(1), row(2)], [row(2), row(3)]], asked));
+  assert.deepEqual(ids(all), [1, 2, 3]);
+  assert.deepEqual(asked, [1, 2]);
+});
+
+test('gathering stops once there are too many to act on', async () => {
+  const asked: number[] = [];
+  const many = Array.from({ length: MAX_PICKED + 1 }, (_, i) => row(i));
+  await everyRow(paged([many, [row(9999)]], asked));
+  assert.deepEqual(asked, [1]);
 });

@@ -7,6 +7,8 @@ import { t } from './i18n';
 
 type Props = {
   action: CustomAction;
+  /** Ask whether to go ahead, even if the action doesn't. */
+  confirm?: boolean;
   /** How many records it will run on. */
   count: number;
   running: boolean;
@@ -16,7 +18,7 @@ type Props = {
 };
 
 /** A dialog asking for what an action needs, or whether to go ahead. */
-export default function ActionForm({ action, count, running, onRun, onCancel, onError }: Props) {
+export default function ActionForm({ action, confirm, count, running, onRun, onCancel, onError }: Props) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     Object.fromEntries(action.fields.filter((f) => f.default !== null).map((f) => [f.key, f.default])),
   );
@@ -48,7 +50,7 @@ export default function ActionForm({ action, count, running, onRun, onCancel, on
       onCancel={onCancel}
     >
       {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
-      {action.confirm && (
+      {(action.confirm || confirm) && (
         <p>{t(action.standalone ? 'list.confirm_standalone' : 'list.confirm_action', { action: action.label, count })}</p>
       )}
       {action.fields.map((f) => (

@@ -63,6 +63,8 @@ list:
   per_page: "%{count} per page"
   selected: "%{count} selected"
   clear_selection: Clear selection
+  select_all_matching: "Select all %{count}"
+  too_many_to_select: "%{count} match: narrow the list to %{max} or fewer to select them all."
   too_many_selected: "Select %{max} or fewer to act on them."
   edit_cell: "Edit %{field} of #%{id}"
   skipped: "(Skipped %{count} this can't be done to.)"
