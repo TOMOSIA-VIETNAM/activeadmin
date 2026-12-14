@@ -66,6 +66,10 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
     );
   }
 
+  if (['text', 'textarea', 'email'].includes(field.kind)) {
+    return <TextFilter label={field.label} value={value} onChange={onChange} />;
+  }
+
   // What each filterable kind offers. The server side is `resource/list/filter.rs`.
   const options: Option[] =
     field.kind === 'boolean'

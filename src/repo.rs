@@ -47,6 +47,8 @@ pub(crate) enum Written {
 /// What a filtered column has to satisfy.
 pub(crate) enum Filter {
     Equals(sea_orm::Value),
+    /// This text somewhere in it, whatever the case.
+    Contains(String),
     /// At least this, written the way the column's JSON is.
     From(Value),
     /// At most this.
@@ -483,6 +485,7 @@ where
             select = match filter {
                 Filter::Matches(condition) => select.filter(condition.clone()),
                 Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
+                Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
                 Filter::From(bound) => {
                     let column = column::<E>(name)?;
                     select.filter(compare::<E, A>(backend, column, bound, false)?)

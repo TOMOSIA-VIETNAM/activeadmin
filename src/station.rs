@@ -641,8 +641,9 @@ impl Station {
                 .find(|f| f.filterable && !f.can_filter())
             {
                 return Err(Error::Message(format!(
-                    "admin resource `{}`: field `{}` can't be filterable, only `select`, \
-                     `boolean`, `belongs_to`, `number`, `date` and `datetime` fields can",
+                    "admin resource `{}`: field `{}` can't be filterable, only `text`, \
+                     `textarea`, `email`, `select`, `boolean`, `belongs_to`, `number`, \
+                     `date` and `datetime` fields can",
                     resource.name, field.key
                 )));
             }

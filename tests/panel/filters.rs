@@ -92,9 +92,41 @@ async fn refuses_to_filter_a_kind_that_cannot_be() {
     let ctx = context().await;
     let station = Station::new("Test").resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
-            .field(Field::text("name").filterable()),
+            .field(Field::json("name").filterable()),
     );
     assert!(station.mount(Router::new(), &ctx).is_err());
+}
+
+#[tokio::test]
+async fn text_is_filtered_by_what_it_holds() {
+    let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name"))
+        .field(Field::number("price"))
+        .field(Field::select("status", &[("draft", "Draft")]))
+        .field(Field::textarea("description").filterable());
+    let app = app_with(resource).await;
+    for (name, description) in [("A", "SKU ab-1"), ("B", "sku AB-2"), ("C", "100% wool_x")] {
+        let body =
+            json!({ "name": name, "price": 1, "status": "draft", "description": description });
+        app.post(PRODUCTS, body).await;
+    }
+    for (typed, expected) in [
+        ("ab-", vec!["B", "A"]),
+        ("AB-1", vec!["A"]),
+        // What `LIKE` would take for "anything" means itself.
+        ("%25", vec!["C"]),
+        ("l_x", vec!["C"]),
+        ("_", vec!["C"]),
+        ("nothing", vec![]),
+        ("", vec!["C", "B", "A"]),
+    ] {
+        let (status, list) = app.get(&format!("{PRODUCTS}?f.description={typed}")).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        assert_eq!(names(&list), expected, "{typed}");
+    }
+    // It isn't a range.
+    let (status, _) = app.get(&format!("{PRODUCTS}?f.description.from=a")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 fn scoped_products() -> Resource {
