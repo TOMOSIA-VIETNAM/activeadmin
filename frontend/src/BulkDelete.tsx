@@ -1,3 +1,4 @@
+import Icon from './components/Icon';
 import { useState } from 'react';
 import { endpoint, type Id, request, type Resource, shortId } from './api';
 import { t } from './i18n';
@@ -36,6 +37,7 @@ export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
 
   return (
     <button type="button" className="btn-danger" disabled={running || ids.length === 0} onClick={run}>
+      <Icon name="trash" />
       {t('actions.delete')}
     </button>
   );

@@ -49,6 +49,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
     if (!icons) {
       return (
         <button type="button" className={gone ? 'btn-danger' : 'btn'} disabled={off} onClick={() => run(gone)}>
+          <Icon name={gone ? 'trash' : 'restore'} />
           {label}
         </button>
       );

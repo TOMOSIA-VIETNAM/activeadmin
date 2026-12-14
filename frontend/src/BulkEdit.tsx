@@ -1,3 +1,4 @@
+import Icon from './components/Icon';
 import { useState } from 'react';
 import { ApiError, endpoint, type Id, request, type Resource, shortId } from './api';
 import Dialog from './components/Dialog';
@@ -20,6 +21,7 @@ export default function BulkEdit({ resource, ids, onDone, onError }: Props) {
   return (
     <>
       <button type="button" className="btn" disabled={ids.length === 0} onClick={() => setOpen(true)}>
+        <Icon name="edit" />
         {t('actions.edit')}
       </button>
       {open && ids.length > 0 && (
