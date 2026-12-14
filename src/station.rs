@@ -372,6 +372,34 @@ impl Station {
                     resource.name, field.key
                 )));
             }
+            if let Some((field, wrong)) = resource
+                .fields
+                .iter()
+                .find_map(|f| Some((f, f.bad_condition()?)))
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}`: {wrong}",
+                    resource.name, field.key
+                )));
+            }
+            if let Some(key) = resource.bulk_fields().find(|key| {
+                resource
+                    .fields
+                    .iter()
+                    .any(|f| f.key == *key && f.lock_on_edit)
+            }) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{key}` is `readonly_on_edit`, so it can't be \
+                     edited in bulk",
+                    resource.name
+                )));
+            }
+            if let Some(field) = asked.clone().find(|f| f.has_condition()) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}` of an action has no record to depend on",
+                    resource.name, field.key
+                )));
+            }
             for field in &resource.fields {
                 let within = field.constraints.unique.as_ref();
                 if let Some(column) = within.and_then(|u| u.within.as_ref()) {

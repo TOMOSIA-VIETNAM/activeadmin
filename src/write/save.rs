@@ -1,12 +1,14 @@
 //! Creating and editing.
 
+use std::borrow::Cow;
+
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
 use crate::{
     repo::Written,
     resource::{relations, Link, Write},
-    Action, Id, Resource,
+    Action, Field, Id, Resource,
 };
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
@@ -83,7 +85,9 @@ impl Actor<'_> {
         if matches!(&expected, Some((column, seen)) if before[*column] != *seen) {
             return Err(Failure::Stale);
         }
-        let mut input = self.checked(resource, input, write, Some(&before)).await?;
+        let (input, resource) = self.unlocked(resource, input, &before)?;
+        let resource = &*resource;
+        let mut input = self.checked(resource, &input, write, Some(&before)).await?;
         let links = take_links(resource, &mut input);
         let input = resource
             .saving(self.ctx, self.pid, Some(&before), input)
@@ -126,6 +130,42 @@ impl Actor<'_> {
         }
         resource.saved(self.ctx, self.pid, Some(before), &row).await;
         Ok(row)
+    }
+
+    /// Refuse to change what's locked on this record, and go on without those
+    /// fields. Sending one back as it is does no harm.
+    fn unlocked<'r>(
+        &self,
+        resource: &'r Resource,
+        input: &Map<String, Value>,
+        before: &Value,
+    ) -> Result<(Map<String, Value>, Cow<'r, Resource>), Failure> {
+        let locked: Vec<&Field> = resource.locked(before);
+        if locked.is_empty() {
+            return Ok((input.clone(), Cow::Borrowed(resource)));
+        }
+        let mut errors = Map::new();
+        for field in &locked {
+            let changed = input
+                .get(&field.key)
+                .is_some_and(|sent| !field.unchanged(sent, &before[&field.key]));
+            if changed {
+                let label = self.messages.field_label(resource, field);
+                let message = self.messages.t("errors.locked", &[("field", &label)]);
+                errors.insert(field.key.clone(), message.into());
+            }
+        }
+        if !errors.is_empty() {
+            return Err(Failure::Invalid(errors));
+        }
+        let keys: Vec<&str> = locked.iter().map(|f| f.key.as_str()).collect();
+        let mut narrowed = resource.clone();
+        for field in &mut narrowed.fields {
+            field.readonly |= keys.contains(&field.key.as_str());
+        }
+        let mut input = input.clone();
+        input.retain(|key, _| !keys.contains(&key.as_str()));
+        Ok((input, Cow::Owned(narrowed)))
     }
 
     /// Validate a submitted record, including what its foreign keys point to.

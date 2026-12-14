@@ -1,11 +1,13 @@
 //! What each user may do: with a resource, with its rows and records, with
 //! its fields.
 
+mod condition;
 mod fields;
 mod permission;
 mod record;
 mod rows;
 
+pub(super) use condition::When;
 pub(super) use fields::Gate;
 pub use permission::Action;
 pub(super) use permission::Rule;

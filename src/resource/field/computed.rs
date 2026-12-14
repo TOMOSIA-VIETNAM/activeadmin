@@ -61,6 +61,7 @@ impl Resource {
             };
             shown.insert(field.key.clone(), value);
         }
+        self.mark_conditions(&record, &mut shown);
         if let Some(title) = &self.title {
             shown.insert("_title".to_string(), record[title].clone());
         }

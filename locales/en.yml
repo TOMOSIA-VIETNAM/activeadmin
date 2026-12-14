@@ -142,6 +142,7 @@ errors:
   in_use_hidden: "Can't delete: other records use it"
   database: Database error
   storage: Couldn't reach file storage
+  locked: "%{field} can't be changed on this record"
   file_too_big: "%{field} can be at most %{size}"
   file_type: "%{field} must be one of: %{types}"
   not_a_picture: Pictures must be PNG, JPEG, GIF or WebP
