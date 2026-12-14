@@ -229,6 +229,11 @@ Add `pub mod clean_uploads;` to `src/tasks/mod.rs` and
 schedule. Don't share the storage with another database: its files would look
 unused.
 
+## Saving
+
+A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
+saves too.
+
 ## Panels and tabs
 
 Group a long record into headed panels, or tabs:
