@@ -2,6 +2,7 @@
 
 mod access;
 mod changes;
+mod checks;
 mod custom_action;
 mod duplicate;
 mod field;
@@ -24,6 +25,7 @@ use crate::{
 };
 
 pub use access::{Action, Rows};
+pub use checks::Errors;
 pub use custom_action::{ActionContext, CustomAction};
 pub(crate) use field::{picture, rich_text, safe_name, validate_input, Write, MAX_BYTES};
 pub use field::{Choice, Field, Kind, Target, View};
@@ -76,6 +78,7 @@ pub struct Resource {
     record_rule: Option<access::RecordRule>,
     /// Set by [`Resource::rows`]; `None` means every row.
     row_rule: Option<access::RowRule>,
+    checks: Vec<checks::Check>,
     before_save: Option<hooks::BeforeSave>,
     after_save: Option<hooks::AfterSave>,
     before_delete: Option<hooks::DeleteHook>,
@@ -126,6 +129,7 @@ impl Resource {
             rule: None,
             record_rule: None,
             row_rule: None,
+            checks: Vec::new(),
             before_save: None,
             after_save: None,
             before_delete: None,

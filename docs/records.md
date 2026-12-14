@@ -27,7 +27,8 @@ posts::resource()
 `values` holds the columns about to be written, already checked against the
 form; a `PATCH` holds only the ones sent. `before` is the record as stored, or
 `None` for a new one. `set` can write any column of the table, whether or not it
-is a field. Returning `Err("…")` saves nothing and shows the message on the form.
+is a field. Returning `Err("…")` saves nothing and shows the message on the form. To put the message
+under a field, call [`refuse`](fields.md#rules-across-fields) instead.
 
 Deleting has its own pair:
 

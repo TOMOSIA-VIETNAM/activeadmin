@@ -25,7 +25,10 @@ impl Actor<'_> {
         let whole = self.whole(resource)?;
         let mut input = self.checked(resource, input, Write::Create, None).await?;
         let links = take_links(resource, &mut input);
-        let input = resource.saving(self.ctx, self.pid, None, input).await?;
+        let input = resource
+            .saving(self.ctx, self.pid, None, input)
+            .await
+            .map_err(|e| self.refused(resource, e))?;
         self.check_unique(whole, &input, None).await?;
         let mut input = input;
         if let Some(column) = &whole.lock {
@@ -91,7 +94,8 @@ impl Actor<'_> {
         let links = take_links(resource, &mut input);
         let input = resource
             .saving(self.ctx, self.pid, Some(&before), input)
-            .await?;
+            .await
+            .map_err(|e| self.refused(resource, e))?;
         self.check_unique(whole, &input, Some((id, &before)))
             .await?;
         let mut input = input;
@@ -179,7 +183,7 @@ impl Actor<'_> {
         before: Option<&Value>,
     ) -> Result<Map<String, Value>, Failure> {
         let mut input = resource
-            .validate(input, self.messages, write)
+            .check_input(input, self.messages, write)
             .map_err(Failure::Invalid)?;
         let targets = self.target_rows(resource).await;
         let all = &self.station.resources;
@@ -199,6 +203,11 @@ impl Actor<'_> {
         if let Some(before) = before {
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
+        }
+        // The app's rules about the record as a whole, once it makes sense.
+        let errors = resource.run_checks(before, &input);
+        if !errors.is_empty() {
+            return Err(Failure::Invalid(resource.explain(errors, self.messages)));
         }
         Ok(input)
     }

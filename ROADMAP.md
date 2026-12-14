@@ -54,6 +54,7 @@ list is done.
 - Limit a file's type and size
 - Lock or hide fields depending on the record
 - Parse and format values in Rust
+- Rules across a record's fields
 
 ## To do
 

@@ -45,7 +45,7 @@ pub(super) async fn edit(
         return Err(Error::Invalid(unknown));
     }
     resource
-        .validate(&changes, messages, Write::Patch)
+        .check_input(&changes, messages, Write::Patch)
         .map_err(Error::Invalid)?;
 
     let actor = admin.actor(&state);

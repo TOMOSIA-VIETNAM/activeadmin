@@ -5,7 +5,7 @@ use std::{future::Future, pin::Pin, sync::Arc};
 use loco_rs::app::AppContext;
 use serde_json::{Map, Value};
 
-use super::Resource;
+use super::{Errors, Resource};
 
 /// A record about to be saved, as [`Resource::before_save`] gets it.
 #[non_exhaustive]
@@ -18,12 +18,28 @@ pub struct Saving {
     /// The columns about to be written. Add to them or change them; they
     /// needn't be fields of the resource.
     pub values: Map<String, Value>,
+    refused: Errors,
 }
 
 impl Saving {
     #[must_use]
     pub fn is_new(&self) -> bool {
         self.before.is_none()
+    }
+
+    /// Don't save: `message` is wrong with `field`, and is shown under it. As
+    /// with [`Errors::add`], it may be a key in your locale files.
+    ///
+    /// ```ignore
+    /// .before_save(|mut booking| async move {
+    ///     if taken(&booking.ctx, &booking.values).await? {
+    ///         booking.refuse("starts_on", "Already booked");
+    ///     }
+    ///     Ok(booking)
+    /// })
+    /// ```
+    pub fn refuse(&mut self, field: &str, message: impl Into<String>) {
+        self.refused.add(field, message);
     }
 
     /// Write `value` to `column`.
@@ -176,8 +192,13 @@ impl Resource {
             user_pid: user_pid.to_string(),
             before: before.cloned(),
             values,
+            refused: Errors::default(),
         };
-        let values = hook(saving).await.map_err(Refused::ByApp)?.values;
+        let saving = hook(saving).await.map_err(Refused::ByApp)?;
+        if !saving.refused.is_empty() {
+            return Err(Refused::Fields(saving.refused));
+        }
+        let values = saving.values;
         // The database layer would drop a misspelled column without a word.
         match values.keys().find(|c| self.repo.nullable(c).is_none()) {
             Some(column) => Err(Refused::UnknownColumn(column.clone())),
@@ -219,6 +240,8 @@ fn deletion(ctx: &AppContext, user_pid: &str, record: &Value) -> Deletion {
 pub(crate) enum Refused {
     /// The app said no, with this message.
     ByApp(String),
+    /// The app said what's wrong with which fields.
+    Fields(Errors),
     /// The app set a column the table doesn't have.
     UnknownColumn(String),
 }

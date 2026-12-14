@@ -8,6 +8,7 @@ mod access;
 mod actions;
 mod bulk;
 mod bulk_delete;
+mod checks;
 mod conditions;
 mod conflicts;
 mod duplicate;
