@@ -23,6 +23,8 @@ actions:
   delete_forever: Delete forever
 app:
   menu: Menu
+  account: Account
+  language: Language
   collapse: Collapse sidebar
   expand: Expand sidebar
   resources: Resources

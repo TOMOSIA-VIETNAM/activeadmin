@@ -9,7 +9,6 @@ import Dashboard from './Dashboard';
 import { NotFoundPage } from './ErrorPage';
 import Form from './Form';
 import GlobalSearch from './GlobalSearch';
-import LocaleSwitcher from './LocaleSwitcher';
 import { type Locale, setLocale, t } from './i18n';
 import List from './List';
 import Login from './Login';
@@ -17,6 +16,7 @@ import Menu from './Menu';
 import { place } from './place';
 import { href, mayLeave, NAVIGATED, readRoute } from './route';
 import Show from './Show';
+import UserMenu from './UserMenu';
 
 const SIDEBAR = 'stationmaster_sidebar';
 
@@ -119,11 +119,22 @@ export default function App() {
   return (
     <div className="min-h-screen md:flex">
       <aside className={`flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:overflow-y-auto md:border-b-0 md:border-r ${narrow ? 'md:w-14 md:px-2' : 'md:w-56'}`}>
-        <div className="mb-4 flex items-center justify-between gap-3 md:mb-3">
+        <div className={`mb-4 flex items-center justify-between gap-3 md:mb-3 ${narrow ? 'md:flex-col md:gap-2' : ''}`}>
           <a href={href()} className={`flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900 ${narrow ? 'md:mx-auto md:px-0' : ''}`}>
             <Mark title={meta.title} />
             <span className={narrow ? 'md:sr-only' : undefined}>{meta.title}</span>
           </a>
+          <Tip text={narrow ? t('app.expand') : t('app.collapse')} side={narrow ? 'right' : 'top'} className="inline-flex max-md:hidden">
+            <button
+              type="button"
+              className="btn-icon"
+              aria-label={t(narrow ? 'app.expand' : 'app.collapse')}
+              aria-pressed={narrow}
+              onClick={collapse}
+            >
+              <Icon name="sidebar" />
+            </button>
+          </Tip>
           <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
             {t('app.menu')}
           </button>
@@ -131,27 +142,8 @@ export default function App() {
         {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} narrow={narrow} />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 md:mt-auto">
-            <div className={narrow ? 'md:hidden' : 'contents'}>
-              <LocaleSwitcher />
-            </div>
-            <Tip text={narrow ? t('actions.sign_out') : undefined} side="right" className={narrow ? 'md:mx-auto' : 'inline-flex'}>
-              <button type="button" className={`btn ${narrow ? 'md:w-10 md:px-0' : ''}`} onClick={() => mayLeave() && logout()}>
-                <Icon name="logout" />
-                <span className={narrow ? 'md:sr-only' : undefined}>{t('actions.sign_out')}</span>
-              </button>
-            </Tip>
-            <Tip text={narrow ? t('app.expand') : undefined} side="right" className={`max-md:hidden ${narrow ? 'md:mx-auto' : 'inline-flex'}`}>
-              <button
-                type="button"
-                className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                aria-label={t(narrow ? 'app.expand' : 'app.collapse')}
-                aria-pressed={narrow}
-                onClick={collapse}
-              >
-                <Icon name="sidebar" />
-              </button>
-            </Tip>
+          <div className="mt-4 border-t border-slate-200 pt-2 md:mt-auto">
+            <UserMenu user={meta.user} narrow={narrow} onSignOut={() => mayLeave() && logout()} />
           </div>
         </div>
       </aside>
