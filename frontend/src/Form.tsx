@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import { Input } from './fields';
 import { t } from './i18n';
@@ -92,6 +92,19 @@ export default function Form({ resource, id, start, onError }: Props) {
   const [title, setTitle] = useState<string>();
   // The record as someone else saved it while this form was open.
   const [theirs, setTheirs] = useState<Row>();
+
+  const saveButton = useRef<HTMLButtonElement>(null);
+  // ⌘S / Ctrl S saves, in place of the browser saving the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      // Not from under a dialog. A click does nothing while Save is disabled.
+      if (!e.repeat && !document.querySelector('dialog[open]')) saveButton.current?.click();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const show = (row: Row) => {
     setSaved(row);
@@ -242,7 +255,7 @@ export default function Form({ resource, id, start, onError }: Props) {
           )}
           <div className="card sticky bottom-3 flex justify-end gap-2 px-6 py-3 shadow-lg">
             <a href={back} className="btn">{t('actions.cancel')}</a>
-            <button type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
+            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
           </div>
         </form>
       )}
