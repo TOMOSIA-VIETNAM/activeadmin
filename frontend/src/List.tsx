@@ -279,9 +279,9 @@ export default function List({ resource, onError, related }: Props) {
 
       <div className="card">
         <Scopes scopes={resource.scopes} current={scope} onChange={showScope} />
-        <div className="relative">
+        <div className="grid">
         {toolbar && (
-          <div inert={covered} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
+          <div inert={covered} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
               <div className="relative w-full max-w-xs">
                 <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
@@ -302,7 +302,7 @@ export default function List({ resource, onError, related }: Props) {
         )}
         {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
         {selectable && (
-          <div className={`${toolbar && !covered ? 'hidden' : 'flex'} ${toolbar ? 'absolute inset-x-0 top-0 z-10 min-h-full' : 'min-h-12'} flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
+          <div className={`${toolbar && !covered ? 'invisible' : ''} ${toolbar ? 'z-10 col-start-1 row-start-1' : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
             {selected.length > 0 && (
               <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
@@ -431,9 +431,9 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <span className="inline-flex items-center gap-1">
                         {(row._can ?? resource.can).update ? (
-                          <a href={`${base}/${row.id}/edit`} className="btn min-h-7 px-2 py-0.5">{t('actions.edit')}</a>
+                          <a href={`${base}/${row.id}/edit`} className="btn min-h-7 px-2 py-0.5 pointer-coarse:min-h-10">{t('actions.edit')}</a>
                         ) : (
-                          <a href={`${base}/${row.id}`} className="btn min-h-7 px-2 py-0.5">{t('actions.view')}</a>
+                          <a href={`${base}/${row.id}`} className="btn min-h-7 px-2 py-0.5 pointer-coarse:min-h-10">{t('actions.view')}</a>
                         )}
                         <RowMenu label={`#${shortId(row.id)}`}>
                           <a href={`${base}/${row.id}`} className="menu-item">{t('actions.view')}</a>

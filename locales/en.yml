@@ -67,7 +67,7 @@ list:
   confirm_action: "%{action}: %{count} items. Are you sure?"
   type_to_confirm: "Type %{text} to confirm"
   no_match: Nothing matches.
-  count: "%{count} items"
+  count: "Total: %{count}"
   page: "Page %{page}/%{total}"
   actions: Actions
   confirm_delete: "Delete item #%{id}?"
