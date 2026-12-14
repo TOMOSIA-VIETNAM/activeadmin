@@ -65,6 +65,7 @@ list is done.
 - Previous and next record on a record's page
 - A description, button name and width for an action's dialog
 - Saving and deleting with the app's own code
+- Caching headers and compression for the interface's files
 
 ## To do
 
