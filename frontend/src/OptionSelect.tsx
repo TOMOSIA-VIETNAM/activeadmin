@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import Combobox, { type Option } from './Combobox';
+
+/** Above this many, the list is searched rather than scrolled. */
+const SCROLLABLE = 15;
+
+type Props = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Option[];
+  /** What choosing nothing is called. */
+  none: string;
+  className: string;
+  label?: string;
+};
+
+/** Picks one of a fixed list: a plain dropdown while it's short. */
+export default function OptionSelect(props: Props) {
+  const { id, value, onChange, options, none, className, label } = props;
+  const [text, setText] = useState('');
+
+  if (options.length <= SCROLLABLE) {
+    return (
+      <select
+        id={id}
+        name={id}
+        aria-label={label}
+        className={className}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{none}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    );
+  }
+
+  const typed = text.toLowerCase();
+  // In the order the app declared them, which may mean something.
+  const matches = options.filter((o) => o.label.toLowerCase().includes(typed));
+  const chosen = options.find((o) => o.value === value)?.label ?? value;
+  return <Combobox {...props} shown={chosen} text={text} onText={setText} matches={matches} />;
+}

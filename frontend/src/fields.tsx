@@ -4,6 +4,7 @@ import { useChoices, useMatches, useNamed } from './choices';
 import Custom, { componentFor } from './Custom';
 import { locale, t } from './i18n';
 import Picture, { imageType } from './Picture';
+import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
@@ -307,14 +308,7 @@ function BuiltIn(props: InputProps) {
         />
       );
     case 'select':
-      return (
-        <select {...common} value={text} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{t('form.choose')}</option>
-          {field.options.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-      );
+      return <OptionSelect {...common} value={text} onChange={onChange} options={field.options} none={t('form.choose')} />;
     default:
       return (
         <input

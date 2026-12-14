@@ -234,6 +234,12 @@ unused.
 A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
 saves too.
 
+## Long lists
+
+A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a
+box to type in, matching any part of a label. `belongs_to` and many-to-many do
+the same once there are many records.
+
 ## Panels and tabs
 
 Group a long record into headed panels, or tabs:
