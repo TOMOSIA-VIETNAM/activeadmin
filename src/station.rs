@@ -299,6 +299,7 @@ impl Station {
                 .or_else(|| resource.bad_bulk())
                 .or_else(|| resource.bad_inline())
                 .or_else(|| resource.bad_duplicate())
+                .or_else(|| resource.bad_prefill())
             {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: {wrong}",

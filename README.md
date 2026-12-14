@@ -515,6 +515,27 @@ as they would on any new record. Many-to-many
 choices are copied; the records of a `has_many` aren't. A copied file is the same
 file, which stays until no record holds it.
 
+## Prefill a new record
+
+Name the fields a link may fill in, for links from your own pages, emails or
+dashboards:
+
+```rust
+products::resource().prefillable(&["status", "category_id"])
+```
+
+`/admin#/products/new?v.status=draft&v.category_id=3` then opens the form with
+both filled in. Give many-to-many ids with commas between them
+(`v.tags=1,2`), and a boolean as `true` or `false`.
+
+Other fields are ignored, as is a value the field can't hold. Nothing is
+created until the user saves, and saving is an ordinary create: the `Create`
+permission, `rows`, validations, hooks and history apply.
+
+Anyone can write such a link, so name only what's harmless to save without a
+second look. Passwords, files, formatted text and fields the form can't write
+stop `mount`.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`

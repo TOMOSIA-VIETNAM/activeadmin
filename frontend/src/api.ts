@@ -59,6 +59,8 @@ export type Resource = {
   bulk: string[];
   /** The fields a copy of a record starts with; `null` if it can't be copied. */
   duplicate: string[] | null;
+  /** The fields a link may fill on a new record. */
+  prefill: string[];
   /** The custom actions this user may run. */
   actions: CustomAction[];
   /** What the signed-in user may do besides reading. */
