@@ -82,7 +82,7 @@ pub(crate) async fn choices(
     let rows = match wanted {
         Wanted::Matching(text, narrowed) => {
             let column = &target.display;
-            let mut offered = other.live(reach);
+            let mut offered = other.listed(other.live(reach));
             if let Some(condition) = narrowed {
                 offered = offered.and(condition);
             }
@@ -271,7 +271,8 @@ pub(crate) async fn missing_references(
         };
         let mut ids = ids_in(value);
         let condition = limits.narrowed.get(field.key.as_str());
-        let limited = !matches!(reach, Rows::All) || other.trash.is_some() || condition.is_some();
+        let offered = other.listed(other.live(reach));
+        let limited = !matches!(offered, Rows::All) || condition.is_some();
         if let (Some(before), true) = (before, limited) {
             let held = ids_in(&before[&field.key]);
             ids.retain(|id| !held.contains(id));
@@ -282,10 +283,10 @@ pub(crate) async fn missing_references(
         let wanted = ids.len();
         // A number can't be looked up among UUIDs, nor the other way round.
         let found = if ids.iter().all(|id| other.takes(*id)) {
-            let mut offered = other.live(reach);
-            if let Some(condition) = condition {
-                offered = offered.and(condition.clone());
-            }
+            let offered = match condition {
+                Some(condition) => offered.and(condition.clone()),
+                None => offered,
+            };
             other
                 .repo
                 .pick(db, Some(ids), CHOICES, &offered)

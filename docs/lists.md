@@ -75,6 +75,24 @@ products::resource().scope("published", "Published", || {
 Translate the tab with `resources.products.scopes.published`. A scope is a
 shortcut, not a permission: the "All" tab still shows every row.
 
+## Leave records out
+
+To keep archived records out of the way without forbidding them:
+
+```rust
+products::resource()
+    .list_where(|| Condition::all().add(products::Column::Archived.eq(false)))
+```
+
+They're left out of the list, `has_many` lists, exports, the search, counts and
+sums, and what a `belongs_to` or many-to-many field offers. A form can't newly
+choose one, though a record already pointing at one may keep it; that includes
+"New" on the `has_many` list of a record that's left out. The trash shows
+everything, and your dashboard cards query what they like.
+
+This is not permission: a record left out still opens by its address and can be
+changed. To keep users from records, use [`rows`](permissions.md).
+
 ## Select rows
 
 Tick rows to edit, delete or run an action on them. Shift+click ticks every row

@@ -6,6 +6,7 @@ mod custom_filter;
 mod export;
 mod filter;
 mod inline;
+mod listed;
 mod paging;
 mod query;
 mod scope;

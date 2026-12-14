@@ -68,6 +68,7 @@ list is done.
 - Caching headers and compression for the interface's files
 - Inputs on a form with no column, read by hooks
 - Resources left out of the menu
+- A default condition on what lists and choices show
 
 ## To do
 

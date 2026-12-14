@@ -3,7 +3,10 @@
 use std::sync::{Arc, Mutex};
 
 use axum::{http::StatusCode, Router};
-use sea_orm::{ConnectionTrait, DbBackend, Schema};
+use sea_orm::{
+    sea_query::{Alias, Expr, ExprTrait},
+    Condition, ConnectionTrait, DbBackend, Schema,
+};
 use serde_json::{json, Value};
 use stationmaster::{Action, CustomAction, Field, Resource, Station};
 
@@ -316,4 +319,15 @@ async fn destroy_with_replaces_only_deleting_for_good() {
     let entries = app.get(&format!("{url}/history")).await.1;
     assert_eq!(entries[0]["action"], "update", "{entries}");
     assert_eq!(entries[0]["changes"]["name"], json!(["Work", "archived"]));
+}
+
+#[tokio::test]
+async fn the_trash_shows_what_the_list_leaves_out() {
+    let resource = folders()
+        .list_where(|| Condition::all().add(Expr::col(Alias::new("name")).not_like("Old%")));
+    let app = app(resource, notes()).await;
+    let (url, _) = made(&app, FOLDERS, json!({ "name": "Old work" })).await;
+    assert_eq!(total(&app, FOLDERS).await, 0);
+    assert_eq!(app.delete(&url).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(total(&app, &format!("{FOLDERS}?trashed=1")).await, 1);
 }
