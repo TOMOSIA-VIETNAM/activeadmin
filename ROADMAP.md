@@ -60,6 +60,7 @@ list is done.
 - Red buttons and typed confirmation for actions that are hard to undo
 - Keep the selection across pages; Shift+click selects a range
 - "Not found" and "not allowed" pages inside the panel
+- Sort by several columns
 
 ## To do
 

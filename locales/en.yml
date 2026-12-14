@@ -45,6 +45,7 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  sort_hint: "Shift+click to sort by several columns"
   more: "More actions for"
   clear_filters: "Clear filters"
   search: Search

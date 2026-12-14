@@ -32,7 +32,7 @@ pub use field::{Choice, Field, Kind, Target, View};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
 pub use list::CustomFilter;
-pub(crate) use list::MAX_PER_PAGE;
+pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
 
@@ -66,8 +66,9 @@ pub struct Resource {
     not_copied: Vec<String>,
     /// Set by [`Resource::prefillable`].
     prefilled: Vec<String>,
-    /// Set by [`Resource::default_sort`]: a column, and whether it descends.
-    pub(crate) sort: Option<(String, bool)>,
+    /// Set by [`Resource::default_sort`] and [`Resource::then_sort`]: columns,
+    /// and whether each descends. Empty means newest first.
+    pub(crate) sort: Vec<(String, bool)>,
     per_page: Option<u64>,
     /// Set by [`Resource::lock_version`]: the column that tells versions apart.
     pub(crate) lock: Option<String>,
@@ -123,7 +124,7 @@ impl Resource {
             duplicable: false,
             not_copied: Vec::new(),
             prefilled: Vec::new(),
-            sort: None,
+            sort: Vec::new(),
             per_page: None,
             lock: None,
             trash: None,

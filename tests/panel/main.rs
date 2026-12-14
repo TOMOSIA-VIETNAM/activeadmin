@@ -34,5 +34,6 @@ mod relations;
 mod rich_text;
 mod rows;
 mod search;
+mod sorting;
 mod trash;
 mod validations;

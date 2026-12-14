@@ -6,6 +6,8 @@ use crate::resource::Resource;
 const PER_PAGE: u64 = 20;
 /// Sizes a user can switch between, besides the resource's own.
 const PAGE_SIZES: [u64; 3] = [PER_PAGE, 50, 100];
+/// Most columns a list is sorted by at once.
+pub(crate) const MAX_SORT: usize = 3;
 /// Most rows a page may hold.
 pub(crate) const MAX_PER_PAGE: u64 = 100;
 
@@ -18,7 +20,7 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn default_sort(mut self, column: &str) -> Self {
-        self.sort = Some((column.to_string(), false));
+        self.sort = vec![(column.to_string(), false)];
         self
     }
 
@@ -29,7 +31,26 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn default_sort_desc(mut self, column: &str) -> Self {
-        self.sort = Some((column.to_string(), true));
+        self.sort = vec![(column.to_string(), true)];
+        self
+    }
+
+    /// Where rows are equal by what was sorted on before, order them by this
+    /// column, smallest first. A list sorts by three columns at most.
+    ///
+    /// ```ignore
+    /// .default_sort("status").then_sort_desc("price")
+    /// ```
+    #[must_use]
+    pub fn then_sort(mut self, column: &str) -> Self {
+        self.sort.push((column.to_string(), false));
+        self
+    }
+
+    /// The same, from the largest, latest or last.
+    #[must_use]
+    pub fn then_sort_desc(mut self, column: &str) -> Self {
+        self.sort.push((column.to_string(), true));
         self
     }
 
@@ -41,15 +62,16 @@ impl Resource {
         self
     }
 
-    /// The column the list is sorted by to begin with, and whether it
+    /// The columns the list is sorted by to begin with, and whether each
     /// descends.
-    pub(crate) fn starting_sort(&self) -> (String, bool) {
-        self.sort.clone().unwrap_or_else(|| {
-            // Newest first. Random UUIDs don't say which that is.
-            let dated = self.repo.is_uuid("id") && self.repo.nullable("created_at").is_some();
-            let column = if dated { "created_at" } else { "id" };
-            (column.to_string(), true)
-        })
+    pub(crate) fn starting_sort(&self) -> Vec<(String, bool)> {
+        if !self.sort.is_empty() {
+            return self.sort.clone();
+        }
+        // Newest first. Random UUIDs don't say which that is.
+        let dated = self.repo.is_uuid("id") && self.repo.nullable("created_at").is_some();
+        let column = if dated { "created_at" } else { "id" };
+        vec![(column.to_string(), true)]
     }
 
     pub(crate) fn page_size(&self) -> u64 {

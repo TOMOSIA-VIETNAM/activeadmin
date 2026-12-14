@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use super::paging::MAX_SORT;
 use crate::{repo::Query, resource::Resource, Rows};
 
 /// Keeps the row offset within what the database can take.
@@ -30,13 +31,7 @@ impl Resource {
             .filter(|q| !q.is_empty() && !searchable.is_empty())
             .map(|q| (q.to_string(), searchable));
 
-        let sort = params
-            .get("sort")
-            .filter(|s| self.fields.iter().any(|f| f.sortable && f.key == **s))
-            .map_or_else(
-                || self.starting_sort(),
-                |s| (s.clone(), params.get("dir").is_some_and(|d| d == "desc")),
-            );
+        let sort = self.asked_sort(params);
         let per_page = params
             .get("per_page")
             .and_then(|n| n.parse().ok())
@@ -53,5 +48,28 @@ impl Resource {
             // Whoever runs the query says what the user may reach.
             rows: Rows::None,
         }
+    }
+
+    /// `sort` lists columns, `-` before one that descends, as in
+    /// `status,-price`. Those that can't be sorted by are left out.
+    fn asked_sort(&self, params: &HashMap<String, String>) -> Vec<(String, bool)> {
+        // Links from before a list sorted by several say the direction apart.
+        let apart = params.get("dir").is_some_and(|d| d == "desc");
+        let asked = params.get("sort").map_or("", String::as_str);
+        let mut sort: Vec<(String, bool)> = Vec::new();
+        for (at, part) in asked.split(',').enumerate() {
+            let (key, descending) = match part.strip_prefix('-') {
+                Some(key) => (key, true),
+                None => (part, at == 0 && apart),
+            };
+            let sortable = self.fields.iter().any(|f| f.sortable && f.key == key);
+            if sortable && sort.len() < MAX_SORT && !sort.iter().any(|(k, _)| k == key) {
+                sort.push((key.to_string(), descending));
+            }
+        }
+        if sort.is_empty() {
+            return self.starting_sort();
+        }
+        sort
     }
 }
