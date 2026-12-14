@@ -146,9 +146,10 @@ impl Actor<'_> {
         }
         let mut errors = Map::new();
         for field in &locked {
-            let changed = input
-                .get(&field.key)
-                .is_some_and(|sent| !field.unchanged(sent, &before[&field.key]));
+            let changed = input.get(&field.key).is_some_and(|sent| {
+                let parsed = field.parsed(sent);
+                !field.unchanged(parsed.as_ref().unwrap_or(sent), &before[&field.key])
+            });
             if changed {
                 let label = self.messages.field_label(resource, field);
                 let message = self.messages.t("errors.locked", &[("field", &label)]);

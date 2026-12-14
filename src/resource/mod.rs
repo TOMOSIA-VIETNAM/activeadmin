@@ -26,7 +26,7 @@ use crate::{
 pub use access::{Action, Rows};
 pub use custom_action::{ActionContext, CustomAction};
 pub(crate) use field::{picture, rich_text, safe_name, validate_input, Write, MAX_BYTES};
-pub use field::{Choice, Field, Kind, Target};
+pub use field::{Choice, Field, Kind, Target, View};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
 pub use list::CustomFilter;

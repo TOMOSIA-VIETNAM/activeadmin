@@ -61,6 +61,30 @@ page, its edit form and its cell in the list; `hide_if_blank` off the record's
 page. The value is still sent, searched, sorted and exported. To keep it from
 people, use [`visible_if`](permissions.md#fields-per-user).
 
+## Your own wording and clean-up
+
+`parse` tidies what's sent for a field. `format` words what's shown.
+
+```rust
+use stationmaster::View;
+
+Field::email("email").parse(|v| v.as_str().map(|s| s.trim().to_lowercase().into()))
+Field::number("price").format(|price, _record| format!("{price} ₫"))
+Field::date("due").format_on(View::Export, |due, _| due.as_str().unwrap_or_default().replace('-', "/"))
+```
+
+**`parse`** runs before validations and `unique`, however the record is saved:
+form, list, bulk edit or API. Return `None` to take the value as it came. A form
+sends back what's stored, so `parse` sees its own results again and must leave
+them as they are: trimming and changing case do, converting units doesn't.
+
+**`format`** applies to lists, a record's page and the CSV, or with `format_on`
+to one of them. It gets the value and the whole record as stored, and isn't
+called for a blank value. Forms keep the value itself. Record titles, search
+results and history show the value too, and the function isn't told the user's
+language. Passwords, files, rich text, relations and fields with their own
+component can't be formatted.
+
 ## Validations
 
 The common rules are ready-made:

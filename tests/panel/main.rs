@@ -16,6 +16,7 @@ mod field_rules;
 mod fields;
 mod files;
 mod filters;
+mod format;
 mod history;
 mod hooks;
 mod inline;

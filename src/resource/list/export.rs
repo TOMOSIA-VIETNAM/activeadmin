@@ -32,6 +32,10 @@ impl Resource {
             let id = std::iter::once(row["id"].to_string());
             let values = fields.iter().map(|f| {
                 let value = &row[&f.key];
+                // The app's own words are text, whatever the value was.
+                if let Some(text) = row["_formatted"][&f.key].as_str() {
+                    return cell(text, true);
+                }
                 cell(
                     &words(f, value, &row["_labels"][&f.key], messages),
                     !value.is_number(),

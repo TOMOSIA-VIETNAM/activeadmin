@@ -49,6 +49,11 @@ list is done.
 - Lists that keep their search and filters in the address
 - Translations
 - Generators
+- Delete many records at once
+- Ask before leaving an unsaved form
+- Limit a file's type and size
+- Lock or hide fields depending on the record
+- Parse and format values in Rust
 
 ## To do
 
