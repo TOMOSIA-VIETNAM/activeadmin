@@ -232,7 +232,7 @@ unused.
 ## Saving
 
 A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
-saves too.
+saves too. Leaving a form with unsaved changes asks first.
 
 ## Long lists
 

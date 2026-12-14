@@ -1,6 +1,11 @@
 // Where the panel is, by address: `/admin/{resource}` and so on. The server
 // answers every one of them with the same page.
 
+import { t } from './i18n';
+
+/** Sent when another page of the panel is to be shown. */
+export const NAVIGATED = 'stationmaster:navigated';
+
 const BASE = '/admin';
 /** What the server serves itself, so a link there is left to the browser. */
 const SERVED = /^\/admin\/(api|static|pictures)\//;
@@ -14,12 +19,36 @@ export const readRoute = () => ({
   query: location.search.slice(1),
 });
 
+const here = () => location.pathname + location.search;
+const show = () => dispatchEvent(new Event(NAVIGATED));
+
+/** The page that may have unsaved work: its address, and whether it does. */
+let held: { at: string; unsaved: () => boolean } | undefined;
+
+/** Ask before leaving this page while `unsaved` says so. Returns how to stop. */
+export function guard(unsaved: () => boolean) {
+  const page = { at: here(), unsaved };
+  held = page;
+  return () => {
+    if (held === page) held = undefined;
+  };
+}
+
+/** Whether to go ahead and leave, asking first if there's work to lose. */
+export function mayLeave() {
+  if (!held?.unsaved()) return true;
+  if (!window.confirm(t('form.leave'))) return false;
+  // Agreed once: whatever leaves next mustn't ask again.
+  held = undefined;
+  return true;
+}
+
 /** Open another page of the panel. */
 export function go(to: string) {
-  if (to === location.pathname + location.search) return;
+  if (to === here() || !mayLeave()) return;
   history.pushState(null, '', to);
   window.scrollTo(0, 0);
-  dispatchEvent(new PopStateEvent('popstate'));
+  show();
 }
 
 /** Addresses used to be `/admin#/products`: saved links still work. */
@@ -32,8 +61,26 @@ export function watchLinks() {
   window.addEventListener('hashchange', () => {
     const to = oldAddress();
     if (!to) return;
+    const stay = held?.at;
+    if (!mayLeave()) return history.replaceState(null, '', stay!);
     history.replaceState(null, '', to);
-    dispatchEvent(new PopStateEvent('popstate'));
+    show();
+  });
+
+  // Back and Forward. The address has changed already, so staying puts it back.
+  window.addEventListener('popstate', () => {
+    // An old address: `hashchange` sees to it.
+    if (oldAddress()) return;
+    const stay = held?.at;
+    // Only a `#` within the page.
+    if (stay === here()) return;
+    if (!mayLeave()) return history.pushState(null, '', stay!);
+    show();
+  });
+
+  // Reloading, closing the tab, or following a link out of the panel.
+  window.addEventListener('beforeunload', (e) => {
+    if (held?.unsaved()) e.preventDefault();
   });
 
   document.addEventListener('click', (e) => {

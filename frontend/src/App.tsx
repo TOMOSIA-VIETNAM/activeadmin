@@ -9,7 +9,7 @@ import { type Locale, setLocale, t } from './i18n';
 import List from './List';
 import Login from './Login';
 import Menu from './Menu';
-import { href, readRoute } from './route';
+import { href, mayLeave, NAVIGATED, readRoute } from './route';
 import Show from './Show';
 
 // Routes under `/admin`: nothing (the dashboard, if any), {resource}, {resource}/new,
@@ -40,15 +40,13 @@ export default function App() {
 
   useEffect(() => {
     const onChange = () => {
-      // An old `#/` address: it's about to be rewritten.
-      if (location.hash.startsWith('#/')) return;
       setPath(readRoute());
       setVisit((v) => v + 1);
       setError('');
       setMenu(false);
     };
-    window.addEventListener('popstate', onChange);
-    return () => window.removeEventListener('popstate', onChange);
+    window.addEventListener(NAVIGATED, onChange);
+    return () => window.removeEventListener(NAVIGATED, onChange);
   }, []);
 
   const logout = (reason = '') => {
@@ -115,7 +113,7 @@ export default function App() {
           <Menu meta={meta} current={href(onDashboard ? '' : own ? `_pages/${own.key}` : resource?.name)} />
           <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
             <LocaleSwitcher />
-            <button type="button" className="btn" onClick={() => logout()}>
+            <button type="button" className="btn" onClick={() => mayLeave() && logout()}>
               {t('actions.sign_out')}
             </button>
           </div>

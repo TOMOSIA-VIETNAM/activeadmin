@@ -72,6 +72,7 @@ form:
   new_title: "New: %{resource}"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…
+  leave: Leave without saving? Your changes will be lost.
   type_to_search: Type to search…
   no_matches: Nothing matches
   match_count: "Matches: %{count}"

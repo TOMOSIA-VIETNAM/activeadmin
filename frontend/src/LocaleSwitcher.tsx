@@ -1,4 +1,5 @@
 import { chooseLocale, locale, locales } from './i18n';
+import { mayLeave } from './route';
 
 /** Hidden when the app offers only one language. */
 export default function LocaleSwitcher() {
@@ -8,7 +9,7 @@ export default function LocaleSwitcher() {
       aria-label="Language"
       className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
       value={locale()}
-      onChange={(e) => chooseLocale(e.target.value)}
+      onChange={(e) => mayLeave() && chooseLocale(e.target.value)}
     >
       {locales().map((l) => (
         <option key={l.code} value={l.code}>{l.name}</option>

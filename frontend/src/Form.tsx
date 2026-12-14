@@ -5,7 +5,7 @@ import { Input } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
 import Sections from './Sections';
-import { go, href } from './route';
+import { go, guard, href } from './route';
 
 type Props = {
   resource: Resource;
@@ -63,6 +63,17 @@ const prefilled = (fields: Field[], allowed: string[], start?: URLSearchParams) 
       }),
   );
 
+/** A value as it'd be saved, so typing something and undoing it isn't a change. */
+const same = (value: unknown) => {
+  if (value === null || value === undefined || value === false || value === '') return '';
+  // The order things were ticked in doesn't matter.
+  if (Array.isArray(value)) return value.map(String).sort().join();
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+};
+
+const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
+  Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
+
 export default function Form({ resource, id, start, onError }: Props) {
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
   const base = href(resource.name);
@@ -95,6 +106,13 @@ export default function Form({ resource, id, start, onError }: Props) {
   // The record as someone else saved it while this form was open.
   const [theirs, setTheirs] = useState<Row>();
 
+  // The form as it was opened, to tell whether leaving would lose anything.
+  const opened = useRef(values);
+  const done = useRef(false);
+  const unsaved = useRef<() => boolean>(() => false);
+  unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
+  useEffect(() => guard(() => unsaved.current()), []);
+
   const saveButton = useRef<HTMLButtonElement>(null);
   // ⌘S / Ctrl S saves, in place of the browser saving the page.
   useEffect(() => {
@@ -111,7 +129,8 @@ export default function Form({ resource, id, start, onError }: Props) {
   const show = (row: Row) => {
     setSaved(row);
     if (row._title) setTitle(titleOf(resource, id!, row));
-    setValues(editable(fields, row));
+    opened.current = editable(fields, row);
+    setValues(opened.current);
   };
 
   /** Start a new record with what may be copied from `row`. */
@@ -120,7 +139,8 @@ export default function Form({ resource, id, start, onError }: Props) {
     setTitle(titleOf(resource, copy!, row));
     const loaded = editable(fields, row);
     const copied = fields.filter((f) => resource.duplicate!.includes(f.key));
-    setValues({ ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) });
+    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) };
+    setValues(opened.current);
   };
 
   useEffect(() => {
@@ -140,6 +160,7 @@ export default function Form({ resource, id, start, onError }: Props) {
     for (const f of fields.filter(unchanged)) delete body[f.key];
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
+        done.current = true;
         // Back to the record it was added to, where it's now listed.
         go(parent ?? `${base}/${row.id}`);
       })
