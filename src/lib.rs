@@ -34,7 +34,7 @@ pub use card::Card;
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{
-    Action, ActionContext, Choice, Choosing, CustomAction, CustomFilter, Deletion, Errors, Field,
-    Kind, Resource, Rows, Saved, Saving, Target, View,
+    Action, ActionContext, ActionResult, Choice, Choosing, CustomAction, CustomFilter, Deletion,
+    Errors, Field, Kind, Resource, Rows, Saved, Saving, Target, View,
 };
 pub use station::Station;

@@ -8,17 +8,22 @@ use axum::{
     http::{header, HeaderMap},
     Json,
 };
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
 use crate::{
-    resource::{validate_input, ActionContext},
+    resource::{validate_input, ActionContext, ActionResult},
     Action, CustomAction, Resource,
 };
 
 /// Most records one run, or one bulk edit, may cover.
 pub(super) const MAX_RECORDS: usize = 500;
+
+/// The largest file an action may hand over. It travels in the reply itself,
+/// as a plain link couldn't send the token.
+const MAX_DOWNLOAD: usize = 10 * 1024 * 1024;
 
 #[derive(Deserialize)]
 pub(super) struct Chosen {
@@ -87,7 +92,11 @@ pub(super) async fn run(
         ids: ids.clone(),
         input,
     };
-    let mut message = action.run(context).await.map_err(Error::ActionFailed)?;
+    let ActionResult {
+        mut message,
+        redirect,
+        download,
+    } = action.run(context).await.map_err(Error::ActionFailed)?;
     if !refused.is_empty() {
         let count = refused.len().to_string();
         let skipped = admin.lang.messages.t("list.skipped", &[("count", &count)]);
@@ -97,7 +106,36 @@ pub(super) async fn run(
     for id in ids {
         admin.actor(&state).note(resource, id, &done, None).await;
     }
-    Ok(Json(json!({ "message": message, "skipped": refused })))
+    let mut reply = json!({ "message": message, "skipped": refused });
+    // It has run and is noted; only what it sent back is at fault.
+    let unusable = |what: &str| {
+        tracing::error!("admin action `{key}` of `{name}` {what}");
+        Error::ActionFailed(admin.lang.messages.t("errors.action_result", &[]))
+    };
+    if let Some(to) = redirect {
+        if !followable(&to) {
+            return Err(unusable(&format!("redirects to `{to}`")));
+        }
+        reply["redirect"] = to.into();
+    }
+    if let Some((file, bytes)) = download {
+        if bytes.len() > MAX_DOWNLOAD {
+            return Err(unusable("hands over a file of more than 10 MiB"));
+        }
+        reply["download"] = json!({ "name": file, "data": STANDARD.encode(bytes) });
+    }
+    Ok(Json(reply))
+}
+
+/// Whether the interface may be sent to `to`: a path on this server, or a web
+/// address. Never `javascript:` and the like.
+fn followable(to: &str) -> bool {
+    // Browsers drop tabs and newlines, and read `\` as `/`.
+    if to.chars().any(|c| c.is_control() || c == '\\') {
+        return false;
+    }
+    let path = to.starts_with('/') && !to.starts_with("//");
+    path || to.starts_with("https://") || to.starts_with("http://")
 }
 
 /// Take out of `ids`, the chosen records, those the action may not run on,
@@ -141,4 +179,27 @@ fn without_credentials(headers: &HeaderMap) -> HashMap<String, String> {
         .filter(|(name, _)| *name != header::AUTHORIZATION && *name != header::COOKIE)
         .filter_map(|(name, value)| Some((name.to_string(), value.to_str().ok()?.to_string())))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::followable;
+
+    #[test]
+    fn only_paths_and_web_addresses_are_followed() {
+        for to in ["/admin/orders/12", "/reports?id=1", "https://example.com/a"] {
+            assert!(followable(to), "{to}");
+        }
+        for to in [
+            "javascript:alert(1)",
+            "data:text/html,hi",
+            "//example.com",
+            "/\\example.com",
+            "/\t/example.com",
+            "orders/12",
+            "",
+        ] {
+            assert!(!followable(to), "{to}");
+        }
+    }
 }

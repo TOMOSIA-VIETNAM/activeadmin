@@ -43,12 +43,36 @@ export function mayLeave() {
   return true;
 }
 
-/** Open another page of the panel. */
-export function go(to: string) {
+/** What to say on the page being opened. */
+let carried = '';
+export const takeMessage = () => {
+  const message = carried;
+  carried = '';
+  return message;
+};
+
+/** Whether `url` is a page of the panel, which opens without loading anew. */
+const inPanel = (url: URL) =>
+  url.origin === location.origin &&
+  (url.pathname === BASE || url.pathname.startsWith(`${BASE}/`)) &&
+  // A `#` link points within a page, or is an old address, handled below.
+  !url.hash &&
+  !SERVED.test(url.pathname);
+
+/** Open another page of the panel, with `message` on it. */
+export function go(to: string, message = '') {
   if (to === here() || !mayLeave()) return;
+  carried = message;
   history.pushState(null, '', to);
   window.scrollTo(0, 0);
   show();
+}
+
+/** Go where an action sends the user: in the panel, or away from it. */
+export function follow(to: string, message: string) {
+  const url = new URL(to, location.href);
+  if (inPanel(url)) go(url.pathname + url.search, message);
+  else location.assign(url);
 }
 
 /** Addresses used to be `/admin#/products`: saved links still work. */
@@ -89,9 +113,7 @@ export function watchLinks() {
     const link = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     const url = new URL(link.href);
-    const ours = url.pathname === BASE || url.pathname.startsWith(`${BASE}/`);
-    // A `#` link points within a page, or is an old address, handled above.
-    if (url.origin !== location.origin || !ours || url.hash || SERVED.test(url.pathname)) return;
+    if (!inPanel(url)) return;
     e.preventDefault();
     go(url.pathname + url.search);
   });

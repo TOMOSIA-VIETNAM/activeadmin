@@ -7,7 +7,7 @@ use stationmaster::{CustomAction, Field, Station, View};
 use crate::support::{app_with, categories_resource, context, products_resource, PRODUCTS};
 
 fn report() -> CustomAction {
-    CustomAction::standalone("report", "Report", |action| async move {
+    CustomAction::with_context("report", "Report", |action| async move {
         let name = action.input["name"]
             .as_str()
             .unwrap_or_default()
@@ -19,6 +19,7 @@ fn report() -> CustomAction {
         ))
     })
     .field(Field::text("name").required())
+    .standalone()
 }
 
 #[tokio::test]

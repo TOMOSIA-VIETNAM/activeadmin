@@ -139,6 +139,7 @@ values:
   true_label: "Yes"
   false_label: "No"
 errors:
+  action_result: "The action ran, but what it sent back couldn't be used."
   not_found_hint: "It may have been deleted, or the address is wrong."
   load_failed: "This page couldn't be loaded"
   confirmation: "Type %{text} exactly to confirm."
