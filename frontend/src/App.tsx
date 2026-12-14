@@ -1,5 +1,6 @@
 import Icon from './components/Icon';
 import Mark from './components/Mark';
+import { sideRow } from './components/row';
 import Tip from './components/Tip';
 import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from './api';
@@ -131,25 +132,18 @@ export default function App() {
         {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} narrow={narrow} />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 md:mt-auto">
-            <div className={narrow ? 'md:hidden' : 'contents'}>
-              <LocaleSwitcher />
-            </div>
-            <Tip text={narrow ? t('actions.sign_out') : undefined} side="right" className={narrow ? 'md:mx-auto' : 'inline-flex'}>
-              <button type="button" className={`btn ${narrow ? 'md:w-10 md:px-0' : ''}`} onClick={() => mayLeave() && logout()}>
+          <div className="mt-4 flex flex-col gap-0.5 border-t border-slate-200 pt-2 md:mt-auto">
+            <LocaleSwitcher inSidebar narrow={narrow} />
+            <Tip text={narrow ? t('actions.sign_out') : undefined} side="right" className="flex flex-col">
+              <button type="button" className={sideRow(narrow)} onClick={() => mayLeave() && logout()}>
                 <Icon name="logout" />
                 <span className={narrow ? 'md:sr-only' : undefined}>{t('actions.sign_out')}</span>
               </button>
             </Tip>
-            <Tip text={narrow ? t('app.expand') : undefined} side="right" className={`max-md:hidden ${narrow ? 'md:mx-auto' : 'inline-flex'}`}>
-              <button
-                type="button"
-                className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                aria-label={t(narrow ? 'app.expand' : 'app.collapse')}
-                aria-pressed={narrow}
-                onClick={collapse}
-              >
+            <Tip text={narrow ? t('app.expand') : undefined} side="right" className="flex flex-col max-md:hidden">
+              <button type="button" className={sideRow(narrow)} aria-pressed={narrow} onClick={collapse}>
                 <Icon name="sidebar" />
+                <span className={narrow ? 'md:sr-only' : undefined}>{t(narrow ? 'app.expand' : 'app.collapse')}</span>
               </button>
             </Tip>
           </div>
