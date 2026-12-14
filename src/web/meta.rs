@@ -104,22 +104,28 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .collect();
         let update = admin.may(&state, r, Action::Update).await;
         let create = admin.may(&state, r, Action::Create).await;
-        // A copy can't take a link they may not choose.
+        // A new record can't be given a link they may not choose.
+        let choosable = |key: &str| {
+            !r.fields.iter().any(|f| {
+                f.key == key
+                    && f.target
+                        .as_ref()
+                        .is_some_and(|t| hidden.contains(t.resource.as_str()))
+            })
+        };
         let duplicate = r.copied_fields().filter(|_| create).map(|mut keys| {
-            keys.retain(|key| {
-                !r.fields.iter().any(|f| {
-                    f.key == *key
-                        && f.target
-                            .as_ref()
-                            .is_some_and(|t| hidden.contains(t.resource.as_str()))
-                })
-            });
+            keys.retain(|key| choosable(key));
             keys
         });
+        let prefill: Vec<_> = r
+            .prefilled_fields()
+            .filter(|key| create && choosable(key))
+            .collect();
         let bulk: Vec<_> = r.bulk_fields().filter(|_| update).collect();
         resources.push(json!({
             "bulk": bulk,
             "duplicate": duplicate,
+            "prefill": prefill,
             "name": r.name,
             "label": messages.resource_label(r),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),

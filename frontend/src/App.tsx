@@ -14,6 +14,7 @@ import Show from './Show';
 // Routes: #/ (the dashboard, if any), #/{resource}, #/{resource}/new, #/{resource}/{id}[/edit],
 // and #/_pages/{key} for the app's own pages.
 // `new` may be followed by `?{key}={id}&from={resource}`, to start a related record,
+// by `?v.{key}={value}` to fill fields in,
 // and a list by what it's showing (see `listUrl.ts`).
 const readHash = () => {
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');

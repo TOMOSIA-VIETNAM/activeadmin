@@ -8,6 +8,7 @@ mod field;
 mod hooks;
 mod list;
 mod lock;
+mod prefill;
 pub(crate) mod relations;
 mod section;
 mod trash;
@@ -60,6 +61,8 @@ pub struct Resource {
     duplicable: bool,
     /// Set by [`Resource::duplicate_except`].
     not_copied: Vec<String>,
+    /// Set by [`Resource::prefillable`].
+    prefilled: Vec<String>,
     /// Set by [`Resource::default_sort`]: a column, and whether it descends.
     pub(crate) sort: Option<(String, bool)>,
     per_page: Option<u64>,
@@ -115,6 +118,7 @@ impl Resource {
             exportable: false,
             duplicable: false,
             not_copied: Vec::new(),
+            prefilled: Vec::new(),
             sort: None,
             per_page: None,
             lock: None,

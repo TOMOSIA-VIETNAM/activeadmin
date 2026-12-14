@@ -32,6 +32,35 @@ const defaults = (fields: Field[]) =>
       .map((f) => [f.key, f.kind === 'json' ? jsonText(f.default) : f.default]),
   );
 
+/** `text` from the address as the form holds it, or nothing if it can't be. */
+function fromAddress(field: Field, text: string): unknown {
+  switch (field.kind) {
+    case 'boolean':
+      return text === 'true' ? true : text === 'false' ? false : undefined;
+    case 'number':
+      return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
+    case 'select':
+      return field.options.some((o) => o.value === text) ? text : undefined;
+    case 'many_to_many':
+      // Ids as the server sends them, so the boxes tick.
+      return text.split(',').filter(Boolean).map((id) => (/^\d+$/.test(id) ? Number(id) : id));
+    default:
+      return text;
+  }
+}
+
+/** What a link asks a new record to start with, as far as it's allowed to. */
+const prefilled = (fields: Field[], allowed: string[], start?: URLSearchParams) =>
+  Object.fromEntries(
+    fields
+      .filter((f) => allowed.includes(f.key))
+      .flatMap((f) => {
+        const text = start?.get(`v.${f.key}`);
+        const value = text == null ? undefined : fromAddress(f, text);
+        return value === undefined ? [] : [[f.key, value]];
+      }),
+  );
+
 export default function Form({ resource, id, start, onError }: Props) {
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
   const base = `#/${resource.name}`;
@@ -44,7 +73,13 @@ export default function Form({ resource, id, start, onError }: Props) {
   const source = copy ?? id;
   const back = source ? `${base}/${source}` : (parent ?? listPage(resource.name));
   const [values, setValues] = useState<Record<string, unknown> | undefined>(
-    source ? undefined : { ...defaults(fields), ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])) },
+    source
+      ? undefined
+      : {
+          ...defaults(fields),
+          ...prefilled(fields, resource.prefill, start),
+          ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])),
+        },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   // Why a save was refused, when it isn't about one field.

@@ -23,6 +23,7 @@ list is done.
 - Edit many records at once
 - Edit in the list
 - Duplicate a record
+- Fill a new record's form from a link
 - Scopes
 - Field types: text, number, boolean, select, date, email, password, JSON
 - Field options: help, placeholder, default, show or hide per page
