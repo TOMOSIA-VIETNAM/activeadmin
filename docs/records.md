@@ -146,6 +146,9 @@ Station::new("My App")
     .user_name(user_name) // async fn(AppContext, user_pid: String) -> Option<String>
 ```
 
+`user_name` also names whoever is signed in, at the foot of the menu. Without it
+that line reads "Account".
+
 Each record's page then lists its last 50 events: created, edited (with the old
 and new values), or an action run on it. A password is only noted as changed.
 Only what's done through the panel is recorded, and deleting a record keeps its

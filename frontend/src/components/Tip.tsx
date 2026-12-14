@@ -27,7 +27,9 @@ export default function Tip({ text, side = 'top', className = 'inline-flex', chi
           style={
             side === 'right'
               ? { top: at.top + at.height / 2, left: at.right + 8, transform: 'translateY(-50%)' }
-              : { top: at.top - 6, left: at.left + at.width / 2, transform: 'translate(-50%, -100%)' }
+              : at.top < 40
+                ? { top: at.bottom + 6, left: at.left + at.width / 2, transform: 'translateX(-50%)' }
+                : { top: at.top - 6, left: at.left + at.width / 2, transform: 'translate(-50%, -100%)' }
           }
         >
           {text}
