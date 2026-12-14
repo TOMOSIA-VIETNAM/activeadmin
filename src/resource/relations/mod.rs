@@ -15,7 +15,7 @@ use crate::resource::{Field, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
 
 /// Choices offered at once. With more records than this, the interface asks
-/// the user to type. `ui/src/choices.ts` knows the number too.
+/// the user to type. `frontend/src/choices.ts` knows the number too.
 const CHOICES: u64 = 50;
 /// Most choices that can be asked for by id.
 pub(crate) const MAX_NAMED: usize = 500;

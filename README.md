@@ -909,10 +909,10 @@ cargo test
 
 ## Working on the interface
 
-`ui/dist` is committed and embedded in the crate. After editing `ui/src`:
+`frontend/dist` is committed and embedded in the crate. After editing `frontend/src`:
 
 ```sh
-cd ui && npm install && npm run build
+cd frontend && npm install && npm run build
 ```
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.

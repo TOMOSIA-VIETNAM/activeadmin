@@ -28,4 +28,4 @@
 - Text shown to users goes through i18n. `en.yml` and `vi.yml` have the same
   keys.
 - A new field kind comes with its constructor, validation, interface and tests.
-- After editing `ui/src`, rebuild and commit `ui/dist`.
+- After editing `frontend/src`, rebuild and commit `frontend/dist`.

@@ -2,7 +2,7 @@
 //! in a range. Also reads the app's own filters (`custom_filter.rs`).
 //!
 //! To make another kind of field filterable, give it an arm in [`how`] and an
-//! input in the interface (`ui/src/Filters.tsx`).
+//! input in the interface (`frontend/src/Filters.tsx`).
 
 use crate::Id;
 use std::collections::HashMap;
