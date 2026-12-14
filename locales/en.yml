@@ -23,6 +23,8 @@ actions:
   delete_forever: Delete forever
 app:
   menu: Menu
+  collapse: Collapse sidebar
+  expand: Expand sidebar
   resources: Resources
   dashboard: Dashboard
   pages: Pages
@@ -48,7 +50,6 @@ search:
   more: "More in %{resource}…"
 list:
   sort_hint: "Shift+click to sort by several columns"
-  more: "More actions for"
   clear_filters: "Clear filters"
   search: Search
   all: All

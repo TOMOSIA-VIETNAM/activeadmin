@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { endpoint, type Id, request, type Resource } from './api';
+import Icon from './components/Icon';
+import Tip from './components/Tip';
+import { endpoint, type Id, request, type Resource, shortId } from './api';
 import { t } from './i18n';
 
 type Props = {
@@ -11,10 +13,12 @@ type Props = {
   /** Called when done, whether or not every record could be. */
   onDone: (gone: boolean) => void;
   onError: (e: unknown) => void;
+  /** Drawings only, for a table's row. */
+  icons?: boolean;
 };
 
 /** Restore, and delete forever. */
-export default function TrashButtons({ resource, ids, can, onDone, onError }: Props) {
+export default function TrashButtons({ resource, ids, can, onDone, onError, icons }: Props) {
   const [running, setRunning] = useState(false);
 
   const run = async (gone: boolean) => {
@@ -39,18 +43,35 @@ export default function TrashButtons({ resource, ids, can, onDone, onError }: Pr
     if (failed) onError(failed);
   };
 
+  const button = (gone: boolean) => {
+    const label = t(gone ? 'actions.delete_forever' : 'actions.restore');
+    const off = running || ids.length === 0;
+    if (!icons) {
+      return (
+        <button type="button" className={gone ? 'btn-danger' : 'btn'} disabled={off} onClick={() => run(gone)}>
+          {label}
+        </button>
+      );
+    }
+    return (
+      <Tip text={label}>
+        <button
+          type="button"
+          className={`btn-icon ${gone ? 'text-red-600 hover:bg-red-50 hover:text-red-700' : ''}`}
+          aria-label={`${label} #${shortId(ids[0])}`}
+          disabled={off}
+          onClick={() => run(gone)}
+        >
+          <Icon name={gone ? 'trash' : 'restore'} />
+        </button>
+      </Tip>
+    );
+  };
+
   return (
     <>
-      {can.restore && (
-        <button type="button" className="btn" disabled={running || ids.length === 0} onClick={() => run(false)}>
-          {t('actions.restore')}
-        </button>
-      )}
-      {can.delete && (
-        <button type="button" className="btn-danger" disabled={running || ids.length === 0} onClick={() => run(true)}>
-          {t('actions.delete_forever')}
-        </button>
-      )}
+      {can.restore && button(false)}
+      {can.delete && button(true)}
     </>
   );
 }

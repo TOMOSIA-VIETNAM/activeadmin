@@ -23,6 +23,8 @@ actions:
   next: Sau
 app:
   menu: Menu
+  collapse: Thu gọn thanh bên
+  expand: Mở rộng thanh bên
   resources: Dữ liệu
   dashboard: Tổng quan
   pages: Trang
@@ -48,7 +50,6 @@ search:
   more: "Xem thêm trong %{resource}…"
 list:
   sort_hint: "Shift+click để sắp theo nhiều cột"
-  more: "Thao tác khác cho"
   clear_filters: "Xoá bộ lọc"
   search: Tìm kiếm
   all: Tất cả

@@ -53,6 +53,10 @@ body {
     background-image: var(--tick);
   }
 }
+/* A button that is only a drawing. */
+@utility btn-icon {
+  @apply grid size-7 pointer-coarse:size-10 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-40;
+}
 /* What floats over the page: a menu, a list of suggestions. */
 @utility popup {
   @apply border border-slate-200 bg-white shadow-lg;

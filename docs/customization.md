@@ -32,7 +32,7 @@ use stationmaster::Page;
 Station::new("My App")
     .page(
         Page::new("sales", "Sales report")
-            .icon("📈")
+            .icon("chart")
             .load(|request| async move {
                 let year = request.params.get("year").cloned();
                 sales_in(&request.ctx, year).await.map_err(|e| e.to_string())
