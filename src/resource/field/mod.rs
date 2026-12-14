@@ -102,6 +102,8 @@ pub struct Field {
     pub(crate) compute: Option<Computer>,
     #[serde(skip)]
     pub(crate) hasher: Option<Hasher>,
+    /// Set by [`Field::virtual_input`].
+    pub(crate) virtual_input: bool,
     #[serde(skip)]
     pub(crate) rules: Rules,
     #[serde(skip)]
@@ -175,6 +177,7 @@ impl Field {
             default: None,
             compute: None,
             hasher: None,
+            virtual_input: false,
             rules: Rules::default(),
             constraints: Constraints::default(),
             link: None,
@@ -373,6 +376,45 @@ impl Field {
         self
     }
 
+    /// An input of the create and edit forms with no column behind it: "Send a
+    /// welcome email", say. It's checked like any field, then handed to your
+    /// hooks in `inputs` instead of being saved. It isn't in the list, on a
+    /// record's page, in exports or in the history. A password is handed over
+    /// as typed.
+    ///
+    /// ```ignore
+    /// Field::boolean("send_welcome").virtual_input()
+    /// ```
+    #[must_use]
+    pub fn virtual_input(mut self) -> Self {
+        self.virtual_input = true;
+        self.on_index = false;
+        self.on_show = false;
+        self
+    }
+
+    /// Why this can't be an input with no column, if it can't.
+    pub(crate) fn bad_virtual(&self) -> Option<&'static str> {
+        if !self.virtual_input {
+            None
+        } else if self.target.is_some()
+            || matches!(self.kind, Kind::File | Kind::RichText)
+            || !self.stored_kind()
+        {
+            Some("its kind needs a column")
+        } else if self.readonly || !self.on_form {
+            Some("it isn't on the form, so there's nothing to type into")
+        } else if self.sortable || self.searchable || self.filterable || self.inline_editable {
+            Some("there's nothing in the list to sort, search, filter or edit")
+        } else if self.constraints.unique.is_some() {
+            Some("nothing is stored for it to be `unique` among")
+        } else if self.on_index || self.on_show {
+            Some("there's nothing to show")
+        } else {
+            None
+        }
+    }
+
     /// Draw it with your own JavaScript, registered under this name with
     /// `stationmaster.field(name, { show, edit })` in a [`Station::script`].
     /// The field's kind still decides what may be saved.
@@ -390,6 +432,10 @@ impl Field {
 
     /// Whether the resource's own table has a column for it.
     pub(crate) fn stored(&self) -> bool {
+        !self.virtual_input && self.stored_kind()
+    }
+
+    fn stored_kind(&self) -> bool {
         !matches!(
             self.kind,
             Kind::Computed | Kind::ManyToMany | Kind::Aggregate

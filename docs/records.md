@@ -47,6 +47,32 @@ Hooks run when the panel creates, edits or deletes a record, not for custom
 actions. For rules that must hold however a row is written, use SeaORM's
 `ActiveModelBehavior`.
 
+## Inputs that aren't saved
+
+A form can ask for something the table has no column for:
+
+```rust
+users::resource()
+    .field(Field::boolean("send_welcome").virtual_input())
+    .after_save(|user| async move {
+        if user.inputs.get("send_welcome") == Some(&json!(true)) {
+            send_welcome(&user.ctx, &user.record).await?;
+        }
+        Ok(())
+    })
+```
+
+It's on the create and edit forms only, not in the list, on a record's page, in
+exports or in the history. `required`, `validate`, `default`, `help` and
+[field permissions](permissions.md) work as on any field. `before_save`,
+`after_save` and `save_with` read what was typed from `inputs`, and the
+resource's own [`validate`](fields.md#rules-across-fields) sees it too. When
+editing, the form sends only what changed, so an unchecked box is absent; ticking
+just that box writes nothing and still runs the hooks.
+
+A virtual password is handed over as typed. It can't be compared with a stored
+one, which is hashed by then.
+
 ## Saving and deleting your own way
 
 A hook runs around the write. To replace the write itself, say to go through a

@@ -55,7 +55,11 @@ impl Resource {
             if field.kind == Kind::File && write == Write::Replace && submitted.is_none() {
                 continue;
             }
-            let nullable = self.repo.nullable(&field.key).unwrap_or(false);
+            // With no column, blank is nothing, and an unchecked box is "no".
+            let nullable = match field.virtual_input {
+                true => field.kind != Kind::Boolean,
+                false => self.repo.nullable(&field.key).unwrap_or(false),
+            };
             let range = self.repo.integer_range(&field.key);
             let accepted = field
                 .check_value(submitted.or(default), nullable, range)
@@ -243,6 +247,10 @@ impl Field {
 
     /// Run a password through its hash function. Other values pass through.
     fn hashed(&self, value: Value) -> Result<Value, &'static str> {
+        // What isn't stored is for the app's code to read.
+        if self.virtual_input {
+            return Ok(value);
+        }
         match (&self.hasher, &value) {
             (Some(hasher), Value::String(plain)) => hasher
                 .hash(plain)

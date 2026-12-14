@@ -19,6 +19,9 @@ pub struct Saving {
     /// The columns about to be written. Add to them or change them; they
     /// needn't be fields of the resource.
     pub values: Map<String, Value>,
+    /// What was typed into each [`virtual_input`](crate::Field::virtual_input),
+    /// by field key. When editing, only what was sent.
+    pub inputs: Map<String, Value>,
     refused: Errors,
 }
 
@@ -65,6 +68,9 @@ pub struct Saved {
     pub before: Option<Value>,
     /// Every column as stored now.
     pub record: Value,
+    /// What was typed into each [`virtual_input`](crate::Field::virtual_input),
+    /// by field key. When editing, only what was sent.
+    pub inputs: Map<String, Value>,
 }
 
 /// A record being deleted, as [`Resource::before_delete`] and
@@ -258,6 +264,7 @@ impl Resource {
         user_pid: &str,
         before: Option<&Value>,
         values: &Map<String, Value>,
+        inputs: &Map<String, Value>,
     ) -> Option<Result<Id, String>> {
         let save = self.save_with.as_ref()?;
         let saving = Saving {
@@ -265,6 +272,7 @@ impl Resource {
             user_pid: user_pid.to_string(),
             before: before.cloned(),
             values: values.clone(),
+            inputs: inputs.clone(),
             refused: Errors::default(),
         };
         Some(save(saving).await)
@@ -277,6 +285,7 @@ impl Resource {
         user_pid: &str,
         before: Option<&Value>,
         values: Map<String, Value>,
+        inputs: &Map<String, Value>,
     ) -> Result<Map<String, Value>, Refused> {
         let Some(hook) = &self.before_save else {
             return Ok(values);
@@ -286,6 +295,7 @@ impl Resource {
             user_pid: user_pid.to_string(),
             before: before.cloned(),
             values,
+            inputs: inputs.clone(),
             refused: Errors::default(),
         };
         let saving = hook(saving).await.map_err(Refused::ByApp)?;
@@ -306,6 +316,7 @@ impl Resource {
         user_pid: &str,
         before: Option<Value>,
         record: &Value,
+        inputs: Map<String, Value>,
     ) {
         let Some(hook) = &self.after_save else {
             return;
@@ -315,6 +326,7 @@ impl Resource {
             user_pid: user_pid.to_string(),
             before,
             record: record.clone(),
+            inputs,
         };
         if let Err(error) = hook(saved).await {
             tracing::error!(target: "loco_rs::stationmaster", resource = %self.name, %error, "after_save failed");

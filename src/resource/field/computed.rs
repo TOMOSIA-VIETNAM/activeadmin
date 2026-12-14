@@ -46,7 +46,8 @@ impl Resource {
     pub(crate) fn present(&self, record: Value) -> Value {
         let mut shown = Map::new();
         shown.insert("id".to_string(), record["id"].clone());
-        for field in self.fields.iter().filter(|f| f.kind != Kind::Password) {
+        let kept = |f: &&Field| f.kind != Kind::Password && !f.virtual_input;
+        for field in self.fields.iter().filter(kept) {
             let value = match &field.compute {
                 Some(Computer(compute)) => compute(&record),
                 None => match &record[&field.key] {

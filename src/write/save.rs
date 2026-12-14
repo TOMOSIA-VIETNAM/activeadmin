@@ -25,8 +25,9 @@ impl Actor<'_> {
         let whole = self.whole(resource)?;
         let mut input = self.checked(resource, input, Write::Create, None).await?;
         let links = take_links(resource, &mut input);
+        let inputs = take_virtual(resource, &mut input);
         let input = resource
-            .saving(self.ctx, self.pid, None, input)
+            .saving(self.ctx, self.pid, None, input, &inputs)
             .await
             .map_err(|e| self.refused(resource, e))?;
         self.check_unique(whole, &input, None).await?;
@@ -37,7 +38,7 @@ impl Actor<'_> {
         let reach = self.rows(resource).await;
         let columns: Vec<String> = input.keys().cloned().collect();
         let row = match resource
-            .saved_by_app(self.ctx, self.pid, None, &input)
+            .saved_by_app(self.ctx, self.pid, None, &input, &inputs)
             .await
         {
             Some(id) => self.written(resource, id).await?,
@@ -52,7 +53,7 @@ impl Actor<'_> {
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(resource, id, "create", None).await;
         }
-        resource.saved(self.ctx, self.pid, None, &row).await;
+        resource.saved(self.ctx, self.pid, None, &row, inputs).await;
         Ok(row)
     }
 
@@ -98,8 +99,9 @@ impl Actor<'_> {
         let resource = &*resource;
         let mut input = self.checked(resource, &input, write, Some(&before)).await?;
         let links = take_links(resource, &mut input);
+        let inputs = take_virtual(resource, &mut input);
         let input = resource
-            .saving(self.ctx, self.pid, Some(&before), input)
+            .saving(self.ctx, self.pid, Some(&before), input, &inputs)
             .await
             .map_err(|e| self.refused(resource, e))?;
         self.check_unique(whole, &input, Some((id, &before)))
@@ -118,7 +120,7 @@ impl Actor<'_> {
                 .await?
                 .ok_or(Failure::NotFound)?
         } else if let Some(id) = resource
-            .saved_by_app(self.ctx, self.pid, Some(&before), &input)
+            .saved_by_app(self.ctx, self.pid, Some(&before), &input, &inputs)
             .await
         {
             self.written(resource, id).await?
@@ -143,7 +145,9 @@ impl Actor<'_> {
         if !changes.is_empty() {
             self.note(resource, id, "update", Some(changes)).await;
         }
-        resource.saved(self.ctx, self.pid, Some(before), &row).await;
+        resource
+            .saved(self.ctx, self.pid, Some(before), &row, inputs)
+            .await;
         Ok(row)
     }
 
@@ -265,6 +269,16 @@ impl Actor<'_> {
         relations::load_links(&self.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
         Ok(row)
     }
+}
+
+/// Pull what was typed into the inputs with no column out of validated input.
+fn take_virtual(resource: &Resource, input: &mut Map<String, Value>) -> Map<String, Value> {
+    resource
+        .fields
+        .iter()
+        .filter(|field| field.virtual_input)
+        .filter_map(|field| Some((field.key.clone(), input.remove(&field.key)?)))
+        .collect()
 }
 
 /// Pull the many-to-many ids out of validated input: they aren't columns.

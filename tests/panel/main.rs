@@ -41,3 +41,4 @@ mod search;
 mod sorting;
 mod trash;
 mod validations;
+mod virtual_inputs;
