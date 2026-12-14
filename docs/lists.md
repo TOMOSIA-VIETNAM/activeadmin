@@ -78,6 +78,21 @@ products::resource().scope("published", "Published", || {
 Translate the tab with `resources.products.scopes.published`. A scope is a
 shortcut, not a permission: the "All" tab still shows every row.
 
+```rust
+orders::resource()
+    // …after its scopes
+    .default_scope("pending") // open the list on this tab, not "All"
+    .without_all()            // no "All" tab
+    .count_scopes()           // "Pending 12"
+```
+
+A count is what the tab would show, given the search and filters, and costs a
+query per tab. The default is picked by the panel, also in `has_many` lists; the
+API gives every row unless asked for a scope, and the trash opens on all of it.
+A link from a [count of related records](relations.md) opens "All", so that it
+shows what was counted. With `without_all` it opens the default scope, which may
+show fewer.
+
 ## Leave records out
 
 To keep archived records out of the way without forbidding them:

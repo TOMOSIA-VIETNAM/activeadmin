@@ -628,6 +628,12 @@ impl Station {
                     resource.name, scope.key
                 )));
             }
+            if let Some(wrong) = resource.wrong_scopes() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {wrong}",
+                    resource.name
+                )));
+            }
             let mut actions = HashSet::new();
             if let Some(action) = resource.actions.iter().find(|a| !actions.insert(&a.key)) {
                 return Err(Error::Message(format!(

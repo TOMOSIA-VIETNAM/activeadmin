@@ -71,6 +71,7 @@ list is done.
 - A default condition on what lists and choices show
 - Filters on text fields
 - Actions that run on no record
+- A default scope, counts on scope tabs, and leaving out "All"
 
 ## To do
 

@@ -129,6 +129,63 @@ async fn text_is_filtered_by_what_it_holds() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
+#[tokio::test]
+async fn tabs_say_how_many_rows_each_would_show() {
+    let app = app_with(scoped_products().count_scopes()).await;
+    for (name, price, status) in [
+        ("A", 1, "draft"),
+        ("B", 50, "published"),
+        ("C", 2, "published"),
+    ] {
+        let body = json!({ "name": name, "price": price, "status": status });
+        app.post(PRODUCTS, body).await;
+    }
+    for (query, counts) in [
+        ("", json!({ "": 3, "published": 2, "cheap": 2 })),
+        // Whichever tab is open, under the same search and filters.
+        (
+            "scope=cheap&f.status=draft",
+            json!({ "": 1, "published": 0, "cheap": 1 }),
+        ),
+        (
+            "q=B&per_page=1",
+            json!({ "": 1, "published": 1, "cheap": 0 }),
+        ),
+    ] {
+        let list = app.get(&format!("{PRODUCTS}?{query}")).await.1;
+        assert_eq!(list["scope_counts"], counts, "{query}: {list}");
+    }
+
+    let narrowed = scoped_products()
+        .count_scopes()
+        .default_scope("cheap")
+        .without_all();
+    let app = app_with(narrowed).await;
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(meta["resources"][0]["default_scope"], "cheap");
+    assert_eq!(meta["resources"][0]["without_all"], true);
+    let list = app.get(PRODUCTS).await.1;
+    assert_eq!(list["scope_counts"], json!({ "published": 0, "cheap": 0 }));
+}
+
+#[tokio::test]
+async fn refuses_tabs_that_cannot_work() {
+    let ctx = context().await;
+    for (resource, said) in [
+        (scoped_products().default_scope("nothing"), "no scope"),
+        (scoped_products().without_all(), "needs a `default_scope`"),
+        (products_resource().count_scopes(), "no scope to count"),
+    ] {
+        let refused = Station::new("Test")
+            .resource(resource)
+            .resource(categories_resource())
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(refused.contains(said), "{refused}");
+    }
+}
+
 fn scoped_products() -> Resource {
     products_resource()
         .scope("published", "Published", || {

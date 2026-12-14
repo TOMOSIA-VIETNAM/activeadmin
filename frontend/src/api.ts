@@ -71,6 +71,9 @@ export type Resource = {
   sections: { label: string; tab: boolean }[];
   has_many: HasMany[];
   scopes: { key: string; label: string }[];
+  /** The tab the list opens on, if not "All". */
+  default_scope: string | null;
+  without_all: boolean;
   filters: CustomFilter[];
   /** Whether the list can be downloaded as CSV. */
   exportable: boolean;
@@ -122,7 +125,14 @@ export type Row = {
   _trashed?: boolean;
 } & Record<string, unknown>;
 export type Choice = { id: Id; label: string };
-export type List = { rows: Row[]; total: number; page: number; total_pages: number };
+export type List = {
+  rows: Row[];
+  total: number;
+  page: number;
+  total_pages: number;
+  /** Rows per tab, by scope; "All" is under ''. */
+  scope_counts?: Record<string, number>;
+};
 
 const TOKEN = 'stationmaster_token';
 export const session = {

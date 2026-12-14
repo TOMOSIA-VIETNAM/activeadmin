@@ -173,6 +173,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "has_many": has_many,
             "actions": actions,
             "scopes": scopes,
+            "default_scope": r.default_scope,
+            "without_all": r.without_all,
             "filters": filters,
             "exportable": r.exportable,
             "sort": r
