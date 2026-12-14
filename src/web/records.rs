@@ -10,7 +10,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, locale::Lang, StationState};
+use super::{auth::Admin, error::Error, locale::Lang, totals, StationState};
 use crate::{
     resource::{
         relations::{self, Wanted},
@@ -100,13 +100,15 @@ async fn page_of(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,
-    query: crate::repo::Query,
+    mut query: crate::repo::Query,
 ) -> Result<Json<Value>, Error> {
+    query.totals = totals::orders(admin, state, resource, &query.sort).await?;
     let (page, per_page) = (query.page, query.per_page);
     let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
     let allowed = allowed(admin, state, resource, &rows).await;
     relations::load_links(&state.ctx.db, resource, &mut rows).await?;
     add_labels(admin, state, resource, &mut rows).await?;
+    totals::add(admin, state, resource, &mut rows).await?;
     let mut rows: Vec<_> = rows
         .into_iter()
         .map(|row| present(resource, row, View::Index))
@@ -213,6 +215,7 @@ pub(super) async fn show(
         .pop();
     relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
     add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
+    totals::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     let mut row = present(resource, row, View::Show);
     if let Some(can) = can {
         row["_can"] = can;
@@ -266,8 +269,10 @@ async fn saved(
 ) -> Result<Json<Value>, Error> {
     // Writing it didn't need `Read`, so don't ask for it now.
     let resource = relations::find(&state.station.resources, name).ok_or(Error::NotFound)?;
-    let resource = &*resource.for_user(&state.ctx, &admin.pid).await;
+    let theirs = resource.for_user(&state.ctx, &admin.pid).await;
+    let resource = &*totals::visible(admin, state, theirs).await;
     add_labels(admin, state, resource, std::slice::from_mut(&mut row)).await?;
+    totals::add(admin, state, resource, std::slice::from_mut(&mut row)).await?;
     Ok(Json(resource.present(row)))
 }
 

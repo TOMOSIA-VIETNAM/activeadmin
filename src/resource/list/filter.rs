@@ -44,6 +44,7 @@ fn how(kind: Kind) -> Option<How> {
         Kind::Text
         | Kind::Textarea
         | Kind::Computed
+        | Kind::Aggregate
         | Kind::Email
         | Kind::Password
         | Kind::Json

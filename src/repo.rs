@@ -5,11 +5,11 @@ use std::{marker::PhantomData, str::FromStr};
 
 use async_trait::async_trait;
 use sea_orm::{
-    sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr},
+    sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement, SubQueryStatement},
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
-    IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Select,
-    TransactionTrait, TryIntoModel,
+    IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
+    QueryTrait, Select, TransactionTrait, TryIntoModel,
 };
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
@@ -21,9 +21,10 @@ pub(crate) struct Query {
     pub per_page: u64,
     /// Text to look for, and the columns to look in.
     pub search: Option<(String, Vec<String>)>,
-    /// Column and whether it's descending.
     /// Columns to order by, and whether each descends.
     pub sort: Vec<(String, bool)>,
+    /// Those among them that aren't columns, and what to order by instead.
+    pub totals: Vec<(String, SelectStatement)>,
     /// Only rows where every one of these columns passes.
     pub filters: Vec<(String, Filter)>,
     /// A further condition every row must meet.
@@ -64,6 +65,27 @@ pub(crate) trait Repo: Send + Sync {
     /// Whether `column` holds UUIDs.
     fn is_uuid(&self, column: &str) -> bool;
     fn is_text(&self, column: &str) -> bool;
+    /// Whether `column` holds floating point numbers.
+    fn is_float(&self, column: &str) -> bool;
+    /// For each of `ids` that rows among `rows` point at through `key`, how
+    /// many do, or what their `sum` column adds up to.
+    async fn tally(
+        &self,
+        db: &DatabaseConnection,
+        key: &str,
+        sum: Option<&str>,
+        ids: Vec<Id>,
+        rows: &Rows,
+    ) -> Result<Vec<(Id, Value)>, DbErr>;
+    /// The same figure as a subquery for each row of `table`, to order it by.
+    fn tally_of(
+        &self,
+        backend: DatabaseBackend,
+        key: &str,
+        sum: Option<&str>,
+        table: &str,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr>;
     /// For a timestamp column, whether it keeps a time zone; else `None`.
     fn time_zoned(&self, column: &str) -> Option<bool>;
     async fn list(&self, db: &DatabaseConnection, query: Query)
@@ -175,6 +197,40 @@ where
     E::Column: FromStr,
 {
     E::Column::from_str(name).is_ok_and(|c| matches!(c.def().get_column_type(), ColumnType::Uuid))
+}
+
+/// The type a database casts to for a whole number.
+fn integer(backend: DatabaseBackend) -> &'static str {
+    match backend {
+        DatabaseBackend::Postgres => "bigint",
+        DatabaseBackend::MySql => "signed",
+        _ => "integer",
+    }
+}
+
+/// How many rows, or `sum` added up, as one type whatever the column's.
+fn total<E: EntityTrait>(
+    backend: DatabaseBackend,
+    sum: Option<&str>,
+    float: bool,
+) -> Result<Expr, DbErr>
+where
+    E::Column: FromStr,
+{
+    let figure: Expr = match sum {
+        None => Func::count(Expr::col(column::<E>("id")?.as_column_ref())).into(),
+        Some(name) => {
+            let sum = Func::sum(Expr::col(column::<E>(name)?.as_column_ref()));
+            Func::coalesce([sum.into(), Expr::val(0)]).into()
+        }
+    };
+    let kind = match (float, backend) {
+        (false, _) => integer(backend),
+        (true, DatabaseBackend::Postgres) => "double precision",
+        (true, DatabaseBackend::MySql) => "double",
+        (true, _) => "real",
+    };
+    Ok(figure.cast_as(Alias::new(kind)))
 }
 
 /// The column that tells which rows are newest. Random UUIDs don't.
@@ -345,6 +401,77 @@ where
         }
     }
 
+    fn is_float(&self, name: &str) -> bool {
+        E::Column::from_str(name).is_ok_and(|c| {
+            matches!(
+                c.def().get_column_type(),
+                ColumnType::Float | ColumnType::Double
+            )
+        })
+    }
+
+    async fn tally(
+        &self,
+        db: &DatabaseConnection,
+        key: &str,
+        sum: Option<&str>,
+        ids: Vec<Id>,
+        rows: &Rows,
+    ) -> Result<Vec<(Id, Value)>, DbErr> {
+        let backend = db.get_database_backend();
+        let float = sum.is_some_and(|column| self.is_float(column));
+        let total = total::<E>(backend, sum, float)?;
+        let pointing = column::<E>(key)?;
+        let uuid = is_uuid_column::<E>(key);
+        // Read as the widest type, whatever width the column has.
+        let id = if uuid {
+            Expr::col(pointing.as_column_ref())
+        } else {
+            Expr::col(pointing.as_column_ref()).cast_as(Alias::new(integer(backend)))
+        };
+        let found = within(E::find(), rows)
+            .select_only()
+            .column_as(id, "id")
+            .column_as(total, "total")
+            .filter(pointing.is_in(ids))
+            .group_by(pointing)
+            .into_query();
+        let mut figures = Vec::new();
+        for row in db.query_all(&found).await? {
+            let id = if uuid {
+                Id::Uuid(row.try_get("", "id")?)
+            } else {
+                Id::Int(row.try_get("", "id")?)
+            };
+            let total = if float {
+                Value::from(row.try_get::<f64>("", "total")?)
+            } else {
+                Value::from(row.try_get::<i64>("", "total")?)
+            };
+            figures.push((id, total));
+        }
+        Ok(figures)
+    }
+
+    fn tally_of(
+        &self,
+        backend: DatabaseBackend,
+        key: &str,
+        sum: Option<&str>,
+        table: &str,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        let float = sum.is_some_and(|column| self.is_float(column));
+        let pointing = column::<E>(key)?;
+        Ok(within(E::find(), rows)
+            .select_only()
+            .column_as(total::<E>(backend, sum, float)?, "total")
+            .filter(
+                Expr::col(pointing.as_column_ref()).equals((Alias::new(table), Alias::new("id"))),
+            )
+            .into_query())
+    }
+
     async fn list(
         &self,
         db: &DatabaseConnection,
@@ -380,7 +507,13 @@ where
         let mut last = Order::Desc;
         for (name, descending) in &query.sort {
             last = if *descending { Order::Desc } else { Order::Asc };
-            select = select.order_by(column::<E>(name)?, last.clone());
+            select = match query.totals.iter().find(|(total, _)| total == name) {
+                Some((_, figure)) => {
+                    let figure = SubQueryStatement::SelectStatement(figure.clone());
+                    select.order_by(Expr::SubQuery(None, Box::new(figure)), last.clone())
+                }
+                None => select.order_by(column::<E>(name)?, last.clone()),
+            };
         }
         // Equal values need a fixed order, or pages overlap.
         if !query.sort.iter().any(|(name, _)| name == "id") {

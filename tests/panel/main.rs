@@ -14,6 +14,7 @@ mod checks;
 mod choices;
 mod conditions;
 mod conflicts;
+mod counts;
 mod duplicate;
 mod export;
 mod field_rules;

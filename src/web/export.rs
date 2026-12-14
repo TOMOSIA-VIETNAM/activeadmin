@@ -8,7 +8,7 @@ use axum::{
     response::IntoResponse,
 };
 
-use super::{auth::Admin, error::Error, records, StationState};
+use super::{auth::Admin, error::Error, records, totals, StationState};
 use crate::{resource::relations, Action, View};
 
 /// Most rows one export holds.
@@ -31,6 +31,7 @@ pub(super) async fn csv(
     let reach = admin.rows(&state, resource).await;
     let mut query = records::list_query(&admin.lang, resource, &params, reach)?;
     (query.page, query.per_page) = (1, MAX_ROWS);
+    query.totals = totals::orders(&admin, &state, resource, &query.sort).await?;
     let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
     // Better to refuse than to hand over part of the data unnoticed.
     if total > MAX_ROWS {
@@ -39,6 +40,7 @@ pub(super) async fn csv(
     for chunk in rows.chunks_mut(CHUNK) {
         relations::load_links(&state.ctx.db, resource, chunk).await?;
         records::add_labels(&admin, &state, resource, chunk).await?;
+        totals::add(&admin, &state, resource, chunk).await?;
     }
     let rows: Vec<_> = rows
         .into_iter()

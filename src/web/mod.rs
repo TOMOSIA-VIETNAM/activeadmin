@@ -15,6 +15,7 @@ mod meta;
 mod pages;
 mod records;
 mod search;
+mod totals;
 
 use std::sync::Arc;
 

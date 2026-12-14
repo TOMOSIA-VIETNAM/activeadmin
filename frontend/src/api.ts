@@ -1,6 +1,6 @@
 import { chosenLocale } from './i18n';
 
-export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text';
+export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -31,6 +31,8 @@ export type Field = {
   section: number | null;
   /** Drawn by the app's own script, registered under this name. */
   component: string | null;
+  /** For a count or sum: what it's over, and where it leads. */
+  tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 
 export type HasMany = { resource: string; key: string };

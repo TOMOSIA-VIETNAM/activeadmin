@@ -306,7 +306,7 @@ impl Field {
                 other => Some(other.clone()),
             },
             // Computed is never submitted; lists of ids are handled above.
-            Kind::Computed | Kind::ManyToMany => None,
+            Kind::Computed | Kind::ManyToMany | Kind::Aggregate => None,
             Kind::Number => match value {
                 Value::Number(_) => Some(value.clone()),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from).or_else(|| {

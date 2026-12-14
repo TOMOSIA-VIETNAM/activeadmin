@@ -61,6 +61,7 @@ list is done.
 - Keep the selection across pages; Shift+click selects a range
 - "Not found" and "not allowed" pages inside the panel
 - Sort by several columns
+- Counts and sums of related records
 
 ## To do
 

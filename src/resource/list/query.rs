@@ -43,6 +43,7 @@ impl Resource {
             per_page,
             search,
             sort,
+            totals: Vec::new(),
             filters: Vec::new(),
             scope: None,
             // Whoever runs the query says what the user may reach.

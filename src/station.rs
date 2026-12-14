@@ -328,7 +328,11 @@ impl Station {
             }
             let sort = resource.starting_sort();
             for (at, (column, _)) in sort.iter().enumerate() {
-                if resource.repo.nullable(column).is_none() {
+                let figure = resource
+                    .fields
+                    .iter()
+                    .any(|f| &f.key == column && f.tally.is_some() && f.sortable);
+                if !figure && resource.repo.nullable(column).is_none() {
                     return Err(Error::Message(format!(
                         "admin resource `{}`: can't sort by `{column}`, there's no such column",
                         resource.name
@@ -497,11 +501,10 @@ impl Station {
                 )));
             }
             for action in &resource.actions {
-                if let Some(field) = action
-                    .fields
-                    .iter()
-                    .find(|f| f.target.is_some() || matches!(f.kind, Kind::Computed | Kind::File))
-                {
+                if let Some(field) = action.fields.iter().find(|f| {
+                    f.target.is_some()
+                        || matches!(f.kind, Kind::Computed | Kind::File | Kind::Aggregate)
+                }) {
                     return Err(Error::Message(format!(
                         "admin resource `{}`: action `{}` can't ask for field `{}`, \
                          its kind has no input there",
@@ -612,6 +615,44 @@ impl Station {
                         "admin resource `{}`: no resource `{}` with column `{}`",
                         resource.name, target.resource, target.display
                     )));
+                }
+            }
+            for field in &resource.fields {
+                let Some(tally) = &field.tally else {
+                    continue;
+                };
+                let wrong = |why: String| {
+                    Err(Error::Message(format!(
+                        "admin resource `{}`: `{}` {why}",
+                        resource.name, field.key
+                    )))
+                };
+                let child = relations::find(&self.resources, &tally.resource);
+                let Some(child) = child.filter(|child| {
+                    child.fields.iter().any(|f| {
+                        f.key == tally.key
+                            && f.kind == Kind::BelongsTo
+                            && relations::points_at(&self.resources, f, resource)
+                    })
+                }) else {
+                    return wrong(format!(
+                        "needs resource `{}` with a `belongs_to` field `{}` pointing back",
+                        tally.resource, tally.key
+                    ));
+                };
+                if let Some(column) = &tally.sum {
+                    if child.repo.integer_range(column).is_none() && !child.repo.is_float(column) {
+                        return wrong(format!(
+                            "can't add up `{column}`, it needs an integer or float column"
+                        ));
+                    }
+                }
+                if field.searchable {
+                    return wrong("can't be searched".to_string());
+                }
+                // Its subquery couldn't tell its own rows from those outside.
+                if field.sortable && child.repo.table() == resource.repo.table() {
+                    return wrong("counts its own table, which can't be sorted by yet".to_string());
                 }
             }
             for many in &resource.has_many {

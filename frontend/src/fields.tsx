@@ -44,6 +44,21 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
   switch (field.kind) {
     case 'number':
       return <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
+    case 'aggregate': {
+      const figure = <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
+      const { tally } = field;
+      if (!tally?.to) return figure;
+      const to =
+        tally.to === 'list'
+          ? `${href(tally.resource)}?${new URLSearchParams({ [`f.${tally.key}`]: String(row.id) })}`
+          : // The record's own page lists what was counted.
+            href(`${recordUrl.split('/').slice(-2).join('/')}`);
+      return (
+        <a href={to} className="text-brand-600 hover:underline">
+          {figure}
+        </a>
+      );
+    }
     case 'boolean':
       return <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
     case 'datetime':
