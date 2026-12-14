@@ -1,4 +1,5 @@
 import Icon from './components/Icon';
+import Tip from './components/Tip';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { type Id, request, shortId } from './api';
 import { t } from './i18n';
@@ -15,7 +16,7 @@ type Group = {
 const mac = navigator.platform.startsWith('Mac');
 
 /** A button in the menu, and the box it opens to search every resource. */
-export default function GlobalSearch({ onError }: { onError: (e: unknown) => void }) {
+export default function GlobalSearch({ narrow, onError }: { narrow?: boolean; onError: (e: unknown) => void }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -31,13 +32,19 @@ export default function GlobalSearch({ onError }: { onError: (e: unknown) => voi
 
   return (
     <>
-      <button type="button" className="btn w-full justify-between text-slate-500 md:mb-3" onClick={() => setOpen(true)}>
-        <span className="flex items-center gap-2">
-          <Icon name="search" />
-          {t('search.open')}
-        </span>
-        <kbd className="rounded border border-slate-200 px-1 text-xs text-slate-400">{mac ? '⌘K' : 'Ctrl K'}</kbd>
-      </button>
+      <Tip text={narrow ? t('search.open') : undefined} side="right" className="flex flex-col md:mb-3">
+        <button
+          type="button"
+          className={`btn w-full justify-between text-slate-500 ${narrow ? 'md:justify-center md:px-0' : ''}`}
+          onClick={() => setOpen(true)}
+        >
+          <span className="flex items-center gap-2">
+            <Icon name="search" />
+            <span className={narrow ? 'md:sr-only' : undefined}>{t('search.open')}</span>
+          </span>
+          <kbd className={`rounded border border-slate-200 px-1 text-xs text-slate-400 ${narrow ? 'md:hidden' : ''}`}>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+      </Tip>
       {open && <Panel onClose={() => setOpen(false)} onError={onError} />}
     </>
   );

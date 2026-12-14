@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
 import type { Meta } from './api';
+import Icon, { MenuIcon } from './components/Icon';
+import Tip from './components/Tip';
 import { t } from './i18n';
 import { href } from './route';
 
@@ -6,6 +9,8 @@ type Props = {
   meta: Meta;
   /** The address of what's being looked at. */
   current?: string;
+  /** Only the icons, on a wide screen. */
+  narrow?: boolean;
 };
 
 const link =
@@ -32,29 +37,30 @@ function grouped(meta: Meta) {
   return [...groups];
 }
 
-export default function Menu({ meta, current }: Props) {
+export default function Menu({ meta, current, narrow }: Props) {
   const here = (href: string) => (href === current ? 'page' : undefined);
   // Room for icons only if anything has one, so the labels line up.
   const icons = [...meta.resources, ...meta.pages].some((e) => e.icon);
-  const icon = (of?: string | null) =>
-    icons && <span aria-hidden="true" className="w-4 shrink-0 text-center">{of}</span>;
+  const entry = (to: string, label: string, drawn: ReactNode) => (
+    <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
+      <a href={to} aria-current={here(to)} className={`${link} ${narrow ? 'md:justify-center md:px-0' : ''}`}>
+        {(icons || narrow) && (
+          <span aria-hidden="true" className={`grid w-4 shrink-0 place-items-center ${icons ? '' : 'max-md:hidden'}`}>
+            {/* Collapsed, one without an icon is known by its first letter. */}
+            {drawn ?? (narrow && <span className="max-md:hidden">{[...label][0]?.toUpperCase()}</span>)}
+          </span>
+        )}
+        <span className={narrow ? 'md:sr-only' : undefined}>{label}</span>
+      </a>
+    </Tip>
+  );
   return (
     <nav className="flex flex-col gap-3">
-      {meta.dashboard && (
-        <a href={href()} aria-current={here(href())} className={link}>
-          {icon()}
-          {t('app.dashboard')}
-        </a>
-      )}
+      {meta.dashboard && entry(href(), t('app.dashboard'), icons || narrow ? <Icon name="home" /> : null)}
       {grouped(meta).map(([key, { heading, members }]) => (
-        <div key={key} className="flex flex-col gap-0.5">
-          <p className="px-2.5 pb-0.5 text-xs font-medium text-slate-500">{heading}</p>
-          {members.map((e) => (
-            <a key={e.href} href={e.href} aria-current={here(e.href)} className={link}>
-              {icon(e.icon)}
-              {e.label}
-            </a>
-          ))}
+        <div key={key} className={`flex flex-col gap-0.5 ${narrow ? 'md:border-t md:border-slate-200 md:pt-2' : ''}`}>
+          <p className={`px-2.5 pb-0.5 text-xs font-medium text-slate-500 ${narrow ? 'md:sr-only' : ''}`}>{heading}</p>
+          {members.map((e) => entry(e.href, e.label, e.icon ? <MenuIcon icon={e.icon} /> : null))}
         </div>
       ))}
     </nav>

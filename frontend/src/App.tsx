@@ -1,5 +1,6 @@
 import Icon from './components/Icon';
 import Mark from './components/Mark';
+import Tip from './components/Tip';
 import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from './api';
 import { forgetTrails } from './browse';
@@ -17,6 +18,8 @@ import { place } from './place';
 import { href, mayLeave, NAVIGATED, readRoute } from './route';
 import Show from './Show';
 
+const SIDEBAR = 'stationmaster_sidebar';
+
 // Routes under `/admin`: nothing (the dashboard, if any), {resource}, {resource}/new,
 // {resource}/{id}[/edit], and _pages/{key} for the app's own pages.
 // `new` may be followed by `?{key}={id}&from={resource}`, to start a related record,
@@ -33,6 +36,12 @@ export default function App() {
   const [ready, setReady] = useState(false);
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
+  // Whether the sidebar is down to its icons, on a wide one. Kept for next time.
+  const [narrow, setNarrow] = useState(() => localStorage.getItem(SIDEBAR) === 'narrow');
+  const collapse = () => {
+    localStorage.setItem(SIDEBAR, narrow ? 'wide' : 'narrow');
+    setNarrow(!narrow);
+  };
 
   useEffect(() => {
     request<Locale>('/admin/api/locale')
@@ -109,25 +118,40 @@ export default function App() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
+      <aside className={`flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:overflow-y-auto md:border-b-0 md:border-r ${narrow ? 'md:w-14 md:px-2' : 'md:w-56'}`}>
         <div className="mb-4 flex items-center justify-between gap-3 md:mb-3">
-          <a href={href()} className="flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900">
+          <a href={href()} className={`flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900 ${narrow ? 'md:mx-auto md:px-0' : ''}`}>
             <Mark title={meta.title} />
-            {meta.title}
+            <span className={narrow ? 'md:sr-only' : undefined}>{meta.title}</span>
           </a>
           <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
             {t('app.menu')}
           </button>
         </div>
-        {meta.search && <GlobalSearch onError={onError} />}
+        {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
-          <Menu meta={meta} current={current} />
+          <Menu meta={meta} current={current} narrow={narrow} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 md:mt-auto">
-            <LocaleSwitcher />
-            <button type="button" className="btn" onClick={() => mayLeave() && logout()}>
-              <Icon name="logout" />
-              {t('actions.sign_out')}
-            </button>
+            <div className={narrow ? 'md:hidden' : 'contents'}>
+              <LocaleSwitcher />
+            </div>
+            <Tip text={narrow ? t('actions.sign_out') : undefined} side="right" className={narrow ? 'md:mx-auto' : 'inline-flex'}>
+              <button type="button" className={`btn ${narrow ? 'md:w-10 md:px-0' : ''}`} onClick={() => mayLeave() && logout()}>
+                <Icon name="logout" />
+                <span className={narrow ? 'md:sr-only' : undefined}>{t('actions.sign_out')}</span>
+              </button>
+            </Tip>
+            <Tip text={narrow ? t('app.expand') : undefined} side="right" className={`max-md:hidden ${narrow ? 'md:mx-auto' : 'inline-flex'}`}>
+              <button
+                type="button"
+                className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                aria-label={t(narrow ? 'app.expand' : 'app.collapse')}
+                aria-pressed={narrow}
+                onClick={collapse}
+              >
+                <Icon name="sidebar" />
+              </button>
+            </Tip>
           </div>
         </div>
       </aside>

@@ -54,8 +54,23 @@ names under `resources.products.sections.Pricing`.
 
 ## Menu
 
-Group resources under headings and give them an emoji:
+Group resources under headings and give them an icon:
 
 ```rust
-products::resource().group("Shop").icon("📦")
+products::resource().group("Shop").icon("box")
 ```
+
+`.icon()` takes one of three things, on a resource or a page:
+
+- A name the panel draws itself: `bell`, `box`, `briefcase`, `building`,
+  `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`,
+  `folder`, `gift`, `globe`, `heart`, `home`, `image`, `inbox`, `layers`,
+  `list`, `lock`, `mail`, `message`, `money`, `settings`, `shield`, `star`,
+  `tag`, `truck`, `user` or `users`.
+- The address of a picture your app serves, starting with `/`, such as
+  `/static/icons/invoice.svg`. It is used as a stencil: only its shape shows,
+  in the colour of the text.
+- Anything else is written as it is, so an emoji works: `.icon("📦")`.
+
+The sidebar can be collapsed to its icons. An entry without one then shows its
+first letter.

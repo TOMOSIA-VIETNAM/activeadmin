@@ -162,10 +162,12 @@ impl Resource {
         self
     }
 
-    /// An emoji shown before its name in the menu.
+    /// The picture before its name in the menu: the name of one the panel draws
+    /// (`"box"`, `"users"`, …; see `docs/resources.md`), the address of one your
+    /// app serves (`"/static/icons/box.svg"`), or an emoji.
     ///
     /// ```ignore
-    /// .icon("📦")
+    /// .icon("box")
     /// ```
     #[must_use]
     pub fn icon(mut self, icon: &str) -> Self {
