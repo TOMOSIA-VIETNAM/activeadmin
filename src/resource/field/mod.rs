@@ -1,6 +1,7 @@
 //! One column of a resource: its kind, how its values are checked, and what
 //! some kinds need besides.
 
+mod accept;
 mod computed;
 mod constraints;
 mod password;
@@ -10,6 +11,7 @@ mod rules;
 mod upload;
 mod validation;
 
+pub(crate) use accept::MAX_BYTES;
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
 pub(crate) use validation::{validate_input, Write};
@@ -101,6 +103,12 @@ pub struct Field {
     pub(crate) component: Option<String>,
     /// Set by [`Field::pictures`].
     pub(crate) pictures: bool,
+    /// Set by [`Field::accept`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) accept: Option<Vec<String>>,
+    /// Set by [`Field::max_size`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) max_size: Option<u64>,
     /// Set by [`Field::visible_if`].
     #[serde(skip)]
     pub(crate) see: Option<Gate>,
@@ -138,6 +146,8 @@ impl Field {
             section: None,
             component: None,
             pictures: false,
+            accept: None,
+            max_size: None,
             see: None,
             edit: None,
         }

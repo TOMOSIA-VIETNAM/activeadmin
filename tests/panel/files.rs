@@ -222,3 +222,87 @@ async fn abandoned_uploads_can_be_swept_from_disk() {
     sweeps_only_what_no_record_holds(App { router }, ctx).await;
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Documents whose attachment takes only what `field` says.
+async fn mounting(field: Field) -> Result<App, String> {
+    let mut ctx = context().await;
+    ctx.storage = loco_rs::storage::Storage::single(loco_rs::storage::drivers::mem::new()).into();
+    let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
+        .field(Field::text("name"))
+        .field(field)
+        .authorize(|_, _, _| async { true });
+    Station::new("Test")
+        .resource(resource)
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .map(|router| App { router })
+        .map_err(|e| e.to_string())
+}
+
+#[tokio::test]
+async fn refuses_a_file_the_field_does_not_take() {
+    let field = Field::file("attachment")
+        .accept(&["image/*", ".csv"])
+        .max_size(11 * 1024 * 1024);
+    let app = mounting(field).await.unwrap();
+    let send = |name: &'static str, content: Vec<u8>| {
+        let url = format!("{DOCUMENTS}/uploads/attachment?filename={name}");
+        let app = &app;
+        async move {
+            let (status, _, body) = app.raw("POST", &url, "admin", content).await;
+            (status, String::from_utf8(body).unwrap())
+        }
+    };
+    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+
+    let (status, body) = send("a.png", png.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    for (name, content) in [("a.png", b"<html>".to_vec()), ("a.html", png.clone())] {
+        let (status, body) = send(name, content).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{name}: {body}");
+        let body: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            body["errors"]["attachment"], "Attachment must be one of: image/*, .csv",
+            "{body}"
+        );
+    }
+
+    // Past the usual 10 MB, up to the field's own limit.
+    let (status, body) = send("a.csv", vec![b'a'; 10 * 1024 * 1024 + 1]).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (status, _) = send("a.csv", vec![b'a'; 11 * 1024 * 1024 + 1]).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+
+    let meta = app.get("/admin/api/meta").await.1;
+    let shown = &meta["resources"][0]["fields"][1];
+    assert_eq!(shown["accept"], json!(["image/*", ".csv"]), "{meta}");
+    assert_eq!(shown["max_size"], 11 * 1024 * 1024);
+}
+
+#[tokio::test]
+async fn holds_each_field_to_its_own_size() {
+    let app = mounting(Field::file("attachment").max_size(4))
+        .await
+        .unwrap();
+    let url = format!("{DOCUMENTS}/uploads/attachment?filename=a");
+    let (status, _, body) = app.raw("POST", &url, "admin", vec![1; 5]).await;
+    let body = String::from_utf8(body).unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.contains("Attachment can be at most"), "{body}");
+    assert_eq!(
+        app.raw("POST", &url, "admin", vec![1; 4]).await.0,
+        StatusCode::CREATED
+    );
+}
+
+#[tokio::test]
+async fn refuses_an_upload_rule_at_boot() {
+    for field in [
+        Field::file("attachment").accept(&["text/csv"]),
+        Field::file("attachment").max_size(0),
+        Field::text("attachment").accept(&["image/*"]),
+    ] {
+        let refused = mounting(field).await.err().expect("mounted");
+        assert!(refused.contains("field `attachment`"), "{refused}");
+    }
+}

@@ -26,7 +26,7 @@ use axum::{
 };
 use loco_rs::app::AppContext;
 
-use crate::Station;
+use crate::{resource::MAX_BYTES, Station};
 
 #[derive(Clone)]
 struct StationState {
@@ -42,6 +42,15 @@ impl FromRef<StationState> for AppContext {
 }
 
 pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
+    // Room for the biggest file any field takes; each upload is then held to
+    // its own field's limit.
+    let biggest = station
+        .resources
+        .iter()
+        .flat_map(|r| &r.fields)
+        .filter_map(|f| f.max_size)
+        .fold(MAX_BYTES, u64::max);
+    let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
     let state = StationState {
         ctx,
         station: Arc::new(station),
@@ -63,7 +72,7 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
         .route("/resources/{name}/bulk-delete", post(bulk::delete))
         .route(
             "/resources/{name}/uploads/{field}",
-            post(files::upload).layer(DefaultBodyLimit::max(files::MAX_BYTES)),
+            post(files::upload).layer(DefaultBodyLimit::max(biggest)),
         )
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/{id}/history", get(history::show))

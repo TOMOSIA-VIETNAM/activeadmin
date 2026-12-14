@@ -71,6 +71,7 @@ list:
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
 form:
+  too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"
   replace_file: "Đổi file khác"
@@ -141,6 +142,8 @@ errors:
   in_use_hidden: "Không thể xoá: đang được dùng ở nơi khác"
   database: Lỗi cơ sở dữ liệu
   storage: Không truy cập được kho lưu file
+  file_too_big: "%{field} không được lớn hơn %{size}"
+  file_type: "%{field} chỉ nhận: %{types}"
   not_a_picture: Ảnh phải là PNG, JPEG, GIF hoặc WebP
   outside_rows: "Không lưu được: sau khi lưu bạn sẽ không còn thấy bản ghi này"
   not_found: Không tìm thấy

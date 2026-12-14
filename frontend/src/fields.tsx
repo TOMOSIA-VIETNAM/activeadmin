@@ -1,12 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
+import { ApiError, download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
 import { useChoices, useMatches, useNamed } from './choices';
+import FieldError from './components/FieldError';
 import Custom, { componentFor } from './Custom';
 import { locale, t } from './i18n';
 import Picture, { imageType } from './Picture';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 import { href } from './route';
+
+/** What a `file` field takes when it doesn't say. */
+const MAX_BYTES = 10 * 1024 * 1024;
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
 const RichEditor = lazy(() => import('./RichEditor'));
@@ -129,11 +133,20 @@ type InputProps = {
 function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: InputProps) {
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<{ path: string; file: File }>();
+  // Said here, by the file: the top of a long form is out of sight.
+  const [refused, setRefused] = useState('');
   const path = typeof value === 'string' ? value : '';
   // A new upload isn't on the record yet, so preview the file that was picked.
   const source = picked?.path === path ? picked.file : savedUrl;
 
   const pick = (file: File) => {
+    setRefused('');
+    // Not worth sending: the server would refuse it.
+    const limit = field.max_size ?? MAX_BYTES;
+    if (file.size > limit) {
+      const size = `${Math.round((limit / 1024 / 1024) * 10) / 10} MB`;
+      return setRefused(t('form.too_big', { field: field.label, size }));
+    }
     setUploading(true);
     onBusy?.(true);
     upload(uploadUrl, file)
@@ -141,7 +154,11 @@ function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onErro
         setPicked({ path, file });
         onChange(path);
       })
-      .catch(onError)
+      .catch((e) => {
+        // Signed out is for the whole page to deal with.
+        if (e instanceof ApiError && e.status === 401) onError(e);
+        else setRefused((e as Error).message);
+      })
       .finally(() => {
         setUploading(false);
         onBusy?.(false);
@@ -149,34 +166,38 @@ function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onErro
   };
 
   return (
-    <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
-      {source && imageType(path) && <Picture source={source} path={path} />}
-      {path && <span className="font-medium">{fileName(path)}</span>}
-      {/* The browser's own control speaks its own language and forgets the saved file. */}
-      <input
-        id={field.key}
-        type="file"
-        className="peer sr-only"
-        disabled={uploading}
-        onChange={(e) => {
-          if (e.target.files?.[0]) pick(e.target.files[0]);
-          // So the same file can be picked again after removing it.
-          e.target.value = '';
-        }}
-      />
-      <label
-        htmlFor={field.key}
-        className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:cursor-default peer-disabled:opacity-40"
-      >
-        {t(path ? 'form.replace_file' : 'form.choose_file')}
-      </label>
-      {uploading && <span className="text-slate-400">{t('form.uploading')}</span>}
-      {path && !field.required && (
-        <button type="button" className="cursor-pointer text-red-600 hover:underline" onClick={() => onChange(null)}>
-          {t('form.remove_file')}
-        </button>
-      )}
-    </div>
+    <>
+      <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
+        {source && imageType(path) && <Picture source={source} path={path} />}
+        {path && <span className="font-medium">{fileName(path)}</span>}
+        {/* The browser's own control speaks its own language and forgets the saved file. */}
+        <input
+          id={field.key}
+          type="file"
+          accept={field.accept?.join(',')}
+          className="peer sr-only"
+          disabled={uploading}
+          onChange={(e) => {
+            if (e.target.files?.[0]) pick(e.target.files[0]);
+            // So the same file can be picked again after removing it.
+            e.target.value = '';
+          }}
+        />
+        <label
+          htmlFor={field.key}
+          className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:cursor-default peer-disabled:opacity-40"
+        >
+          {t(path ? 'form.replace_file' : 'form.choose_file')}
+        </label>
+        {uploading && <span className="text-slate-400">{t('form.uploading')}</span>}
+        {path && !field.required && (
+          <button type="button" className="cursor-pointer text-red-600 hover:underline" onClick={() => { setRefused(''); onChange(null); }}>
+            {t('form.remove_file')}
+          </button>
+        )}
+      </div>
+      <FieldError message={refused} />
+    </>
   );
 }
 
