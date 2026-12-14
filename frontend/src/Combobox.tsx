@@ -126,7 +126,7 @@ export default function Combobox(props: Props) {
           id={list}
           role="listbox"
           popover="manual"
-          className="inset-auto m-0 max-h-64 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-lg"
+          className="popup inset-auto m-0 max-h-64 overflow-y-auto rounded-md py-1 text-sm text-slate-700"
           // Dragging its scrollbar mustn't take focus from the box.
           onMouseDown={(e) => e.preventDefault()}
         >

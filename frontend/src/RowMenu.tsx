@@ -37,7 +37,7 @@ export default function RowMenu({ label, children }: { label: string; children: 
         popover="auto"
         onToggle={place}
         onClick={() => menu.current?.hidePopover()}
-        className="fixed inset-auto m-0 min-w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+        className="popup fixed inset-auto m-0 min-w-44 rounded-xl p-1.5"
       >
         {children}
       </div>
