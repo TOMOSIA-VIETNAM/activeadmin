@@ -9,7 +9,7 @@ type Props = {
 };
 
 const link =
-  'group flex min-h-8 items-center gap-2 rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700';
+  'group flex min-h-8 pointer-coarse:min-h-10 items-center gap-2 rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700';
 
 type Entry = { href: string; label: string; icon: string | null; group: string | null };
 

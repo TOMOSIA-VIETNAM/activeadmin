@@ -23,7 +23,7 @@ actions:
   next: Sau
 app:
   menu: Menu
-  resources: Resources
+  resources: Dữ liệu
   dashboard: Tổng quan
   pages: Trang
   page_not_drawn: Chưa có script nào vẽ trang này.

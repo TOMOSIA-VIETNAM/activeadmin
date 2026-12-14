@@ -28,7 +28,7 @@ export default function RowMenu({ label, children }: { label: string; children: 
         type="button"
         popoverTarget={id}
         aria-label={`${t('list.more')} ${label}`}
-        className="grid size-7 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        className="grid size-7 pointer-coarse:size-10 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
       >
         <Icon name="more" />
       </button>
