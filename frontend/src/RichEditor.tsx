@@ -53,7 +53,15 @@ export default function RichEditor(props: Props) {
     editor.id = id;
     editor.setAttribute('input', input.id);
     editor.className = 'trix-content';
-    editor.addEventListener('trix-change', () => latest.current.onChange(input.value));
+    // Loading rewrites the markup a little. That's not the user changing it.
+    let loaded: string | undefined;
+    editor.addEventListener('trix-initialize', () => (loaded = input.value));
+    editor.addEventListener('trix-change', () => {
+      if (loaded === undefined || input.value === loaded) return;
+      // From here on every change counts, undoing back to the start included.
+      loaded = '\0';
+      latest.current.onChange(input.value);
+    });
     // Dropped, pasted and picked files all pass through here.
     editor.addEventListener('trix-file-accept', (event) => {
       const { file } = event as Event & { file: File };
