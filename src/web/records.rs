@@ -16,7 +16,7 @@ use crate::{
         relations::{self, Wanted},
         Write,
     },
-    Action, Resource, Rows,
+    Action, Resource, Rows, View,
 };
 
 type Input = Json<Map<String, Value>>;
@@ -107,7 +107,10 @@ async fn page_of(
     let allowed = allowed(admin, state, resource, &rows).await;
     relations::load_links(&state.ctx.db, resource, &mut rows).await?;
     add_labels(admin, state, resource, &mut rows).await?;
-    let mut rows: Vec<_> = rows.into_iter().map(|row| present(resource, row)).collect();
+    let mut rows: Vec<_> = rows
+        .into_iter()
+        .map(|row| present(resource, row, View::Index))
+        .collect();
     for (row, can) in rows.iter_mut().zip(allowed) {
         row["_can"] = can;
     }
@@ -162,10 +165,14 @@ async fn allowed(
     allowed
 }
 
-/// Cut a row down to what the resource shows, keeping its labels.
-pub(super) fn present(resource: &Resource, mut row: Value) -> Value {
+/// Cut a row down to what the resource shows on `view`, keeping its labels.
+pub(super) fn present(resource: &Resource, mut row: Value, view: View) -> Value {
     let labels = row.as_object_mut().and_then(|r| r.remove("_labels"));
-    let mut shown = resource.present(row);
+    // Formatting reads the whole record, as it was.
+    let mut shown = resource.present(row.clone());
+    if let Some(fields) = shown.as_object_mut() {
+        resource.add_formatted(view, &row, fields);
+    }
     if let Some(labels) = labels {
         shown["_labels"] = labels;
     }
@@ -204,7 +211,7 @@ pub(super) async fn show(
         .pop();
     relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
     add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
-    let mut row = present(resource, row);
+    let mut row = present(resource, row, View::Show);
     if let Some(can) = can {
         row["_can"] = can;
     }

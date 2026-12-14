@@ -394,6 +394,22 @@ impl Station {
                     resource.name
                 )));
             }
+            if let Some((field, wrong)) = resource
+                .fields
+                .iter()
+                .find_map(|f| Some((f, f.bad_format()?)))
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}`: {wrong}",
+                    resource.name, field.key
+                )));
+            }
+            if let Some(field) = asked.clone().find(|f| f.has_format()) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}` of an action can't use `parse` or `format`",
+                    resource.name, field.key
+                )));
+            }
             if let Some(field) = asked.clone().find(|f| f.has_condition()) {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: field `{}` of an action has no record to depend on",

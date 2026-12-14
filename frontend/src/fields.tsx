@@ -33,6 +33,10 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
     return <span className="text-slate-400">—</span>;
   }
+  const formatted = row._formatted?.[field.key];
+  if (formatted !== undefined) {
+    return <span className={field.kind === 'textarea' ? 'whitespace-pre-wrap' : ''}>{formatted}</span>;
+  }
   const show = componentFor(field)?.show;
   if (show) {
     return <Custom redraw={row} draw={(el) => show(el, value, { field, record: row })} fallback={String(value)} />;

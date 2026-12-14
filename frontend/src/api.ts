@@ -81,6 +81,8 @@ export type Row = {
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */
   _labels?: Record<string, string | string[]>;
+  /** Values as the app words them, by field. */
+  _formatted?: Record<string, string>;
   /** What to call the record, if its resource names a column for that. */
   _title?: unknown;
   /** Which version this is, if its resource notices edit conflicts. */

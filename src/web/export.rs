@@ -9,7 +9,7 @@ use axum::{
 };
 
 use super::{auth::Admin, error::Error, records, StationState};
-use crate::{resource::relations, Action};
+use crate::{resource::relations, Action, View};
 
 /// Most rows one export holds.
 const MAX_ROWS: u64 = 10_000;
@@ -42,7 +42,7 @@ pub(super) async fn csv(
     }
     let rows: Vec<_> = rows
         .into_iter()
-        .map(|row| records::present(resource, row))
+        .map(|row| records::present(resource, row, View::Export))
         .collect();
     let headers = [
         (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),

@@ -4,6 +4,7 @@
 mod accept;
 mod computed;
 mod constraints;
+mod format;
 mod password;
 pub(crate) mod picture;
 pub(crate) mod rich_text;
@@ -12,6 +13,7 @@ mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
+pub use format::View;
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
 pub(crate) use validation::{validate_input, Write};
@@ -25,6 +27,7 @@ use crate::resource::{
 };
 use computed::Computer;
 use constraints::Constraints;
+use format::{Formats, Parser};
 use password::Hasher;
 use rules::Rules;
 
@@ -112,6 +115,12 @@ pub struct Field {
     /// Set by [`Field::max_size`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) max_size: Option<u64>,
+    /// Set by [`Field::parse`].
+    #[serde(skip)]
+    pub(crate) parser: Option<Parser>,
+    /// Set by [`Field::format`] and [`Field::format_on`].
+    #[serde(skip)]
+    pub(crate) formats: Formats,
     /// Set by [`Field::readonly_on_edit`].
     #[serde(skip)]
     pub(crate) lock_on_edit: bool,
@@ -163,6 +172,8 @@ impl Field {
             pictures: false,
             accept: None,
             max_size: None,
+            parser: None,
+            formats: Formats::default(),
             lock_on_edit: false,
             lock_when: None,
             show_when: None,
