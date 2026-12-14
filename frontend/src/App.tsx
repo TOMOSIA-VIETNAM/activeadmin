@@ -1,3 +1,5 @@
+import Icon from './components/Icon';
+import Mark from './components/Mark';
 import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from './api';
 import { forgetTrails } from './browse';
@@ -109,7 +111,8 @@ export default function App() {
     <div className="min-h-screen md:flex">
       <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:h-screen md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="mb-4 flex items-center justify-between gap-3 md:mb-3">
-          <a href={href()} className="px-2.5 text-base font-bold tracking-tight text-slate-900">
+          <a href={href()} className="flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900">
+            <Mark title={meta.title} />
             {meta.title}
           </a>
           <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
@@ -119,9 +122,10 @@ export default function App() {
         {meta.search && <GlobalSearch onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} />
-          <div className="mt-4 flex flex-col items-start gap-2 md:mt-auto">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 md:mt-auto">
             <LocaleSwitcher />
             <button type="button" className="btn" onClick={() => mayLeave() && logout()}>
+              <Icon name="logout" />
               {t('actions.sign_out')}
             </button>
           </div>

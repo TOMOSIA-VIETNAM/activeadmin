@@ -92,17 +92,32 @@ function BulkForm({ resource, ids, onDone, onCancel, onError }: Props & { onCanc
             {f.label}
           </label>
           <div className={ticked.includes(f.key) ? '' : 'opacity-50'}>
-            <Input
-              field={f}
-              value={values[f.key]}
-              onChange={(v) => {
-                setValues((c) => ({ ...c, [f.key]: v }));
-                tick(f.key, true);
-              }}
-              choicesUrl={`${endpoint(resource)}/options/${f.key}`}
-              uploadUrl=""
-              onError={onError}
-            />
+            {f.kind === 'boolean' ? (
+              <select
+                className="input"
+                aria-label={f.label}
+                value={String(values[f.key] ?? false)}
+                onChange={(e) => {
+                  setValues((c) => ({ ...c, [f.key]: e.target.value === 'true' }));
+                  tick(f.key, true);
+                }}
+              >
+                <option value="true">{t('values.true_label')}</option>
+                <option value="false">{t('values.false_label')}</option>
+              </select>
+            ) : (
+              <Input
+                field={f}
+                value={values[f.key]}
+                onChange={(v) => {
+                  setValues((c) => ({ ...c, [f.key]: v }));
+                  tick(f.key, true);
+                }}
+                choicesUrl={`${endpoint(resource)}/options/${f.key}`}
+                uploadUrl=""
+                onError={onError}
+              />
+            )}
           </div>
           <FieldError message={errors[f.key]} />
         </div>

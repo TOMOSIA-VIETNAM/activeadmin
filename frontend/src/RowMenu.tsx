@@ -1,4 +1,5 @@
 import { type ReactNode, type ToggleEvent, useId, useRef } from 'react';
+import Icon from './components/Icon';
 import { t } from './i18n';
 
 /**
@@ -27,9 +28,9 @@ export default function RowMenu({ label, children }: { label: string; children: 
         type="button"
         popoverTarget={id}
         aria-label={`${t('list.more')} ${label}`}
-        className="grid size-7 cursor-pointer place-items-center rounded-md text-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        className="grid size-7 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
       >
-        ⋯
+        <Icon name="more" />
       </button>
       <div
         ref={menu}
@@ -37,7 +38,7 @@ export default function RowMenu({ label, children }: { label: string; children: 
         popover="auto"
         onToggle={place}
         onClick={() => menu.current?.hidePopover()}
-        className="popup fixed inset-auto m-0 min-w-44 rounded-xl p-1.5"
+        className="popup fixed inset-auto m-0 min-w-44 rounded-lg p-1"
       >
         {children}
       </div>

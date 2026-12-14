@@ -1,3 +1,4 @@
+import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
@@ -222,6 +223,7 @@ export default function Form({ resource, id, start, onError }: Props) {
 
   return (
     <>
+      <Crumbs href={listPage(resource.name)} label={resource.label} />
       <h1 className="mb-3 text-xl font-semibold">
         {id
           ? title

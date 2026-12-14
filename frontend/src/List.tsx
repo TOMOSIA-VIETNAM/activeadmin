@@ -1,5 +1,6 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import Actions, { actionsOn } from './Actions';
+import Icon from './components/Icon';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
@@ -255,15 +256,19 @@ export default function List({ resource, onError, related }: Props) {
               aria-pressed={trashed}
               onClick={() => showTrash(!trashed)}
             >
+              <Icon name="trash" />
               {t('list.trash')}
             </button>
           )}
           {!related && resource.exportable && (
-            <button type="button" className="btn" onClick={exportCsv}>{t('actions.export')}</button>
+            <button type="button" className="btn" onClick={exportCsv}>
+              <Icon name="download" />
+              {t('actions.export')}
+            </button>
           )}
           {canAdd && (
             <a href={newPage} className="btn-primary">
-              <span aria-hidden="true">+</span>
+              <Icon name="plus" />
               {t('actions.new')}
             </a>
           )}
@@ -278,14 +283,19 @@ export default function List({ resource, onError, related }: Props) {
         {toolbar && (
           <div inert={covered} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
-              <input
-                className="input max-w-xs"
-                type="search"
-                aria-label={t('list.search')}
-                placeholder={`${t('list.search')}…`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <div className="relative w-full max-w-xs">
+                <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
+                  <Icon name="search" />
+                </span>
+                <input
+                  className="input pl-8"
+                  type="search"
+                  aria-label={t('list.search')}
+                  placeholder={`${t('list.search')}…`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
             )}
             <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
           </div>
@@ -318,7 +328,7 @@ export default function List({ resource, onError, related }: Props) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
               <tr>
                 {selectable && (
                   <th className="w-10 px-3 py-2">

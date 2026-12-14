@@ -1,3 +1,4 @@
+import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
 import { around, recall } from './browse';
@@ -73,9 +74,19 @@ export default function Show({ resource, resources, id, onError }: Props) {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+        <div>
+          <Crumbs href={list} label={resource.label} />
+          <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
+          {/* Apart from the rest, so it isn't hit on the way to them. */}
+          {!row?._trashed && can?.delete && (
+            <>
+              <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
+            </>
+          )}
           <a href={list} className="btn">{t('actions.back')}</a>
           {row?._trashed ? (
             <TrashButtons
@@ -91,9 +102,6 @@ export default function Show({ resource, resources, id, onError }: Props) {
           ) : (
             <>
               {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
-              {can?.delete && (
-                <button type="button" className="btn-danger" onClick={remove}>{t('actions.delete')}</button>
-              )}
               {row && resource.duplicate && (
                 <a href={`${base}/new?copy=${id}`} className="btn">{t('actions.duplicate')}</a>
               )}

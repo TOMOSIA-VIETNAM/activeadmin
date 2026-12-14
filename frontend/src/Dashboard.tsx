@@ -13,9 +13,9 @@ function Bars({ bars }: { bars: Bar[] }) {
       {bars.map((b, i) => (
         <li key={i} title={`${b.label}: ${format(b.value)}`} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 rounded hover:bg-slate-50">
           <span className="truncate text-slate-500">{b.label}</span>
-          <span className="h-3">
+          <span className="h-2 overflow-hidden rounded-full bg-slate-100">
             <span
-              className="block h-full rounded-r bg-brand-600"
+              className="block h-full rounded-full bg-brand-500"
               style={{ width: `${largest > 0 ? (Math.max(b.value, 0) / largest) * 100 : 0}%` }}
             />
           </span>
@@ -46,7 +46,7 @@ export default function Dashboard({ onError }: { onError: (e: unknown) => void }
             <h2 className="text-sm font-medium text-slate-500">{c.label}</h2>
             {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
             {c.data?.bars && <Bars bars={c.data.bars} />}
-            {c.data && !c.data.bars && <p className="mt-1 text-2xl font-semibold">{format(c.data.value)}</p>}
+            {c.data && !c.data.bars && <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{format(c.data.value)}</p>}
           </section>
         ))}
       </div>
