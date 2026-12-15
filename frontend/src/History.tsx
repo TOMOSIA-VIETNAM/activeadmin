@@ -2,6 +2,7 @@ import { currencyOf, placesOf, showMoney } from './money';
 import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
 import { AT_ONCE, nameOf } from './choices';
+import { pairsText } from './keyvalue';
 import { moment } from './fields';
 import { t, locale } from './i18n';
 
@@ -68,6 +69,8 @@ function words(field: Field, value: unknown, named: Named, record: Record<string
       return named(field, value as Id);
     case 'file':
       return fileName(String(value));
+    case 'key_value':
+      return pairsText(value) || '—';
     default:
       return typeof value === 'object' ? JSON.stringify(value) : String(value);
   }

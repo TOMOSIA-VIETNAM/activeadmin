@@ -328,6 +328,10 @@ impl Field {
                 .as_str()
                 .filter(|text| self.look.language.is_none_or(|l| l.accepts(text)))
                 .map(Value::from),
+            Kind::KeyValue => value
+                .as_object()
+                .filter(|pairs| self.fits_pairs(pairs))
+                .map(|_| value.clone()),
             Kind::Email => value
                 .as_str()
                 .map(str::trim)

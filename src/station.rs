@@ -661,7 +661,7 @@ impl Station {
             // Searching or sorting a password would give away its hash.
             if let Some(field) = resource.fields.iter().find(|f| {
                 (f.kind == Kind::Password && (f.sortable || f.searchable))
-                    || (f.kind == Kind::Json && f.searchable)
+                    || (matches!(f.kind, Kind::Json | Kind::KeyValue) && f.searchable)
             }) {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: field `{}` can't be searched or sorted that way",

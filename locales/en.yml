@@ -102,6 +102,10 @@ form:
   no_choice: None
   currency_first: Choose a currency first
   add_tag: Add a tag…
+  key_header: Key
+  value_header: Value
+  add_row: Add a row
+  remove_row: "Remove %{key}"
   markdown_write: Write
   markdown_preview: Preview
   markdown_empty: Nothing to preview

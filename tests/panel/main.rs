@@ -34,6 +34,7 @@ mod history;
 mod hooks;
 mod inline;
 mod interface;
+mod key_value;
 mod list_where;
 mod lists;
 mod many_files;
