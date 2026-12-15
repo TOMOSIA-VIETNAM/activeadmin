@@ -1,10 +1,11 @@
 //! Filters the app writes itself: a condition made from what the user picks.
 
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
+use loco_rs::app::AppContext;
 use sea_orm::Condition;
 
-use crate::resource::{Choice, Resource};
+use crate::resource::{access::Gate, field::Source, Choice, Choosing, Resource};
 
 type Make = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
 
@@ -31,6 +32,11 @@ pub struct CustomFilter {
     pub(crate) many: bool,
     /// Set by [`CustomFilter::default`].
     pub(crate) default: Option<String>,
+    /// Set by [`CustomFilter::select_from`]: the choices are filled in, for
+    /// each user, in the copy of the resource made for them.
+    pub(crate) source: Option<Source>,
+    /// Set by [`CustomFilter::visible_if`].
+    pub(crate) see: Option<Gate>,
     condition: Make,
 }
 
@@ -54,8 +60,60 @@ impl CustomFilter {
             choices: Some(choices),
             many: false,
             default: None,
+            source: None,
+            see: None,
             condition: Arc::new(condition),
         }
+    }
+
+    /// A dropdown whose `(value, label)` choices the app works out, such as out
+    /// of the database or for whoever is asking. `condition` is only ever
+    /// given one of the values offered to that user.
+    ///
+    /// ```ignore
+    /// CustomFilter::select_from(
+    ///     "warehouse",
+    ///     "Warehouse",
+    ///     |choosing| async move { warehouses_of(&choosing.ctx.db, &choosing.user_pid).await },
+    ///     |value| Condition::all().add(products::Column::Warehouse.eq(value)),
+    /// )
+    /// ```
+    ///
+    /// It runs each time the panel loads what the user may see, so keep it
+    /// quick. The choices are then what the filter takes, so a value offered to
+    /// someone else is refused. It has no [`default`](CustomFilter::default),
+    /// which would have to be known at boot.
+    pub fn select_from<C, Fut, F>(key: &str, label: &str, choices: C, condition: F) -> Self
+    where
+        C: Fn(Choosing) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Vec<(String, String)>> + Send + 'static,
+        F: Fn(&str) -> Condition + Send + Sync + 'static,
+    {
+        Self {
+            // Until filled in, it takes nothing.
+            choices: Some(Vec::new()),
+            source: Some(Source::new(choices)),
+            ..Self::select(key, label, &[], condition)
+        }
+    }
+
+    /// Show this filter only to users `check` says yes to, given their `pid`.
+    /// For everyone else it doesn't exist: not in the list's filters, and a
+    /// request that sets it is refused.
+    ///
+    /// ```ignore
+    /// CustomFilter::text("cost", "Cost", cost).visible_if(|ctx, pid| async move {
+    ///     is_manager(&ctx, &pid).await
+    /// })
+    /// ```
+    #[must_use]
+    pub fn visible_if<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.see = Some(Gate::new(check));
+        self
     }
 
     /// A list of `(value, label)` choices, any number of which may be picked.
@@ -104,7 +162,16 @@ impl CustomFilter {
             choices: None,
             many: false,
             default: None,
+            source: None,
+            see: None,
             condition: Arc::new(condition),
+        }
+    }
+
+    /// Ask the app for the choices, as user `pid` gets them.
+    pub(crate) async fn fill_choices(&mut self, ctx: &AppContext, pid: &str) {
+        if let Some(source) = &self.source {
+            self.choices = Some(source.offered(ctx, pid, None).await);
         }
     }
 

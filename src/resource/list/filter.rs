@@ -207,6 +207,12 @@ impl Resource {
                     "filter `{key}` takes several, so no choice's value can hold a `,`"
                 ));
             }
+            if filter.source.is_some() && filter.default.is_some() {
+                return Some(format!(
+                    "filter `{key}` takes its choices from `select_from`, so it can't have a \
+                     default, which would have to be known up front"
+                ));
+            }
             if let Some(value) = &filter.default {
                 if value.is_empty() || !filter.takes(value) {
                     return Some(format!(

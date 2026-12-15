@@ -25,6 +25,7 @@ mod export;
 mod field_rules;
 mod fields;
 mod files;
+mod filter_choices;
 mod filters;
 mod format;
 mod history;

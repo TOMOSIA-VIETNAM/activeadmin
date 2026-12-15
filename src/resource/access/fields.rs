@@ -68,8 +68,8 @@ impl Field {
 }
 
 impl Resource {
-    /// This resource as user `pid` has it: without the fields they may not
-    /// see, with those they may not change made read-only, and with the
+    /// This resource as user `pid` has it: without the fields and filters they
+    /// may not see, with those they may not change made read-only, and with the
     /// choices the app has for them.
     ///
     /// Use it for what the user reads and sends. Whatever must cover every
@@ -81,6 +81,10 @@ impl Resource {
             .iter()
             .all(|f| f.see.is_none() && f.edit.is_none())
             && self.fields.iter().chain(asked).all(|f| f.source.is_none())
+            && self
+                .filters
+                .iter()
+                .all(|f| f.see.is_none() && f.source.is_none())
         {
             return Cow::Borrowed(self);
         }
@@ -109,6 +113,17 @@ impl Resource {
                 field.fill_choices(ctx, pid, None).await;
             }
         }
+        let mut filters = Vec::new();
+        for mut filter in theirs.filters.drain(..) {
+            if let Some(gate) = &filter.see {
+                if !gate.passes(ctx, pid).await {
+                    continue;
+                }
+            }
+            filter.fill_choices(ctx, pid).await;
+            filters.push(filter);
+        }
+        theirs.filters = filters;
         Cow::Owned(theirs)
     }
 }

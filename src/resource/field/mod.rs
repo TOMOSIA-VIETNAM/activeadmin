@@ -49,6 +49,7 @@ use constraints::Constraints;
 use format::{Formats, Parser};
 use password::Hasher;
 use rules::Rules;
+pub(crate) use source::Source;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
