@@ -52,6 +52,26 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 Fields outside any group come first, then panels, then the tabs. Translate their
 names under `resources.products.sections.Pricing`.
 
+## Fields side by side, and a sidebar
+
+A field takes a whole row unless it says how much:
+
+```rust
+.field(Field::text("first_name").width(Width::Half))
+.field(Field::text("last_name").width(Width::Half))
+.field(Field::text("title").stacked())
+.sidebar([Field::select("status", &[("draft", "Draft")]), Field::datetime("created_at")])
+```
+
+- `Width` is `Full`, `TwoThirds`, `Half` or `Third`. Neighbours that add up to a
+  row share it; a field that doesn't fit goes on to the next row. On a narrow
+  screen every field takes a whole row. It works in panels and tabs too.
+- A field narrower than a row has its label above it, since there's no room
+  beside it. `stacked()` does the same for a whole-row field.
+- `sidebar` puts fields in a narrow column beside the others, on a record's
+  page and in its form, with their labels above. It has no heading. A resource
+  has one, and its fields can't have a `width`; `mount` refuses both.
+
 ## Menu
 
 Group resources under headings and give them an icon:

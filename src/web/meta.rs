@@ -143,7 +143,13 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         let sections: Vec<_> = r
             .sections
             .iter()
-            .map(|s| json!({ "label": messages.section_label(r, &s.label), "tab": s.tab }))
+            .map(|s| {
+                json!({
+                    "label": messages.section_label(r, &s.label),
+                    "tab": s.tab,
+                    "side": s.side,
+                })
+            })
             .collect();
         let update = admin.may(&state, r, Action::Update).await;
         let create = admin.may(&state, r, Action::Create).await;

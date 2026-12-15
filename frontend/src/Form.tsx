@@ -9,6 +9,8 @@ import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
+import FieldGrid from './FieldGrid';
+import { rowClass } from './layout';
 import Sections from './Sections';
 import { go, guard, href } from './route';
 
@@ -270,10 +272,10 @@ export default function Form({ resource, id, start, onError }: Props) {
             resource={resource}
             fields={shown}
             errors={errors}
-            render={(group) => (
-              <div className="divide-y divide-slate-100">
-                {group.map((f) => (
-                  <div key={f.key} className="gap-4 px-4 py-2 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
+            render={(group, side) => (
+              <FieldGrid fields={group} side={side}>
+                {(f, stacked) => (
+                  <div className={rowClass(stacked)}>
                     <label htmlFor={f.key} className="pt-1.5 text-sm font-medium text-slate-700">
                       {f.label}
                       {/* A saved password may be left blank. */}
@@ -312,8 +314,8 @@ export default function Form({ resource, id, start, onError }: Props) {
                       {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
                     </fieldset>
                   </div>
-                ))}
-              </div>
+                )}
+              </FieldGrid>
             )}
           />
           {theirs && (

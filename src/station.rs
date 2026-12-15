@@ -681,10 +681,34 @@ impl Station {
                     resource.name, field.key
                 )));
             }
+            if resource.sections.iter().filter(|s| s.side).count() > 1 {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: has more than one `sidebar`",
+                    resource.name
+                )));
+            }
+            let side = |f: &&crate::Field| {
+                f.section
+                    .and_then(|at| resource.sections.get(at))
+                    .is_some_and(|s| s.side)
+            };
+            if let Some(field) = resource
+                .fields
+                .iter()
+                .filter(side)
+                .find(|f| f.look.width.is_some())
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: field `{}` is in the sidebar, which takes the whole \
+                     column, so it can't have a `width`",
+                    resource.name, field.key
+                )));
+            }
             let mut sections = HashSet::new();
             if let Some(section) = resource
                 .sections
                 .iter()
+                .filter(|s| !s.side)
                 .find(|s| !sections.insert(&s.label))
             {
                 return Err(Error::Message(format!(
