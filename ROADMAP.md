@@ -83,6 +83,7 @@ list is done.
 - Choices listed under headings
 - Code in an editor with colors
 - Markdown with a preview
+- Key-value rows
 - Actions that hand over a file or open a page
 - Page sizes set for the whole panel, and lists that don't count their rows
 

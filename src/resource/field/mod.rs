@@ -8,6 +8,7 @@ mod computed;
 mod constraints;
 mod datetime;
 mod format;
+pub(crate) mod key_value;
 mod look;
 mod money;
 mod multiselect;
@@ -85,6 +86,8 @@ pub enum Kind {
     Code,
     /// [`Field::markdown`].
     Markdown,
+    /// [`Field::key_value`].
+    KeyValue,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
 }

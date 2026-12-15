@@ -26,6 +26,7 @@ impl Resource {
                         | Kind::Textarea
                         | Kind::Code
                         | Kind::Markdown
+                        | Kind::KeyValue
                         | Kind::Json
                         | Kind::RichText
                         | Kind::ManyToMany

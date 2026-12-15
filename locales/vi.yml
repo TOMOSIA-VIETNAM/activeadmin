@@ -103,6 +103,10 @@ form:
   no_choice: Không chọn
   currency_first: Chọn loại tiền trước
   add_tag: Thêm tag…
+  key_header: Khoá
+  value_header: Giá trị
+  add_row: Thêm dòng
+  remove_row: "Gỡ %{key}"
   markdown_write: Soạn
   markdown_preview: Xem trước
   markdown_empty: Chưa có gì để xem trước
@@ -158,6 +162,7 @@ errors:
   confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"
+  key_rows: "%{field} cần một khoá ở mỗi dòng, không trùng nhau"
   too_short: "%{field} phải có ít nhất %{count} ký tự"
   too_long: "%{field} không được quá %{count} ký tự"
   bad_format: "%{field} không đúng định dạng"

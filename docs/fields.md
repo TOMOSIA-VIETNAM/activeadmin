@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), [`key_value`](#key-value), `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -183,6 +183,31 @@ for pictures.
 
 The editor and the Markdown renderer load only where a form or a record's page
 has such a field.
+
+### Key-value
+
+Settings as rows of a key and a value, in a JSON column:
+
+```rust
+Field::key_value("meta")
+Field::key_value("specs").fixed_keys(&["color", "size"])
+```
+
+The value is a JSON object whose values are all text, such as
+`{"color": "red"}`. The user adds, renames and removes rows; two rows with one
+key, or a value with no key, is refused with a 422 naming the field. With
+`fixed_keys` the rows are those keys, in that order, and the user only fills in
+values: any other key sent to the API is refused. It's left out of the table,
+shown as a list of pairs on a record's page, and as `key: value; key: value` in
+the CSV and history. To store any other JSON, use `json`.
+
+The columns are headed "Key" and "Value"; `key_label("Property")` and
+`value_label("Setting")` change them for one field, and
+`resources.products.key_labels.meta` and `value_labels.meta` translate them.
+With `fixed_keys`, `row_hint("color", "A name like red")` shows a hint in that
+row's empty value; translate it with `resources.products.row_hints.specs.color`.
+`add_label("Add property")` and `remove_label("Delete %{key}")` word the two
+buttons, with `add_labels` and `remove_labels` to translate them.
 
 ### Tags
 

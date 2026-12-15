@@ -102,6 +102,10 @@ form:
   no_choice: None
   currency_first: Choose a currency first
   add_tag: Add a tag…
+  key_header: Key
+  value_header: Value
+  add_row: Add a row
+  remove_row: "Remove %{key}"
   markdown_write: Write
   markdown_preview: Preview
   markdown_empty: Nothing to preview
@@ -158,6 +162,7 @@ errors:
   confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"
+  key_rows: "%{field} needs a key on every row, each different"
   too_short: "%{field} must be at least %{count} characters"
   too_long: "%{field} must be at most %{count} characters"
   bad_format: "%{field} isn't in the right format"

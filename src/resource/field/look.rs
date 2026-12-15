@@ -1,4 +1,8 @@
-//! How an input looks and a value reads. None of it changes what's accepted.
+//! How an input looks and a value reads, as sent to the interface. Most of it
+//! changes nothing about what's accepted; `language` and `fixed_keys` do, and
+//! are checked where the value is.
+
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 
@@ -25,6 +29,18 @@ pub(crate) struct Look {
     revealable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) language: Option<Language>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fixed_keys: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) key_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) value_label: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) row_hints: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) add_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) remove_label: Option<String>,
 }
 
 impl Field {
@@ -79,6 +95,31 @@ impl Field {
             Some("only a `password` can be `revealable`")
         } else if look.language.is_some() && self.kind != Kind::Code {
             Some("only `code` has a `language`")
+        } else if (!look.fixed_keys.is_empty()
+            || look.key_label.is_some()
+            || look.value_label.is_some()
+            || look.add_label.is_some()
+            || look.remove_label.is_some())
+            && self.kind != Kind::KeyValue
+        {
+            Some("only `key_value` has `fixed_keys` and its labels")
+        } else if !look.row_hints.is_empty() && self.kind != Kind::KeyValue {
+            Some("only `key_value` has `row_hint`s")
+        } else if look
+            .row_hints
+            .keys()
+            .any(|key| !look.fixed_keys.contains(key))
+        {
+            Some("a `row_hint` is for one of the `fixed_keys`")
+        } else if look.fixed_keys.iter().any(|key| key.trim().is_empty()) {
+            Some("a fixed key can't be blank")
+        } else if look
+            .fixed_keys
+            .iter()
+            .enumerate()
+            .any(|(at, key)| look.fixed_keys[..at].contains(key))
+        {
+            Some("a fixed key is listed twice")
         } else {
             None
         }

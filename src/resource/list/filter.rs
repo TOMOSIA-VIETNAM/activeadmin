@@ -56,6 +56,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Aggregate
         | Kind::Password
         | Kind::Json
+        | Kind::KeyValue
         | Kind::ManyToMany
         | Kind::File
         | Kind::Files

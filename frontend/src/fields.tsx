@@ -7,6 +7,8 @@ import { inputTime, showTime } from './clock';
 import { fromInput, instantOf, toInput, zone } from './datetime';
 import { withParents } from './depends';
 import FilesInput from './FilesInput';
+import KeyValueInput from './KeyValueInput';
+import { pairsText } from './keyvalue';
 import { tooBig } from './uploads';
 import { currencyOf, placesOf, showMoney } from './money';
 import MoneyInput from './MoneyInput';
@@ -31,6 +33,22 @@ const MarkdownView = lazy(() => import('./MarkdownView'));
 /** The words of some HTML. Parsing this way runs nothing. */
 export const textOf = (html: string) =>
   new DOMParser().parseFromString(html.replace(/<(br|\/div|\/p|\/li|\/h\d)>/g, '$& '), 'text/html').body.textContent ?? '';
+
+/** The pairs of a `key_value` field on a record's page. */
+function PairsTable({ value }: { value: unknown }) {
+  const pairs = value && typeof value === 'object' ? Object.entries(value as Record<string, unknown>) : [];
+  if (!pairs.length) return <>—</>;
+  return (
+    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+      {pairs.map(([key, v]) => (
+        <div key={key} className="contents">
+          <dt className="text-slate-500">{key}</dt>
+          <dd className="break-words">{String(v ?? '')}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 type ValueProps = {
   field: Field;
@@ -147,6 +165,8 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       ) : (
         <>{String(value)}</>
       );
+    case 'key_value':
+      return large ? <PairsTable value={value} /> : <>{pairsText(value)}</>;
     case 'code':
       return large ? (
         <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs">{String(value)}</pre>
@@ -416,6 +436,8 @@ function BuiltIn(props: InputProps) {
           />
         </Suspense>
       );
+    case 'key_value':
+      return <KeyValueInput id={field.key} value={value} onChange={onChange} fixed={field.fixed_keys} keyLabel={field.key_label} valueLabel={field.value_label} hints={field.row_hints} addLabel={field.add_label} removeLabel={field.remove_label} disabled={field.readonly} />;
     case 'markdown':
       return (
         <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>
