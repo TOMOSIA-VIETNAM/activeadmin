@@ -137,6 +137,10 @@ impl Messages {
         translated.placeholder = text("placeholders", &field.placeholder);
         translated.look.key_label = text("key_labels", &field.look.key_label);
         translated.look.value_label = text("value_labels", &field.look.value_label);
+        for (key, hint) in &mut translated.look.row_hints {
+            let path = format!("resources.{}.row_hints.{}.{key}", resource.name, field.key);
+            *hint = self.get_or(&path, hint);
+        }
         for choice in &mut translated.options {
             choice.label = self.option_label(resource, &field.key, &choice.value, &choice.label);
             if let Some(group) = &choice.group {
@@ -304,6 +308,17 @@ mod tests {
         let shown = vi.field(&resource, &field);
         assert_eq!(shown.look.key_label.as_deref(), Some("Thuộc tính"));
         assert_eq!(shown.look.value_label.as_deref(), Some("Setting"));
+        vi.0.insert(
+            "resources.parcels.row_hints.meta.owner".to_string(),
+            "Người phụ trách".to_string(),
+        );
+        let hinted = Field::key_value("meta")
+            .fixed_keys(&["owner", "site"])
+            .row_hint("owner", "Who")
+            .row_hint("site", "Where");
+        let shown = vi.field(&resource, &hinted);
+        assert_eq!(shown.look.row_hints["owner"], "Người phụ trách");
+        assert_eq!(shown.look.row_hints["site"], "Where");
     }
 
     #[test]

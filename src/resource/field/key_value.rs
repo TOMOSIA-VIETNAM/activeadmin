@@ -26,6 +26,23 @@ impl Field {
         self
     }
 
+    /// A hint, shown in the empty value of the row for `key`, one of the
+    /// [`fixed_keys`](Field::fixed_keys). Translate it with
+    /// `resources.{resource}.row_hints.{field}.{key}`.
+    ///
+    /// ```ignore
+    /// Field::key_value("specs")
+    ///     .fixed_keys(&["color", "size"])
+    ///     .row_hint("color", "A name like red, or #ff0000")
+    /// ```
+    #[must_use]
+    pub fn row_hint(mut self, key: &str, hint: &str) -> Self {
+        self.look
+            .row_hints
+            .insert(key.to_string(), hint.to_string());
+        self
+    }
+
     /// What the column of keys is headed, instead of "Key". Translate it with
     /// `resources.{resource}.key_labels.{field}`.
     #[must_use]

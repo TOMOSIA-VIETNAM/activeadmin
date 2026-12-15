@@ -202,6 +202,8 @@ the CSV and history. To store any other JSON, use `json`.
 The columns are headed "Key" and "Value"; `key_label("Property")` and
 `value_label("Setting")` change them for one field, and
 `resources.products.key_labels.meta` and `value_labels.meta` translate them.
+With `fixed_keys`, `row_hint("color", "A name like red")` shows a hint in that
+row's empty value; translate it with `resources.products.row_hints.specs.color`.
 
 ### Tags
 

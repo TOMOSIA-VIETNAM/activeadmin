@@ -437,7 +437,7 @@ function BuiltIn(props: InputProps) {
         </Suspense>
       );
     case 'key_value':
-      return <KeyValueInput id={field.key} value={value} onChange={onChange} fixed={field.fixed_keys} keyLabel={field.key_label} valueLabel={field.value_label} disabled={field.readonly} />;
+      return <KeyValueInput id={field.key} value={value} onChange={onChange} fixed={field.fixed_keys} keyLabel={field.key_label} valueLabel={field.value_label} hints={field.row_hints} disabled={field.readonly} />;
     case 'markdown':
       return (
         <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>

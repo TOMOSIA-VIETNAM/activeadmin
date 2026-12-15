@@ -11,6 +11,8 @@ type Props = {
   /** What the columns are headed, instead of the usual. */
   keyLabel?: string;
   valueLabel?: string;
+  /** What to show in the empty value of a key. */
+  hints?: Record<string, string>;
   disabled?: boolean;
 };
 
@@ -18,7 +20,7 @@ type Props = {
  * Rows of a key and a value. Drawn from the value once: afterwards the rows
  * are held here and each change reports what they make.
  */
-export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabel, valueLabel, disabled }: Props) {
+export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabel, valueLabel, hints = {}, disabled }: Props) {
   const keyHead = keyLabel ?? t('form.key_header');
   const valueHead = valueLabel ?? t('form.value_header');
   const [rows, setRows] = useState<Pair[]>(() => toPairs(value, fixed));
@@ -55,6 +57,7 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabe
                 className="input"
                 aria-label={row.key || valueHead}
                 value={row.value}
+                placeholder={hints[row.key]}
                 disabled={disabled}
                 onChange={(e) => edit(i, 'value', e.target.value)}
               />

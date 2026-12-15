@@ -46,7 +46,9 @@ async fn app() -> App {
         Field::key_value("meta")
             .key_label("Property")
             .value_label("Setting"),
-        Field::key_value("specs").fixed_keys(&["color", "size"]),
+        Field::key_value("specs")
+            .fixed_keys(&["color", "size"])
+            .row_hint("color", "A name like red"),
     ];
     App {
         router: station(fields).mount(Router::new(), &ctx).unwrap(),
@@ -121,6 +123,10 @@ async fn the_interface_is_told_the_fixed_keys() {
     assert_eq!(fields[1]["key_label"], "Property");
     assert_eq!(fields[1]["value_label"], "Setting");
     assert_eq!(fields[2]["key_label"], serde_json::Value::Null);
+    assert_eq!(
+        fields[2]["row_hints"],
+        json!({ "color": "A name like red" })
+    );
     assert_eq!(fields[2]["fixed_keys"], json!(["color", "size"]));
 }
 
@@ -142,6 +148,11 @@ async fn refuses_fixed_keys_that_cannot_work() {
     for fields in [
         vec![Field::text("name").fixed_keys(&["a"])],
         vec![Field::text("name").key_label("Key")],
+        vec![Field::text("name").row_hint("a", "x")],
+        vec![Field::key_value("meta").row_hint("a", "x")],
+        vec![Field::key_value("meta")
+            .fixed_keys(&["b"])
+            .row_hint("a", "x")],
         vec![Field::key_value("meta").fixed_keys(&["a", "a"])],
         vec![Field::key_value("meta").fixed_keys(&[" "])],
     ] {

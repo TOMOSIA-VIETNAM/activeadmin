@@ -2,6 +2,8 @@
 //! changes nothing about what's accepted; `language` and `fixed_keys` do, and
 //! are checked where the value is.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::resource::{Field, Kind, Language};
@@ -33,6 +35,8 @@ pub(crate) struct Look {
     pub(crate) key_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) value_label: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) row_hints: BTreeMap<String, String>,
 }
 
 impl Field {
@@ -93,6 +97,14 @@ impl Field {
             && self.kind != Kind::KeyValue
         {
             Some("only `key_value` has `fixed_keys`, a `key_label` or a `value_label`")
+        } else if !look.row_hints.is_empty() && self.kind != Kind::KeyValue {
+            Some("only `key_value` has `row_hint`s")
+        } else if look
+            .row_hints
+            .keys()
+            .any(|key| !look.fixed_keys.contains(key))
+        {
+            Some("a `row_hint` is for one of the `fixed_keys`")
         } else if look.fixed_keys.iter().any(|key| key.trim().is_empty()) {
             Some("a fixed key can't be blank")
         } else if look
