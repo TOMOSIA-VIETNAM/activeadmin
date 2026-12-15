@@ -53,10 +53,10 @@ strings:
 Field::tags("keywords").suggestions(&["rust", "loco"]).filterable()
 ```
 
-Enter or `,` adds what's typed, so a tag can't hold a comma. Suggestions are
-offered while typing; `only_suggestions()` refuses anything else. A filter
-finds records with that whole tag, and `searchable` looks inside the tags.
-Tags can't be sorted by.
+Enter or `,` adds what's typed, so a tag can't hold a comma. A record holds at
+most 100. Suggestions are offered while typing; `only_suggestions()` refuses
+anything else. A filter finds records with that whole tag, and `searchable`
+looks inside the tags. Tags can't be sorted by.
 
 Use [`many_to_many`](relations.md) instead when tags are records of their own,
 to rename or delete in one place.

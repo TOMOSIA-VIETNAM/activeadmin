@@ -31,6 +31,8 @@ export default function TagsInput({ id, value, onChange, suggestions, only }: Pr
             type="button"
             className="cursor-pointer px-1 text-slate-400 hover:text-red-600"
             aria-label={t('form.remove_tag', { tag })}
+            // Keeps the box focused: leaving it would add what's half typed.
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => onChange(value.filter((other) => other !== tag))}
           >
             ✕
