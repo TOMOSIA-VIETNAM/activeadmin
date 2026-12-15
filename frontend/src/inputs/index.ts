@@ -1,0 +1,42 @@
+import type { Kind } from '../api';
+import { boolean, multiSelect, select, tags } from './choices';
+import { file, files } from './files';
+import { belongsTo, manyToMany } from './records';
+import { keyValue, repeater } from './structured';
+import { code, datetime, json, markdown, money, number, password, richText, text, textarea, time, typed } from './text';
+import type { Take } from './types';
+
+export type { InputProps } from './types';
+
+/**
+ * The input of each kind. A `Record` over every kind, so a new kind doesn't
+ * compile until it is listed here; `text` is what a kind with nothing of its
+ * own gets.
+ */
+export const takes: Record<Kind, Take> = {
+  text,
+  textarea,
+  email: typed,
+  number,
+  money,
+  boolean,
+  select,
+  multi_select: multiSelect,
+  datetime,
+  belongs_to: belongsTo,
+  computed: text,
+  date: typed,
+  time,
+  tags,
+  password,
+  json,
+  many_to_many: manyToMany,
+  file,
+  files,
+  rich_text: richText,
+  code,
+  markdown,
+  key_value: keyValue,
+  repeater,
+  aggregate: text,
+};
