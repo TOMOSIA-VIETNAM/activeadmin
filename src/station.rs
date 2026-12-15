@@ -381,6 +381,12 @@ impl Station {
                     )));
                 }
             }
+            if resource.repo.integer_range("id").is_none() && !resource.repo.is_uuid("id") {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `id` must be an integer or a UUID",
+                    resource.name
+                )));
+            }
             let not_time = resource
                 .fields
                 .iter()

@@ -157,3 +157,35 @@ async fn not_null_columns_are_required_unless_optional() {
     assert_eq!(status, StatusCode::CREATED, "{row}");
     assert_eq!(row["name"], "");
 }
+
+/// A table keyed by text.
+mod countries {
+    use sea_orm::entity::prelude::*;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+    #[sea_orm(table_name = "countries")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub id: String,
+        pub name: String,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
+#[tokio::test]
+async fn an_id_that_is_text_is_refused_at_boot() {
+    let ctx = crate::support::context().await;
+    let error = stationmaster::Station::new("Test")
+        .resource(stationmaster::Resource::new::<
+            countries::Entity,
+            countries::ActiveModel,
+        >("countries", "Countries"))
+        .mount(axum::Router::new(), &ctx)
+        .expect_err("mounted");
+    assert!(error.to_string().contains("integer or a UUID"), "{error}");
+}
