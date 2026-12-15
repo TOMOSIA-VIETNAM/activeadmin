@@ -121,6 +121,8 @@ fn generate(
             format!("Field::textarea(\"{name}\")")
         } else if ty == "Date" || ty == "NaiveDate" {
             format!("Field::date(\"{name}\").sortable()")
+        } else if ty == "Time" || ty == "NaiveTime" {
+            format!("Field::time(\"{name}\").sortable()")
         } else if ty == "Json" {
             format!("Field::json(\"{name}\")")
         } else if ty == "String" && name == "email" {
@@ -238,6 +240,7 @@ mod tests {
             pub reset_token: Option<String>,
             pub data: Option<Json>,
             pub born_on: Option<Date>,
+            pub opens_at: Option<Time>,
             pub email: String,
             pub photo: Option<Vec<u8>>,
         }
@@ -258,6 +261,7 @@ mod tests {
             r#"Field::datetime("created_at").sortable()"#,
             r#"Field::json("data")"#,
             r#"Field::date("born_on").sortable()"#,
+            r#"Field::time("opens_at").sortable()"#,
             r#"Field::email("email").searchable().sortable()"#,
         ] {
             assert!(out.code.contains(expected), "{expected}\n{}", out.code);

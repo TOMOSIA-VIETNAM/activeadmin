@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, `boolean`, `select`, `date`, `datetime` (read-only), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, `boolean`, `select`, `date`, [`time`](#times), `datetime` (read-only), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -15,6 +15,13 @@ Field::password("password", |plain| {
     loco_rs::hash::hash_password(plain).map_err(|e| e.to_string())
 })
 ```
+
+### Times
+
+`Field::time("opens_at")` is a time of day, for a `time` column: opening hours
+or when a shift starts. It has no date and no time zone, so everyone sees the
+same time. The list and the record's page write it the way the user's language
+does; the CSV and the history keep `18:30:00`.
 
 Modifiers: `label`, `required`, `optional`, `readonly`, `sortable`,
 `searchable`, `filterable`, `hide_on_index`, `hide_on_show`, `hide_on_form`,

@@ -1,5 +1,6 @@
 //! Checking submitted values and converting them to what the columns expect.
 
+use crate::resource::field::time_of_day;
 use crate::Id;
 use serde_json::{Map, Value};
 
@@ -308,6 +309,7 @@ impl Field {
                 .filter(|v| is_email(v))
                 .map(Value::from),
             Kind::Date => value.as_str().filter(|v| is_date(v)).map(Value::from),
+            Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             // The form sends text; API clients may send JSON itself.
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),

@@ -193,6 +193,7 @@ impl Field {
                 | Kind::Number
                 | Kind::Select
                 | Kind::Date
+                | Kind::Time
                 | Kind::BelongsTo
         );
         if rules.unique.is_some() && !comparable {

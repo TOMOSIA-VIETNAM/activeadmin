@@ -22,11 +22,13 @@ type FilterProps = Pick<Props, 'resource' | 'onError'> & {
 };
 
 /** Kinds narrowed by a "from" and a "to" rather than one choice. */
-const isRange = (field: Field) => ['number', 'date', 'datetime'].includes(field.kind);
+const isRange = (field: Field) => ['number', 'date', 'time', 'datetime'].includes(field.kind);
 
 /** The two ends; their values are kept as `price.from` and `price.to`. */
 function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'values' | 'onChange'>) {
   const number = field.kind === 'number';
+  // A timestamp is narrowed by whole days.
+  const type = number ? 'number' : field.kind === 'time' ? 'time' : 'date';
   return (
     <fieldset className="flex items-center gap-2 text-sm text-slate-500">
       <legend className="float-left mr-2">{field.label}</legend>
@@ -34,7 +36,7 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
         <Fragment key={end}>
           {end === 'to' && <span aria-hidden>–</span>}
           <input
-            type={number ? 'number' : 'date'}
+            type={type}
             step={number ? 'any' : undefined}
             className={`input ${number ? 'w-28' : 'w-auto'}`}
             aria-label={`${field.label} ${t(`list.${end}`)}`}

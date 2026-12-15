@@ -517,7 +517,7 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <td
                         key={f.key}
-                        className={`max-w-xs truncate px-3 py-1.5 ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''} ${f.kind === 'datetime' || f.kind === 'date' ? 'whitespace-nowrap' : ''}`}
+                        className={`max-w-xs truncate px-3 py-1.5 ${f.kind === 'number' || f.kind === 'aggregate' ? 'text-right' : ''} ${['datetime', 'date', 'time'].includes(f.kind) ? 'whitespace-nowrap' : ''}`}
                       >
                         {f === columns[0] && f.kind === 'text' && !f.component ? (
                           <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
