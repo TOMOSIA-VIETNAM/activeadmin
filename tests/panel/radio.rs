@@ -56,7 +56,7 @@ async fn choices_that_make_no_sense_are_refused_at_boot() {
             Field::select("status", STATUSES).color("sold", Tone::Danger),
             "isn't one of its choices",
         ),
-        (Field::text("status").color("a", Tone::Info), "isn't one"),
+        (Field::text("status").color("a", Tone::Info), "take colors"),
     ] {
         let error = Station::new("Test")
             .resource(products_with(field))

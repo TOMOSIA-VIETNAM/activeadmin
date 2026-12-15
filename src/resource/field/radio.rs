@@ -24,6 +24,11 @@ impl Resource {
     pub(crate) fn bad_choices(&self) -> Option<String> {
         for field in &self.fields {
             let key = &field.key;
+            if field.kind != Kind::Select && !field.tones.is_empty() {
+                return Some(format!(
+                    "field `{key}`: only `select` and `radio` take colors"
+                ));
+            }
             let unknown = field
                 .tones
                 .keys()
