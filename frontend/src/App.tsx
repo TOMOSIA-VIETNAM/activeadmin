@@ -10,6 +10,7 @@ import { NotFoundPage } from './ErrorPage';
 import Form from './Form';
 import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from './i18n';
+import { setDisplay } from './display';
 import { setNoticeTimeout } from './noticeTimeout';
 import { recall, remember } from './stored';
 import List from './List';
@@ -87,6 +88,7 @@ export default function App() {
     request<Meta>('/admin/api/meta')
       .then((loaded) => {
         setNoticeTimeout(loaded.notice_timeout);
+        setDisplay(loaded.display);
         setMeta(loaded);
       })
       .catch((e) => {

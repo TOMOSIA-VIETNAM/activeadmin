@@ -5,6 +5,13 @@ import { place } from './place.ts';
 const meta = { dashboard: false, resources: [{ name: 'posts', in_menu: true }], pages: [{ key: 'stats' }] };
 const at = (path: string, known = meta) => place(path.split('/'), known);
 
+test('opens the resource the app named, if it can be read', () => {
+  const home = { ...meta, dashboard: true, resources: [{ name: 'posts', in_menu: true }, { name: 'orders', in_menu: false }] };
+  assert.deepEqual(at('', { ...home, home: 'orders' }), { page: 'list', name: 'orders' });
+  assert.deepEqual(at('', { ...home, home: 'secret' }), { page: 'dashboard' });
+  assert.deepEqual(at('', { ...home, home: null }), { page: 'dashboard' });
+});
+
 test('a resource has a list, new, show and edit', () => {
   assert.deepEqual(at('posts'), { page: 'list', name: 'posts' });
   assert.deepEqual(at('posts/'), { page: 'list', name: 'posts' });

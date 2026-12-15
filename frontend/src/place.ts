@@ -11,7 +11,7 @@ export type Place =
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { resources: { name: string; in_menu: boolean }[]; pages: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { home?: string | null } & { resources: { name: string; in_menu: boolean }[]; pages: { key: string }[] };
 
 const NOT_FOUND: Place = { page: 'not_found' };
 
@@ -19,6 +19,8 @@ const NOT_FOUND: Place = { page: 'not_found' };
 export function place(parts: string[], meta: Known): Place {
   const [name, second, third, ...more] = parts.filter(Boolean);
   if (name === undefined) {
+    // The one the app named, if this user may read it.
+    if (meta.home && meta.resources.some((r) => r.name === meta.home)) return { page: 'list', name: meta.home };
     if (meta.dashboard) return { page: 'dashboard' };
     const first = meta.resources.find((r) => r.in_menu);
     if (first) return { page: 'list', name: first.name };

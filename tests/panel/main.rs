@@ -22,6 +22,7 @@ mod conflicts;
 mod counts;
 mod datetime;
 mod depends;
+mod display;
 mod duplicate;
 mod export;
 mod field_rules;

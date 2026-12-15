@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use crate::display::Display;
 use crate::i18n::Messages;
 use crate::resource::{key_value, repeater, rich_text, Field, Kind, Resource};
 
@@ -16,7 +17,7 @@ impl Resource {
     /// `rows`, as the panel shows them, written as CSV: the id, then every
     /// field shown in the list or on a record's page, in words where the
     /// stored value is a key.
-    pub(crate) fn csv(&self, rows: &[Value], messages: &Messages) -> String {
+    pub(crate) fn csv(&self, rows: &[Value], messages: &Messages, display: &Display) -> String {
         let fields: Vec<Field> = self
             .fields
             .iter()
@@ -37,8 +38,9 @@ impl Resource {
                     return cell(text, true);
                 }
                 cell(
-                    &f.written_amount(value, row)
-                        .unwrap_or_else(|| words(f, value, &row["_labels"][&f.key], messages)),
+                    &f.written_amount(value, row).unwrap_or_else(|| {
+                        words(f, value, &row["_labels"][&f.key], messages, display)
+                    }),
                     !value.is_number(),
                 )
             });
@@ -49,7 +51,13 @@ impl Resource {
 }
 
 /// A value as a person would read it.
-fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> String {
+fn words(
+    field: &Field,
+    value: &Value,
+    label: &Value,
+    messages: &Messages,
+    display: &Display,
+) -> String {
     let plain = |v: &Value| match v {
         Value::Null => String::new(),
         Value::String(text) => text.clone(),
@@ -88,6 +96,8 @@ fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> St
             },
             &[],
         ),
+        (Kind::Datetime, Value::String(at)) => display.moment(at).unwrap_or_else(|| at.clone()),
+        (Kind::Date, Value::String(day)) => display.day(day).unwrap_or_else(|| day.clone()),
         (Kind::File | Kind::Files, _) => field
             .files_in(value)
             .iter()

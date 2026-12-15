@@ -344,9 +344,10 @@ Field::datetime("starts_at").editable()
 ```
 
 Everything is stored in UTC, also in a column without a time zone, and shown
-and typed in the browser's time zone, named beside the input. The API takes
+and typed in the browser's time zone (or the one the app names, see
+[Formats and the home page](customization.md#formats-and-the-home-page)), named beside the input. The API takes
 `2026-01-31T17:00:00Z` or an offset such as `+07:00`; without one it's UTC. The
-CSV writes UTC, and a filter's whole days are UTC days.
+CSV writes UTC unless the app names a zone or format.
 
 To say how long ago instead of when, in the language of the panel:
 

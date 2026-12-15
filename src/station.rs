@@ -1,3 +1,4 @@
+use crate::display::Display;
 use std::{
     collections::{HashMap, HashSet},
     future::Future,
@@ -44,6 +45,12 @@ pub struct Station {
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::timezone`], [`Station::date_format`] and [`Station::date_time_format`].
+    pub(crate) timezone: Option<String>,
+    pub(crate) date_format: Option<String>,
+    pub(crate) date_time_format: Option<String>,
+    /// Set by [`Station::home`].
+    pub(crate) home: Option<String>,
     /// Set by [`Station::notice_timeout`].
     pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
@@ -63,6 +70,10 @@ impl Station {
             pages: Vec::new(),
             scripts: Vec::new(),
             history: None,
+            timezone: None,
+            date_format: None,
+            date_time_format: None,
+            home: None,
             notice_timeout: None,
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
@@ -110,6 +121,63 @@ impl Station {
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
         self
+    }
+
+    /// Show and export times in this time zone (an IANA name such as
+    /// `Asia/Ho_Chi_Minh`), whatever the browser's. Times stay UTC in the
+    /// database, and what is typed is read in this zone too.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").timezone("Asia/Ho_Chi_Minh")
+    /// ```
+    #[must_use]
+    pub fn timezone(mut self, name: &str) -> Self {
+        self.timezone = Some(name.to_string());
+        self
+    }
+
+    /// Write dates, on the screen and in the CSV, with these letters: `%Y %y %m
+    /// %d %e %H %M %S`, and `%%`.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").date_format("%d/%m/%Y")
+    /// ```
+    #[must_use]
+    pub fn date_format(mut self, format: &str) -> Self {
+        self.date_format = Some(format.to_string());
+        self
+    }
+
+    /// Write dates with times, as [`Station::date_format`] writes dates.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").date_time_format("%d/%m/%Y %H:%M")
+    /// ```
+    #[must_use]
+    pub fn date_time_format(mut self, format: &str) -> Self {
+        self.date_time_format = Some(format.to_string());
+        self
+    }
+
+    /// Open this resource, rather than the dashboard, at `/admin`. It is
+    /// named as it was given to [`Resource::new`].
+    ///
+    /// ```ignore
+    /// Station::new("Shop").home("orders")
+    /// ```
+    #[must_use]
+    pub fn home(mut self, resource: &str) -> Self {
+        self.home = Some(resource.to_string());
+        self
+    }
+
+    /// How dates and times are written, as set.
+    pub(crate) fn display(&self) -> Display {
+        Display {
+            timezone: self.timezone.as_deref().and_then(|name| name.parse().ok()),
+            date: self.date_format.clone(),
+            date_time: self.date_time_format.clone(),
+        }
     }
 
     /// Hide what an action reported ("Saved") after this long. Without it a
