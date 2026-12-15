@@ -160,7 +160,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
             )
           );
         })}
-      {row && resource.history && <History resource={resource} id={id} version={row} onError={onError} />}
+      {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}
     </>
   );
 }

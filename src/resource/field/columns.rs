@@ -10,13 +10,17 @@ impl Resource {
             let key = &field.key;
             let needs = match field.kind {
                 Kind::Time if !self.repo.is_time(key) => Some("a `time`"),
+                Kind::Money if self.repo.integer_range(key).is_none() => Some("an integer"),
                 Kind::Tags if !self.repo.is_json(key) => Some("a JSON"),
                 _ => None,
             };
             if let Some(needs) = needs.filter(|_| field.stored()) {
                 return Some(format!("field `{key}` needs {needs} column"));
             }
-            let wrong = field.bad_tags()?;
+            let wrong = field
+                .bad_tags()
+                .map(String::from)
+                .or_else(|| self.bad_money(field))?;
             Some(format!("field `{key}`: {wrong}"))
         })
     }

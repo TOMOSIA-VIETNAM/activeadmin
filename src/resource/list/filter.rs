@@ -47,7 +47,7 @@ fn how(kind: Kind) -> Option<How> {
         Kind::BelongsTo => Some(How::Equals(|_, text| {
             text.parse::<Id>().ok().map(Into::into)
         })),
-        Kind::Number | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
+        Kind::Number | Kind::Money | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
         Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
         Kind::Tags => Some(How::Tag),
         Kind::Computed
@@ -160,7 +160,7 @@ impl Resource {
             (How::Range, Some(end @ ("from" | "to"))) => {
                 let upper = end == "to";
                 let bound = match field.kind {
-                    Kind::Number => self.number(&field.key, text)?,
+                    Kind::Number | Kind::Money => self.number(&field.key, text)?,
                     Kind::Date => json!(is_date(text).then_some(text)?),
                     Kind::Time => json!(time_bound(text, upper)?),
                     _ => json!(instant(text, upper)?),

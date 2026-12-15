@@ -6,6 +6,7 @@ mod columns;
 mod computed;
 mod constraints;
 mod format;
+mod money;
 mod password;
 pub(crate) mod picture;
 mod radio;
@@ -49,6 +50,8 @@ pub enum Kind {
     Text,
     Textarea,
     Number,
+    /// [`Field::money`].
+    Money,
     Boolean,
     Select,
     Datetime,
@@ -103,6 +106,15 @@ pub struct Field {
     /// Set by [`Field::only_suggestions`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) only_suggestions: bool,
+    /// Set by [`Field::currency`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) currency: Option<String>,
+    /// Set by [`Field::currency_in`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) currency_in: Option<String>,
+    /// Decimal places of each currency it may be in, filled in by `mount`.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) decimals: BTreeMap<String, u32>,
     pub target: Option<Target>,
     pub required: bool,
     /// Set by [`Field::optional`], so `required` isn't inferred.
@@ -194,6 +206,9 @@ impl Field {
             tones: BTreeMap::new(),
             suggestions: Vec::new(),
             only_suggestions: false,
+            currency: None,
+            currency_in: None,
+            decimals: BTreeMap::new(),
             target: None,
             required: false,
             optional: false,

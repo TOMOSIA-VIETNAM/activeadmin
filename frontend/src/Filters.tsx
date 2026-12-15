@@ -2,6 +2,8 @@ import { Fragment, useEffect, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from './api';
 import { type Option } from './Combobox';
 import { t } from './i18n';
+import { placesOf } from './money';
+import MoneyInput from './MoneyInput';
 import MultiSelect from './MultiSelect';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
@@ -22,7 +24,7 @@ type FilterProps = Pick<Props, 'resource' | 'onError'> & {
 };
 
 /** Kinds narrowed by a "from" and a "to" rather than one choice. */
-const isRange = (field: Field) => ['number', 'date', 'time', 'datetime'].includes(field.kind);
+const isRange = (field: Field) => ['number', 'money', 'date', 'time', 'datetime'].includes(field.kind);
 
 /** The two ends; their values are kept as `price.from` and `price.to`. */
 function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'values' | 'onChange'>) {
@@ -35,16 +37,28 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
       {(['from', 'to'] as const).map((end) => (
         <Fragment key={end}>
           {end === 'to' && <span aria-hidden>–</span>}
-          <input
-            type={type}
-            step={number ? 'any' : undefined}
-            className={`input ${number ? 'w-28' : 'w-auto'}`}
-            aria-label={`${field.label} ${t(`list.${end}`)}`}
-            placeholder={t(`list.${end}`)}
-            title={t(`list.${end}`)}
-            value={values[`${field.key}.${end}`] ?? ''}
-            onChange={(e) => onChange(`${field.key}.${end}`, e.target.value)}
-          />
+          {field.currency ? (
+            <MoneyInput
+              className="input w-28"
+              label={`${field.label} ${t(`list.${end}`)}`}
+              placeholder={t(`list.${end}`)}
+              value={values[`${field.key}.${end}`] ?? ''}
+              onChange={(value) => onChange(`${field.key}.${end}`, String(value))}
+              currency={field.currency}
+              places={placesOf(field, field.currency)}
+            />
+          ) : (
+            <input
+              type={type}
+              step={number ? 'any' : undefined}
+              className={`input ${number ? 'w-28' : 'w-auto'}`}
+              aria-label={`${field.label} ${t(`list.${end}`)}`}
+              placeholder={t(`list.${end}`)}
+              title={t(`list.${end}`)}
+              value={values[`${field.key}.${end}`] ?? ''}
+              onChange={(e) => onChange(`${field.key}.${end}`, e.target.value)}
+            />
+          )}
         </Fragment>
       ))}
     </fieldset>

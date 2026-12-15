@@ -32,6 +32,7 @@ mod interface;
 mod list_where;
 mod lists;
 mod menu;
+mod money;
 mod overrides;
 mod pages;
 mod prefill;

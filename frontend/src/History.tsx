@@ -1,8 +1,9 @@
+import { currencyOf, placesOf, showMoney } from './money';
 import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
 import { AT_ONCE, nameOf } from './choices';
 import { moment } from './fields';
-import { t } from './i18n';
+import { t, locale } from './i18n';
 
 type Entry = {
   id: number;
@@ -45,8 +46,10 @@ function useNames(resource: Resource, entries: Entry[] | undefined): Named {
   return (field, id) => names.get(`${field.key}:${id}`) ?? `#${shortId(id)}`;
 }
 
-function words(field: Field, value: unknown, named: Named): string {
+function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
   if (value === null || value === undefined || value === '') return '—';
+  const currency = field.kind === 'money' ? currencyOf(field, record) : undefined;
+  if (currency) return showMoney(Number(value), currency, placesOf(field, currency), locale());
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
@@ -64,8 +67,18 @@ function words(field: Field, value: unknown, named: Named): string {
   }
 }
 
+/** What the entry says each field was before (0) or after (1) it. */
+const side = (entry: Entry, at: 0 | 1) =>
+  Object.fromEntries(
+    Object.entries(entry.changes)
+      .filter(([, change]) => Array.isArray(change))
+      .map(([key, change]) => [key, (change as unknown[])[at]]),
+  );
+
 type Props = {
   resource: Resource;
+  /** The record as it is now, for what an entry didn't change. */
+  record: Record<string, unknown>;
   id: string;
   /** Changes when the record does, to load the history again. */
   version: unknown;
@@ -73,7 +86,7 @@ type Props = {
 };
 
 /** What has happened to a record, newest first. */
-export default function History({ resource, id, version, onError }: Props) {
+export default function History({ resource, record, id, version, onError }: Props) {
   const [entries, setEntries] = useState<Entry[]>();
   const named = useNames(resource, entries);
 
@@ -105,8 +118,8 @@ export default function History({ resource, id, version, onError }: Props) {
                     {f.label}:{' '}
                     {change ? (
                       <>
-                        <span className="line-through">{words(f, change[0], named)}</span> →{' '}
-                        <span className="text-slate-800">{words(f, change[1], named)}</span>
+                        <span className="line-through">{words(f, change[0], named, { ...record, ...side(entry, 0) })}</span> →{' '}
+                        <span className="text-slate-800">{words(f, change[1], named, { ...record, ...side(entry, 1) })}</span>
                       </>
                     ) : (
                       t('history.changed')

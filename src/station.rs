@@ -266,6 +266,7 @@ impl Station {
         self.check_page_sizes()?;
         self.check_declarations()?;
         for resource in &mut self.resources {
+            resource.place_currencies();
             if let Some(rows) = self.per_page {
                 resource.usual_page_size = rows;
             }

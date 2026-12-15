@@ -119,7 +119,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
     };
     return (
       <td className="group max-w-xs cursor-pointer px-3 py-1.5" onClick={click}>
-        <div className={`flex items-center gap-2 ${field.kind === 'number' ? 'flex-row-reverse' : ''}`}>
+        <div className={`flex items-center gap-2 ${field.kind === 'number' || field.kind === 'money' ? 'flex-row-reverse' : ''}`}>
           <span className="min-w-0 truncate">
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
           </span>
@@ -162,6 +162,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
         <div ref={input} className="min-w-0 flex-1">
           <Input
             field={field}
+            record={row}
             value={value}
             onChange={setValue}
             choicesUrl={`${endpoint(resource)}/options/${field.key}?record=${encodeURIComponent(row.id)}`}

@@ -42,6 +42,8 @@ function fromAddress(field: Field, text: string): unknown {
   switch (field.kind) {
     case 'boolean':
       return text === 'true' ? true : text === 'false' ? false : undefined;
+    case 'money':
+      return /^-?\d+$/.test(text) ? text : undefined;
     case 'number':
       return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
     case 'select':
@@ -261,6 +263,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                       ) : (
                         <Input
                           field={f}
+                          record={values}
                           value={values[f.key]}
                           onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
                           choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}

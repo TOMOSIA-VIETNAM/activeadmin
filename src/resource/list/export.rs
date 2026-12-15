@@ -37,7 +37,8 @@ impl Resource {
                     return cell(text, true);
                 }
                 cell(
-                    &words(f, value, &row["_labels"][&f.key], messages),
+                    &f.written_amount(value, row)
+                        .unwrap_or_else(|| words(f, value, &row["_labels"][&f.key], messages)),
                     !value.is_number(),
                 )
             });

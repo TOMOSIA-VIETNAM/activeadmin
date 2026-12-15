@@ -320,6 +320,11 @@ impl Field {
             },
             // Computed is never submitted; lists of ids are handled above.
             Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Tags => None,
+            Kind::Money => match value {
+                Value::Number(n) => n.as_i64().map(Value::from),
+                Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from),
+                _ => None,
+            },
             Kind::Number => match value {
                 Value::Number(_) => Some(value.clone()),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from).or_else(|| {

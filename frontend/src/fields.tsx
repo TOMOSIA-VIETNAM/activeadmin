@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ApiError, download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
 import { inputTime, showTime } from './clock';
+import { currencyOf, placesOf, showMoney } from './money';
+import MoneyInput from './MoneyInput';
 import { pill } from './tones';
 import { useChoices, useMatches, useNamed } from './choices';
 import FieldError from './components/FieldError';
@@ -52,6 +54,11 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
   switch (field.kind) {
     case 'number':
       return <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
+    case 'money': {
+      const currency = currencyOf(field, row);
+      if (!currency) break;
+      return <span className="tabular-nums">{showMoney(Number(value), currency, placesOf(field, currency), locale())}</span>;
+    }
     case 'aggregate': {
       const figure = <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
       const { tally } = field;
@@ -165,6 +172,8 @@ type InputProps = {
   choicesUrl: string;
   /** Where a `file` field sends its file. */
   uploadUrl: string;
+  /** The values around it, for a field another one says something about. */
+  record?: Record<string, unknown>;
   /** Where the file already saved in a `file` field can be fetched. */
   savedUrl?: string;
   /** Told when an upload starts and ends, so the form can wait for it. */
@@ -328,6 +337,20 @@ function BuiltIn(props: InputProps) {
   };
   const text = String(value ?? '');
   switch (field.kind) {
+    case 'money': {
+      const currency = currencyOf(field, props.record);
+      return (
+        <MoneyInput
+          id={field.key}
+          className="input"
+          placeholder={common.placeholder}
+          value={value}
+          onChange={onChange}
+          currency={currency}
+          places={currency ? placesOf(field, currency) : 0}
+        />
+      );
+    }
     case 'belongs_to':
       return <BelongsTo {...props} />;
     case 'many_to_many':
