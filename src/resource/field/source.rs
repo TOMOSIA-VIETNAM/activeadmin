@@ -30,6 +30,38 @@ pub(super) fn as_flag<S: Serializer>(_: &Option<Source>, to: S) -> Result<S::Ok,
     to.serialize_bool(true)
 }
 
+impl Source {
+    pub(crate) fn new<F, Fut>(choices: F) -> Self
+    where
+        F: Fn(Choosing) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Vec<(String, String)>> + Send + 'static,
+    {
+        Self(Arc::new(move |choosing| Box::pin(choices(choosing))))
+    }
+
+    /// What the app offers `pid`, without blank values or repeats. A blank
+    /// value is what choosing nothing sends.
+    pub(crate) async fn offered(
+        &self,
+        ctx: &AppContext,
+        pid: &str,
+        record: Option<Value>,
+    ) -> Vec<Choice> {
+        let choosing = Choosing {
+            ctx: ctx.clone(),
+            user_pid: pid.to_string(),
+            record,
+        };
+        let mut seen = HashSet::new();
+        (self.0)(choosing)
+            .await
+            .into_iter()
+            .filter(|(value, _)| !value.trim().is_empty() && seen.insert(value.clone()))
+            .map(|(value, label)| Choice { value, label })
+            .collect()
+    }
+}
+
 impl Field {
     /// A [`select`](Field::select) whose `(value, label)` choices come from the
     /// app, such as out of the database or depending on who's asking. It's
@@ -52,9 +84,7 @@ impl Field {
         Fut: Future<Output = Vec<(String, String)>> + Send + 'static,
     {
         let mut field = Self::new(key, Kind::Select);
-        field.source = Some(Source(Arc::new(move |choosing| {
-            Box::pin(choices(choosing))
-        })));
+        field.source = Some(Source::new(choices));
         field
     }
 
@@ -65,22 +95,10 @@ impl Field {
         pid: &str,
         record: Option<Value>,
     ) {
-        let Some(Source(offer)) = self.source.clone() else {
+        let Some(source) = self.source.clone() else {
             return;
         };
-        let choosing = Choosing {
-            ctx: ctx.clone(),
-            user_pid: pid.to_string(),
-            record,
-        };
-        let mut seen = HashSet::new();
-        self.options = offer(choosing)
-            .await
-            .into_iter()
-            // A blank value is what choosing nothing sends.
-            .filter(|(value, _)| !value.trim().is_empty() && seen.insert(value.clone()))
-            .map(|(value, label)| Choice { value, label })
-            .collect();
+        self.options = source.offered(ctx, pid, record).await;
     }
 
     /// Offer what `record` already holds too, so saving it again is accepted.

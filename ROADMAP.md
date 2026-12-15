@@ -79,6 +79,7 @@ list is done.
 - A default scope, counts on scope tabs, and leaving out "All"
 - Selecting every record that matches, not only a page
 - Filters that take several options, and default filters
+- Filters whose choices the app works out, and filters only some users see
 - Actions that hand over a file or open a page
 - Page sizes set for the whole panel, and lists that don't count their rows
 

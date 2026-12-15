@@ -77,6 +77,29 @@ products::resource()
 `CustomFilter::multi_select` takes the same choices and hands your condition all
 that are ticked. `.default("low")` sets any custom filter from the start.
 
+### Choices from your code, and filters for some users
+
+`CustomFilter::select_from` takes its choices from your code, such as the
+database or whoever is asking, instead of a fixed list:
+
+```rust
+CustomFilter::select_from(
+    "warehouse",
+    "Warehouse",
+    |choosing| async move { warehouses_of(&choosing.ctx.db, &choosing.user_pid).await },
+    |value| Condition::all().add(products::Column::Warehouse.eq(value)),
+)
+```
+
+The choices are read when the panel loads, for each user, and a request may only
+use what was offered to that user. Since they aren't known at boot, such a
+filter can't have a `.default(..)`, and `mount` refuses one. Choices can't be
+asked of a filter for several (`multi_select`) yet.
+
+`.visible_if(|ctx, pid| async move { .. })` shows a filter, any kind, only to
+users your check says yes to. For the others it doesn't exist: it isn't listed,
+and a request that uses it is refused, in the list as in a CSV export.
+
 A dropdown only ever passes one of its choices. Typed text is whatever the user
 wrote: give it to the database as a value, as above, never as part of raw SQL.
 Translate the name with `resources.products.filters.stock`, and the choices with
