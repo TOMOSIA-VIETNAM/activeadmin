@@ -1,0 +1,545 @@
+//! What `Station::mount` refuses before serving anything: a wrong declaration
+//! stops the app at boot rather than failing on some later request.
+//!
+//! Each check says what is wrong, in words that name the field or action; the
+//! one place that knows which resource it was found in adds that.
+
+use std::collections::HashSet;
+
+use loco_rs::{Error, Result};
+
+use super::{Station, RESERVED};
+use crate::history;
+use crate::resource::{relations, Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
+
+impl Station {
+    /// Catch typos at boot rather than on first use.
+    pub(super) fn check_declarations(&self) -> Result<()> {
+        self.check_cards()?;
+        self.check_pages()?;
+        self.check_history()?;
+        let mut names = HashSet::new();
+        for resource in &self.resources {
+            if RESERVED.contains(&resource.name.as_str()) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}` has a name the panel serves itself",
+                    resource.name
+                )));
+            }
+            if !names.insert(&resource.name) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}` is registered twice",
+                    resource.name
+                )));
+            }
+            let found_in = |wrong: String| {
+                Error::Message(format!("admin resource `{}`: {wrong}", resource.name))
+            };
+            resource.check().map_err(found_in)?;
+            self.check_components(resource).map_err(found_in)?;
+            self.check_relations(resource).map_err(found_in)?;
+        }
+        Ok(())
+    }
+
+    fn check_cards(&self) -> Result<()> {
+        let mut cards = HashSet::new();
+        if let Some(card) = self.cards.iter().find(|c| !cards.insert(&c.key)) {
+            return Err(Error::Message(format!(
+                "admin card `{}` is added twice",
+                card.key
+            )));
+        }
+        Ok(())
+    }
+
+    fn check_pages(&self) -> Result<()> {
+        let mut pages = HashSet::new();
+        for page in &self.pages {
+            let plain = !page.key.is_empty()
+                && page
+                    .key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            let wrong = if !plain {
+                "needs a key of letters, digits, `-` and `_`"
+            } else if !pages.insert(&page.key) {
+                "is added twice"
+            } else if self.scripts.is_empty() {
+                "has nothing to draw it: add a script with `Station::script`"
+            } else {
+                continue;
+            };
+            return Err(Error::Message(format!("admin page `{}` {wrong}", page.key)));
+        }
+        Ok(())
+    }
+
+    fn check_history(&self) -> Result<()> {
+        let Some(history) = &self.history else {
+            return Ok(());
+        };
+        if let Some(column) = std::iter::once("id")
+            .chain(history::COLUMNS)
+            .find(|c| history.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!(
+                "admin history: no column `{column}`"
+            )));
+        }
+        let uuid = self.resources.iter().find(|r| r.repo.is_uuid("id"));
+        if let Some(resource) = uuid.filter(|_| !history.is_text("subject_id")) {
+            return Err(Error::Message(format!(
+                "admin history: `subject_id` must be a string column to hold the UUIDs of \
+                 `{}`",
+                resource.name
+            )));
+        }
+        Ok(())
+    }
+
+    /// A field that names a component has a script to draw it.
+    fn check_components(&self, resource: &Resource) -> Result<(), String> {
+        let actions = resource.actions.iter().flat_map(|a| &a.fields);
+        if let Some(field) = resource
+            .fields
+            .iter()
+            .chain(actions)
+            .find(|f| f.component.is_some() && self.scripts.is_empty())
+        {
+            return Err(format!(
+                "field `{}` names a component, but no script is \
+                 added with `Station::script`",
+                field.key
+            ));
+        }
+        Ok(())
+    }
+
+    /// What a field or a `has_many` points at is there, and points back.
+    fn check_relations(&self, resource: &Resource) -> Result<(), String> {
+        for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
+            let found = self
+                .resources
+                .iter()
+                .any(|r| r.name == target.resource && r.repo.nullable(&target.display).is_some());
+            if !found {
+                return Err(format!(
+                    "no resource `{}` with column `{}`",
+                    target.resource, target.display
+                ));
+            }
+        }
+        for field in &resource.fields {
+            let Some(tally) = &field.tally else {
+                continue;
+            };
+            let wrong = |why: String| Err(format!("`{}` {why}", field.key));
+            let child = relations::find(&self.resources, &tally.resource);
+            let Some(child) = child.filter(|child| {
+                child.fields.iter().any(|f| {
+                    f.key == tally.key
+                        && f.kind == Kind::BelongsTo
+                        && relations::points_at(&self.resources, f, resource)
+                })
+            }) else {
+                return wrong(format!(
+                    "needs resource `{}` with a `belongs_to` field `{}` pointing back",
+                    tally.resource, tally.key
+                ));
+            };
+            if let Some(column) = &tally.sum {
+                if child.repo.integer_range(column).is_none() && !child.repo.is_float(column) {
+                    return wrong(format!(
+                        "can't add up `{column}`, it needs an integer or float column"
+                    ));
+                }
+            }
+            if field.searchable {
+                return wrong("can't be searched".to_string());
+            }
+            // Its subquery couldn't tell its own rows from those outside.
+            if field.sortable && child.repo.table() == resource.repo.table() {
+                return wrong("counts its own table, which can't be sorted by yet".to_string());
+            }
+        }
+        for many in &resource.has_many {
+            let matched = relations::find(&self.resources, &many.resource).is_some_and(|r| {
+                r.fields.iter().any(|f| {
+                    f.key == many.key
+                        && f.kind == Kind::BelongsTo
+                        && relations::points_at(&self.resources, f, resource)
+                })
+            });
+            if !matched {
+                return Err(format!(
+                    "`has_many` needs resource `{}` with a \
+                     `belongs_to` field `{}` pointing back",
+                    many.resource, many.key
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Resource {
+    /// Why this resource can't be mounted, if it can't.
+    fn check(&self) -> Result<(), String> {
+        self.check_columns()?;
+        self.check_list()?;
+        self.check_fields()?;
+        self.check_actions()?;
+        self.check_keys()?;
+        self.check_layout()?;
+        self.check_filters()
+    }
+
+    /// Each column a field names is there, and the table has what a record needs.
+    fn check_columns(&self) -> Result<(), String> {
+        let wrong = self.bad_lock().or_else(|| self.bad_trash());
+        if let Some(wrong) = wrong
+            .or_else(|| self.bad_bulk())
+            .or_else(|| self.bad_inline())
+            .or_else(|| self.bad_duplicate())
+            .or_else(|| self.bad_prefill())
+            .or_else(|| self.bad_choices())
+        {
+            return Err(wrong.to_string());
+        }
+        let stored = self.fields.iter().filter(|f| f.stored());
+        let columns = std::iter::once("id").chain(stored.map(|f| &*f.key));
+        for column in columns {
+            if self.repo.nullable(column).is_none() {
+                return Err(format!("no column `{column}`"));
+            }
+        }
+        if self.repo.integer_range("id").is_none() && !self.repo.is_uuid("id") {
+            return Err("`id` must be an integer or a UUID".to_string());
+        }
+        if let Some(wrong) = self.bad_fields() {
+            return Err(wrong.to_string());
+        }
+        for field in &self.fields {
+            let wrong = field.bad_virtual().or_else(|| {
+                let column = self.repo.nullable(&field.key).is_some();
+                (field.virtual_input && column)
+                    .then_some("the table has this column, which would never be saved")
+            });
+            let in_bulk = field.virtual_input && self.bulk_fields().any(|k| k == field.key);
+            if let Some(wrong) = wrong.or(in_bulk.then_some("it can't be edited in bulk")) {
+                return Err(format!(
+                    "field `{}` can't be a `virtual_input`: {wrong}",
+                    field.key
+                ));
+            }
+        }
+        if let Some(field) = self
+            .actions
+            .iter()
+            .flat_map(|a| &a.fields)
+            .find(|f| f.virtual_input)
+        {
+            return Err(format!(
+                "field `{}` of an action is never saved, so it needs no \
+                 `virtual_input`",
+                field.key
+            ));
+        }
+        if self.hidden_from_menu && self.group.is_some() {
+            return Err("it's in a menu group and hidden from the menu".to_string());
+        }
+        Ok(())
+    }
+
+    /// How the list sorts and pages.
+    fn check_list(&self) -> Result<(), String> {
+        let sort = self.starting_sort();
+        for (at, (column, _)) in sort.iter().enumerate() {
+            let figure = self
+                .fields
+                .iter()
+                .any(|f| &f.key == column && f.tally.is_some() && f.sortable);
+            if !figure && self.repo.nullable(column).is_none() {
+                return Err(format!("can't sort by `{column}`, there's no such column"));
+            }
+            if sort[..at].iter().any(|(other, _)| other == column) {
+                return Err(format!("sorts by `{column}` twice"));
+            }
+        }
+        if sort.len() > MAX_SORT {
+            return Err(format!("a list sorts by {MAX_SORT} columns at most"));
+        }
+        if self.countless && self.count_scopes {
+            return Err("`countless` lists don't `count_scopes`".to_string());
+        }
+        if !(1..=MAX_PER_PAGE).contains(&self.page_size()) {
+            return Err(format!("a page holds from 1 to {MAX_PER_PAGE} rows"));
+        }
+        if let Some(field) = self
+            .fields
+            .iter()
+            .find(|f| f.kind == Kind::Computed && (f.sortable || f.searchable))
+        {
+            return Err(format!(
+                "computed field `{}` can't be sortable or searchable, \
+                 the database doesn't have it",
+                field.key
+            ));
+        }
+        Ok(())
+    }
+
+    /// Each field suits its column and its own settings.
+    fn check_fields(&self) -> Result<(), String> {
+        let asked = self.actions.iter().flat_map(|a| &a.fields);
+        if let Some((field, wrong)) = self
+            .fields
+            .iter()
+            .chain(asked.clone())
+            .find_map(|f| Some((f, f.bad_constraint()?)))
+        {
+            return Err(format!("field `{}`: {wrong}", field.key));
+        }
+        if let Some((field, wrong)) = self
+            .fields
+            .iter()
+            .chain(asked.clone())
+            .find_map(|f| Some((f, f.bad_upload_rule()?)))
+        {
+            return Err(format!("field `{}`: {wrong}", field.key));
+        }
+        if let Some((field, wrong)) = self
+            .fields
+            .iter()
+            .find_map(|f| Some((f, f.bad_condition()?)))
+        {
+            return Err(format!("field `{}`: {wrong}", field.key));
+        }
+        if let Some(key) = self
+            .bulk_fields()
+            .find(|key| self.fields.iter().any(|f| f.key == *key && f.lock_on_edit))
+        {
+            return Err(format!(
+                "field `{key}` is `readonly_on_edit`, so it can't be \
+                 edited in bulk"
+            ));
+        }
+        if let Some(field) = self
+            .fields
+            .iter()
+            .chain(asked.clone())
+            .find(|f| f.choices.is_some() && f.target.is_none())
+        {
+            return Err(format!(
+                "field `{}` points to no records, so it can't use \
+                 `choices_where`",
+                field.key
+            ));
+        }
+        if let Some((field, wrong)) = self.fields.iter().find_map(|f| Some((f, f.bad_format()?))) {
+            return Err(format!("field `{}`: {wrong}", field.key));
+        }
+        if let Some(field) = asked.clone().find(|f| f.has_format()) {
+            return Err(format!(
+                "field `{}` of an action can't use `parse` or `format`",
+                field.key
+            ));
+        }
+        if let Some(field) = asked.clone().find(|f| f.has_condition()) {
+            return Err(format!(
+                "field `{}` of an action has no record to depend on",
+                field.key
+            ));
+        }
+        for field in &self.fields {
+            let within = field.constraints.unique.as_ref();
+            if let Some(column) = within.and_then(|u| u.within.as_ref()) {
+                if self.repo.nullable(column).is_none() {
+                    return Err(format!(
+                        "field `{}` is unique within `{column}`, \
+                         which isn't a column",
+                        field.key
+                    ));
+                }
+            }
+        }
+        if let Some(field) = asked.clone().find(|f| f.constraints.unique.is_some()) {
+            return Err(format!(
+                "field `{}` of an action can't be unique, there's \
+                 no column behind it",
+                field.key
+            ));
+        }
+        if let Some(field) = self
+            .fields
+            .iter()
+            .find(|f| f.pictures && f.kind != Kind::RichText)
+            .or_else(|| asked.clone().find(|f| f.pictures))
+        {
+            return Err(format!(
+                "field `{}` can't take pictures, only a `rich_text` \
+                 field of a resource can",
+                field.key
+            ));
+        }
+        Ok(())
+    }
+
+    /// The actions, and the fields they ask for.
+    fn check_actions(&self) -> Result<(), String> {
+        if let Some(action) = self.actions.iter().find(|a| a.view == Some(View::Export)) {
+            return Err(format!(
+                "action `{}` has no place in an export; give \
+                 `visible_on` `Index` or `Show`",
+                action.key
+            ));
+        }
+        if let Some(action) = self.actions.iter().find(|a| {
+            a.confirm_text
+                .as_deref()
+                .is_some_and(|t| t.is_empty() || t.trim() != t)
+        }) {
+            return Err(format!(
+                "action `{}` needs a `confirm_text` someone can type: \
+                 not empty, with no spaces around it",
+                action.key
+            ));
+        }
+        for action in &self.actions {
+            if let Some(wrong) = action.wrong_dialog().or_else(|| action.wrong_standalone()) {
+                return Err(format!("action `{}` {wrong}", action.key));
+            }
+            if let Some((field, wrong)) = action
+                .fields
+                .iter()
+                .find_map(|f| Some((f, f.bad_money(&action.fields)?)))
+            {
+                return Err(format!(
+                    "action `{}`: field `{}`: {wrong}",
+                    action.key, field.key
+                ));
+            }
+            if let Some(field) = action.fields.iter().find(|f| {
+                f.target.is_some()
+                    || f.holds_files()
+                    || matches!(f.kind, Kind::Computed | Kind::Aggregate)
+            }) {
+                return Err(format!(
+                    "action `{}` can't ask for field `{}`, \
+                     its kind has no input there",
+                    action.key, field.key
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The title, many-to-many fields and what can be searched.
+    fn check_keys(&self) -> Result<(), String> {
+        if let Some(title) = &self.title {
+            let secret = self
+                .fields
+                .iter()
+                .any(|f| &f.key == title && f.kind == Kind::Password);
+            if secret || self.repo.nullable(title).is_none() {
+                return Err(format!("`{title}` can't be the title"));
+            }
+        }
+        if let Some(field) = self.fields.iter().find(|f| {
+            f.link.as_ref().is_some_and(|l| !l.0.has_columns())
+                || (f.kind == Kind::ManyToMany && (f.sortable || f.searchable))
+        }) {
+            return Err(format!(
+                "many-to-many `{}` names a column its join table \
+                 doesn't have, or is sortable or searchable",
+                field.key
+            ));
+        }
+        // Searching or sorting a password would give away its hash.
+        if let Some(field) = self.fields.iter().find(|f| {
+            (f.kind == Kind::Password && (f.sortable || f.searchable))
+                || (matches!(f.kind, Kind::Json | Kind::KeyValue | Kind::Repeater) && f.searchable)
+        }) {
+            return Err(format!(
+                "field `{}` can't be searched or sorted that way",
+                field.key
+            ));
+        }
+        Ok(())
+    }
+
+    /// Panels, tabs and the sidebar.
+    fn check_layout(&self) -> Result<(), String> {
+        if self.sections.iter().filter(|s| s.side).count() > 1 {
+            return Err("has more than one `sidebar`".to_string());
+        }
+        let side = |f: &&crate::Field| {
+            f.section
+                .and_then(|at| self.sections.get(at))
+                .is_some_and(|s| s.side)
+        };
+        if let Some(field) = self
+            .fields
+            .iter()
+            .filter(side)
+            .find(|f| f.look.width.is_some())
+        {
+            return Err(format!(
+                "field `{}` is in the sidebar, which takes the whole \
+                 column, so it can't have a `width`",
+                field.key
+            ));
+        }
+        let mut sections = HashSet::new();
+        if let Some(section) = self
+            .sections
+            .iter()
+            .filter(|s| !s.side)
+            .find(|s| !sections.insert(&s.label))
+        {
+            return Err(format!("panel or tab `{}` is added twice", section.label));
+        }
+        Ok(())
+    }
+
+    /// Filters, scopes and the fields that can be filtered.
+    fn check_filters(&self) -> Result<(), String> {
+        // A filter's key is its query parameter, so it can't be taken by a
+        // column, nor hold the `.` that marks the ends of a range.
+        let mut filters = HashSet::new();
+        if let Some(filter) = self.filters.iter().find(|filter| {
+            !filters.insert(&filter.key)
+                || filter.key.contains('.')
+                || self.fields.iter().any(|f| f.key == filter.key)
+        }) {
+            return Err(format!(
+                "filter `{}` needs a key of its own, without `.`",
+                filter.key
+            ));
+        }
+        let mut scopes = HashSet::new();
+        if let Some(scope) = self.scopes.iter().find(|s| !scopes.insert(&s.key)) {
+            return Err(format!("scope `{}` is added twice", scope.key));
+        }
+        if let Some(wrong) = self.wrong_scopes() {
+            return Err(wrong.to_string());
+        }
+        let mut actions = HashSet::new();
+        if let Some(action) = self.actions.iter().find(|a| !actions.insert(&a.key)) {
+            return Err(format!("action `{}` is added twice", action.key));
+        }
+        if let Some(field) = self.fields.iter().find(|f| f.filterable && !f.can_filter()) {
+            return Err(format!(
+                "field `{}` can't be filterable, only `text`, \
+                 `textarea`, `email`, `select`, `boolean`, `belongs_to`, `number`, \
+                 `date` and `datetime` fields can",
+                field.key
+            ));
+        }
+        if let Some(wrong) = self.wrong_filters() {
+            return Err(wrong.to_string());
+        }
+        Ok(())
+    }
+}
