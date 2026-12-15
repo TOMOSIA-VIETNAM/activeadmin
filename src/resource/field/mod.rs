@@ -10,6 +10,7 @@ mod constraints;
 mod datetime;
 mod format;
 pub(crate) mod key_value;
+mod kind;
 mod layout;
 mod look;
 mod money;

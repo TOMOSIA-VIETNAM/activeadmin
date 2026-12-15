@@ -1,0 +1,224 @@
+//! What each kind of field can do, in one place.
+//!
+//! These are the questions the rest of the crate asks of a kind. Each is an
+//! exhaustive `match`, so a new `Kind` doesn't compile until it has been
+//! decided here, rather than being left out of some list elsewhere. (How a kind
+//! is filtered is decided the same way, in `list/filter.rs`.)
+
+use super::Kind;
+
+impl Kind {
+    /// A length or a pattern can be asked of it: text a person writes.
+    pub(crate) fn takes_text_rules(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::Email
+            | Kind::Password => true,
+            Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::MultiSelect
+            | Kind::Datetime
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Date
+            | Kind::Time
+            | Kind::Tags
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::RichText
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Aggregate => false,
+        }
+    }
+
+    /// Left blank it is the empty text, where its column can't hold nothing.
+    pub(crate) fn blank_is_empty_text(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::Email
+            | Kind::RichText => true,
+            Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::MultiSelect
+            | Kind::Datetime
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Date
+            | Kind::Time
+            | Kind::Tags
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Aggregate => false,
+        }
+    }
+
+    /// Two records can be told apart by it, so it can be `unique`.
+    pub(crate) fn can_be_unique(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Number
+            | Kind::Money
+            | Kind::Select
+            | Kind::Date
+            | Kind::Time
+            | Kind::BelongsTo => true,
+            Kind::Boolean
+            | Kind::MultiSelect
+            | Kind::Datetime
+            | Kind::Computed
+            | Kind::Tags
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::RichText
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Aggregate => false,
+        }
+    }
+
+    /// It can be edited in a table cell. The rest are edited on the form: they
+    /// need room, or have more than one part, or aren't a value to type.
+    pub(crate) fn edits_inline(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Email
+            | Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::Datetime
+            | Kind::BelongsTo
+            | Kind::Date
+            | Kind::Time
+            | Kind::Tags => true,
+            Kind::Computed
+            | Kind::Aggregate
+            | Kind::Password
+            | Kind::File
+            | Kind::Files
+            | Kind::MultiSelect
+            | Kind::Textarea
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Json
+            | Kind::RichText
+            | Kind::ManyToMany => false,
+        }
+    }
+
+    /// The panel's search can look inside it. A password's would give away
+    /// its hash, and structured text has no meaning to a substring.
+    pub(crate) fn can_be_searched(self) -> bool {
+        match self {
+            Kind::Password | Kind::Json | Kind::KeyValue | Kind::Repeater => false,
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::MultiSelect
+            | Kind::Datetime
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Date
+            | Kind::Time
+            | Kind::Tags
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::RichText
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::Aggregate => true,
+        }
+    }
+
+    /// Its column holds JSON, whatever the value looks like to the user.
+    pub(crate) fn is_stored_as_json(self) -> bool {
+        match self {
+            Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater => true,
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::Datetime
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Date
+            | Kind::Time
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::RichText
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::KeyValue
+            | Kind::Aggregate => false,
+        }
+    }
+
+    /// It can be a field of an item of a repeater: it takes a value of its own
+    /// and needs nothing from the record around it.
+    pub(crate) fn can_be_in_an_item(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Number
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::Date
+            | Kind::Time
+            | Kind::Datetime
+            | Kind::Tags
+            | Kind::MultiSelect
+            | Kind::Code
+            | Kind::Markdown => true,
+            Kind::Money
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::RichText
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Aggregate => false,
+        }
+    }
+}

@@ -17,11 +17,7 @@ impl Resource {
                     Some("a timestamp")
                 }
                 Kind::Money if self.repo.integer_range(key).is_none() => Some("an integer"),
-                Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater
-                    if !self.repo.is_json(key) =>
-                {
-                    Some("a JSON")
-                }
+                kind if kind.is_stored_as_json() && !self.repo.is_json(key) => Some("a JSON"),
                 _ => None,
             };
             if let Some(needs) = needs.filter(|_| field.stored()) {
