@@ -16,13 +16,12 @@ static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
 const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
 
-/// For a file with a hash of what's in it in its name: it never changes.
-const FOR_GOOD: &str = "public, max-age=31536000, immutable";
 /// Keep it, but ask each time whether it has changed.
 const ASK_FIRST: &str = "no-cache";
 
-/// `response` for a file whose address stays the same when it changes: sent
-/// only if the browser hasn't got this version.
+/// `response` for a file whose address stays the same when it changes, as
+/// every one of the interface's does: sent only if the browser hasn't got this
+/// version.
 fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> Response {
     let mut hasher = DefaultHasher::new();
     hasher.write(&body);
@@ -114,9 +113,5 @@ pub(super) async fn ui(
         // No other page may frame the panel and trick someone into clicking.
         (header::X_FRAME_OPTIONS, "DENY"),
     ];
-    if path == "index.html" {
-        return Ok(unless_known(&request, body, headers.into_response()));
-    }
-    let cached = [(header::CACHE_CONTROL, FOR_GOOD)];
-    Ok((headers, cached, body).into_response())
+    Ok(unless_known(&request, body, headers.into_response()))
 }

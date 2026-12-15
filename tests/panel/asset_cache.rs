@@ -21,24 +21,33 @@ async fn fetch(app: &App, url: &str, known: Option<&str>) -> (StatusCode, Header
     (status, headers, String::from_utf8(body.to_vec()).unwrap())
 }
 
-#[tokio::test]
-async fn hashed_files_are_kept_for_good() {
-    let app = App::new().await;
-    let (_, _, page) = fetch(&app, "/admin", None).await;
+/// The script the page starts with.
+async fn script_of(app: &App) -> String {
+    let (_, _, page) = fetch(app, "/admin", None).await;
     let start = page.find("/admin/static/js/").unwrap();
-    let script = &page[start..start + page[start..].find('"').unwrap()];
-    let (status, headers, _) = fetch(&app, script, None).await;
-    assert_eq!(status, StatusCode::OK, "{script}");
-    assert_eq!(
-        headers[header::CACHE_CONTROL],
-        "public, max-age=31536000, immutable"
+    page[start..start + page[start..].find('"').unwrap()].to_string()
+}
+
+#[tokio::test]
+async fn the_interfaces_files_have_no_hash_in_their_names() {
+    let app = App::new().await;
+    let script = script_of(&app).await;
+    assert!(
+        script.ends_with("/index.js") || script.ends_with("/lib-react.js"),
+        "{script}"
     );
 }
 
 #[tokio::test]
 async fn files_at_a_fixed_address_are_sent_again_only_once_changed() {
     let app = App::new().await;
-    for url in ["/admin", "/admin/products", "/admin/custom.js"] {
+    let script = script_of(&app).await;
+    for url in [
+        "/admin",
+        "/admin/products",
+        "/admin/custom.js",
+        script.as_str(),
+    ] {
         let (status, headers, body) = fetch(&app, url, None).await;
         assert_eq!(status, StatusCode::OK, "{url}");
         assert_eq!(headers[header::CACHE_CONTROL], "no-cache", "{url}");
@@ -63,12 +72,10 @@ async fn the_interface_is_compressed_for_a_browser_that_takes_it() {
     let app = App::new().await;
     let plain = fetch(&app, "/admin", None).await.1;
     assert!(!plain.contains_key(header::CONTENT_ENCODING));
-    let (_, _, page) = fetch(&app, "/admin", None).await;
-    let start = page.find("/admin/static/js/").unwrap();
-    let script = &page[start..start + page[start..].find('"').unwrap()];
+    let script = script_of(&app).await;
     for encoding in ["gzip", "br"] {
         let request = Request::builder()
-            .uri(script)
+            .uri(&script)
             .header(header::ACCEPT_ENCODING, encoding)
             .body(Body::empty())
             .unwrap();

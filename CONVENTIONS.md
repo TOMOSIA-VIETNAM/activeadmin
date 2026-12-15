@@ -34,6 +34,9 @@
   compile until it has been decided there.
 - How to use a feature is written in `docs/`, on the page it belongs to. The
   README only introduces the panel and points there.
-- After editing `frontend/src`, rebuild and commit `frontend/dist`.
+- After editing `frontend/src`, rebuild and commit `frontend/dist`. Its files
+  have no hash in their names, so a change touches only the files it changes;
+  when two pull requests still collide there, merge main and build again
+  rather than merging the files.
 - Logic in the UI that can be kept apart from React has tests beside it, run
   with `npm test` in `frontend` (Node 22.18 or newer).
