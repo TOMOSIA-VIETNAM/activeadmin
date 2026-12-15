@@ -1,5 +1,6 @@
 import { chosenLocale } from './i18n';
 
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
 
 export type Field = {
@@ -15,6 +16,8 @@ export type Field = {
   options: { value: string; label: string }[];
   /** A `select` shown as radio buttons. */
   radio?: boolean;
+  /** The colors the app gave its choices. */
+  tones?: Record<string, Tone>;
   target: { resource: string; display: string } | null;
   required: boolean;
   readonly: boolean;

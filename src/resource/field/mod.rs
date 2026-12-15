@@ -12,6 +12,7 @@ pub(crate) mod rich_text;
 mod rules;
 mod tally;
 mod time;
+mod tone;
 mod upload;
 mod validation;
 
@@ -19,9 +20,12 @@ pub(crate) use accept::MAX_BYTES;
 pub use format::View;
 pub(crate) use tally::Tally;
 pub(crate) use time::{time_bound, time_of_day};
+pub use tone::Tone;
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
 pub(crate) use validation::{validate_input, Write};
+
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -86,6 +90,9 @@ pub struct Field {
     /// Set by [`Field::radio`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) radio: bool,
+    /// Set by [`Field::color`].
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) tones: BTreeMap<String, Tone>,
     pub target: Option<Target>,
     pub required: bool,
     /// Set by [`Field::optional`], so `required` isn't inferred.
@@ -174,6 +181,7 @@ impl Field {
             kind,
             options: Vec::new(),
             radio: false,
+            tones: BTreeMap::new(),
             target: None,
             required: false,
             optional: false,

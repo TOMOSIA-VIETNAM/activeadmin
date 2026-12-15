@@ -26,6 +26,24 @@ optional one also offers "None".
 Every `select` and `radio` needs at least one choice, and no value twice or
 blank; otherwise `mount` refuses it.
 
+### Colors
+
+The list and the record's page show a choice of a `select` or `radio` as a
+colored label. By default the colors only tell the choices apart. To have them
+mean something:
+
+```rust
+use stationmaster::Tone;
+
+Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Failed")])
+    .color("done", Tone::Success)
+    .color("failed", Tone::Danger)
+```
+
+The tones are `Neutral`, `Info`, `Success`, `Warning` and `Danger`. Once one
+choice has a color, those without are gray. Add `readonly` to a status only
+your code sets. Coloring a value that isn't a choice stops the app at boot.
+
 ### Times
 
 `Field::time("opens_at")` is a time of day, for a `time` column: opening hours
