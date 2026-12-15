@@ -174,8 +174,10 @@ impl Field {
         {
             return Some("only text can have a length or a pattern".into());
         }
-        if self.kind != Kind::Number && (rules.min.is_some() || rules.max.is_some()) {
-            return Some("only a number can have a `min` or `max`".into());
+        if !matches!(self.kind, Kind::Number | Kind::Money)
+            && (rules.min.is_some() || rules.max.is_some())
+        {
+            return Some("only a number or money can have a `min` or `max`".into());
         }
         if matches!((rules.min_len, rules.max_len), (Some(min), Some(max)) if min > max)
             || matches!((rules.min, rules.max), (Some(min), Some(max)) if min > max)
@@ -191,6 +193,7 @@ impl Field {
                 | Kind::Textarea
                 | Kind::Email
                 | Kind::Number
+                | Kind::Money
                 | Kind::Select
                 | Kind::Date
                 | Kind::Time

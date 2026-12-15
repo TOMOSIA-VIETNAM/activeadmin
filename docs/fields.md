@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), `datetime` (read-only), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), `datetime` (read-only), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -60,6 +60,27 @@ looks inside the tags. Tags can't be sorted by.
 
 Use [`many_to_many`](relations.md) instead when tags are records of their own,
 to rename or delete in one place.
+
+### Money
+
+An amount for an integer column that holds the currency's smallest unit: 1250
+is 12.50 US dollars, or 1250 Vietnamese dong. No amount is ever a float.
+
+```rust
+Field::money("price_cents").currency("USD")
+
+// or a currency per record
+Field::money("total").currency_in("currency"),
+Field::select("currency", &[("VND", "Dong"), ("USD", "US dollar")])
+```
+
+On forms people type `12.50`, with a `.` for decimals; lists, a record's page
+and the history write it as the user's language writes money, and the CSV as
+`12.50 USD`. The API, `min`, `max` and `validate` work in the smallest unit.
+
+With `currency_in`, amounts in different currencies can't be compared, so the
+field can't be `filterable` or edited in bulk. Sorting goes by the number
+stored.
 
 ### Times
 

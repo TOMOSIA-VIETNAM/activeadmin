@@ -1,7 +1,7 @@
 import { chosenLocale } from './i18n';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -21,6 +21,10 @@ export type Field = {
   /** What `tags` offer while typing, and whether nothing else is taken. */
   suggestions?: string[];
   only_suggestions?: boolean;
+  /** The currency of `money`, or the field of the record that says it. */
+  currency?: string;
+  currency_in?: string;
+  decimals?: Record<string, number>;
   target: { resource: string; display: string } | null;
   required: boolean;
   readonly: boolean;

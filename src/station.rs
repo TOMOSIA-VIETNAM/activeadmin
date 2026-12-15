@@ -266,6 +266,7 @@ impl Station {
         self.check_page_sizes()?;
         self.check_declarations()?;
         for resource in &mut self.resources {
+            resource.place_currencies();
             if let Some(rows) = self.per_page {
                 resource.usual_page_size = rows;
             }
@@ -611,6 +612,16 @@ impl Station {
                     return Err(Error::Message(format!(
                         "admin resource `{}`: action `{}` {wrong}",
                         resource.name, action.key
+                    )));
+                }
+                if let Some((field, wrong)) = action
+                    .fields
+                    .iter()
+                    .find_map(|f| Some((f, f.bad_money(&action.fields)?)))
+                {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: action `{}`: field `{}`: {wrong}",
+                        resource.name, action.key, field.key
                     )));
                 }
                 if let Some(field) = action.fields.iter().find(|f| {
