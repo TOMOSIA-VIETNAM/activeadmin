@@ -256,6 +256,8 @@ In the form, items are added, removed and put in order by dragging or with the
 arrows. On the record's page they are a table, a column for each item field; in
 a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
 
+- `validate(|items| ...)` on the repeater itself gets the whole list, once each
+  item has passed its own fields' rules.
 - `min` and `max` count items. A list with none is refused if the field is
   `required`, which is inferred from the column as for any field; use
   `.optional()` to allow none on a `NOT NULL` column (it stores `[]`).

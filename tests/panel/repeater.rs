@@ -123,6 +123,52 @@ async fn tags_choices_code_and_markdown_are_kept_and_checked() {
 }
 
 #[tokio::test]
+async fn the_apps_own_rule_sees_the_list() {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(gadgets::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let rule = Field::repeater("links", [Field::text("label")]).validate(|items| {
+        let labels: Vec<_> = items
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| &i["label"])
+            .collect();
+        if labels
+            .iter()
+            .enumerate()
+            .any(|(at, l)| labels[..at].contains(l))
+        {
+            Err("Labels must be different".into())
+        } else {
+            Ok(())
+        }
+    });
+    let app = App {
+        router: station(vec![
+            Field::text("name"),
+            rule,
+            Field::repeater("steps", [Field::text("what")]).optional(),
+        ])
+        .mount(Router::new(), &ctx)
+        .unwrap(),
+    };
+    let item = json!({ "label": "Same" });
+    let (status, body) = app
+        .post(GADGETS, json!({ "name": "A", "links": [item, item] }))
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["errors"]["links"], "Labels must be different");
+    let (status, row) = app
+        .post(
+            GADGETS,
+            json!({ "name": "A", "links": [item, { "label": "Other" }] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+}
+
+#[tokio::test]
 async fn an_error_is_named_by_its_item_and_field() {
     let app = app().await;
     let (status, body) = app
