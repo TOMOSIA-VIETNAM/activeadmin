@@ -232,6 +232,7 @@ impl Resource {
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;
+        self.check_list_layout()?;
         self.check_filters()
     }
 

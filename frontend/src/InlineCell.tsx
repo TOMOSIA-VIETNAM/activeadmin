@@ -10,10 +10,13 @@ type Props = {
   /** Called after saving, or on finding the record changed meanwhile. */
   onSaved: () => void;
   onError: (e: unknown) => void;
+  as?: 'td' | 'div';
+  className?: string;
 };
 
-/** A table cell that edits its value in place. */
-export default function InlineCell({ resource, field, row, onSaved, onError }: Props) {
+/** A list value that can be edited in place. */
+export default function InlineCell({ resource, field, row, onSaved, onError, as: Cell = 'td', className = '' }: Props) {
+  const card = Cell === 'div';
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState<unknown>();
   const [error, setError] = useState('');
@@ -58,7 +61,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
   const close = () => {
     // Unless they've since gone to type somewhere else.
     const at = document.activeElement;
-    refocus.current = at === document.body || !!input.current?.closest('td')?.contains(at);
+    refocus.current = at === document.body || !!input.current?.parentElement?.contains(at);
     setEditing(false);
     setError('');
   };
@@ -97,7 +100,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
 
   if (toggle) {
     return (
-      <td className="px-3 py-1.5">
+      <Cell className={`${className} ${card ? '' : 'px-3 py-1.5'}`}>
         <input
           type="checkbox"
           role="switch"
@@ -108,7 +111,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
           onChange={(e) => save(e.target.checked)}
         />
         {alert}
-      </td>
+      </Cell>
     );
   }
 
@@ -118,23 +121,23 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
       if (!(event.target as Element).closest('a, button')) open();
     };
     return (
-      <td className="group max-w-xs cursor-pointer px-3 py-1.5" onClick={click}>
-        <div className={`flex items-center gap-2 ${field.kind === 'number' || field.kind === 'money' ? 'flex-row-reverse' : ''}`}>
-          <span className="min-w-0 truncate">
+      <Cell className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
+        <div className={`flex items-center gap-2 ${!card && (field.kind === 'number' || field.kind === 'money') ? 'flex-row-reverse' : ''}`}>
+          <span className={`min-w-0 ${card ? 'wrap-anywhere' : 'truncate'}`}>
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
           </span>
           {/* The way in from the keyboard. */}
           <button
             ref={pencil}
             type="button"
-            className="cursor-pointer text-slate-400 opacity-0 hover:text-brand-600 focus-visible:opacity-100 group-hover:opacity-100"
+            className={`cursor-pointer text-slate-500 hover:text-brand-600 ${card ? 'btn-icon shrink-0' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'}`}
             aria-label={t('list.edit_cell', { field: field.label, id: shortId(row.id) })}
             onClick={open}
           >
             ✎
           </button>
         </div>
-      </td>
+      </Cell>
     );
   }
 
@@ -157,7 +160,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
   };
 
   return (
-    <td className="min-w-64 px-3 py-0.5">
+    <Cell className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
       <form onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input
@@ -170,10 +173,10 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
             onError={onError}
           />
         </div>
-        <button type="submit" className="cursor-pointer px-1 text-emerald-700" aria-label={t('actions.save')} disabled={saving}>✓</button>
-        <button type="button" className="cursor-pointer px-1 text-slate-500" aria-label={t('actions.cancel')} onClick={close}>✕</button>
+        <button type="submit" className={`${card ? 'btn-icon shrink-0' : 'cursor-pointer px-1'} text-emerald-700`} aria-label={t('actions.save')} disabled={saving}>✓</button>
+        <button type="button" className={`${card ? 'btn-icon shrink-0' : 'cursor-pointer px-1'} text-slate-500`} aria-label={t('actions.cancel')} onClick={close}>✕</button>
       </form>
       {alert}
-    </td>
+    </Cell>
   );
 }

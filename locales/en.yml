@@ -51,6 +51,8 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  sort_by: Sort by
+  select_page: Select this page
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
   filters: Filters

@@ -1,5 +1,31 @@
 # Lists and search
 
+## Lists on phones
+
+Use `mobile_card` to show a card per record below 640px. Give the list fields
+you want in each card, in display order. Each card opens the record and offers
+its usual actions. You can select individual cards or the whole page, sort by
+the card's sortable fields, and edit inline fields in place.
+
+```rust
+use stationmaster::{Breakpoint, Field};
+
+products::resource()
+    .field(Field::text("sku").visible_from(Breakpoint::Md))
+    .mobile_card(&["name", "price", "status"])
+```
+
+`visible_from` controls the table column independently of the card. Use
+`Sm` (640px), `Md` (768px), `Lg` (1024px), `Xl` (1280px) or `TwoXl`
+(1536px), at standard browser settings. Columns without a breakpoint appear
+at any table width. These settings apply to related lists as well. Related
+lists omit the field linking back to the parent.
+
+At mount, card keys must be distinct and name fields shown on the list.
+The panel only renders fields the user may see. Screen size changes the
+layout, while permissions, access to rows, CSV export and history follow
+their existing rules.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`

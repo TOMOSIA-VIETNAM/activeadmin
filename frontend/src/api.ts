@@ -67,6 +67,7 @@ export type Field = {
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   on_show: boolean;
   on_form: boolean;
   /** Changed right in the list. */
@@ -124,6 +125,8 @@ export type Resource = {
   group: string | null;
   icon: string | null;
   fields: Field[];
+  /** Which fields go on each card on a phone, in display order. */
+  mobile_card?: string[] | null;
   /** Panels and tabs that group the fields. */
   sections: { label: string; tab: boolean; side: boolean }[];
   has_many: HasMany[];

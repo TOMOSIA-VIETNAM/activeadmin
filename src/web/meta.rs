@@ -181,6 +181,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "icon": r.icon,
             "in_menu": !r.hidden_from_menu,
             "fields": fields,
+            "mobile_card": r.mobile_card_fields(),
             "sections": sections,
             "has_many": has_many,
             "actions": actions,

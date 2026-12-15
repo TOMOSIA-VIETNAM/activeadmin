@@ -6,11 +6,13 @@ mod custom_filter;
 mod export;
 mod filter;
 mod inline;
+mod layout;
 mod listed;
 mod paging;
 mod query;
 mod scope;
 
 pub use custom_filter::CustomFilter;
+pub use layout::Breakpoint;
 pub(crate) use paging::{MAX_PER_PAGE, MAX_SORT, PAGE_SIZES, PER_PAGE};
 pub(super) use scope::Scope;
