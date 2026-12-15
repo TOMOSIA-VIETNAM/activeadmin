@@ -56,6 +56,8 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  auto_refresh: Automatic refresh is on
+  refresh_failed: Could not refresh this list.
   sort_by: Sort by
   select_page: Select this page
   sort_hint: "Shift+click to sort by several columns"

@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import PageTitle from './components/PageTitle';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
@@ -11,7 +11,7 @@ import Icon from './components/Icon';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
+import { ApiError, download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
 import Callouts from './Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from './datetime';
@@ -85,6 +85,21 @@ export default function List({ resource, onError, related }: Props) {
   const [notice, setNotice] = useState('');
   const [unfolded, setUnfolded] = useState(false);
   const filterPanelId = useId();
+  const table = useRef<HTMLDivElement>(null);
+  const interval = resource.refresh_every_ms;
+  const [refreshStatus, setRefreshStatus] = useState<'on' | 'failed' | 'blocked'>('on');
+  const canRefresh = useEffectEvent(() => {
+    const focused = document.activeElement;
+    const selection = document.getSelection();
+    return !document.hidden &&
+      !!table.current?.getClientRects().length &&
+      !gathering &&
+      !document.querySelector('dialog[open]') &&
+      !table.current.querySelector('[data-inline-editing], [aria-busy="true"]') &&
+      !(focused && table.current.contains(focused) &&
+        focused.matches('input:not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable=true]')) &&
+      !(selection?.anchorNode && !selection.isCollapsed && table.current.contains(selection.anchorNode));
+  });
 
   // The foreign key would repeat the same record on every row.
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
@@ -165,40 +180,69 @@ export default function List({ resource, onError, related }: Props) {
   }, [query, filters, scope, trashed]);
 
   useEffect(() => {
-    // A slower, older response must not overwrite a newer one.
     let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let displayedPage = data?.page;
     const asked = params();
+    const url = `${related?.url ?? endpoint(resource)}?${asked}`;
     const shown = address().toString();
-    request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`)
-      .then((next) => {
-        if (stale) return;
+    asked.delete('page');
+    setRefreshStatus('on');
+
+    const load = async (background: boolean) => {
+      let denied = false;
+      try {
+        if (background && !canRefresh()) return;
+        const next = await request<Page>(url);
+        // An older response or a refresh arriving during editing can't replace the list.
+        if (stale || (background && !canRefresh())) return;
+        setRefreshStatus('on');
         if (next.rows.length === 0 && next.page > 1) {
           // Uncounted, the last page is unknown: step back if this one emptied.
-          const back = next.total_pages ?? (data?.page === next.page ? next.page - 1 : 1);
+          const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
           setQuery((c) => ({ ...c, page: back }));
-        } else {
-          setData(next);
-          setPicked((chosen) => refresh(chosen, next.rows));
-          // For going through these from a record's page.
-          if (!related) {
-            asked.delete('page');
-            remember(resource.name, {
-              query: asked.toString(),
-              address: shown,
-              page: next.page,
-              perPage: Number(query.per_page),
-              total: next.total,
-              more: next.more,
-              ids: next.rows.map((r) => r.id),
-            });
-          }
+          return;
         }
-      })
-      .catch(onError);
+        displayedPage = next.page;
+        setData(next);
+        setPicked((chosen) => refresh(chosen, next.rows));
+        // For going through these from a record's page.
+        if (!related) {
+          remember(resource.name, {
+            query: asked.toString(),
+            address: shown,
+            page: next.page,
+            perPage: Number(query.per_page),
+            total: next.total,
+            more: next.more,
+            ids: next.rows.map((r) => r.id),
+          });
+        }
+      } catch (error) {
+        if (stale) return;
+        denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
+        if (background && !denied) {
+          setRefreshStatus('failed');
+        } else {
+          if (background && denied) {
+            setRefreshStatus('blocked');
+            setData(undefined);
+            setPicked([]);
+          }
+          onError(error);
+        }
+      } finally {
+        // Wait after the response so a slow request can't overlap another refresh.
+        if (!stale && !denied && interval) timer = setTimeout(() => void load(true), interval);
+      }
+    };
+
+    void load(false);
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
-  }, [query, filters, scope, trashed, version]);
+  }, [query, filters, scope, trashed, version, interval, related?.url]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -354,7 +398,13 @@ export default function List({ resource, onError, related }: Props) {
       <Notice message={notice} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 
-      <div className="card">
+      {Boolean(interval) && (
+        <p role="status" className="mb-2 text-xs text-slate-500">
+          {t(refreshStatus === 'on' ? 'list.auto_refresh' : 'list.refresh_failed')}
+        </p>
+      )}
+
+      <div ref={table} hidden={refreshStatus === 'blocked'} className="card">
         <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />
         <div className="grid">
         {toolbar && (

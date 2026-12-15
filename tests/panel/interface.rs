@@ -43,6 +43,55 @@ async fn errors_are_worded_in_the_requested_language() {
 }
 
 #[tokio::test]
+async fn list_refresh_is_exposed_in_mounted_resource_metadata() {
+    use std::time::Duration;
+
+    let ctx = context().await;
+    let app = App {
+        router: Station::new("Refresh")
+            .resource(products_resource().refresh_every(Duration::from_millis(1500)))
+            .resource(categories_resource())
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (status, meta) = app.get("/admin/api/meta").await;
+    assert_eq!(status, StatusCode::OK);
+    let resources = meta["resources"].as_array().unwrap();
+    let products = resources
+        .iter()
+        .find(|item| item["name"] == "products")
+        .unwrap();
+    let categories = resources
+        .iter()
+        .find(|item| item["name"] == "categories")
+        .unwrap();
+    assert_eq!(products["refresh_every_ms"], 1500);
+    assert!(categories.get("refresh_every_ms").unwrap().is_null());
+    assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn invalid_list_refresh_intervals_fail_at_mount() {
+    use std::time::Duration;
+
+    let ctx = context().await;
+    for interval in [
+        Duration::ZERO,
+        Duration::from_micros(999),
+        Duration::from_millis(i32::MAX as u64 + 1),
+        Duration::MAX,
+    ] {
+        let station =
+            Station::new("Refresh").resource(categories_resource().refresh_every(interval));
+        let Err(error) = station.mount(Router::new(), &ctx) else {
+            panic!("mounted an unsupported refresh interval");
+        };
+        assert!(error.to_string().contains("`refresh_every`"));
+    }
+}
+
+#[tokio::test]
 async fn unknown_resources_are_not_found() {
     let app = App::new().await;
     assert_eq!(

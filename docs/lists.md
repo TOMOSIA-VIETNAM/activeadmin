@@ -26,6 +26,25 @@ The panel only renders fields the user may see. Screen size changes the
 layout, while permissions, access to rows, CSV export and history follow
 their existing rules.
 
+## Automatic refresh
+
+Set an interval on a resource to keep its list and related lists current:
+
+```rust
+use std::time::Duration;
+
+orders::resource().refresh_every(Duration::from_secs(30))
+```
+
+The list keeps its page, filters, sorting, and selected records while
+refreshing. It updates in place so the user can continue scrolling or
+working. Background refresh waits while the browser tab is hidden, a dialog is
+open, or the user is editing a control in the list. A temporary read failure
+keeps the displayed rows and retries on the following interval.
+
+Mount rejects durations outside the browser timer range of 1 through
+2,147,483,647 milliseconds.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
