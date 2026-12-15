@@ -52,6 +52,9 @@ search:
   more: "Xem thêm trong %{resource}…"
 list:
   sort_hint: "Shift+click để sắp theo nhiều cột"
+  apply_filters: "Áp dụng"
+  clear_all: "Xoá tất cả"
+  remove_filter: "Bỏ bộ lọc %{label}"
   clear_filters: "Xoá bộ lọc"
   filters: Bộ lọc
   search: Tìm kiếm

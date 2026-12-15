@@ -91,6 +91,8 @@ pub struct Resource {
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::countless`].
     pub(crate) countless: bool,
+    /// Set by [`Resource::defer_filters`].
+    pub(crate) defer_filters: bool,
     /// Set by [`Resource::empty_state`]: a title and perhaps a description.
     pub(crate) empty: Option<(String, Option<String>)>,
     /// Set by [`Resource::callout`].
@@ -148,6 +150,7 @@ impl Resource {
             bulk: Vec::new(),
             callouts: Vec::new(),
             empty: None,
+            defer_filters: false,
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
@@ -217,6 +220,19 @@ impl Resource {
     #[must_use]
     pub fn hide_from_menu(mut self) -> Self {
         self.hidden_from_menu = true;
+        self
+    }
+
+    /// Run the list's filters only when the user presses Apply (or Enter in a
+    /// box), not at each change. For a big table, where each step would be a
+    /// slow query. The chips of what is applied, and "Clear all", work at once.
+    ///
+    /// ```ignore
+    /// orders::resource().defer_filters()
+    /// ```
+    #[must_use]
+    pub fn defer_filters(mut self) -> Self {
+        self.defer_filters = true;
         self
     }
 

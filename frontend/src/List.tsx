@@ -3,6 +3,7 @@ import PageTitle from './components/PageTitle';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
 import ColumnHeads from './list/ColumnHeads';
+import FilterChips from './list/FilterChips';
 import Heading from './list/Heading';
 import Pager from './list/Pager';
 import RowActions from './list/RowActions';
@@ -250,8 +251,24 @@ export default function List({ resource, onError, related }: Props) {
       .finally(() => setGathering(false));
   };
 
+  // What is being set in the filter box, which is what is applied unless they wait to be.
+  const [draft, setDraft] = useState(filters);
+  useEffect(() => setDraft(filters), [filters]);
   const filterBy = (key: string, value: string) => {
+    if (resource.defer_filters) return setDraft((c) => ({ ...c, [key]: value }));
     setFilters((c) => ({ ...c, [key]: value }));
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const applyFilters = () => {
+    setFilters(draft);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const removeFilters = (keys: string[]) => {
+    setFilters((c) => ({ ...c, ...Object.fromEntries(keys.map((key) => [key, ''])) }));
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const clearAppliedFilters = () => {
+    setFilters({});
     setQuery((c) => ({ ...c, page: 1 }));
   };
 
@@ -381,9 +398,19 @@ export default function List({ resource, onError, related }: Props) {
                     <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
                   )}
                 </button>
-                <div id={filterPanelId} className={unfolded ? 'flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'hidden'}>
-                  <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
-                </div>
+                <form
+                  id={filterPanelId}
+                  className={unfolded ? 'flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'hidden'}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (resource.defer_filters) applyFilters();
+                  }}
+                >
+                  <Filters resource={resource} fields={filterable} values={resource.defer_filters ? draft : filters} onChange={filterBy} onError={onError} />
+                  {resource.defer_filters && (
+                    <button type="submit" className="btn-primary">{t('list.apply_filters')}</button>
+                  )}
+                </form>
               </>
             )}
           </div>
@@ -426,6 +453,7 @@ export default function List({ resource, onError, related }: Props) {
           </div>
         )}
         </div>
+        <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <ColumnHeads
