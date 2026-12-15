@@ -46,6 +46,32 @@ and `currency_in` need choices declared up front.
 
 For records of another resource, use `belongs_to` with `choices_where`.
 
+### Choices that follow another field
+
+`select_from`, and `belongs_to` with `choices_where`, can follow other `select`,
+`belongs_to` or `boolean` fields of the record:
+
+```rust
+Field::belongs_to("city_id", "cities", "name"),
+Field::belongs_to("district_id", "districts", "name")
+    .depends_on(&["city_id"])
+    .choices_where(|choosing| async move {
+        let city = choosing.record.and_then(|r| r["city_id"].as_i64());
+        Condition::all().add_option(city.map(|id| districts::Column::CityId.eq(id)))
+    }),
+```
+
+`Choosing::record` then holds those fields as they are on the form. It's `None`
+where every choice is wanted: lists, filters and the CSV name values from that
+answer. A value left out of it is still saved if it suits its record, but shows
+as written and can't be filtered by.
+
+While a field it follows is blank, nothing is offered and the server refuses a
+value. Changing one empties the choice on the form, and the server checks it
+again even if it wasn't sent. Such a choice can't be edited in bulk, and what
+it follows is edited on the form only. What a function is given comes from the
+user, so don't offer what they may not see on its say-so.
+
 ### Several choices
 
 For a JSON column, a `select` can hold several of its choices, as an array of

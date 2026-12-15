@@ -27,7 +27,7 @@ list is done.
 - Scopes
 - Timestamps that can be typed
 - Switches, phone and mail links, stepped numbers, several choices in a `select`
-- Choices that come from the app's code
+- Choices that come from the app's code, and that follow another field
 - Field types: text, number, boolean, select, date, time, radio, tags, money, email, password, JSON
 - Colored labels for the choices of a select or radio
 - Field options: help, placeholder, default, show or hide per page

@@ -18,7 +18,15 @@ export function useChoices(url: string, onError: (e: unknown) => void) {
   const [first, setFirst] = useState<Choice[]>();
 
   useEffect(() => {
-    request<Choice[]>(url).then(setFirst).catch(onError);
+    // The address changes with what the choices depend on: an older answer
+    // mustn't replace a newer one.
+    let stale = false;
+    request<Choice[]>(url)
+      .then((found) => !stale && setFirst(found))
+      .catch(onError);
+    return () => {
+      stale = true;
+    };
   }, [url]);
 
   return { first, searchable: (first?.length ?? 0) >= AT_ONCE };

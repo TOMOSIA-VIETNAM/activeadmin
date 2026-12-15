@@ -5,6 +5,7 @@ import Checkboxes from './Checkboxes';
 import PasswordInput from './PasswordInput';
 import { inputTime, showTime } from './clock';
 import { fromInput, instantOf, toInput, zone } from './datetime';
+import { withParents } from './depends';
 import FilesInput from './FilesInput';
 import { tooBig } from './uploads';
 import { currencyOf, placesOf, showMoney } from './money';
@@ -317,7 +318,9 @@ function ManyToMany({ field, value, onChange, choicesUrl, onError }: InputProps)
   );
 }
 
-export function Input(props: InputProps) {
+export function Input(given: InputProps) {
+  // Choices that follow other fields are asked for with what those say.
+  const props = { ...given, choicesUrl: withParents(given.choicesUrl, given.field, given.record) };
   const { field, value, onChange } = props;
   const edit = componentFor(field)?.edit;
   // Drawn once, so call whatever `onChange` is current by then.

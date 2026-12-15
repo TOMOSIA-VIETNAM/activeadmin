@@ -6,6 +6,9 @@ impl Resource {
     /// Why a field doesn't suit its column, or its own settings, if one
     /// doesn't. Only for columns that exist.
     pub(crate) fn bad_fields(&self) -> Option<String> {
+        if let Some(wrong) = self.bad_depends() {
+            return Some(wrong);
+        }
         self.fields.iter().find_map(|field| {
             let key = &field.key;
             let needs = match field.kind {

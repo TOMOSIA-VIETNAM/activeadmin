@@ -218,28 +218,50 @@ impl Actor<'_> {
             .map_err(Failure::Invalid)?;
         let targets = self.target_rows(resource).await;
         let all = &self.station.resources;
+        // A choice that depends on a field being changed is checked again,
+        // whether or not it was sent.
+        let moved = before.map_or_else(Vec::new, |row| resource.moved(&input, row));
+        let mut checking = input.clone();
+        if let Some(row) = before {
+            for field in &moved {
+                let value = || row[&field.key].clone();
+                checking.entry(field.key.clone()).or_insert_with(value);
+            }
+        }
+        let held = before.map(|row| Resource::still_held(row, &moved));
+        let held = held.as_deref();
         let mut narrowed = HashMap::new();
         for field in resource.fields.iter().filter(|f| f.writable()) {
-            if input.contains_key(&field.key) {
-                let condition = resource.offered(field, self.ctx, self.pid, before).await;
+            if checking.contains_key(&field.key) {
+                let typed;
+                let record = if field.depends_on.is_empty() {
+                    before
+                } else {
+                    typed = Resource::chosen_for(field, before, &checking);
+                    Some(&typed)
+                };
+                let condition = resource.offered(field, self.ctx, self.pid, record).await;
                 if let Some(condition) = condition {
                     narrowed.insert(field.key.as_str(), condition);
                 }
             }
         }
-        let missing = relations::missing_references(
+        let mut missing = relations::missing_references(
             &self.ctx.db,
             all,
             resource,
-            &input,
+            &checking,
             &relations::Limits {
                 rows: &targets,
                 narrowed,
             },
-            before,
+            held,
             self.messages,
         )
         .await?;
+        let unoffered =
+            resource.unoffered(self.ctx, self.pid, &checking, before, held, self.messages);
+        missing.extend(unoffered.await);
         if !missing.is_empty() {
             return Err(Failure::Invalid(missing));
         }

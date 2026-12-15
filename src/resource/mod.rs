@@ -4,6 +4,7 @@ mod access;
 mod changes;
 mod checks;
 mod custom_action;
+mod depends;
 mod duplicate;
 mod field;
 mod hooks;
