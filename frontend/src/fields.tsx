@@ -24,6 +24,7 @@ import { href } from './route';
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
 const RichEditor = lazy(() => import('./RichEditor'));
+const CodeEditor = lazy(() => import('./CodeEditor'));
 
 /** The words of some HTML. Parsing this way runs nothing. */
 export const textOf = (html: string) =>
@@ -136,6 +137,12 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       );
     case 'textarea':
       return <span className="whitespace-pre-wrap">{String(value)}</span>;
+    case 'code':
+      return large ? (
+        <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs">{String(value)}</pre>
+      ) : (
+        <code className="font-mono text-xs">{String(value)}</code>
+      );
     case 'date':
       // Without a time, `new Date` would read it as UTC and may show the day before.
       return <>{new Date(`${value}T00:00:00`).toLocaleDateString(locale())}</>;
@@ -397,6 +404,12 @@ function BuiltIn(props: InputProps) {
             onBusy={props.onBusy}
             onError={props.onError}
           />
+        </Suspense>
+      );
+    case 'code':
+      return (
+        <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>
+          <CodeEditor id={field.key} label={field.label} value={text} onChange={onChange} language={field.language} rows={field.rows ?? 8} />
         </Suspense>
       );
     case 'textarea':

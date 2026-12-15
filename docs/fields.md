@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -141,6 +141,26 @@ Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Fa
 The tones are `Neutral`, `Info`, `Success`, `Warning` and `Danger`. Once one
 choice has a color, those without are gray. Add `readonly` to a status only
 your code sets. Coloring a value that isn't a choice stops the app at boot.
+
+### Code
+
+Configuration or a script, typed into an editor with colors, line numbers and
+indentation:
+
+```rust
+use stationmaster::Language;
+
+Field::code("config").language(Language::Yaml).rows(12)
+```
+
+It's stored as text, exactly as typed, and is left out of the table; `rows`
+sets its height, 8 lines unless set. `Json` and `Yaml` text that doesn't parse
+is refused with a 422 naming the field. `Plain` (the default), `Html`, `Css`,
+`JavaScript`, `Sql`, `Markdown` and `Rust` are only colored. It can have
+`min_len`, `max_len`, `pattern` and `filterable`, which finds text it contains.
+
+The editor loads only on a form that has one, and the colors for a language
+only when it's used. To store JSON as JSON rather than text, use `json`.
 
 ### Tags
 

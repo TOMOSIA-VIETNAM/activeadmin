@@ -2,6 +2,7 @@
 //! some kinds need besides.
 
 mod accept;
+mod code;
 mod columns;
 mod computed;
 mod constraints;
@@ -24,6 +25,7 @@ mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
+pub use code::Language;
 pub(crate) use datetime::utc;
 pub use format::View;
 pub use look::Protocol;
@@ -79,6 +81,8 @@ pub enum Kind {
     /// A [`Field::select`] made [`multiple`](Field::multiple).
     MultiSelect,
     RichText,
+    /// [`Field::code`].
+    Code,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
 }

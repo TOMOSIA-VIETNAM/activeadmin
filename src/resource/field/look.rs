@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::resource::{Field, Kind};
+use crate::resource::{Field, Kind, Language};
 
 /// What a value links to, for [`Field::protocol`].
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -23,6 +23,8 @@ pub(crate) struct Look {
     rows: Option<u16>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     revealable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) language: Option<Language>,
 }
 
 impl Field {
@@ -45,7 +47,8 @@ impl Field {
         self
     }
 
-    /// How many lines tall a [`textarea`](Field::textarea) is. 5 unless set.
+    /// How many lines tall a [`textarea`](Field::textarea) or [`code`](Field::code)
+    /// editor is. 5 unless set.
     #[must_use]
     pub fn rows(mut self, rows: u16) -> Self {
         self.look.rows = Some(rows);
@@ -66,12 +69,14 @@ impl Field {
             Some("only a `boolean` can be a `toggle`")
         } else if look.protocol.is_some() && self.kind != Kind::Text {
             Some("only `text` takes a `protocol`")
-        } else if look.rows.is_some() && self.kind != Kind::Textarea {
-            Some("only a `textarea` has `rows`")
+        } else if look.rows.is_some() && !matches!(self.kind, Kind::Textarea | Kind::Code) {
+            Some("only a `textarea` or `code` has `rows`")
         } else if look.rows == Some(0) {
             Some("`rows` must be at least 1")
         } else if look.revealable && self.kind != Kind::Password {
             Some("only a `password` can be `revealable`")
+        } else if look.language.is_some() && self.kind != Kind::Code {
+            Some("only `code` has a `language`")
         } else {
             None
         }

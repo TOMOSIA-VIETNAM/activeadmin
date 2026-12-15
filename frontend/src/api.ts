@@ -1,7 +1,7 @@
 import { chosenLocale } from './i18n';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -22,6 +22,8 @@ export type Field = {
   toggle?: boolean;
   protocol?: 'mailto' | 'tel';
   rows?: number;
+  /** What a `code` field is written in. */
+  language?: string;
   revealable?: boolean;
   /** The app works out the choices, so a form asks for them again. */
   dynamic?: boolean;
