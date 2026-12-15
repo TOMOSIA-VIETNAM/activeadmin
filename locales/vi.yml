@@ -103,6 +103,10 @@ callout:
   dismiss: "Đóng"
 
 form:
+  confirm_save: Xác nhận lưu
+  confirm_create: Tạo bản ghi này?
+  confirm_update: Lưu thay đổi cho bản ghi này?
+  confirm_overwrite: Ghi đè các thay đổi mới hơn bằng thay đổi của bạn?
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"

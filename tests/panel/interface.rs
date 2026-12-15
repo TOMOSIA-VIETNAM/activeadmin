@@ -43,6 +43,51 @@ async fn errors_are_worded_in_the_requested_language() {
 }
 
 #[tokio::test]
+async fn save_confirmation_is_opt_in_and_does_not_change_api_writes() {
+    let app = App {
+        router: Station::new("Test")
+            .resource(categories_resource().confirm_on_save())
+            .resource(products_resource())
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+    let (status, meta) = app.get("/admin/api/meta").await;
+    assert_eq!(status, StatusCode::OK);
+    let resources = meta["resources"].as_array().unwrap();
+    let confirms = |name| {
+        resources
+            .iter()
+            .find(|resource| resource["name"] == name)
+            .unwrap()["confirm_on_save"]
+            .as_bool()
+            .unwrap()
+    };
+    assert!(confirms("categories"));
+    assert!(!confirms("products"));
+    let (status, category) = app.post(CATEGORIES, json!({ "name": "Tools" })).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let url = format!("{CATEGORIES}/{}", category["id"]);
+    let (status, category) = app.patch(&url, json!({ "name": "Hardware" })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(category["name"], "Hardware");
+}
+
+#[tokio::test]
+async fn invalid_resource_with_save_confirmation_is_rejected_at_mount() {
+    let resource = categories_resource()
+        .confirm_on_save()
+        .field(Field::text("missing_column"));
+    let Err(error) = Station::new("Test")
+        .resource(resource)
+        .mount(Router::new(), &context().await)
+    else {
+        panic!("mounted a form field without a matching column");
+    };
+    assert!(error.to_string().contains("missing_column"));
+}
+
+#[tokio::test]
 async fn unknown_resources_are_not_found() {
     let app = App::new().await;
     assert_eq!(

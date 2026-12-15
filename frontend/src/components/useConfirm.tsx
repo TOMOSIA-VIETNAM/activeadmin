@@ -2,8 +2,9 @@ import { useState } from 'react';
 import Dialog from './Dialog';
 
 type Question = {
-  /** The dialog's heading, and what the button that goes ahead is called. */
+  /** The dialog's heading, also used on its submit button unless overridden. */
   label: string;
+  submit?: string;
   text: string;
   /** The button that goes ahead is red. */
   danger?: boolean;
@@ -16,7 +17,7 @@ export default function useConfirm() {
   const dialog = asked && (
     <Dialog
       title={asked.label}
-      submit={asked.label}
+      submit={asked.submit ?? asked.label}
       submitDisabled={false}
       danger={asked.danger}
       onSubmit={() => {

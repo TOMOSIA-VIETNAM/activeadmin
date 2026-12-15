@@ -140,6 +140,7 @@ export type Resource = {
   group: string | null;
   icon: string | null;
   fields: Field[];
+  confirm_on_save?: boolean;
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;
   /** Panels and tabs that group the fields. */

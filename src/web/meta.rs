@@ -176,6 +176,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "bulk": bulk,
             "duplicate": duplicate,
             "prefill": prefill,
+            "confirm_on_save": r.confirm_on_save,
             "name": r.name,
             "label": messages.resource_label(r),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),

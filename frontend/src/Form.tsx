@@ -6,6 +6,7 @@ import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
+import useConfirm from './components/useConfirm';
 import { componentFor } from './Custom';
 import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
@@ -139,6 +140,7 @@ export default function Form({ resource, id, start, onError }: Props) {
   // Why a save was refused, when it isn't about one field.
   const [refusal, setRefusal] = useState('');
   const [saving, setSaving] = useState(false);
+  const { dialog, ask } = useConfirm();
   const [uploads, setUploads] = useState(0);
   // Files as they were loaded: sending one back unchanged isn't needed.
   const [saved, setSaved] = useState<Row>();
@@ -239,9 +241,21 @@ export default function Form({ resource, id, start, onError }: Props) {
       .finally(() => setSaving(false));
   };
 
+  const confirmSave = (version?: unknown) => {
+    if (!values || saving || uploads > 0) return;
+    if (!resource.confirm_on_save) return save(version);
+    const overwrite = version !== undefined;
+    ask({
+      label: t('form.confirm_save'),
+      submit: t(overwrite ? 'conflict.overwrite' : 'actions.save'),
+      text: t(overwrite ? 'form.confirm_overwrite' : id ? 'form.confirm_update' : 'form.confirm_create'),
+      onYes: () => save(version),
+    });
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save();
+    confirmSave();
   };
 
   /** The fields they changed since this form loaded the record. */
@@ -274,6 +288,7 @@ export default function Form({ resource, id, start, onError }: Props) {
       <PageTitle text={heading} />
       <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
+      {dialog}
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
@@ -345,7 +360,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                 >
                   {t('conflict.reload')}
                 </button>
-                <button type="button" className="btn" disabled={saving} onClick={() => save(theirs._version)}>
+                <button type="button" className="btn" disabled={saving || uploads > 0} onClick={() => confirmSave(theirs._version)}>
                   {t('conflict.overwrite')}
                 </button>
               </div>
