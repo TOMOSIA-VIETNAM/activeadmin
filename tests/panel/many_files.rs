@@ -160,6 +160,7 @@ async fn files_that_cannot_work_are_refused_at_boot() {
     for (field, wrong) in [
         (Field::files("name"), "JSON column"),
         (Field::files("photos").sortable(), "sortable"),
+        (Field::files("extra").virtual_input(), "needs a column"),
     ] {
         let error = Station::new("Test")
             .resource(albums_resource(field))
