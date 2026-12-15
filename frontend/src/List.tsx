@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
 import Icon from './components/Icon';
@@ -17,7 +17,7 @@ import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from './route';
 import { clicked, readOrder, writeOrder } from './sort';
-import { changed, type Values } from './filtering';
+import { appliedCount, changed, type Values } from './filtering';
 import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
 
 type Props = {
@@ -78,8 +78,8 @@ export default function List({ resource, onError, related }: Props) {
   // Goes up when the list changes what it lists, which drops the picks.
   const listing = useRef(0);
   const [notice, setNotice] = useState('');
-  // Whether a narrow screen is showing the filters.
   const [unfolded, setUnfolded] = useState(false);
+  const filterPanelId = useId();
 
   // The foreign key would repeat the same record on every row.
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
@@ -310,14 +310,13 @@ export default function List({ resource, onError, related }: Props) {
     download(`${endpoint(resource)}/export?${params()}`, `${resource.name}.csv`).catch(onError);
   };
 
-  const toolbar = searchable || filterable.length > 0 || resource.filters.length > 0;
+  const hasFilters = filterable.length > 0 || resource.filters.length > 0;
+  const toolbar = searchable || hasFilters;
   // What can be done with the picked rows lies over the search and filters.
   const covered = toolbar && selectable && selected.length > 0;
-  const hasFilters = filterable.length > 0 || resource.filters.length > 0;
   // On a phone the bar is docked at the foot instead, and covers nothing up here.
   const overlaid = window.matchMedia('(min-width: 40rem)').matches;
-  // A date's two ends count once.
-  const applied = new Set(Object.keys(filters).filter((k) => filters[k]).map((k) => k.split('.')[0])).size;
+  const applied = appliedCount(filters);
 
   return (
     <>
@@ -390,24 +389,26 @@ export default function List({ resource, onError, related }: Props) {
                 />
               </div>
             )}
-            {/* A phone folds the filters away; they'd push the rows off the screen. */}
             {hasFilters && (
-              <button
-                type="button"
-                className="btn sm:hidden"
-                aria-expanded={unfolded}
-                onClick={() => setUnfolded((open) => !open)}
-              >
-                <Icon name="filter" />
-                {t('list.filters')}
-                {applied > 0 && (
-                  <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-expanded={unfolded}
+                  aria-controls={filterPanelId}
+                  onClick={() => setUnfolded((open) => !open)}
+                >
+                  <Icon name="filter" />
+                  {t('list.filters')}
+                  {applied > 0 && (
+                    <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
+                  )}
+                </button>
+                <div id={filterPanelId} className={unfolded ? 'flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'hidden'}>
+                  <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
+                </div>
+              </>
             )}
-            <div className={`${unfolded ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-x-4 gap-y-2 sm:contents`}>
-              <Filters resource={resource} fields={filterable} values={filters} onChange={filterBy} onError={onError} />
-            </div>
           </div>
         )}
         {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
