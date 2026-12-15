@@ -414,7 +414,13 @@ pub(super) async fn options(
         return Ok(Json(
             choices
                 .into_iter()
-                .map(|c| json!({ "id": c.value, "label": c.label }))
+                .map(|c| {
+                    let mut choice = json!({ "id": c.value, "label": c.label });
+                    if let Some(group) = c.group {
+                        choice["group"] = group.into();
+                    }
+                    choice
+                })
                 .collect(),
         ));
     }

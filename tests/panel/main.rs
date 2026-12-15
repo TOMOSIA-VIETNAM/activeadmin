@@ -28,6 +28,7 @@ mod files;
 mod filter_choices;
 mod filters;
 mod format;
+mod grouped_choices;
 mod history;
 mod hooks;
 mod inline;

@@ -26,6 +26,23 @@ optional one also offers "None".
 Every `select` and `radio` needs at least one choice, and no value twice or
 blank; otherwise `mount` refuses it.
 
+### Choices under headings
+
+To list the choices of a `select` under headings, in a dropdown or as ticks for
+a [`multiple`](#several-choices) one:
+
+```rust
+Field::select_grouped("city", &[
+    ("North", &[("hn", "Hanoi"), ("hp", "Haiphong")]),
+    ("South", &[("sg", "Saigon")]),
+])
+```
+
+A heading is only a heading: it isn't a value, and everything else, searching,
+filtering, validating and exporting, goes by the choices. Translate one with
+`resources.products.option_groups.city.North`. A long list that's searched
+shows the headings too.
+
 ### Choices from your code
 
 When the choices are in the database, or depend on who's asking, give a
@@ -43,6 +60,10 @@ it's no longer offered. It runs on every request that uses the resource, so
 keep it quick. Forms ask again as they open; the list and filters show the
 choices as of loading the page. Colors, `filterable_many`, a `filter_default`
 and `currency_in` need choices declared up front.
+
+With headings, `Field::select_from_grouped` returns `(group, value, label)`.
+The choices of a group are put together, groups in the order they first appear,
+and those with a blank group come first.
 
 For records of another resource, use `belongs_to` with `choices_where`.
 

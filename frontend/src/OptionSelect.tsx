@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Combobox, { type Option } from './Combobox';
+import { inGroups } from './groups';
 
 /** Above this many, the list is searched rather than scrolled. */
 const SCROLLABLE = 15;
@@ -31,9 +32,15 @@ export default function OptionSelect(props: Props) {
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">{none}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
+        {inGroups(options).map((run) =>
+          run.group === undefined ? (
+            run.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+          ) : (
+            <optgroup key={run.group} label={run.group}>
+              {run.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </optgroup>
+          ),
+        )}
       </select>
     );
   }

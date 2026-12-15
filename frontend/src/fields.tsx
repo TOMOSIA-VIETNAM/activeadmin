@@ -340,7 +340,7 @@ export function Input(given: InputProps) {
 /** A `select_from`, with the choices as they are now rather than at sign-in. */
 function Offered(props: InputProps) {
   const { first } = useChoices(props.choicesUrl, props.onError);
-  const options = first?.map((c) => ({ value: String(c.id), label: c.label }));
+  const options = first?.map((c) => ({ value: String(c.id), label: c.label, group: c.group }));
   return <BuiltIn {...props} field={options ? { ...props.field, options } : props.field} />;
 }
 

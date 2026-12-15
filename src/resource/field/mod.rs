@@ -87,6 +87,19 @@ pub enum Kind {
 pub struct Choice {
     pub value: String,
     pub label: String,
+    /// The heading it's listed under, if any. Those of a group are together.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+}
+
+impl Choice {
+    pub(crate) fn new(value: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            value: value.into(),
+            label: label.into(),
+            group: None,
+        }
+    }
 }
 
 /// Where a `belongs_to` field points.
@@ -306,11 +319,32 @@ impl Field {
         let mut field = Self::new(key, Kind::Select);
         field.options = options
             .iter()
-            .map(|(value, label)| Choice {
-                value: (*value).to_string(),
-                label: (*label).to_string(),
-            })
+            .map(|(value, label)| Choice::new(*value, *label))
             .collect();
+        field
+    }
+
+    /// A [`select`](Field::select) whose choices are listed under headings.
+    /// Searching, filtering, validating and exporting go by the choices alone.
+    ///
+    /// ```ignore
+    /// Field::select_grouped("city", &[
+    ///     ("North", &[("hn", "Hanoi"), ("hp", "Haiphong")]),
+    ///     ("South", &[("sg", "Saigon")]),
+    /// ])
+    /// ```
+    ///
+    /// Translate a heading with `resources.products.option_groups.city.North`.
+    pub fn select_grouped(key: &str, groups: &[(&str, &[(&str, &str)])]) -> Self {
+        let mut field = Self::new(key, Kind::Select);
+        for (group, options) in groups {
+            for (value, label) in *options {
+                field.options.push(Choice {
+                    group: Some((*group).to_string()),
+                    ..Choice::new(*value, *label)
+                });
+            }
+        }
         field
     }
 

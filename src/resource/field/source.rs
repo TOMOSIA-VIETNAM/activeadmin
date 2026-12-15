@@ -12,8 +12,10 @@ use serde_json::Value;
 
 use crate::resource::{Choice, Choosing, Field, Kind, Resource};
 
-type Offer =
-    dyn Fn(Choosing) -> Pin<Box<dyn Future<Output = Vec<(String, String)>> + Send>> + Send + Sync;
+/// `(group, value, label)`.
+type Offered = (Option<String>, String, String);
+
+type Offer = dyn Fn(Choosing) -> Pin<Box<dyn Future<Output = Vec<Offered>> + Send>> + Send + Sync;
 
 /// The app's `(value, label)` choices.
 #[derive(Clone)]
@@ -31,12 +33,33 @@ pub(super) fn as_flag<S: Serializer>(_: &Option<Source>, to: S) -> Result<S::Ok,
 }
 
 impl Source {
+    /// `choices` gives `(value, label)`, or [`Source::grouped`] `(group, value, label)`.
     pub(crate) fn new<F, Fut>(choices: F) -> Self
     where
         F: Fn(Choosing) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Vec<(String, String)>> + Send + 'static,
     {
-        Self(Arc::new(move |choosing| Box::pin(choices(choosing))))
+        Self(Arc::new(move |choosing| {
+            let found = choices(choosing);
+            Box::pin(async move {
+                let all = found.await;
+                all.into_iter().map(|(v, l)| (None, v, l)).collect()
+            })
+        }))
+    }
+
+    pub(crate) fn grouped<F, Fut>(choices: F) -> Self
+    where
+        F: Fn(Choosing) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Vec<(String, String, String)>> + Send + 'static,
+    {
+        Self(Arc::new(move |choosing| {
+            let found = choices(choosing);
+            Box::pin(async move {
+                let all = found.await;
+                all.into_iter().map(|(g, v, l)| (Some(g), v, l)).collect()
+            })
+        }))
     }
 
     /// What the app offers `pid`, without blank values or repeats. A blank
@@ -53,12 +76,25 @@ impl Source {
             record,
         };
         let mut seen = HashSet::new();
-        (self.0)(choosing)
+        let mut all: Vec<Choice> = (self.0)(choosing)
             .await
             .into_iter()
-            .filter(|(value, _)| !value.trim().is_empty() && seen.insert(value.clone()))
-            .map(|(value, label)| Choice { value, label })
-            .collect()
+            .filter(|(_, value, _)| !value.trim().is_empty() && seen.insert(value.clone()))
+            .map(|(group, value, label)| Choice {
+                group: group.filter(|g| !g.trim().is_empty()),
+                ..Choice::new(value, label)
+            })
+            .collect();
+        // A group is listed once, where it first appears; the rest come first.
+        let mut order: Vec<&Option<String>> = vec![&None];
+        for choice in &all {
+            if !order.contains(&&choice.group) {
+                order.push(&choice.group);
+            }
+        }
+        let rank: Vec<Option<String>> = order.into_iter().cloned().collect();
+        all.sort_by_key(|c| rank.iter().position(|g| g == &c.group));
+        all
     }
 }
 
@@ -88,6 +124,31 @@ impl Field {
         field
     }
 
+    /// [`select_from`](Field::select_from), with the choices listed under
+    /// headings: `(group, value, label)`.
+    ///
+    /// ```ignore
+    /// Field::select_from_grouped("city", |choosing| async move {
+    ///     cities_of(&choosing.ctx.db)
+    ///         .await
+    ///         .into_iter()
+    ///         .map(|c| (c.region, c.code, c.name))
+    ///         .collect()
+    /// })
+    /// ```
+    ///
+    /// Those of a group are listed together, in the order the groups first
+    /// appear, after any with none.
+    pub fn select_from_grouped<F, Fut>(key: &str, choices: F) -> Self
+    where
+        F: Fn(Choosing) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Vec<(String, String, String)>> + Send + 'static,
+    {
+        let mut field = Self::new(key, Kind::Select);
+        field.source = Some(Source::grouped(choices));
+        field
+    }
+
     /// Ask the app for this field's choices, as user `pid` gets them.
     pub(crate) async fn fill_choices(
         &mut self,
@@ -109,10 +170,7 @@ impl Field {
         };
         for value in held {
             if !value.is_empty() && !self.options.iter().any(|o| o.value == value) {
-                self.options.push(Choice {
-                    value: value.to_string(),
-                    label: value.to_string(),
-                });
+                self.options.push(Choice::new(value, value));
             }
         }
     }
