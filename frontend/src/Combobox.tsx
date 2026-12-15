@@ -1,8 +1,8 @@
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './components/Icon';
 import { t } from './i18n';
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; group?: string };
 
 type Props = {
   id: string;
@@ -136,21 +136,28 @@ export default function Combobox(props: Props) {
           onMouseDown={(e) => e.preventDefault()}
         >
           {options.map((o, i) => (
-            <li
-              key={o.value}
-              id={`${list}-${i}`}
-              role="option"
-              aria-selected={o.value === value}
-              className={`cursor-pointer px-3 py-1.5 ${i === at ? 'bg-brand-50 text-brand-700' : ''}`}
-              // Before the input loses focus and closes the list.
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(o.value);
-              }}
-              onMouseEnter={() => setAt(i)}
-            >
-              {o.label}
-            </li>
+            <Fragment key={o.value}>
+              {/* Not an option: the arrow keys and numbering skip it. */}
+              {o.group !== undefined && o.group !== options[i - 1]?.group && (
+                <li role="presentation" className="px-3 pb-0.5 pt-2 text-xs font-medium uppercase tracking-wide text-slate-400">
+                  {o.group}
+                </li>
+              )}
+              <li
+                id={`${list}-${i}`}
+                role="option"
+                aria-selected={o.value === value}
+                className={`cursor-pointer px-3 py-1.5 ${i === at ? 'bg-brand-50 text-brand-700' : ''}`}
+                // Before the input loses focus and closes the list.
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(o.value);
+                }}
+                onMouseEnter={() => setAt(i)}
+              >
+                {o.label}
+              </li>
+            </Fragment>
           ))}
           {matches?.length === 0 && <li className="px-3 py-1.5 text-slate-400">{t('form.no_matches')}</li>}
         </ul>

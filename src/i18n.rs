@@ -137,6 +137,13 @@ impl Messages {
         translated.placeholder = text("placeholders", &field.placeholder);
         for choice in &mut translated.options {
             choice.label = self.option_label(resource, &field.key, &choice.value, &choice.label);
+            if let Some(group) = &choice.group {
+                let path = format!(
+                    "resources.{}.option_groups.{}.{group}",
+                    resource.name, field.key
+                );
+                choice.group = Some(self.get_or(&path, group));
+            }
         }
         translated
     }
@@ -225,6 +232,23 @@ fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) {
 mod tests {
     use super::*;
 
+    mod parcels {
+        use sea_orm::entity::prelude::*;
+        use serde::{Deserialize, Serialize};
+
+        #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+        #[sea_orm(table_name = "parcels")]
+        pub struct Model {
+            #[sea_orm(primary_key)]
+            pub id: i64,
+        }
+
+        #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+        pub enum Relation {}
+
+        impl ActiveModelBehavior for ActiveModel {}
+    }
+
     fn nowhere() -> &'static Path {
         Path::new("does-not-exist")
     }
@@ -244,6 +268,24 @@ mod tests {
         assert_eq!(pick(&offered, None, Some("fr, en-US;q=0.8")), "en");
         assert_eq!(pick(&offered, Some("fr"), None), "vi");
         assert_eq!(pick(&offered, None, Some("de")), "vi");
+    }
+
+    #[test]
+    fn a_heading_of_choices_is_translated() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.option_groups.city.North".to_string(),
+            "Miền Bắc".to_string(),
+        );
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let groups: &[(&str, &[(&str, &str)])] = &[
+            ("North", &[("hn", "Hanoi")]),
+            ("South", &[("sg", "Saigon")]),
+        ];
+        let field = Field::select_grouped("city", groups);
+        let options = vi.field(&resource, &field).options;
+        assert_eq!(options[0].group.as_deref(), Some("Miền Bắc"));
+        assert_eq!(options[1].group.as_deref(), Some("South"));
     }
 
     #[test]

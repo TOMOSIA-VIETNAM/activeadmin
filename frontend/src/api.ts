@@ -13,7 +13,8 @@ export type Field = {
   key: string;
   label: string;
   kind: Kind;
-  options: { value: string; label: string }[];
+  /** `group` is the heading a choice is listed under. */
+  options: { value: string; label: string; group?: string }[];
   /** A `select` shown as radio buttons. */
   radio?: boolean;
   /** The colors the app gave its choices. */
@@ -155,7 +156,7 @@ export type Row = {
   /** Set on a record that's in the trash. */
   _trashed?: boolean;
 } & Record<string, unknown>;
-export type Choice = { id: Id; label: string };
+export type Choice = { id: Id; label: string; group?: string };
 export type List = {
   rows: Row[];
   /** `null`, as is `total_pages`, on a list that isn't counted. */

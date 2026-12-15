@@ -1,4 +1,5 @@
 import type { Field } from './api';
+import { inGroups } from './groups';
 
 type Props = {
   id: string;
@@ -15,11 +16,16 @@ export default function Checkboxes({ id, label, options, value, onChange }: Prop
 
   return (
     <fieldset id={id} aria-label={label} className="flex flex-wrap gap-x-5 gap-y-1 py-1.5 text-sm">
-      {options.map((o) => (
-        <label key={o.value} className="flex items-center gap-2">
-          <input type="checkbox" className="checkbox" checked={value.includes(o.value)} onChange={(e) => toggle(o.value, e.target.checked)} />
-          {o.label}
-        </label>
+      {inGroups(options).map((run) => (
+        <div key={run.group ?? ''} className="flex w-full flex-wrap gap-x-5 gap-y-1">
+          {run.group !== undefined && <span className="w-full text-xs font-medium uppercase tracking-wide text-slate-400">{run.group}</span>}
+          {run.options.map((o) => (
+            <label key={o.value} className="flex items-center gap-2">
+              <input type="checkbox" className="checkbox" checked={value.includes(o.value)} onChange={(e) => toggle(o.value, e.target.checked)} />
+              {o.label}
+            </label>
+          ))}
+        </div>
       ))}
     </fieldset>
   );

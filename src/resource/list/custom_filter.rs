@@ -49,10 +49,7 @@ impl CustomFilter {
     {
         let choices = choices
             .iter()
-            .map(|(value, label)| Choice {
-                value: (*value).to_string(),
-                label: (*label).to_string(),
-            })
+            .map(|(value, label)| Choice::new(*value, *label))
             .collect();
         Self {
             key: key.to_string(),
