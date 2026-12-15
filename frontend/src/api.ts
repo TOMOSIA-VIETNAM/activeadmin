@@ -183,11 +183,17 @@ export type TableCard = RecordCard & {
   rows: { cells: CardCell[]; record: Id | null }[];
 };
 export type ListCard = RecordCard & { resource: string; fields: string[]; rows: Row[] };
+export type MetricDisplay = {
+  prefix: string | null;
+  suffix: string | null;
+  format: { style: 'compact' } | { style: 'decimal'; digits: number } | null;
+  trend: { change: number | null } | null;
+};
 export type Card = {
   key: string;
   label: string;
   error?: string;
-  data?: { value: unknown } | { bars: Bar[] } | { table: TableCard } | { list: ListCard };
+  data?: { value: unknown; display?: MetricDisplay } | { bars: Bar[] } | { table: TableCard } | { list: ListCard };
 };
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;

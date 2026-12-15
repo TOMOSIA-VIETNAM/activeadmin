@@ -114,6 +114,14 @@ impl Card {
     }
 
     pub(crate) fn check(&self, resources: &[Resource]) -> Result<(), String> {
+        if let Some(options) = &self.metric {
+            if !matches!(self.source, Source::Value(_)) {
+                return Err(
+                    "only a value card uses `prefix`, `suffix`, `format` or `trend`".into(),
+                );
+            }
+            options.check()?;
+        }
         let resource = self
             .resource()
             .map(|name| {
@@ -168,10 +176,12 @@ impl Card {
                     }
                 }
             }
-            Source::Metric(_) if self.density.is_some() || self.empty_message.is_some() => {
+            Source::Value(_) | Source::Bars(_)
+                if self.density.is_some() || self.empty_message.is_some() =>
+            {
                 return Err("only a table or list card uses `density` or `empty_message`".into());
             }
-            Source::Metric(_) => {}
+            Source::Value(_) | Source::Bars(_) => {}
         }
         Ok(())
     }

@@ -20,6 +20,32 @@ Station::new("My App")
 Limit a card to some users with `.authorize(|ctx, user_pid| async move { ... })`.
 Translate headings under `groups.Shop` and card titles under `cards.users`.
 
+### Metric cards
+
+Use `prefix` and `suffix` on a `Card::value` to add text around the value.
+Use `MetricFormat::Decimal { digits }` for fixed precision (0–20 places) or
+`MetricFormat::Compact` for short numbers in the viewer's locale.
+`trend` takes a separate query for the previous period.
+
+```rust
+use stationmaster::{Card, MetricFormat, Station};
+
+Station::new("Shop").card(
+    Card::value("sales", "Weekly sales", |_| async { Ok(1250.5) })
+        .prefix("$")
+        .suffix(" USD")
+        .format(MetricFormat::Decimal { digits: 2 })
+        .trend(|_| async { Ok(1000.4) }),
+);
+```
+
+The comparison uses the original numbers, before rounding or adding affixes.
+It divides the difference by the absolute previous value, so an increase
+from a negative value still has a positive sign. Two equal values show 0%.
+A zero previous value with a nonzero current value has no percentage change.
+Format and comparison require numeric results. Boot validation rejects these
+options on other card types and rejects a decimal precision above 20.
+
 ### Table and list cards
 
 Use a table for custom query results, with a key and label per header. Return
