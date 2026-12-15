@@ -174,7 +174,9 @@ Field::markdown("notes").rows(12)
 It's stored as the Markdown typed, and is left out of the table. The list,
 CSV and history show that text. The browser turns it into HTML and cleans the
 HTML, so a script, an event handler or a `javascript:` link in it does nothing;
-links open in a tab of their own. Length rules, `filterable` (contains) and
+links open in a tab of their own. A picture is shown only if it's from the
+panel's own address, such as `/admin/api/files/...`; any other is left out, so
+that reading a text never makes the reader's browser call another site. Length rules, `filterable` (contains) and
 `rows` work as for a textarea. Tables, task lists and strikethrough are
 GitHub-style; attaching files isn't offered, use [`rich_text`](files-and-rich-text.md)
 for pictures.

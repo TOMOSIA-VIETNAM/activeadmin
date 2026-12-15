@@ -1,16 +1,28 @@
 // Markdown shown as formatted text. The text is the user's or someone else's,
 // so what comes out is cleaned: no scripts, no event handlers, no `javascript:`
-// links.
+// links. Pictures come only from this site, so reading a text never has the
+// reader's browser call another.
 
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 
-// Links leave the panel, so they open in a tab of their own that can't reach back.
+/** Whether `address` is on this site: a picture from anywhere else would make the viewer's browser call it. */
+const here = (address: string) => {
+  try {
+    return new URL(address, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+};
+
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  // Links leave the panel, so they open in a tab of their own that can't reach back.
   if (node.tagName === 'A' && node.getAttribute('href')) {
     node.setAttribute('target', '_blank');
     node.setAttribute('rel', 'noopener noreferrer');
   }
+  // Pictures only from this site, such as the panel's own uploads.
+  if (node.tagName === 'IMG' && !here(node.getAttribute('src') ?? '')) node.remove();
 });
 
 /** `text` as clean HTML. */
