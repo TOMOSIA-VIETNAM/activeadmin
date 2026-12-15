@@ -19,6 +19,7 @@ mod checks;
 mod choices;
 mod code;
 mod color;
+mod column_search;
 mod conditions;
 mod conflicts;
 mod counts;

@@ -58,6 +58,7 @@ search:
 list:
   sort_by: Sort by
   select_page: Select this page
+  search_column: "Search %{field}"
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
   apply_filters: "Apply"

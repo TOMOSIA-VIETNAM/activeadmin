@@ -5,13 +5,15 @@ import { t } from '../i18n';
 import InlineCell from '../InlineCell';
 import { href } from '../route';
 import type { Order } from '../sort';
-import ColumnHeads, { SortButton } from './ColumnHeads';
-import { cardColumns, columnVisibility } from './layout';
+import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
+import { cardColumns, columnVisibility, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 
 type Props = {
   resource: Resource;
   columns: Field[];
+  columnSearch: Record<string, string>;
+  onColumnSearch: (key: string, value: string) => void;
   rows?: Row[];
   cards: boolean;
   empty: ReactNode;
@@ -42,7 +44,7 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
+  resource, columns, columnSearch, onColumnSearch, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
 }: Props) {
   const base = href(resource.name);
   const recordLink = (row: Row) => (
@@ -72,12 +74,21 @@ export default function Rows({
     />
   );
 
+  const searches = columns.filter((field) => field.searchable_individually);
+  // Keep a search editable even when its table column is hidden at this width.
+  const separateSearches = (cards ? searches : searches.filter((field) => field.visible_from)).map((field) => (
+    <div key={field.key} className={cards ? 'px-3 py-2' : `px-3 py-2 ${hiddenColumnSearch(field)}`}>
+      <ColumnSearch field={field} value={columnSearch[field.key]} onSearch={onColumnSearch} />
+    </div>
+  ));
+
   if (cards) {
-    if (!rows?.length) return rows && empty;
+    if (!rows?.length) return <>{separateSearches}{rows && empty}</>;
     const fields = cardColumns(columns, resource.mobile_card ?? []);
     const sortable = fields.filter((field) => field.sortable);
     return (
       <>
+        {separateSearches}
         {(selection || sortable.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2">
             {selection && (
@@ -123,9 +134,10 @@ export default function Rows({
 
   return (
     <div className="overflow-x-auto">
+      {separateSearches}
       <table className="w-full text-left text-sm">
         <ColumnHeads
-          {...{ columns, marked, onSort }}
+          {...{ columns, marked, onSort, columnSearch, onColumnSearch }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}

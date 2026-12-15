@@ -92,6 +92,11 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.searchable_individually {
+                return Some(format!(
+                    "item field `{key}` cannot use `searchable_individually`"
+                ));
+            }
             if item.visible_from.is_some() {
                 return Some(format!(
                     "item field `{key}` is not a list column for `visible_from`"

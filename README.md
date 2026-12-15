@@ -36,6 +36,8 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
 
+Lists support [search by column](docs/lists.md#search-individual-columns).
+
 ## Documentation
 
 | Page | What's in it |

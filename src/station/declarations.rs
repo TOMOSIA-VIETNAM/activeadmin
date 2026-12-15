@@ -374,6 +374,26 @@ impl Resource {
 
     /// Each field suits its column and its own settings.
     fn check_fields(&self) -> Result<(), String> {
+        if let Some(field) = self.fields.iter().find(|field| {
+            field.searchable_individually
+                && (!field.on_index || !field.stored() || !field.kind.can_be_searched())
+        }) {
+            return Err(format!(
+                "field `{}`: `searchable_individually` needs a searchable database column shown in the list",
+                field.key
+            ));
+        }
+        if let Some(field) = self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .find(|field| field.searchable_individually)
+        {
+            return Err(format!(
+                "action field `{}` cannot use `searchable_individually`",
+                field.key
+            ));
+        }
         let asked = self.actions.iter().flat_map(|a| &a.fields);
         if let Some((field, wrong)) = self
             .fields
