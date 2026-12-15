@@ -76,6 +76,27 @@ A field takes a whole row unless it says how much:
   page and in its form, with their labels above. It has no heading. A resource
   has one, and its fields can't have a `width`; `mount` refuses both.
 
+## Resource descriptions and public pages
+
+Use `.description("Products available in the catalog")` to add a short
+description to list and record pages. Translate it in your app's locale files
+under `resources.products.description`.
+
+Use `.public_path("/catalog")` for a fixed destination, or build the link
+from visible record fields:
+
+```rust
+products::resource().public_url(|record| {
+    let slug = record["slug"].as_str()?;
+    Some(format!("/products/{slug}"))
+})
+```
+
+Show opens the public page in a new tab. Use same-site paths starting with
+`/` or absolute HTTP(S) URLs. Mount rejects blank descriptions and invalid
+fixed destinations. Return `None` to omit a link for an individual record.
+An invalid computed destination is omitted too.
+
 ## Menu
 
 Group resources under headings and give them an icon:

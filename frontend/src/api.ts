@@ -127,6 +127,7 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  description?: string | null;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
@@ -192,6 +193,7 @@ export type Card = {
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
+  _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */
   _labels?: Record<string, string | string[]>;

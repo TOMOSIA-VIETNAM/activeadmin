@@ -36,6 +36,8 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
 
+Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
+
 ## Documentation
 
 | Page | What's in it |

@@ -55,6 +55,7 @@ mod overrides;
 mod pages;
 mod prefill;
 mod progress;
+mod public_page;
 mod radio;
 mod record_rules;
 mod records;
