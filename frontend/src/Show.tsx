@@ -87,7 +87,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
     if (!child) return [];
     const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
     const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
-    return [{ child, key, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+    return [{ child, name, key, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
   });
 
   return (
@@ -169,15 +169,18 @@ export default function Show({ resource, resources, id, onError }: Props) {
           )}
         />
       )}
-      {row && relatedSections.map(({ child, key, id: anchor }) => (
-        <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
-          <List
-            resource={child}
-            related={{ url: `${endpoint(resource, id)}/has_many/${child.name}/${key}`, key, from: resource.name, id }}
-            onError={onError}
-          />
-        </section>
-      ))}
+      {row &&
+        relatedSections.map(({ child, name, key, id: anchor }) => {
+          return (
+              <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
+                <List
+                  resource={child}
+                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}
+                  onError={onError}
+                />
+              </section>
+          );
+        })}
       {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}
     </>
   );
