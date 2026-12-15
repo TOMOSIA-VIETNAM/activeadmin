@@ -197,7 +197,7 @@ impl Field {
         if !matches!(self.kind, Kind::Number | Kind::Money)
             && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
-            return Some("only a number can have a `min`, `max` or `step`".into());
+            return Some("only a number or money can have a `min`, `max` or `step`".into());
         }
         if rules
             .step

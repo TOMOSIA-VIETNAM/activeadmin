@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use stationmaster::{CustomAction, Field, Resource, Station};
 
 use crate::support::{context, names, App};
 
@@ -128,4 +128,38 @@ async fn money_that_cannot_work_is_refused_at_boot() {
         .mount(Router::new(), &ctx)
         .expect_err("mounted");
     assert!(error.to_string().contains("in bulk"), "{error}");
+}
+
+fn refund(fields: [Field; 2]) -> Resource {
+    let action = CustomAction::new("refund", "Refund", |_, _| async { Ok(String::new()) });
+    let action = fields.into_iter().fold(action, CustomAction::field);
+    orders_resource(Field::money("total").currency("USD")).action(action)
+}
+
+#[tokio::test]
+async fn an_actions_amount_is_set_up_like_a_records() {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(orders::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let station = |resource| {
+        Station::new("Test")
+            .resource(resource)
+            .authorize(|_, _| async { true })
+    };
+    let amount = || Field::money("amount").currency_in("currency");
+    let router = station(refund([amount(), currencies()]))
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let meta = App { router }.get("/admin/api/meta").await.1;
+    let amount_told = &meta["resources"][0]["actions"][0]["fields"][0];
+    assert_eq!(
+        amount_told["decimals"],
+        json!({ "VND": 0, "USD": 2 }),
+        "{meta}"
+    );
+
+    let error = station(refund([amount(), Field::text("currency")]))
+        .mount(Router::new(), &ctx)
+        .expect_err("mounted");
+    assert!(error.to_string().contains("`select`"), "{error}");
 }

@@ -123,7 +123,7 @@ async fn settings_on_the_wrong_field_are_refused_at_boot() {
         (Field::text("name").rows(3), "rows"),
         (Field::text("name").revealable(), "revealable"),
         (Field::number("seats").step(0), "step"),
-        (Field::text("name").step(1), "only a number"),
+        (Field::text("name").step(1), "only a number or money"),
     ] {
         let error = Station::new("Test")
             .resource(shops_resource(vec![field]))

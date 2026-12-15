@@ -35,7 +35,12 @@ impl Resource {
             let wrong = field
                 .bad_tags()
                 .map(String::from)
-                .or_else(|| self.bad_money(field))?;
+                .or_else(|| field.bad_money(&self.fields))
+                .or_else(|| {
+                    let in_bulk = self.bulk_fields().any(|k| k == field.key);
+                    (field.currency_in.is_some() && in_bulk)
+                        .then(|| "it can't be edited in bulk in more than one currency".into())
+                })?;
             Some(format!("field `{key}`: {wrong}"))
         })
     }
