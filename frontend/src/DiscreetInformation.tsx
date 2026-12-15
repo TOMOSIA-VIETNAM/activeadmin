@@ -7,7 +7,7 @@ import { locale, t } from './i18n';
 export default function DiscreetInformation({ row }: { row?: Row }) {
   if (!row?._discreet?.length) return null;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+    <div className="mr-auto flex min-w-0 flex-wrap items-center self-end gap-x-3 gap-y-1 text-sm text-slate-600">
       {row._discreet.map((item) => {
         switch (item.kind) {
           case 'id':
