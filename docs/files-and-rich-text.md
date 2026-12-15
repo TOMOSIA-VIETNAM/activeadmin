@@ -25,6 +25,17 @@ Images (PNG, JPEG, GIF, WebP, AVIF) are previewed in the list, on the record's
 page and in the form. Clicking one downloads it rather than opening it in the
 browser.
 
+For several files in one field, give a JSON column, which holds an array of
+their paths:
+
+```rust
+Field::files("attachments").accept(&[".pdf", "image/*"])
+```
+
+People pick several at once and take them off one by one, up to 100.
+`accept` and `max_size` apply to each. Files can't be sorted by, filtered,
+edited in the list or in bulk.
+
 A field takes any file up to 10 MB unless it says otherwise:
 
 ```rust

@@ -21,6 +21,7 @@ impl Resource {
                     field.kind,
                     Kind::Password
                         | Kind::File
+                        | Kind::Files
                         | Kind::Textarea
                         | Kind::Json
                         | Kind::RichText

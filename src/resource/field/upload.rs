@@ -1,10 +1,18 @@
-//! File fields. The column holds the file's path in the app's storage.
+//! File fields. The column holds a file's path in the app's storage, or a JSON
+//! array of paths.
+//!
+//! Which files a value holds is asked of [`Field::files_in`] only, so that
+//! uploading, downloading and clearing out can't disagree.
 
 use std::{path::Path, time::SystemTime};
 
 use loco_rs::app::AppContext;
+use serde_json::Value;
 
 use crate::resource::{Field, Kind, Resource};
+
+/// Most files one record may hold in a field.
+const MOST: usize = 100;
 
 impl Field {
     /// A file kept in the app's Loco storage. The column holds its path.
@@ -14,6 +22,58 @@ impl Field {
     /// ```
     pub fn file(key: &str) -> Self {
         Self::new(key, Kind::File)
+    }
+
+    /// Several [`file`](Field::file)s, for a JSON column holding an array of
+    /// their paths. [`accept`](Field::accept) and
+    /// [`max_size`](Field::max_size) apply to each.
+    ///
+    /// ```ignore
+    /// Field::files("attachments").accept(&[".pdf", "image/*"])
+    /// ```
+    pub fn files(key: &str) -> Self {
+        Self::new(key, Kind::Files)
+    }
+
+    pub(crate) fn holds_files(&self) -> bool {
+        matches!(self.kind, Kind::File | Kind::Files)
+    }
+
+    /// The paths in `value`, one of this field's.
+    pub(crate) fn files_in<'a>(&self, value: &'a Value) -> Vec<&'a str> {
+        let paths = match (self.kind, value) {
+            (Kind::File, path) => path.as_str().into_iter().collect(),
+            (Kind::Files, Value::Array(paths)) => paths.iter().filter_map(Value::as_str).collect(),
+            _ => Vec::new(),
+        };
+        paths.into_iter().filter(|p| !p.is_empty()).collect()
+    }
+
+    /// The paths sent for [`files`](Field::files), without repeats.
+    pub(crate) fn coerce_files(
+        &self,
+        value: Option<&Value>,
+        nullable: bool,
+    ) -> Result<Value, &'static str> {
+        let items = match value {
+            None | Some(Value::Null) => &[][..],
+            Some(Value::Array(items)) => items,
+            Some(_) => return Err("errors.invalid"),
+        };
+        let mut paths: Vec<&str> = Vec::new();
+        for item in items {
+            let path = item.as_str().filter(|p| !p.is_empty());
+            let path = path.ok_or("errors.invalid")?;
+            if !paths.contains(&path) {
+                paths.push(path);
+            }
+        }
+        match (paths.is_empty(), self.required) {
+            (true, true) => Err("errors.required"),
+            (true, false) if nullable => Ok(Value::Null),
+            _ if paths.len() > MOST => Err("errors.invalid"),
+            _ => Ok(paths.into()),
+        }
     }
 }
 
@@ -43,14 +103,22 @@ impl Resource {
     pub(crate) async fn delete_if_unused(
         &self,
         ctx: &AppContext,
-        field: &str,
+        field: &Field,
         path: &str,
     ) -> Result<bool, String> {
-        let holders = self
-            .repo
-            .count_where(&ctx.db, field, path.into())
-            .await
-            .map_err(|e| e.to_string())?;
+        let holders = if field.kind == Kind::Files {
+            // As the array writes it, quotes and all, so a longer path that
+            // starts the same way doesn't count.
+            let written = Value::from(path).to_string();
+            self.repo
+                .count_containing(&ctx.db, &field.key, &written)
+                .await
+        } else {
+            self.repo
+                .count_where(&ctx.db, &field.key, path.into())
+                .await
+        };
+        let holders = holders.map_err(|e| e.to_string())?;
         if holders > 0 {
             return Ok(false);
         }
@@ -66,10 +134,10 @@ impl Resource {
     pub(crate) async fn sweep_uploads(
         &self,
         ctx: &AppContext,
-        field: &str,
+        field: &Field,
         cutoff: SystemTime,
     ) -> Result<usize, String> {
-        let folder = self.upload_folder(field);
+        let folder = self.upload_folder(&field.key);
         let entries = ctx
             .storage
             .list(Path::new(&folder), true)
@@ -83,7 +151,7 @@ impl Resource {
                 .is_some_and(|at| SystemTime::from(at) <= cutoff);
             if !entry.is_dir
                 && old
-                && self.is_upload(field, &entry.path)
+                && self.is_upload(&field.key, &entry.path)
                 && self.delete_if_unused(ctx, field, &entry.path).await?
             {
                 deleted += 1;

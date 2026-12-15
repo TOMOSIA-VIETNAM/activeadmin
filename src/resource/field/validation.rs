@@ -53,7 +53,7 @@ impl Resource {
                 continue;
             }
             // Nor can a form resend a file: leaving it out keeps it.
-            if field.kind == Kind::File && write == Write::Replace && submitted.is_none() {
+            if field.holds_files() && write == Write::Replace && submitted.is_none() {
                 continue;
             }
             // With no column, blank is nothing, and an unchecked box is "no".
@@ -64,15 +64,17 @@ impl Resource {
             let range = self.repo.integer_range(&field.key);
             let accepted = field
                 .check_value(submitted.or(default), nullable, range)
-                .and_then(|value| match value.as_str() {
-                    Some(path)
-                        if field.kind == Kind::File
-                            && !path.is_empty()
-                            && !self.is_upload(&field.key, path) =>
-                    {
-                        Err("errors.invalid".into())
+                .and_then(|value| {
+                    // Only what was uploaded here, so nobody can point a
+                    // record at some other file and download it.
+                    let strays = field
+                        .files_in(&value)
+                        .iter()
+                        .any(|path| !self.is_upload(&field.key, path));
+                    if strays {
+                        return Err("errors.invalid".into());
                     }
-                    _ => Ok(value),
+                    Ok(value)
                 });
             match accepted {
                 Ok(value) => {
@@ -270,6 +272,9 @@ impl Field {
         if self.kind == Kind::Tags {
             return self.coerce_tags(value, nullable);
         }
+        if self.kind == Kind::Files {
+            return self.coerce_files(value, nullable);
+        }
         // Formatted text is judged by what's left once it's cleaned: markup
         // around nothing is blank.
         let cleaned;
@@ -319,7 +324,7 @@ impl Field {
                 other => Some(other.clone()),
             },
             // Computed is never submitted; lists of ids are handled above.
-            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Tags => None,
+            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Tags | Kind::Files => None,
             Kind::Money => match value {
                 Value::Number(n) => n.as_i64().map(Value::from),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from),

@@ -28,7 +28,7 @@ hooks closed the ones found.
 
 - Search across all resources at once (paid in Avo)
 - Field types: key-value, code, Markdown,
-  progress, several files in one field
+  progress
 - Warn before leaving a form with unsaved changes
 - Dark mode
 

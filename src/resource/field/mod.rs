@@ -67,6 +67,8 @@ pub enum Kind {
     Json,
     ManyToMany,
     File,
+    /// [`Field::files`].
+    Files,
     RichText,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
@@ -468,7 +470,7 @@ impl Field {
         if !self.virtual_input {
             None
         } else if self.target.is_some()
-            || matches!(self.kind, Kind::File | Kind::RichText)
+            || matches!(self.kind, Kind::File | Kind::Files | Kind::RichText)
             || !self.stored_kind()
         {
             Some("its kind needs a column")

@@ -1,6 +1,6 @@
 //! Which files a [`Field::file`] takes, and how big.
 
-use crate::resource::{Field, Kind};
+use crate::resource::Field;
 
 /// Biggest file a field takes unless [`Field::max_size`] says otherwise.
 pub(crate) const MAX_BYTES: u64 = 10 * 1024 * 1024;
@@ -82,7 +82,7 @@ impl Field {
         if self.accept.is_none() && self.max_size.is_none() {
             return None;
         }
-        if self.kind != Kind::File {
+        if !self.holds_files() {
             return Some("only a file field can limit what's uploaded".into());
         }
         if self.max_size == Some(0) {

@@ -56,6 +56,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Json
         | Kind::ManyToMany
         | Kind::File
+        | Kind::Files
         | Kind::RichText => None,
     }
 }

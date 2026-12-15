@@ -215,11 +215,11 @@ impl Station {
         let mut swept = HashSet::new();
         let mut deleted = 0;
         for resource in &self.resources {
-            for field in resource.fields.iter().filter(|f| f.kind == Kind::File) {
+            for field in resource.fields.iter().filter(|f| f.holds_files()) {
                 // Resources on one table share the folder.
                 if swept.insert((resource.repo.table(), &field.key)) {
                     deleted += resource
-                        .sweep_uploads(ctx, &field.key, cutoff)
+                        .sweep_uploads(ctx, field, cutoff)
                         .await
                         .map_err(Error::Message)?;
                 }
@@ -626,7 +626,8 @@ impl Station {
                 }
                 if let Some(field) = action.fields.iter().find(|f| {
                     f.target.is_some()
-                        || matches!(f.kind, Kind::Computed | Kind::File | Kind::Aggregate)
+                        || f.holds_files()
+                        || matches!(f.kind, Kind::Computed | Kind::Aggregate)
                 }) {
                     return Err(Error::Message(format!(
                         "admin resource `{}`: action `{}` can't ask for field `{}`, \

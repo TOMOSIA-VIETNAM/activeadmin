@@ -80,9 +80,12 @@ fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> St
             },
             &[],
         ),
-        (Kind::File, Value::String(path)) => {
-            path.rsplit('/').next().unwrap_or_default().to_string()
-        }
+        (Kind::File | Kind::Files, _) => field
+            .files_in(value)
+            .iter()
+            .map(|path| path.rsplit('/').next().unwrap_or_default())
+            .collect::<Vec<_>>()
+            .join("; "),
         (Kind::RichText, Value::String(html)) => rich_text::plain_text(html),
         _ => plain(value),
     }
