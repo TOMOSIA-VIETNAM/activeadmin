@@ -53,5 +53,8 @@ pub(super) async fn csv(
             format!("attachment; filename=\"{}.csv\"", resource.name),
         ),
     ];
-    Ok((headers, resource.csv(&rows, &admin.lang.messages)))
+    Ok((
+        headers,
+        resource.csv(&rows, &admin.lang.messages, &state.station.display()),
+    ))
 }

@@ -125,3 +125,31 @@ Station::new("Shop").notice_timeout(Duration::from_secs(5))
 ```
 
 `mount` refuses a timeout of zero.
+
+## Formats and the home page
+
+By default the panel writes dates and times the way the user's browser does,
+in the browser's time zone, and the CSV keeps what is stored. Name a time zone
+and formats and the screen, the forms and the CSV all agree:
+
+```rust
+Station::new("Shop")
+    .timezone("Asia/Ho_Chi_Minh")
+    .date_format("%d/%m/%Y")
+    .date_time_format("%d/%m/%Y %H:%M")
+    .home("orders")
+```
+
+- `timezone` is an IANA name. Times stay UTC in the database; they are shown,
+  typed (the zone is named beside the box) and exported in this zone, summer
+  time included. The day a user picks as a filter starts and ends in it too.
+- `date_format` and `date_time_format` use `%Y %y %m %d %e %H %M %S` and `%%`.
+  Only these, so that the screen and the CSV can't differ. Without
+  `date_time_format` a time is worded by the browser (in the named zone), and
+  the CSV writes `2026-02-01 00:00:00`.
+- `home` is a resource opened at `/admin` instead of the dashboard (the
+  dashboard stays in the menu). A user who may not read it gets the usual front
+  page.
+
+`mount` refuses an unknown time zone, a format with other letters, and a `home`
+that is not a resource.

@@ -27,6 +27,8 @@ ammonia = "4.2"
 regex = "1"
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 infer = "0.22.0"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = "0.10"
 
 [dev-dependencies]
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core"] }

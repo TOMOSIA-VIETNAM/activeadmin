@@ -14,6 +14,7 @@ import { download, endpoint, type Field, type List as Page, request, type Resour
 import Filters from './Filters';
 import InlineCell from './InlineCell';
 import { Value } from './fields';
+import { edgeOfDay } from './datetime';
 import { t } from './i18n';
 import { readList, writeList } from './listUrl';
 import Notice from './Notice';
@@ -146,7 +147,7 @@ export default function List({ resource, onError, related }: Props) {
       const time = resource.fields.some((f) => f.key === column && f.kind === 'datetime');
       // The days picked are the user's own, so send when they start and end.
       const sent = time && end
-        ? new Date(`${value}T${end === 'to' ? '23:59:59.999' : '00:00:00'}`).toISOString()
+        ? edgeOfDay(value, end === 'to' ? 'to' : 'from')
         : value;
       all.set(`f.${key}`, sent);
     }

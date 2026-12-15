@@ -16,6 +16,8 @@ impl Station {
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
         self.check_notice_timeout()?;
+        self.check_display()?;
+        self.check_home()?;
         self.check_cards()?;
         self.check_pages()?;
         self.check_history()?;
@@ -41,6 +43,34 @@ impl Station {
             self.check_relations(resource).map_err(found_in)?;
         }
         Ok(())
+    }
+
+    fn check_display(&self) -> Result<()> {
+        if let Some(name) = &self.timezone {
+            if name.parse::<chrono_tz::Tz>().is_err() {
+                return Err(Error::Message(format!(
+                    "admin station: `timezone` `{name}` isn't a time zone name such as `Asia/Ho_Chi_Minh`"
+                )));
+            }
+        }
+        for (what, format) in [
+            ("date_format", &self.date_format),
+            ("date_time_format", &self.date_time_format),
+        ] {
+            if let Some(wrong) = format.as_deref().and_then(crate::display::bad_format) {
+                return Err(Error::Message(format!("admin station: `{what}`: {wrong}")));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_home(&self) -> Result<()> {
+        match &self.home {
+            Some(name) if !self.resources.iter().any(|r| &r.name == name) => Err(Error::Message(
+                format!("admin station: `home` names `{name}`, which is not a resource"),
+            )),
+            _ => Ok(()),
+        }
     }
 
     fn check_notice_timeout(&self) -> Result<()> {
