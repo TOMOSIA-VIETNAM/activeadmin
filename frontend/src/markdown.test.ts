@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 
 // DOMPurify needs a page to work in, as the browser gives it.
-(globalThis as { window?: unknown }).window = new JSDOM('').window;
+(globalThis as { window?: unknown }).window = new JSDOM('', { url: 'https://panel.test/admin/' }).window;
 const { renderMarkdown } = await import('./markdown.ts');
 
 test('draws the usual marks', () => {
@@ -19,6 +19,16 @@ test('leaves out scripts, handlers and javascript links', () => {
   assert.doesNotMatch(html, /onerror/i);
   assert.doesNotMatch(html, /javascript:/i);
   assert.match(html, />x<\/a>/);
+});
+
+test('keeps pictures from this site and drops the rest', () => {
+  const html = renderMarkdown(
+    '![mine](/admin/api/files/a.png) ![same](https://panel.test/b.png)\n\n![other](https://example.com/c.png) ![inline](data:image/png;base64,AAAA) ![proto](//example.com/d.png)',
+  );
+  assert.match(html, /src="\/admin\/api\/files\/a\.png"/);
+  assert.match(html, /src="https:\/\/panel\.test\/b\.png"/);
+  assert.doesNotMatch(html, /example\.com/);
+  assert.doesNotMatch(html, /data:/);
 });
 
 test('links open in a tab that cannot reach back', () => {
