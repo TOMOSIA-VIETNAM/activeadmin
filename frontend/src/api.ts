@@ -86,6 +86,8 @@ export type Field = {
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
+
 export type HasMany = { resource: string; key: string };
 export type CustomAction = {
   /** Runs on no record; its button is at the top of the list. */
@@ -175,8 +177,6 @@ export type Resource = {
 };
 /** A page of the app's own. */
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
-type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
-
 export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
 type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };

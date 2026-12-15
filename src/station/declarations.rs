@@ -246,10 +246,10 @@ impl Resource {
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;
-        self.check_save_destinations()?;
         self.check_list_layout()?;
         self.check_callouts()?;
         self.check_empty_state()?;
+        self.check_save_destinations()?;
         self.check_deferred_filters()?;
         self.check_filters()
     }

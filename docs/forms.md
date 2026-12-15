@@ -5,34 +5,6 @@
 A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
 saves too. Leaving a form with unsaved changes asks first.
 
-### After saving
-
-Choose where the form goes after a successful save:
-
-```rust
-use stationmaster::{SaveDestination, View};
-
-products::resource()
-    .after_save_go_to(View::Index)
-    .after_update_go_to(SaveDestination::Edit)
-```
-
-Use `.after_create_go_to()` or `.after_update_go_to()` to set just one
-destination. Both accept `View::Index`, `View::Show`,
-`SaveDestination::Edit` or `SaveDestination::path("/moderation")`. Index
-returns to the last list for the resource, including its filters. A custom
-path stays on the host application and may include a query. Mount rejects
-addresses for another site and `View::Export`.
-
-Without a destination, the form opens the saved record, or the parent
-record after adding a related item. An explicit destination overrides this
-default.
-
-**Save and create another** on a new or duplicate form opens a fresh form
-after saving, regardless of the configured destination. When adding a
-related record, the new form keeps its parent. It starts from the usual
-defaults without reusing copied values or one-off prefills.
-
 ## Long lists
 
 A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a
@@ -76,6 +48,34 @@ permission, `rows`, validations, hooks and history apply.
 Anyone can write such a link, so name only what's harmless to save without a
 second look. Passwords, files, formatted text and fields the form can't write
 stop `mount`.
+
+## After saving
+
+Choose where the form goes after a successful save:
+
+```rust
+use stationmaster::{SaveDestination, View};
+
+products::resource()
+    .after_save_go_to(View::Index)
+    .after_update_go_to(SaveDestination::Edit)
+```
+
+Use `.after_create_go_to()` or `.after_update_go_to()` to set just one
+destination. Both accept `View::Index`, `View::Show`,
+`SaveDestination::Edit` or `SaveDestination::path("/moderation")`. Index
+returns to the last list for the resource, including its filters. A custom
+path stays on the host application and may include a query. Mount rejects
+addresses for another site and `View::Export`.
+
+Without a destination, the form opens the saved record, or the parent
+record after adding a related item. An explicit destination overrides this
+default.
+
+**Save and create another** on a new or duplicate form opens a fresh form
+after saving, regardless of the configured destination. When adding a
+related record, the new form keeps its parent. It starts from the usual
+defaults without reusing copied values or one-off prefills.
 
 ## Edit conflicts
 
