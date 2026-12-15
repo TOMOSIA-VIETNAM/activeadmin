@@ -22,6 +22,18 @@ impl Field {
 impl Resource {
     /// Why a field's choices make no sense, if they don't.
     pub(crate) fn bad_choices(&self) -> Option<String> {
+        for field in &self.fields {
+            let key = &field.key;
+            let unknown = field
+                .tones
+                .keys()
+                .find(|value| !field.options.iter().any(|o| o.value == **value));
+            if let Some(value) = unknown {
+                return Some(format!(
+                    "field `{key}` colors `{value}`, which isn't one of its choices"
+                ));
+            }
+        }
         let selects = self.fields.iter().filter(|f| f.kind == Kind::Select);
         for field in selects {
             let key = &field.key;

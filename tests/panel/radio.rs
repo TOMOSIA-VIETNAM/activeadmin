@@ -1,8 +1,9 @@
-//! A `select` shown as radio buttons, and the choices either may offer.
+//! A `select` shown as radio buttons, its colors, and the choices either may
+//! offer.
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Field, Resource, Station};
+use stationmaster::{Field, Resource, Station, Tone};
 
 use crate::support::{app_with, context, products, App, PRODUCTS};
 
@@ -51,6 +52,11 @@ async fn choices_that_make_no_sense_are_refused_at_boot() {
         (Field::select("status", &[]), "no choices"),
         (Field::radio("status", &[("", "None")]), "blank"),
         (Field::radio("status", &[("a", "A"), ("a", "B")]), "twice"),
+        (
+            Field::select("status", STATUSES).color("sold", Tone::Danger),
+            "isn't one of its choices",
+        ),
+        (Field::text("status").color("a", Tone::Info), "isn't one"),
     ] {
         let error = Station::new("Test")
             .resource(products_with(field))
@@ -58,4 +64,13 @@ async fn choices_that_make_no_sense_are_refused_at_boot() {
             .expect_err("mounted");
         assert!(error.to_string().contains(wrong), "{error}");
     }
+}
+
+#[tokio::test]
+async fn colors_reach_the_interface() {
+    let field = Field::select("status", STATUSES).color("published", Tone::Success);
+    let app: App = app_with(products_with(field)).await;
+    let meta = app.get("/admin/api/meta").await.1;
+    let tones = &meta["resources"][0]["fields"][2]["tones"];
+    assert_eq!(*tones, json!({ "published": "success" }));
 }

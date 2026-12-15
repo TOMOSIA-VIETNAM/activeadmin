@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ApiError, download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
 import { inputTime, showTime } from './clock';
+import { pill } from './tones';
 import { useChoices, useMatches, useNamed } from './choices';
 import FieldError from './components/FieldError';
 import Custom, { componentFor } from './Custom';
@@ -32,16 +33,6 @@ type ValueProps = {
 /** A date and time as the panel writes it; seconds would only widen a column. */
 export const moment = (value: string) =>
   new Date(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
-
-/** By a choice's place among the options. */
-const TONES = [
-  'bg-slate-100 text-slate-700 ring-slate-200',
-  'bg-brand-50 text-brand-700 ring-brand-200',
-  'bg-amber-50 text-amber-800 ring-amber-200',
-  'bg-sky-50 text-sky-800 ring-sky-200',
-  'bg-violet-50 text-violet-800 ring-violet-200',
-  'bg-rose-50 text-rose-800 ring-rose-200',
-];
 
 /** How a stored value reads in the table and on the detail page. */
 export function Value({ field, row, recordUrl, large }: ValueProps) {
@@ -82,7 +73,7 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'select': {
       const at = field.options.findIndex((o) => o.value === value);
       return (
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[Math.max(at, 0) % TONES.length]}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${pill(field, String(value))}`}>
           {field.options[at]?.label ?? String(value)}
         </span>
       );

@@ -27,7 +27,7 @@ hooks closed the ones found.
 ## Gaps in convenience
 
 - Search across all resources at once (paid in Avo)
-- Field types: badge, tags, key-value, code, Markdown, money,
+- Field types: tags, key-value, code, Markdown, money,
   progress, several files in one field
 - Warn before leaving a form with unsaved changes
 - Dark mode
