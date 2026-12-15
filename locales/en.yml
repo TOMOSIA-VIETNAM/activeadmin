@@ -56,7 +56,6 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
-  open_record: "Open record #%{id}"
   sort_by: Sort by
   select_page: Select this page
   sort_hint: "Shift+click to sort by several columns"
@@ -80,6 +79,7 @@ list:
   edit_cell: "Edit %{field} of #%{id}"
   skipped: "(Skipped %{count} this can't be done to.)"
   select_all: Select all
+  open_record: "Open record #%{id}"
   select_row: "Select item #%{id}"
   confirm_standalone: "%{action}: are you sure?"
   confirm_action: "%{action}: %{count} items. Are you sure?"

@@ -160,7 +160,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
   };
 
   return (
-    <Cell data-row-control className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
+    <Cell className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
       <form onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input

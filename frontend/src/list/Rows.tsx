@@ -40,11 +40,13 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
     (row._can ?? resource.can).update;
 }
 
-const rowControl = 'a, button, input, select, textarea, label, summary, dialog, [contenteditable], [data-row-control]';
+const rowControl = 'a, button, input, select, textarea, label, summary, dialog, form, [contenteditable], [data-row-control]';
 
 function rowBackground(event: MouseEvent<HTMLElement>) {
-  return !event.defaultPrevented && event.target instanceof Element &&
-    event.currentTarget.contains(event.target) && !event.target.closest(rowControl);
+  const target = event.target;
+  return !event.defaultPrevented && target instanceof Element &&
+    event.currentTarget.contains(target) && !target.closest(rowControl) &&
+    !target.closest('td, dd')?.querySelector('form');
 }
 
 /** The table and cards share row selection, links, actions and inline editing. */

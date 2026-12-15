@@ -26,6 +26,22 @@ The panel only renders fields the user may see. Screen size changes the
 layout, while permissions, access to rows, CSV export and history follow
 their existing rules.
 
+## Search everything
+
+Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
+field. Results are grouped by resource, a few of each, and typing a number also
+finds the record with that id.
+
+People only find what they could see anyway: their resources, their `rows`,
+their fields. Records are named by the resource's `title`, else by its first
+searchable field.
+
+To leave a resource out:
+
+```rust
+logs::resource().hide_from_global_search()
+```
+
 ## Open records from a list
 
 Use `link_to_record()` on any number of supported list fields:
@@ -53,22 +69,6 @@ Enable row clicks to open records by clicking a noninteractive part of a
 table row or mobile card. Middle-click and Ctrl/Cmd-click open a new tab.
 Links, controls, inline editors and text selection keep their usual behavior.
 These settings also apply in related lists.
-
-## Search everything
-
-Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
-field. Results are grouped by resource, a few of each, and typing a number also
-finds the record with that id.
-
-People only find what they could see anyway: their resources, their `rows`,
-their fields. Records are named by the resource's `title`, else by its first
-searchable field.
-
-To leave a resource out:
-
-```rust
-logs::resource().hide_from_global_search()
-```
 
 ## Filters
 
