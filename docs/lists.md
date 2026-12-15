@@ -109,6 +109,24 @@ wrote: give it to the database as a value, as above, never as part of raw SQL.
 Translate the name with `resources.products.filters.stock`, and the choices with
 `resources.products.options.stock.out`.
 
+### What is applied, and waiting to apply
+
+Every filter that is set, the app's own too, appears as a chip under the
+toolbar ("Status: Draft", "Price: $10.00 – $50.00"). The × on a chip takes that
+filter away, and "Clear all" takes all of them away (the search box and the
+scope tab are left alone).
+
+A filter applies as soon as it's changed. For a big table, where each step is a
+slow query, make the list wait for the user instead:
+
+```rust
+orders::resource().defer_filters()
+```
+
+The filter boxes then change nothing until **Apply** (or Enter) is pressed. The
+chips show what is applied, and removing one or clearing all acts at once.
+`mount` refuses `defer_filters` on a resource that has no filters.
+
 ## Scopes
 
 Tabs above a list, each showing the rows that match a condition:

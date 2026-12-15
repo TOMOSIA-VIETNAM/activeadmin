@@ -244,7 +244,16 @@ impl Resource {
         self.check_layout()?;
         self.check_callouts()?;
         self.check_empty_state()?;
+        self.check_deferred_filters()?;
         self.check_filters()
+    }
+
+    fn check_deferred_filters(&self) -> Result<(), String> {
+        let filtered = self.fields.iter().any(|f| f.filterable) || !self.filters.is_empty();
+        if self.defer_filters && !filtered {
+            return Err("`defer_filters` has no filters to defer".to_string());
+        }
+        Ok(())
     }
 
     fn check_empty_state(&self) -> Result<(), String> {
