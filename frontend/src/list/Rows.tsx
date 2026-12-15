@@ -44,7 +44,8 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  resource, columns, columnSearch, onColumnSearch, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
+  columnSearch, onColumnSearch,
+  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
 }: Props) {
   const base = href(resource.name);
   const recordLink = (row: Row) => (

@@ -42,21 +42,6 @@ To leave a resource out:
 logs::resource().hide_from_global_search()
 ```
 
-## Search individual columns
-
-Add a search input below a column heading with
-`Field::text("sku").searchable_individually()`. On a card list or when the
-column is hidden at the current width, the input appears above the records.
-
-The lookup matches a substring of the stored column value. All filled column
-searches, the shared search, and applied filters must match. To include the
-same column in the shared search, also add `.searchable()`.
-
-The main list stores these searches in its URL, such as `?s.sku=ABC&q=mouse`.
-CSV export uses the same search. Related lists apply column search within
-their parent record. Mount rejects individual search for fields that cannot
-be searched as database columns or are omitted from the list.
-
 ## Filters
 
 Open **Filters** above the list to show the filter controls. The button shows
@@ -167,6 +152,21 @@ orders::resource().defer_filters()
 The filter boxes then change nothing until **Apply** (or Enter) is pressed. The
 chips show what is applied, and removing one or clearing all acts at once.
 `mount` refuses `defer_filters` on a resource that has no filters.
+
+## Search individual columns
+
+Add a search input below a column heading with
+`Field::text("sku").searchable_individually()`. On a card list or when the
+column is hidden at the current width, the input appears above the records.
+
+The lookup matches a substring of the stored column value. All filled column
+searches, the shared search, and applied filters must match. To include the
+same column in the shared search, also add `.searchable()`.
+
+The main list stores these searches in its URL, such as `?s.sku=ABC&q=mouse`.
+CSV export uses the same search. Related lists apply column search within
+their parent record. Mount rejects individual search for fields that cannot
+be searched as database columns or are omitted from the list.
 
 ## Scopes
 

@@ -464,8 +464,6 @@ export default function List({ resource, onError, related }: Props) {
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
         <Rows
           {...{ resource, columns, cards, marked, bin, onError }}
-          columnSearch={columnDraft}
-          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           rows={data?.rows}
           onSort={sortBy}
           selection={selectable ? {
@@ -476,6 +474,8 @@ export default function List({ resource, onError, related }: Props) {
           } : undefined}
           onForget={forget}
           onRemove={remove}
+          columnSearch={columnDraft}
+          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           onSaved={() => setVersion((v) => v + 1)}
           empty={(
             <div className="px-4 py-12 text-center text-slate-500">
