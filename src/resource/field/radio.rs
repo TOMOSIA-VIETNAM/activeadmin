@@ -24,7 +24,8 @@ impl Resource {
     pub(crate) fn bad_choices(&self) -> Option<String> {
         for field in &self.fields {
             let key = &field.key;
-            if field.kind != Kind::Select && !field.tones.is_empty() {
+            let picks = matches!(field.kind, Kind::Select | Kind::MultiSelect);
+            if !picks && !field.tones.is_empty() {
                 return Some(format!(
                     "field `{key}`: only `select` and `radio` take colors"
                 ));
@@ -39,7 +40,10 @@ impl Resource {
                 ));
             }
         }
-        let selects = self.fields.iter().filter(|f| f.kind == Kind::Select);
+        let selects = self
+            .fields
+            .iter()
+            .filter(|f| matches!(f.kind, Kind::Select | Kind::MultiSelect));
         for field in selects {
             let key = &field.key;
             if field.options.is_empty() {

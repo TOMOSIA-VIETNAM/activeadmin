@@ -51,6 +51,9 @@ function words(field: Field, value: unknown, named: Named, record: Record<string
   const currency = field.kind === 'money' ? currencyOf(field, record) : undefined;
   if (currency) return showMoney(Number(value), currency, placesOf(field, currency), locale());
   if (field.kind === 'files' && Array.isArray(value)) return value.length ? value.map((path) => fileName(String(path))).join(', ') : '—';
+  if (field.kind === 'multi_select' && Array.isArray(value)) {
+    return value.length ? value.map((chosen) => field.options.find((o) => o.value === chosen)?.label ?? String(chosen)).join(', ') : '—';
+  }
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';

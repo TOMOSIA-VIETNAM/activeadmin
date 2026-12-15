@@ -67,6 +67,14 @@ fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> St
             .collect::<Vec<_>>()
             .join("; "),
         (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),
+        (Kind::MultiSelect, Value::Array(chosen)) => chosen
+            .iter()
+            .map(|value| {
+                let choice = field.options.iter().find(|o| value == o.value.as_str());
+                choice.map_or_else(|| plain(value), |o| o.label.clone())
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
         (Kind::Select, Value::String(key)) => field
             .options
             .iter()

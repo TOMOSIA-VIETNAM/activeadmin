@@ -101,7 +101,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
         <input
           type="checkbox"
           role="switch"
-          className="checkbox cursor-pointer"
+          className={field.toggle ? 'switch' : 'checkbox cursor-pointer'}
           aria-label={t('list.edit_cell', { field: field.label, id: shortId(row.id) })}
           checked={row[field.key] === true}
           aria-busy={saving}

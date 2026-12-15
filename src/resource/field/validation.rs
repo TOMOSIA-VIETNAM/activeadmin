@@ -277,6 +277,9 @@ impl Field {
         if self.kind == Kind::Tags {
             return self.coerce_tags(value, nullable);
         }
+        if self.kind == Kind::MultiSelect {
+            return self.coerce_choices(value, nullable);
+        }
         if self.kind == Kind::Files {
             return self.coerce_files(value, nullable);
         }
@@ -327,7 +330,12 @@ impl Field {
                 other => Some(other.clone()),
             },
             // Computed is never submitted; lists of ids are handled above.
-            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Tags | Kind::Files => None,
+            Kind::Computed
+            | Kind::ManyToMany
+            | Kind::Aggregate
+            | Kind::Tags
+            | Kind::Files
+            | Kind::MultiSelect => None,
             Kind::Money => match value {
                 Value::Number(n) => n.as_i64().map(Value::from),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from),

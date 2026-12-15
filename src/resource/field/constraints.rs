@@ -15,6 +15,7 @@ pub(crate) struct Constraints {
     max_len: Option<usize>,
     min: Option<f64>,
     max: Option<f64>,
+    step: Option<f64>,
     /// A pattern that doesn't compile is kept as its error, for `mount` to
     /// report.
     pattern: Option<Result<Regex, String>>,
@@ -90,6 +91,13 @@ impl Constraints {
             if let Some(max) = self.max.filter(|max| number > *max) {
                 return Err(Complaint::with("errors.too_big", "max", max));
             }
+            if let Some(step) = self.step {
+                // Counted from `min`, as a browser's number input does.
+                let steps = (number - self.min.unwrap_or(0.0)) / step;
+                if (steps - steps.round()).abs() > 1e-9 * steps.abs().max(1.0) {
+                    return Err(Complaint::with("errors.not_in_steps", "step", step));
+                }
+            }
         }
         Ok(())
     }
@@ -121,6 +129,18 @@ impl Field {
     #[must_use]
     pub fn max(mut self, highest: impl Into<f64>) -> Self {
         self.constraints.max = Some(highest.into());
+        self
+    }
+
+    /// A number that goes up in steps of this, counted from
+    /// [`min`](Field::min), or from 0 without one.
+    ///
+    /// ```ignore
+    /// Field::number("quantity").min(0).step(5)
+    /// ```
+    #[must_use]
+    pub fn step(mut self, size: impl Into<f64>) -> Self {
+        self.constraints.step = Some(size.into());
         self
     }
 
@@ -175,9 +195,15 @@ impl Field {
             return Some("only text can have a length or a pattern".into());
         }
         if !matches!(self.kind, Kind::Number | Kind::Money)
-            && (rules.min.is_some() || rules.max.is_some())
+            && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
-            return Some("only a number can have a `min` or `max`".into());
+            return Some("only a number can have a `min`, `max` or `step`".into());
+        }
+        if rules
+            .step
+            .is_some_and(|step| !(step > 0.0 && step.is_finite()))
+        {
+            return Some("its `step` must be above 0".into());
         }
         if matches!((rules.min_len, rules.max_len), (Some(min), Some(max)) if min > max)
             || matches!((rules.min, rules.max), (Some(min), Some(max)) if min > max)
@@ -229,5 +255,14 @@ mod tests {
         for bad in [json!(-1), json!(10)] {
             assert!(field.constraints.check(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn steps_are_counted_from_the_minimum() {
+        let field = Field::number("price").min(0.1).step(0.2);
+        for good in [json!(0.1), json!(0.3), json!(0.7)] {
+            assert!(field.constraints.check(&good).is_ok(), "{good}");
+        }
+        assert!(field.constraints.check(&json!(0.4)).is_err());
     }
 }

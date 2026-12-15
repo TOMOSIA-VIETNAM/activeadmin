@@ -49,7 +49,7 @@ fn how(kind: Kind) -> Option<How> {
         })),
         Kind::Number | Kind::Money | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
         Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
-        Kind::Tags => Some(How::Tag),
+        Kind::Tags | Kind::MultiSelect => Some(How::Tag),
         Kind::Computed
         | Kind::Aggregate
         | Kind::Password

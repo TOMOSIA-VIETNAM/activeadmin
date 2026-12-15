@@ -1,7 +1,7 @@
 import { chosenLocale } from './i18n';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -19,6 +19,10 @@ export type Field = {
   /** The colors the app gave its choices. */
   tones?: Record<string, Tone>;
   /** What `tags` offer while typing, and whether nothing else is taken. */
+  toggle?: boolean;
+  protocol?: 'mailto' | 'tel';
+  rows?: number;
+  revealable?: boolean;
   suggestions?: string[];
   only_suggestions?: boolean;
   /** The currency of `money`, or the field of the record that says it. */

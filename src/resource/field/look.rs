@@ -1,0 +1,79 @@
+//! How an input looks and a value reads. None of it changes what's accepted.
+
+use serde::Serialize;
+
+use crate::resource::{Field, Kind};
+
+/// What a value links to, for [`Field::protocol`].
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Protocol {
+    Mailto,
+    Tel,
+}
+
+/// The settings, sent to the interface with the field.
+#[derive(Clone, Debug, Default, Serialize)]
+pub(crate) struct Look {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    toggle: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    protocol: Option<Protocol>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rows: Option<u16>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    revealable: bool,
+}
+
+impl Field {
+    /// Show a [`boolean`](Field::boolean) as a switch.
+    #[must_use]
+    pub fn toggle(mut self) -> Self {
+        self.look.toggle = true;
+        self
+    }
+
+    /// Show a [`text`](Field::text) value as a link, such as a phone number to
+    /// call.
+    ///
+    /// ```ignore
+    /// Field::text("phone").protocol(Protocol::Tel)
+    /// ```
+    #[must_use]
+    pub fn protocol(mut self, protocol: Protocol) -> Self {
+        self.look.protocol = Some(protocol);
+        self
+    }
+
+    /// How many lines tall a [`textarea`](Field::textarea) is. 5 unless set.
+    #[must_use]
+    pub fn rows(mut self, rows: u16) -> Self {
+        self.look.rows = Some(rows);
+        self
+    }
+
+    /// Give a [`password`](Field::password) a button to show what's typed.
+    #[must_use]
+    pub fn revealable(mut self) -> Self {
+        self.look.revealable = true;
+        self
+    }
+
+    /// Why a setting is on a field that doesn't take it, if one is.
+    pub(crate) fn bad_look(&self) -> Option<&'static str> {
+        let look = &self.look;
+        if look.toggle && self.kind != Kind::Boolean {
+            Some("only a `boolean` can be a `toggle`")
+        } else if look.protocol.is_some() && self.kind != Kind::Text {
+            Some("only `text` takes a `protocol`")
+        } else if look.rows.is_some() && self.kind != Kind::Textarea {
+            Some("only a `textarea` has `rows`")
+        } else if look.rows == Some(0) {
+            Some("`rows` must be at least 1")
+        } else if look.revealable && self.kind != Kind::Password {
+            Some("only a `password` can be `revealable`")
+        } else {
+            None
+        }
+    }
+}
