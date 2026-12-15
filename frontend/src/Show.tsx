@@ -13,6 +13,8 @@ import List from './List';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
 import Notice from './Notice';
+import FieldGrid from './FieldGrid';
+import { rowClass } from './layout';
 import Sections from './Sections';
 import TrashButtons from './TrashButtons';
 import { go, href } from './route';
@@ -140,14 +142,16 @@ export default function Show({ resource, resources, id, onError }: Props) {
         <Sections
           resource={resource}
           fields={resource.fields.filter((f) => f.on_show && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
-          render={(fields) => (
-            <dl className="divide-y divide-slate-100">
-              {fields.map((f) => (
-                <div key={f.key} className="gap-4 px-4 py-2 text-sm sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
-                  <dt className="font-medium text-slate-500">{f.label}</dt>
-                  <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
-                </div>
-              ))}
+          render={(fields, side) => (
+            <dl>
+              <FieldGrid fields={fields} side={side}>
+                {(f, stacked) => (
+                  <div className={`${rowClass(stacked)} text-sm`}>
+                    <dt className="font-medium text-slate-500">{f.label}</dt>
+                    <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
+                  </div>
+                )}
+              </FieldGrid>
             </dl>
           )}
         />
