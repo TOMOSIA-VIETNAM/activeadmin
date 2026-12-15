@@ -18,11 +18,13 @@ export type Field = {
   radio?: boolean;
   /** The colors the app gave its choices. */
   tones?: Record<string, Tone>;
-  /** What `tags` offer while typing, and whether nothing else is taken. */
   toggle?: boolean;
   protocol?: 'mailto' | 'tel';
   rows?: number;
   revealable?: boolean;
+  /** The app works out the choices, so a form asks for them again. */
+  dynamic?: boolean;
+  /** What `tags` offer while typing, and whether nothing else is taken. */
   suggestions?: string[];
   only_suggestions?: boolean;
   /** The currency of `money`, or the field of the record that says it. */

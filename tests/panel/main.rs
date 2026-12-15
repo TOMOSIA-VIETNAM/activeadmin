@@ -46,6 +46,7 @@ mod relations;
 mod rich_text;
 mod rows;
 mod search;
+mod select_from;
 mod sorting;
 mod standalone_actions;
 mod tags;

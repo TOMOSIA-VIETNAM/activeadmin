@@ -26,6 +26,26 @@ optional one also offers "None".
 Every `select` and `radio` needs at least one choice, and no value twice or
 blank; otherwise `mount` refuses it.
 
+### Choices from your code
+
+When the choices are in the database, or depend on who's asking, give a
+function returning `(value, label)` pairs instead:
+
+```rust
+Field::select_from("warehouse", |choosing| async move {
+    warehouses_of(&choosing.ctx.db, &choosing.user_pid).await
+})
+```
+
+It can be [`multiple`](#several-choices) and `filterable`, and the server
+refuses a value it doesn't return. A value a record already holds may stay when
+it's no longer offered. It runs on every request that uses the resource, so
+keep it quick. Forms ask again as they open; the list and filters show the
+choices as of loading the page. Colors, `filterable_many`, a `filter_default`
+and `currency_in` need choices declared up front.
+
+For records of another resource, use `belongs_to` with `choices_where`.
+
 ### Several choices
 
 For a JSON column, a `select` can hold several of its choices, as an array of

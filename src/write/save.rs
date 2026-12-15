@@ -212,7 +212,8 @@ impl Actor<'_> {
         write: Write,
         before: Option<&Value>,
     ) -> Result<Map<String, Value>, Failure> {
-        let mut input = resource
+        let offering = before.map_or(Cow::Borrowed(resource), |row| resource.keeping(row));
+        let mut input = offering
             .check_input(input, self.messages, write)
             .map_err(Failure::Invalid)?;
         let targets = self.target_rows(resource).await;
