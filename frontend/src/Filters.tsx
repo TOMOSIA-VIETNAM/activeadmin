@@ -69,7 +69,8 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
     );
   }
 
-  if (['text', 'textarea', 'email'].includes(field.kind)) {
+  // Without a fixed list to pick from, a tag is typed, the whole of it.
+  if (['text', 'textarea', 'email'].includes(field.kind) || (field.kind === 'tags' && !field.only_suggestions)) {
     return <TextFilter label={field.label} value={value} onChange={onChange} />;
   }
 
@@ -80,7 +81,9 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
           { value: 'true', label: t('values.true_label') },
           { value: 'false', label: t('values.false_label') },
         ]
-      : field.options;
+      : field.kind === 'tags'
+        ? (field.suggestions ?? []).map((tag) => ({ value: tag, label: tag }))
+        : field.options;
 
   if (field.filter_many) {
     return <MultiSelect id={`filter-${field.key}`} label={field.label} options={options} value={value} onChange={onChange} />;

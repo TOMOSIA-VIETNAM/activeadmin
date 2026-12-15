@@ -25,7 +25,7 @@ list is done.
 - Duplicate a record
 - Fill a new record's form from a link
 - Scopes
-- Field types: text, number, boolean, select, date, time, radio, email, password, JSON
+- Field types: text, number, boolean, select, date, time, radio, tags, email, password, JSON
 - Colored labels for the choices of a select or radio
 - Field options: help, placeholder, default, show or hide per page
 - Custom actions, on one record or many, with a form if they need input

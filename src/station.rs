@@ -388,14 +388,10 @@ impl Station {
                     resource.name
                 )));
             }
-            let not_time = resource
-                .fields
-                .iter()
-                .find(|f| f.kind == Kind::Time && f.stored() && !resource.repo.is_time(&f.key));
-            if let Some(field) = not_time {
+            if let Some(wrong) = resource.bad_fields() {
                 return Err(Error::Message(format!(
-                    "admin resource `{}`: field `{}` needs a `time` column",
-                    resource.name, field.key
+                    "admin resource `{}`: {wrong}",
+                    resource.name
                 )));
             }
             for field in &resource.fields {

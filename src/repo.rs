@@ -71,6 +71,8 @@ pub(crate) trait Repo: Send + Sync {
     fn is_text(&self, column: &str) -> bool;
     /// Whether `column` holds a time of day.
     fn is_time(&self, column: &str) -> bool;
+    /// Whether `column` holds JSON.
+    fn is_json(&self, column: &str) -> bool;
     /// Whether `column` holds floating point numbers.
     fn is_float(&self, column: &str) -> bool;
     /// For each of `ids` that rows among `rows` point at through `key`, how
@@ -452,6 +454,15 @@ where
     fn is_time(&self, name: &str) -> bool {
         E::Column::from_str(name)
             .is_ok_and(|c| matches!(c.def().get_column_type(), ColumnType::Time))
+    }
+
+    fn is_json(&self, name: &str) -> bool {
+        E::Column::from_str(name).is_ok_and(|c| {
+            matches!(
+                c.def().get_column_type(),
+                ColumnType::Json | ColumnType::JsonBinary
+            )
+        })
     }
 
     fn time_zoned(&self, name: &str) -> Option<bool> {

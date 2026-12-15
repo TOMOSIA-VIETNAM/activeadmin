@@ -1,7 +1,7 @@
 import { chosenLocale } from './i18n';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -18,6 +18,9 @@ export type Field = {
   radio?: boolean;
   /** The colors the app gave its choices. */
   tones?: Record<string, Tone>;
+  /** What `tags` offer while typing, and whether nothing else is taken. */
+  suggestions?: string[];
+  only_suggestions?: boolean;
   target: { resource: string; display: string } | null;
   required: boolean;
   readonly: boolean;

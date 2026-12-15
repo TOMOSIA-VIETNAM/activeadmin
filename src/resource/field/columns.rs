@@ -1,0 +1,23 @@
+//! What a field's kind asks of its column and its settings.
+
+use crate::resource::{Kind, Resource};
+
+impl Resource {
+    /// Why a field doesn't suit its column, or its own settings, if one
+    /// doesn't. Only for columns that exist.
+    pub(crate) fn bad_fields(&self) -> Option<String> {
+        self.fields.iter().find_map(|field| {
+            let key = &field.key;
+            let needs = match field.kind {
+                Kind::Time if !self.repo.is_time(key) => Some("a `time`"),
+                Kind::Tags if !self.repo.is_json(key) => Some("a JSON"),
+                _ => None,
+            };
+            if let Some(needs) = needs.filter(|_| field.stored()) {
+                return Some(format!("field `{key}` needs {needs} column"));
+            }
+            let wrong = field.bad_tags()?;
+            Some(format!("field `{key}`: {wrong}"))
+        })
+    }
+}

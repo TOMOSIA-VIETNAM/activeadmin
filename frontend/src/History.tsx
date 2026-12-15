@@ -47,6 +47,8 @@ function useNames(resource: Resource, entries: Entry[] | undefined): Named {
 
 function words(field: Field, value: unknown, named: Named): string {
   if (value === null || value === undefined || value === '') return '—';
+  // Tags are words already; other lists are ids.
+  if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
     case 'boolean':

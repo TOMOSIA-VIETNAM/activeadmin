@@ -1,3 +1,4 @@
+import { addTags } from './tags';
 import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
@@ -45,6 +46,8 @@ function fromAddress(field: Field, text: string): unknown {
       return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
     case 'select':
       return field.options.some((o) => o.value === text) ? text : undefined;
+    case 'tags':
+      return addTags([], text, field.only_suggestions ? field.suggestions : undefined);
     case 'many_to_many':
       // Ids as the server sends them, so the boxes tick.
       return text.split(',').filter(Boolean).map((id) => (/^\d+$/.test(id) ? Number(id) : id));

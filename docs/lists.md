@@ -27,8 +27,9 @@ Field::datetime("created_at").filterable()                  // from … to …
 Field::text("sku").filterable()                             // contains …
 ```
 
-`select`, `boolean` and `belongs_to` fields get a dropdown; `number`, `date`, `time` and
-`datetime` fields get a range, either end of which may be left empty. `text`,
+`select`, `boolean` and `belongs_to` fields get a dropdown; `tags` fields filter
+by one tag; `number`, `date`, `time` and `datetime` fields get a range, either
+end of which may be left empty. `text`,
 `textarea` and `email` fields get a box and match what's typed anywhere in them,
 whatever the case (on SQLite, only for unaccented letters). Filters
 combine with each other and with search. In the API they're `f.` parameters:
