@@ -9,7 +9,8 @@ import useConfirm from './components/useConfirm';
 import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import List from './List';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
@@ -67,8 +68,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
       danger: true,
       onYes: () =>
         request(endpoint(resource, id), 'DELETE')
-          .then(() => go(listPage(resource.name)))
-          .catch(onError),
+          .then(() => go(listPage(resource.name), recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
     });
   };
 
@@ -111,8 +112,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
               resource={resource}
               ids={[row.id]}
               can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
-              onDone={(gone) => {
-                if (gone) go(listPage(resource.name));
+              onDone={(gone, message) => {
+                if (gone) go(listPage(resource.name), message);
                 else load();
               }}
               onError={onError}

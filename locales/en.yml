@@ -102,6 +102,15 @@ list:
 callout:
   dismiss: "Dismiss"
 
+record_messages:
+  created: Record created.
+  updated: Changes saved.
+  deleted: Record deleted.
+  trashed: Record moved to the trash.
+  create_failed: Could not create the record.
+  update_failed: Could not save the changes.
+  delete_failed: Could not delete the record.
+
 form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"

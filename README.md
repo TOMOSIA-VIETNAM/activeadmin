@@ -51,7 +51,7 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard, your own pages and field components. |
-| [Languages](docs/languages.md) | Translate labels and messages. |
+| [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 

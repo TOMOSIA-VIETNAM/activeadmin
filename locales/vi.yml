@@ -102,6 +102,15 @@ list:
 callout:
   dismiss: "Đóng"
 
+record_messages:
+  created: Đã tạo bản ghi.
+  updated: Đã lưu thay đổi.
+  deleted: Đã xoá bản ghi.
+  trashed: Đã chuyển bản ghi vào thùng rác.
+  create_failed: Không thể tạo bản ghi.
+  update_failed: Không thể lưu thay đổi.
+  delete_failed: Không thể xoá bản ghi.
+
 form:
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.

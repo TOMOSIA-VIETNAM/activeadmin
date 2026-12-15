@@ -24,7 +24,7 @@ type Props = {
     togglePage: () => void;
   };
   bin: { restore: boolean; delete: boolean };
-  onForget: (row: Row) => void;
+  onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
   onError: (e: unknown) => void;

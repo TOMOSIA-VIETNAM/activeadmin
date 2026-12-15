@@ -9,7 +9,8 @@ import FieldError from './components/FieldError';
 import { componentFor } from './Custom';
 import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import { listPage } from './listUrl';
 import { withoutItemErrors } from './repeater';
 import FieldGrid from './FieldGrid';
@@ -213,14 +214,17 @@ export default function Form({ resource, id, start, onError }: Props) {
       .then((row) => {
         done.current = true;
         // Back to the record it was added to, where it's now listed.
-        go(parent ?? `${base}/${row.id}`);
+        go(parent ?? `${base}/${row.id}`, recordMessage(resource.name, id ? 'updated' : 'created'));
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
         if (id && e instanceof ApiError && e.status === 409) {
           return request<Row>(endpoint(resource, id)).then(setTheirs).catch(onError);
         }
-        if (!(e instanceof ApiError && e.status === 422)) return onError(e);
+        const failure = id ? 'update_failed' : 'create_failed';
+        if (!(e instanceof ApiError && e.status === 422)) {
+          return onError(recordFailure(resource.name, failure, e));
+        }
         const wrong = Object.entries(e.fields);
         setErrors(e.fields);
         // Take them to the first thing to put right, once its tab is open.
@@ -234,7 +238,8 @@ export default function Form({ resource, id, start, onError }: Props) {
         }
         // What isn't about an input on this form is said below it.
         const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
-        setRefusal(wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message);
+        const detail = wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message;
+        setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
       })
       .finally(() => setSaving(false));
   };
