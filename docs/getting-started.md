@@ -35,7 +35,7 @@ stationmaster = { git = "https://github.com/tungnt1203/stationmaster" }
    The app needs Loco's `auth` and database features, and a `users` table with
    sign-in (Loco's SaaS starter has both).
 2. Describe a resource (any SeaORM entity with an integer or [UUID](#uuid-ids)
-   `id`):
+   `id`; `mount` refuses any other kind):
 
 ```rust
 Resource::new::<Entity, ActiveModel>("products", "Products")
