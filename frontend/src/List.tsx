@@ -1,8 +1,11 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
+import ColumnHeads from './list/ColumnHeads';
+import Heading from './list/Heading';
+import Pager from './list/Pager';
+import RowActions from './list/RowActions';
 import Icon from './components/Icon';
-import Tip from './components/Tip';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
@@ -322,51 +325,20 @@ export default function List({ resource, onError, related }: Props) {
   return (
     <>
       {dialog}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        {related ? (
-          <h2 className="text-lg font-semibold">{resource.label}</h2>
-        ) : (
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {!related && resource.trash && (
-            <button
-              type="button"
-              className={trashed ? 'btn bg-slate-200' : 'btn'}
-              aria-pressed={trashed}
-              onClick={() => showTrash(!trashed)}
-            >
-              <Icon name="trash" />
-              {t('list.trash')}
-            </button>
-          )}
-          {!related && resource.exportable && (
-            <button type="button" className="btn" onClick={exportCsv}>
-              <Icon name="download" />
-              {t('actions.export')}
-            </button>
-          )}
-          {!related && !trashed && (
-            <Actions
-              resource={resource}
-              standalone
-              view="index"
-              // What's picked stays: the action didn't run on it.
-              onDone={(message) => {
-                setNotice(message);
-                setVersion((v) => v + 1);
-              }}
-              onError={onError}
-            />
-          )}
-          {canAdd && (
-            <a href={newPage} className="btn-primary">
-              <Icon name="plus" />
-              {t('actions.new')}
-            </a>
-          )}
-        </div>
-      </div>
+      <Heading
+        resource={resource}
+        related={!!related}
+        trashed={trashed}
+        canAdd={canAdd}
+        newPage={newPage}
+        onTrash={showTrash}
+        onExport={exportCsv}
+        onDone={(message) => {
+          setNotice(message);
+          setVersion((v) => v + 1);
+        }}
+        onError={onError}
+      />
 
       <Notice message={notice} />
 
@@ -450,48 +422,14 @@ export default function List({ resource, onError, related }: Props) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
-              <tr>
-                {selectable && (
-                  <th className="w-10 px-3 py-2">
-                    <input
-                      type="checkbox"
-                      className="checkbox"
-                      aria-label={t('list.select_all')}
-                      checked={allSelected}
-                      onChange={() => setPicked((chosen) => pick(chosen, rows, !allSelected))}
-                    />
-                  </th>
-                )}
-                <th className="px-3 py-2 font-medium">ID</th>
-                {columns.map((f) => {
-                  const at = marked.findIndex((o) => o.key === f.key);
-                  const by = marked[at];
-                  return (
-                    <th
-                      key={f.key}
-                      className={`whitespace-nowrap px-3 py-2 font-medium ${(['number', 'money', 'aggregate'].includes(f.kind) && !f.bar) ? 'text-right' : ''}`}
-                      aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
-                    >
-                      {f.sortable ? (
-                        <button
-                          type="button"
-                          className="cursor-pointer select-none hover:text-slate-900"
-                          title={t('list.sort_hint')}
-                          onClick={(e) => sortBy(f.key, e.shiftKey)}
-                        >
-                          {f.label} {by ? (by.descending ? '↓' : '↑') : '↕'}
-                          {by && marked.length > 1 && <sup className="ml-0.5 text-brand-600">{at + 1}</sup>}
-                        </button>
-                      ) : (
-                        f.label
-                      )}
-                    </th>
-                  );
-                })}
-                <th className="sticky right-0 bg-slate-50 px-3 py-2"><span className="sr-only">{t('list.actions')}</span></th>
-              </tr>
-            </thead>
+            <ColumnHeads
+              columns={columns}
+              marked={marked}
+              selectable={selectable}
+              allSelected={allSelected}
+              onPickAll={() => setPicked((chosen) => pick(chosen, rows, !allSelected))}
+              onSort={sortBy}
+            />
             <tbody className="divide-y divide-slate-100">
               {data?.rows.map((row) => (
                 <tr key={row.id} className="group/row hover:bg-slate-50">
@@ -539,58 +477,7 @@ export default function List({ resource, onError, related }: Props) {
                     ),
                   )}
                   <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
-                    {row._trashed ? (
-                      <span className="inline-flex items-center">
-                        <Tip text={t('actions.view')}>
-                          <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
-                            <Icon name="eye" />
-                          </a>
-                        </Tip>
-                        <TrashButtons
-                          icons
-                          resource={resource}
-                          ids={[row.id]}
-                          can={row._can ?? bin}
-                          onDone={() => forget(row)}
-                          onError={onError}
-                        />
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center">
-                        {/* A phone has room for two; the ID and the name open the record. */}
-                        <Tip text={t('actions.view')} className="inline-flex max-sm:hidden">
-                          <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
-                            <Icon name="eye" />
-                          </a>
-                        </Tip>
-                        {(row._can ?? resource.can).update && (
-                          <Tip text={t('actions.edit')}>
-                            <a href={`${base}/${row.id}/edit`} className="btn-icon" aria-label={`${t('actions.edit')} #${shortId(row.id)}`}>
-                              <Icon name="edit" />
-                            </a>
-                          </Tip>
-                        )}
-                        {resource.duplicate && (
-                          <Tip text={t('actions.duplicate')} className="inline-flex max-sm:hidden">
-                            <a href={`${base}/new?copy=${row.id}`} className="btn-icon" aria-label={`${t('actions.duplicate')} #${shortId(row.id)}`}>
-                              <Icon name="copy" />
-                            </a>
-                          </Tip>
-                        )}
-                        {(row._can ?? resource.can).delete && (
-                          <Tip text={t('actions.delete')}>
-                            <button
-                              type="button"
-                              className="btn-icon text-red-600 hover:bg-red-50 hover:text-red-700"
-                              aria-label={`${t('actions.delete')} #${shortId(row.id)}`}
-                              onClick={() => remove(row)}
-                            >
-                              <Icon name="trash" />
-                            </button>
-                          </Tip>
-                        )}
-                      </span>
-                    )}
+                    <RowActions resource={resource} row={row} base={base} bin={bin} onForget={forget} onRemove={remove} onError={onError} />
                   </td>
                 </tr>
               ))}
@@ -610,30 +497,13 @@ export default function List({ resource, onError, related }: Props) {
           </table>
         </div>
         {data && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
-            <div className="flex items-center gap-3">
-              {data.total !== null && <span>{t('list.count', { count: data.total })}</span>}
-              {(data.total !== null ? data.total > resource.page_sizes[0] : data.page > 1 || data.more || data.rows.length > resource.page_sizes[0]) && (
-                <select
-                  className="input w-auto"
-                  aria-label={t('list.page_size')}
-                  value={query.per_page}
-                  onChange={(e) => setQuery((c) => ({ ...c, page: 1, per_page: e.target.value }))}
-                >
-                  {resource.page_sizes.map((size) => (
-                    <option key={size} value={size}>{t('list.per_page', { count: size })}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn" disabled={data.page <= 1} onClick={() => setQuery((c) => ({ ...c, page: c.page - 1 }))}>{t('actions.previous')}</button>
-              {data.total_pages === null
-                ? t('list.page_only', { page: data.page })
-                : t('list.page', { page: data.page, total: data.total_pages })}
-              <button type="button" className="btn" disabled={!data.more} onClick={() => setQuery((c) => ({ ...c, page: c.page + 1 }))}>{t('actions.next')}</button>
-            </div>
-          </div>
+          <Pager
+            resource={resource}
+            data={data}
+            perPage={query.per_page}
+            onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
+            onPage={(page) => setQuery((c) => ({ ...c, page }))}
+          />
         )}
       </div>
       {covered && <div className="h-32 sm:hidden" />}

@@ -1,0 +1,68 @@
+import { type Resource } from '../api';
+import Actions from '../Actions';
+import Icon from '../components/Icon';
+import { t } from '../i18n';
+
+type Props = {
+  resource: Resource;
+  /** Set when listing the rows that point at a record, on that record's page. */
+  related: boolean;
+  trashed: boolean;
+  /** Whether a new record can be added, and where. */
+  canAdd: boolean;
+  newPage: string;
+  onTrash: (shown: boolean) => void;
+  onExport: () => void;
+  /** Told when an action that doesn't need rows has run. */
+  onDone: (message: string) => void;
+  onError: (e: unknown) => void;
+};
+
+/** The title of the list and the buttons beside it. */
+export default function Heading({ resource, related, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      {related ? (
+        <h2 className="text-lg font-semibold">{resource.label}</h2>
+      ) : (
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!related && resource.trash && (
+          <button
+            type="button"
+            className={trashed ? 'btn bg-slate-200' : 'btn'}
+            aria-pressed={trashed}
+            onClick={() => onTrash(!trashed)}
+          >
+            <Icon name="trash" />
+            {t('list.trash')}
+          </button>
+        )}
+        {!related && resource.exportable && (
+          <button type="button" className="btn" onClick={onExport}>
+            <Icon name="download" />
+            {t('actions.export')}
+          </button>
+        )}
+        {!related && !trashed && (
+          <Actions
+            resource={resource}
+            standalone
+            view="index"
+            // What's picked stays: the action didn't run on it.
+            onDone={onDone}
+            onError={onError}
+          />
+        )}
+        {canAdd && (
+          <a href={newPage} className="btn-primary">
+            <Icon name="plus" />
+            {t('actions.new')}
+          </a>
+        )}
+      </div>
+    </div>
+
+  );
+}
