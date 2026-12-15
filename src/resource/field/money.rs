@@ -87,37 +87,47 @@ impl Field {
 }
 
 impl Resource {
-    /// Tell the interface how many places each currency a field may be in has.
+    /// Tell the interface how many places each currency a field may be in has,
+    /// on the form and in each action's dialog.
     pub(crate) fn place_currencies(&mut self) {
-        let codes: Vec<Vec<String>> = self
-            .fields
-            .iter()
-            .map(|field| match (&field.currency, &field.currency_in) {
-                (Some(code), _) => vec![code.clone()],
-                (None, Some(other)) => self
-                    .fields
-                    .iter()
-                    .find(|f| &f.key == other)
-                    .map(|f| f.options.iter().map(|o| o.value.clone()).collect())
-                    .unwrap_or_default(),
-                (None, None) => Vec::new(),
-            })
-            .collect();
-        for (field, codes) in self.fields.iter_mut().zip(codes) {
-            field.decimals = codes
-                .into_iter()
-                .map(|code| {
-                    let places = places(&code);
-                    (code, places)
-                })
-                .collect();
+        place(&mut self.fields);
+        for action in &mut self.actions {
+            place(&mut action.fields);
         }
     }
+}
 
-    /// Why a field's currency settings make no sense, if they don't.
-    pub(crate) fn bad_money(&self, field: &Field) -> Option<String> {
-        let (fixed, other) = (&field.currency, &field.currency_in);
-        if field.kind != Kind::Money {
+/// `currency_in` names a field among `fields`, those typed in beside it.
+fn place(fields: &mut [Field]) {
+    let codes: Vec<Vec<String>> = fields
+        .iter()
+        .map(|field| match (&field.currency, &field.currency_in) {
+            (Some(code), _) => vec![code.clone()],
+            (None, Some(other)) => fields
+                .iter()
+                .find(|f| &f.key == other)
+                .map(|f| f.options.iter().map(|o| o.value.clone()).collect())
+                .unwrap_or_default(),
+            (None, None) => Vec::new(),
+        })
+        .collect();
+    for (field, codes) in fields.iter_mut().zip(codes) {
+        field.decimals = codes
+            .into_iter()
+            .map(|code| {
+                let places = places(&code);
+                (code, places)
+            })
+            .collect();
+    }
+}
+
+impl Field {
+    /// Why this field's currency settings make no sense among `beside`, the
+    /// fields typed in with it, if they don't.
+    pub(crate) fn bad_money(&self, beside: &[Field]) -> Option<String> {
+        let (fixed, other) = (&self.currency, &self.currency_in);
+        if self.kind != Kind::Money {
             return (fixed.is_some() || other.is_some())
                 .then(|| "only `money` has a currency".to_string());
         }
@@ -126,8 +136,7 @@ impl Resource {
                 (!is_code(code)).then(|| format!("`{code}` isn't a currency code, such as `USD`"))
             }
             (None, Some(other)) => {
-                let codes = self
-                    .fields
+                let codes = beside
                     .iter()
                     .find(|f| &f.key == other && f.kind == Kind::Select);
                 let Some(codes) = codes else {
@@ -142,12 +151,8 @@ impl Resource {
                     ));
                 }
                 // Amounts in different currencies can't be told apart by size.
-                if field.filterable {
-                    return Some("it can't be `filterable` in more than one currency".into());
-                }
-                self.bulk_fields()
-                    .any(|key| key == field.key)
-                    .then(|| "it can't be edited in bulk in more than one currency".into())
+                self.filterable
+                    .then(|| "it can't be `filterable` in more than one currency".into())
             }
             _ => Some("it needs `currency` or `currency_in`, one of the two".into()),
         }
