@@ -7,7 +7,7 @@ export function clearDependents(fields: Field[], values: Record<string, unknown>
   return fields
     .filter((f) => f.depends_on?.includes(changed))
     .reduce((left, f) => {
-      const blank = f.kind === 'multi_select' ? [] : '';
+      const blank = f.kind === 'multi_select' || f.kind === 'many_to_many' ? [] : '';
       return clearDependents(fields, { ...left, [f.key]: blank }, f.key);
     }, values);
 }

@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::{Actor, Failure};
 use crate::{
     repo::Written,
-    resource::{relations, Link, Write},
+    resource::{relations, Choices, Link, Write},
     Action, Field, Id, Resource,
 };
 
@@ -228,11 +228,24 @@ impl Actor<'_> {
                 checking.entry(field.key.clone()).or_insert_with(value);
             }
         }
-        let held = before.map(|row| Resource::still_held(row, &moved));
-        let held = held.as_deref();
+        // What may stay as it is. A choice that moved has to be made again,
+        // except for links the user can't see, which are never dropped.
+        let mut held = before.cloned();
+        if let (Some(row), Some(held)) = (before, held.as_mut()) {
+            for field in &moved {
+                let db = &self.ctx.db;
+                let unseen = relations::unseen(db, all, field, &targets, row).await?;
+                held[&field.key] = match field.link {
+                    Some(_) => unseen.into_iter().map(Value::from).collect(),
+                    None => Value::Null,
+                };
+            }
+        }
+        let held = held.as_ref();
         let mut narrowed = HashMap::new();
-        for field in resource.fields.iter().filter(|f| f.writable()) {
-            if checking.contains_key(&field.key) {
+        for field in &resource.fields {
+            let has_to_suit = field.writable() || moved.iter().any(|f| f.key == field.key);
+            if has_to_suit && checking.contains_key(&field.key) {
                 let typed;
                 let record = if field.depends_on.is_empty() {
                     before
@@ -259,8 +272,13 @@ impl Actor<'_> {
             self.messages,
         )
         .await?;
-        let unoffered =
-            resource.unoffered(self.ctx, self.pid, &checking, before, held, self.messages);
+        let saving = Choices {
+            checking: &checking,
+            stored: before,
+            held,
+            moved: &moved,
+        };
+        let unoffered = resource.unoffered(self.ctx, self.pid, saving, self.messages);
         missing.extend(unoffered.await);
         if !missing.is_empty() {
             return Err(Failure::Invalid(missing));

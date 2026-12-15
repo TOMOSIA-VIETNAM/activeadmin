@@ -4,9 +4,12 @@ use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Choosing, Field, Resource, Station};
+use stationmaster::{Choosing, Field, Resource, Rows, Station};
 
-use crate::support::{context, App};
+use crate::support::{
+    categories, categories_resource, category, context, product_tags, products, tags_field, App,
+    PRODUCTS,
+};
 
 const TRIPS: &str = "/admin/api/resources/trips";
 
@@ -207,6 +210,95 @@ async fn changing_what_it_depends_on_checks_a_choice_again() {
     let (status, row) = app.patch(&url, trip("south", 2, "south-gate")).await;
     assert_eq!(status, StatusCode::OK, "{row}");
     assert_eq!(row["town_id"], 2);
+}
+
+#[tokio::test]
+async fn a_locked_choice_keeps_what_it_follows_from_moving() {
+    let ctx = database().await;
+    let fields = vec![Field::text("name"), region(), town().readonly_on_edit()];
+    let router = station(trips_resource(fields))
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (status, row) = app
+        .post(
+            TRIPS,
+            json!({ "name": "A", "region": "north", "town_id": 1 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    let url = format!("{TRIPS}/{}", row["id"]);
+    refused(
+        &app,
+        "patch",
+        &url,
+        json!({ "region": "south" }),
+        &["town_id"],
+    )
+    .await;
+    let (status, row) = app.patch(&url, json!({ "name": "B" })).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+}
+
+/// Published products can't be tagged `Aloe`. `ann` only sees the categories
+/// whose names start with `A`.
+async fn tagged_app() -> App {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(product_tags::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let tags = tags_field(("product_id", "category_id"))
+        .depends_on(&["status"])
+        .choices_where(|choosing| {
+            let published = choosing.record.is_some_and(|r| r["status"] == "published");
+            async move {
+                Condition::all().add_option(published.then(|| categories::Column::Name.ne("Aloe")))
+            }
+        });
+    let products = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name"))
+        .field(Field::number("price"))
+        .field(Field::select(
+            "status",
+            &[("draft", "Draft"), ("published", "Published")],
+        ))
+        .field(tags);
+    let categories = categories_resource().rows(|_, pid| async move {
+        match pid.as_str() {
+            "ann" => Rows::Where(Condition::all().add(categories::Column::Name.starts_with("A"))),
+            _ => Rows::All,
+        }
+    });
+    let router = Station::new("Test")
+        .resource(products)
+        .resource(categories)
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    App { router }
+}
+
+#[tokio::test]
+async fn linked_records_are_checked_again_and_unseen_ones_kept() {
+    let app = tagged_app().await;
+    let apple = category(&app, "Apple").await;
+    let aloe = category(&app, "Aloe").await;
+    let zinc = category(&app, "Zinc").await;
+    let body = json!({ "name": "A", "price": 1, "status": "draft", "tags": [apple, aloe, zinc] });
+    let (status, row) = app.post(PRODUCTS, body).await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    let url = format!("{PRODUCTS}/{}", row["id"]);
+
+    let publish = json!({ "status": "published" });
+    let (status, reply) = app.as_user("ann", "PATCH", &url, Some(publish)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{reply}");
+    assert!(reply["errors"]["tags"].is_string(), "{reply}");
+
+    // What `ann` can't see stays, without being asked about.
+    let publish = json!({ "status": "published", "tags": [apple] });
+    let (status, reply) = app.as_user("ann", "PATCH", &url, Some(publish)).await;
+    assert_eq!(status, StatusCode::OK, "{reply}");
+    let (_, saved) = app.get(&url).await;
+    assert_eq!(saved["tags"], json!([apple, zinc]), "{saved}");
 }
 
 #[tokio::test]

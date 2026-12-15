@@ -293,7 +293,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                             record={values}
                             value={values[f.key]}
                             onChange={(v) =>
-                              setValues((c) => (c?.[f.key] === v ? c : clearDependents(resource.fields, { ...c, [f.key]: v }, f.key)))
+                              setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
                             }
                             choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
                             uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}

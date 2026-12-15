@@ -4,7 +4,7 @@
 //! The app's function sees the record with those fields as they're being typed.
 //! While one of them is blank there's nothing to choose.
 
-use std::{borrow::Cow, collections::HashMap};
+use std::collections::HashMap;
 
 use loco_rs::app::AppContext;
 use serde_json::{Map, Value};
@@ -16,8 +16,9 @@ use crate::{
 
 impl Field {
     /// Let the choices of a [`select_from`](Field::select_from), or of a
-    /// `belongs_to` with [`choices_where`](Field::choices_where), follow other
-    /// fields of the record. [`Choosing::record`] then holds those as they are
+    /// `belongs_to` or many-to-many with
+    /// [`choices_where`](Field::choices_where), follow other fields of the
+    /// record. [`Choosing::record`] then holds those as they are
     /// on the form.
     ///
     /// ```ignore
@@ -50,6 +51,16 @@ fn is_blank(value: &Value) -> bool {
     }
 }
 
+/// A save, as far as dependent choices go.
+pub(crate) struct Choices<'a> {
+    /// What's to be checked: the input, and what moved without being sent.
+    pub checking: &'a Map<String, Value>,
+    pub stored: Option<&'a Value>,
+    /// What may stay as it is.
+    pub held: Option<&'a Value>,
+    pub moved: &'a [&'a Field],
+}
+
 impl Resource {
     /// The fields whose choices `input` may have made wrong: something they
     /// depend on differs from `before`.
@@ -62,7 +73,8 @@ impl Resource {
         };
         self.fields
             .iter()
-            .filter(|f| f.writable() && f.depends_on.iter().any(changed))
+            // Locked ones too: what they hold has to stay right.
+            .filter(|f| f.depends_on.iter().any(changed))
             .collect()
     }
 
@@ -113,23 +125,29 @@ impl Resource {
         typed
     }
 
-    /// Errors for dependent choices in `checking` that the record doesn't
-    /// allow. What `held` still holds may stay.
+    /// Errors for dependent choices the record doesn't allow: those the user
+    /// may set, and any that moved.
     ///
-    /// Records of a `belongs_to` are looked up with the other references; here
-    /// it's only refused while what it depends on is blank.
+    /// Records of a `belongs_to` or many-to-many are looked up with the other
+    /// references; here they're only refused while what they depend on is
+    /// blank.
     pub(crate) async fn unoffered(
         &self,
         ctx: &AppContext,
         pid: &str,
-        checking: &Map<String, Value>,
-        stored: Option<&Value>,
-        held: Option<&Value>,
+        saving: Choices<'_>,
         messages: &Messages,
     ) -> Map<String, Value> {
+        let Choices {
+            checking,
+            stored,
+            held,
+            moved,
+        } = saving;
         let mut errors = Map::new();
         for field in &self.fields {
-            if field.depends_on.is_empty() || !field.writable() {
+            let has_to_suit = field.writable() || moved.iter().any(|f| f.key == field.key);
+            if field.depends_on.is_empty() || !has_to_suit {
                 continue;
             }
             let Some(value) = checking.get(&field.key).filter(|v| !is_blank(v)) else {
@@ -167,18 +185,6 @@ impl Resource {
         errors
     }
 
-    /// `before` without the choices that have to be made again.
-    pub(crate) fn still_held<'a>(before: &'a Value, moved: &[&Field]) -> Cow<'a, Value> {
-        if moved.is_empty() {
-            return Cow::Borrowed(before);
-        }
-        let mut held = before.clone();
-        for field in moved {
-            held[&field.key] = Value::Null;
-        }
-        Cow::Owned(held)
-    }
-
     /// Why a `depends_on` can't work, if one can't.
     pub(crate) fn bad_depends(&self) -> Option<String> {
         let asked = self.actions.iter().flat_map(|a| &a.fields);
@@ -189,11 +195,12 @@ impl Resource {
         for field in self.fields.iter().filter(|f| !f.depends_on.is_empty()) {
             let key = &field.key;
             let narrows = field.source.is_some()
-                || (field.kind == Kind::BelongsTo && field.choices.is_some());
+                || (matches!(field.kind, Kind::BelongsTo | Kind::ManyToMany)
+                    && field.choices.is_some());
             if !narrows || field.virtual_input {
                 return Some(format!(
-                    "field `{key}`: `depends_on` needs a `select_from`, or a `belongs_to` with \
-                     `choices_where`"
+                    "field `{key}`: `depends_on` needs a `select_from`, or a `belongs_to` or \
+                     many-to-many with `choices_where`"
                 ));
             }
             if self.bulk_fields().any(|k| k == field.key) {
