@@ -573,6 +573,14 @@ impl Resource {
                 field.key
             ));
         }
+        if self.section_nav
+            && self
+                .sections
+                .iter()
+                .any(|s| !s.side && s.label.trim().is_empty())
+        {
+            return Err("section navigation needs a label on each panel and tab".to_string());
+        }
         let mut sections = HashSet::new();
         if let Some(section) = self
             .sections

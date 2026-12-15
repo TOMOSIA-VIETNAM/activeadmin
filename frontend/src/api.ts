@@ -144,6 +144,7 @@ export type Resource = {
   mobile_card?: string[] | null;
   /** Panels and tabs that group the fields. */
   sections: { label: string; tab: boolean; side: boolean }[];
+  section_nav?: boolean;
   has_many: HasMany[];
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */
