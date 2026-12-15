@@ -12,8 +12,8 @@ type Props = {
 /** The count of rows under the table, the page size and the way to the next page. */
 export default function Pager({ resource, data, perPage, onPerPage, onPage }: Props) {
   return (
-  <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
-    <div className="flex items-center gap-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
+    <div className="flex flex-wrap items-center gap-3">
       {data.total !== null && <span>{t('list.count', { count: data.total })}</span>}
       {(data.total !== null ? data.total > resource.page_sizes[0] : data.page > 1 || data.more || data.rows.length > resource.page_sizes[0]) && (
         <select
@@ -28,7 +28,7 @@ export default function Pager({ resource, data, perPage, onPerPage, onPage }: Pr
         </select>
       )}
     </div>
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="btn" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>{t('actions.previous')}</button>
       {data.total_pages === null
         ? t('list.page_only', { page: data.page })

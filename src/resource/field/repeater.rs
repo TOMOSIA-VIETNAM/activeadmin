@@ -92,6 +92,11 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.visible_from.is_some() {
+                return Some(format!(
+                    "item field `{key}` is not a list column for `visible_from`"
+                ));
+            }
             if item.source.is_some() || item.constraints.unique.is_some() || item.compute.is_some()
             {
                 return Some(format!(

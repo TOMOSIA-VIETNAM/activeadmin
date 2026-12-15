@@ -2,20 +2,18 @@ import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import PageTitle from './components/PageTitle';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
-import ColumnHeads from './list/ColumnHeads';
 import FilterChips from './list/FilterChips';
 import Heading from './list/Heading';
 import Pager from './list/Pager';
-import RowActions from './list/RowActions';
+import Rows from './list/Rows';
+import { useWideList } from './list/layout';
 import Icon from './components/Icon';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { download, endpoint, type Field, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
+import { download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
 import Callouts from './Callouts';
 import Filters from './Filters';
-import InlineCell from './InlineCell';
-import { Value } from './fields';
 import { edgeOfDay } from './datetime';
 import { t } from './i18n';
 import { readList, writeList } from './listUrl';
@@ -120,16 +118,6 @@ export default function List({ resource, onError, related }: Props) {
     allSelected && !!data && (data.page > 1 || data.more) && (matching === undefined || picked.length < matching);
   // Some of what's picked is out of sight.
   const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
-
-  const editableCell = (f: Field, row: Row) =>
-    f.inline_editable &&
-    !f.readonly &&
-    // No target: the user may not see what there is to choose from.
-    (f.kind !== 'belongs_to' || f.target !== null) &&
-    !row._trashed &&
-    !row._locked?.includes(f.key) &&
-    !row._hidden?.includes(f.key) &&
-    (row._can ?? resource.can).update;
 
   // Wait for a pause in typing before searching.
   useEffect(() => {
@@ -338,7 +326,10 @@ export default function List({ resource, onError, related }: Props) {
   // What can be done with the picked rows lies over the search and filters.
   const covered = toolbar && selectable && selected.length > 0;
   // On a phone the bar is docked at the foot instead, and covers nothing up here.
-  const overlaid = window.matchMedia('(min-width: 40rem)').matches;
+  const wide = useWideList();
+  const cards = !wide && resource.mobile_card != null;
+  const docked = selected.length > 0 && (toolbar || cards);
+  const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
   const applied = appliedCount(filters);
 
   return (
@@ -367,7 +358,7 @@ export default function List({ resource, onError, related }: Props) {
         <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />
         <div className="grid">
         {toolbar && (
-          <div inert={covered && overlaid} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
+          <div inert={covered && wide} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
               <div className="relative min-w-0 flex-1 sm:w-full sm:max-w-xs sm:flex-none">
                 <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
@@ -416,8 +407,8 @@ export default function List({ resource, onError, related }: Props) {
           </div>
         )}
         {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
-        {selectable && (
-          <div className={`${toolbar ? `col-start-1 row-start-1 sm:z-10 ${covered ? PHONE_DOCK : 'max-sm:hidden sm:invisible'}` : 'min-h-12'} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
+        {selectable && (!cards || docked) && (
+          <div className={`${barPosition} ${docked ? PHONE_DOCK : toolbar ? 'max-sm:hidden sm:invisible' : ''} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
             {offerAll &&
               (matching !== undefined && matching > MAX_PICKED ? (
@@ -454,90 +445,38 @@ export default function List({ resource, onError, related }: Props) {
         )}
         </div>
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <ColumnHeads
-              columns={columns}
-              marked={marked}
-              selectable={selectable}
-              allSelected={allSelected}
-              onPickAll={() => setPicked((chosen) => pick(chosen, rows, !allSelected))}
-              onSort={sortBy}
-            />
-            <tbody className="divide-y divide-slate-100">
-              {data?.rows.map((row) => (
-                <tr key={row.id} className="group/row hover:bg-slate-50">
-                  {selectable && (
-                    <td className="px-3 py-1.5">
-                      <input
-                        type="checkbox"
-                        className="checkbox"
-                        aria-label={t('list.select_row', { id: row.id })}
-                        checked={selected.includes(row.id)}
-                        // Shift+click would otherwise also select the page's text.
-                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-                        onChange={(e) => toggle(row, e)}
-                      />
-                    </td>
-                  )}
-                  <td className="px-3 py-1.5">
-                    <a href={`${base}/${row.id}`} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>#{shortId(row.id)}</a>
-                  </td>
-                  {columns.map((f) =>
-                    editableCell(f, row) ? (
-                      <InlineCell
-                        key={f.key}
-                        resource={resource}
-                        field={f}
-                        row={row}
-                        onSaved={() => setVersion((v) => v + 1)}
-                        onError={onError}
-                      />
-                    ) : row._hidden?.includes(f.key) ? (
-                      <td key={f.key} />
-                    ) : (
-                      <td
-                        key={f.key}
-                        className={`max-w-xs truncate px-3 py-1.5 ${(['number', 'money', 'aggregate'].includes(f.kind) && !f.bar) ? 'text-right' : ''} ${['datetime', 'date', 'time'].includes(f.kind) ? 'whitespace-nowrap' : ''}`}
-                      >
-                        {f === columns[0] && f.kind === 'text' && !f.component ? (
-                          <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
-                            <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
-                          </a>
-                        ) : (
-                          <Value field={f} row={row} recordUrl={endpoint(resource, row.id)} />
-                        )}
-                      </td>
-                    ),
-                  )}
-                  <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
-                    <RowActions resource={resource} row={row} base={base} bin={bin} onForget={forget} onRemove={remove} onError={onError} />
-                  </td>
-                </tr>
-              ))}
-              {data?.rows.length === 0 && (
-                <tr>
-                  <td colSpan={columns.length + (selectable ? 3 : 2)} className="px-4 py-12 text-center text-slate-500">
-                    {resource.empty_state && !narrowed && !trashed ? (
-                      <>
-                        <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
-                        {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
-                        <div className="mt-3" />
-                      </>
-                    ) : (
-                      <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
-                    )}
-                    {narrowed ? (
-                      <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
-                    ) : (
-                      canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
-                    )}
-                  </td>
-                </tr>
+        <Rows
+          {...{ resource, columns, cards, marked, bin, onError }}
+          rows={data?.rows}
+          onSort={sortBy}
+          selection={selectable ? {
+            ids: selected,
+            all: allSelected,
+            toggle,
+            togglePage: () => setPicked((chosen) => pick(chosen, rows, !allSelected)),
+          } : undefined}
+          onForget={forget}
+          onRemove={remove}
+          onSaved={() => setVersion((v) => v + 1)}
+          empty={(
+            <div className="px-4 py-12 text-center text-slate-500">
+              {resource.empty_state && !narrowed && !trashed ? (
+                <>
+                  <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
+                  {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
+                  <div className="mt-3" />
+                </>
+              ) : (
+                <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
               )}
-            </tbody>
-          </table>
-        </div>
+              {narrowed ? (
+                <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
+              ) : (
+                canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
+              )}
+            </div>
+          )}
+        />
         {data && (
           <Pager
             resource={resource}
@@ -548,7 +487,7 @@ export default function List({ resource, onError, related }: Props) {
           />
         )}
       </div>
-      {covered && <div className="h-32 sm:hidden" />}
+      {docked && <div className="h-32 sm:hidden" />}
     </>
   );
 }

@@ -15,64 +15,61 @@ type Props = {
   onForget: (row: Row) => void;
   onRemove: (row: Row) => void;
   onError: (e: unknown) => void;
+  card?: boolean;
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, bin, onForget, onRemove, onError }: Props) {
-  return (
-  <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
-    {row._trashed ? (
-      <span className="inline-flex items-center">
-        <Tip text={t('actions.view')}>
-          <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
-            <Icon name="eye" />
+export default function RowActions({ resource, row, base, bin, onForget, onRemove, onError, card }: Props) {
+  const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
+  return row._trashed ? (
+    <span className="inline-flex items-center">
+      <Tip text={t('actions.view')}>
+        <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
+          <Icon name="eye" />
+        </a>
+      </Tip>
+      <TrashButtons
+        icons
+        resource={resource}
+        ids={[row.id]}
+        can={row._can ?? bin}
+        onDone={() => onForget(row)}
+        onError={onError}
+      />
+    </span>
+  ) : (
+    <span className="inline-flex items-center">
+      <Tip text={t('actions.view')} className={wideAction}>
+        <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
+          <Icon name="eye" />
+        </a>
+      </Tip>
+      {(row._can ?? resource.can).update && (
+        <Tip text={t('actions.edit')}>
+          <a href={`${base}/${row.id}/edit`} className="btn-icon" aria-label={`${t('actions.edit')} #${shortId(row.id)}`}>
+            <Icon name="edit" />
           </a>
         </Tip>
-        <TrashButtons
-          icons
-          resource={resource}
-          ids={[row.id]}
-          can={row._can ?? bin}
-          onDone={() => onForget(row)}
-          onError={onError}
-        />
-      </span>
-    ) : (
-      <span className="inline-flex items-center">
-        {/* A phone has room for two; the ID and the name open the record. */}
-        <Tip text={t('actions.view')} className="inline-flex max-sm:hidden">
-          <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
-            <Icon name="eye" />
+      )}
+      {resource.duplicate && (
+        <Tip text={t('actions.duplicate')} className={wideAction}>
+          <a href={`${base}/new?copy=${row.id}`} className="btn-icon" aria-label={`${t('actions.duplicate')} #${shortId(row.id)}`}>
+            <Icon name="copy" />
           </a>
         </Tip>
-        {(row._can ?? resource.can).update && (
-          <Tip text={t('actions.edit')}>
-            <a href={`${base}/${row.id}/edit`} className="btn-icon" aria-label={`${t('actions.edit')} #${shortId(row.id)}`}>
-              <Icon name="edit" />
-            </a>
-          </Tip>
-        )}
-        {resource.duplicate && (
-          <Tip text={t('actions.duplicate')} className="inline-flex max-sm:hidden">
-            <a href={`${base}/new?copy=${row.id}`} className="btn-icon" aria-label={`${t('actions.duplicate')} #${shortId(row.id)}`}>
-              <Icon name="copy" />
-            </a>
-          </Tip>
-        )}
-        {(row._can ?? resource.can).delete && (
-          <Tip text={t('actions.delete')}>
-            <button
-              type="button"
-              className="btn-icon text-red-600 hover:bg-red-50 hover:text-red-700"
-              aria-label={`${t('actions.delete')} #${shortId(row.id)}`}
-              onClick={() => onRemove(row)}
-            >
-              <Icon name="trash" />
-            </button>
-          </Tip>
-        )}
-      </span>
-    )}
-  </td>
+      )}
+      {(row._can ?? resource.can).delete && (
+        <Tip text={t('actions.delete')}>
+          <button
+            type="button"
+            className="btn-icon text-red-600 hover:bg-red-50 hover:text-red-700"
+            aria-label={`${t('actions.delete')} #${shortId(row.id)}`}
+            onClick={() => onRemove(row)}
+          >
+            <Icon name="trash" />
+          </button>
+        </Tip>
+      )}
+    </span>
   );
 }

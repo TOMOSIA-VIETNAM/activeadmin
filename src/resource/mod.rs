@@ -37,7 +37,7 @@ pub(crate) use field::{
 pub use field::{Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
-pub use list::CustomFilter;
+pub use list::{Breakpoint, CustomFilter};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
@@ -60,6 +60,7 @@ pub struct Resource {
     pub(crate) scopes: Vec<list::Scope>,
     /// Filters the app wrote, besides the filterable fields.
     pub(crate) filters: Vec<CustomFilter>,
+    mobile_card: Option<Vec<String>>,
     /// Set by [`Resource::bulk_editable`].
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
@@ -147,6 +148,7 @@ impl Resource {
             actions: Vec::new(),
             scopes: Vec::new(),
             filters: Vec::new(),
+            mobile_card: None,
             bulk: Vec::new(),
             callouts: Vec::new(),
             empty: None,

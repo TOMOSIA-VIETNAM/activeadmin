@@ -47,6 +47,7 @@ mod lists;
 mod many_files;
 mod markdown;
 mod menu;
+mod mobile_list;
 mod money;
 mod notices;
 mod options;
