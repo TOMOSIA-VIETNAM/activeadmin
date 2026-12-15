@@ -221,7 +221,8 @@ Field::progress("health").bar_color(Tone::Success)
 ```
 
 It is a `number` in every other way: stored, typed, filtered and exported as
-one. The form adds a slider beside the number box.
+one. The form adds a slider beside the number box; it moves by the field's
+`step` if it has one, else by a hundredth of the bar.
 
 - `progress` is 0 to 100. `full_at` sets where the bar is full, and is also
   the most the value can be (a larger one is refused with a 422).

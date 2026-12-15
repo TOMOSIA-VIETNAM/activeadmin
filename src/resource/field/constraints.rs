@@ -22,6 +22,12 @@ pub(crate) struct Constraints {
     pub(crate) unique: Option<Unique>,
 }
 
+impl Constraints {
+    pub(crate) fn step(&self) -> Option<f64> {
+        self.step
+    }
+}
+
 /// No two records may hold the same value.
 #[derive(Clone, Debug)]
 pub(crate) struct Unique {
@@ -140,7 +146,12 @@ impl Field {
     /// ```
     #[must_use]
     pub fn step(mut self, size: impl Into<f64>) -> Self {
-        self.constraints.step = Some(size.into());
+        let size = size.into();
+        self.constraints.step = Some(size);
+        // A bar's slider has to move by it.
+        if let Some(bar) = &mut self.look.bar {
+            bar.step = Some(size);
+        }
         self
     }
 

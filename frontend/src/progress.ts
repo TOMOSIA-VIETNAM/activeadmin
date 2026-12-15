@@ -13,5 +13,5 @@ export function reached(value: number, steps: Step[] = []): Step | undefined {
   return steps.filter((s) => value >= s.at).at(-1);
 }
 
-/** How far one move of a slider goes: a hundredth of the bar, never less than 1. */
-export const sliderStep = (full: number) => Math.max(1, Math.round(full / 100));
+/** How far one move of a slider goes: the field's own step, else a hundredth of the bar, never less than 1. */
+export const sliderStep = (full: number, step?: number) => step ?? Math.max(1, Math.round(full / 100));

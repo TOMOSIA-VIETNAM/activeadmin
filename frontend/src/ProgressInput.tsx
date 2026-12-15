@@ -23,7 +23,7 @@ export default function ProgressInput({ id, label, bar, value, onChange, box }: 
         className="w-48 max-w-full accent-brand-600"
         min={0}
         max={bar.full}
-        step={sliderStep(bar.full)}
+        step={sliderStep(bar.full, bar.step)}
         value={text.trim() && Number.isFinite(number) ? number : 0}
         disabled={box.disabled}
         onChange={(e) => onChange(e.target.value)}

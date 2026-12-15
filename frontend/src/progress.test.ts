@@ -34,4 +34,6 @@ test('a slider moves in hundredths of the bar, and in whole numbers', () => {
   assert.equal(sliderStep(100), 1);
   assert.equal(sliderStep(50), 1);
   assert.equal(sliderStep(50000), 500);
+  assert.equal(sliderStep(100, 5), 5);
+  assert.equal(sliderStep(50000, 0.5), 0.5);
 });

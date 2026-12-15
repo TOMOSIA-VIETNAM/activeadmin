@@ -27,6 +27,9 @@ pub(crate) struct Bar {
     pub(crate) suffix: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tone: Option<Tone>,
+    /// What the field's [`step`](Field::step) is, so a slider moves by it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) step: Option<f64>,
 }
 
 impl Bar {
@@ -120,7 +123,11 @@ impl Field {
     }
 
     fn bar(&mut self) -> &mut Bar {
-        self.look.bar.get_or_insert_with(Bar::default)
+        let step = self.constraints.step();
+        self.look.bar.get_or_insert_with(|| Bar {
+            step,
+            ..Bar::default()
+        })
     }
 
     /// Why the bar can't work on this field, if it can't.

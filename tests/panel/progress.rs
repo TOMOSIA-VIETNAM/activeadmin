@@ -21,6 +21,7 @@ mod gadgets {
         pub name: String,
         pub done: Option<i64>,
         pub raised: Option<i64>,
+        pub late: Option<i64>,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
@@ -43,7 +44,10 @@ async fn app() -> App {
     let fields = vec![
         Field::text("name"),
         Field::progress("done").suffix("%").bar_color(Tone::Success),
-        Field::number("raised").steps(&[(5000, "Start"), (50_000, "Goal"), (20_000, "Seed")]),
+        Field::number("raised")
+            .steps(&[(5000, "Start"), (50_000, "Goal"), (20_000, "Seed")])
+            .step(5000),
+        Field::number("late").step(2).full_at(10),
     ];
     App {
         router: station(fields).mount(Router::new(), &ctx).unwrap(),
@@ -71,6 +75,10 @@ async fn the_interface_is_told_how_to_draw_the_bar() {
         ])
     );
     assert_eq!(fields[0]["bar"], serde_json::Value::Null);
+    // The field's own step, whichever came first.
+    assert_eq!(fields[2]["bar"]["step"], 5000.0);
+    assert_eq!(fields[3]["bar"]["step"], 2.0);
+    assert_eq!(fields[1]["bar"]["step"], serde_json::Value::Null);
 }
 
 #[tokio::test]
