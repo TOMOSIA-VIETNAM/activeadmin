@@ -4,6 +4,11 @@
 /** A filter's value by key; one that's missing or empty lets everything through. */
 export type Values = Record<string, string>;
 
+/** Count active filters, including a range with one or both ends set. */
+export function appliedCount(values: Values): number {
+  return new Set(Object.keys(values).filter((key) => values[key]).map((key) => key.split('.')[0])).size;
+}
+
 /** Add or take away `value` from a comma-separated pick, keeping the options' order. */
 export function toggled(picked: string, value: string, options: string[]): string {
   const now = new Set(picked ? picked.split(',') : []);
