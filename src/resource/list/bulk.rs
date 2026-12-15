@@ -38,7 +38,10 @@ impl Resource {
                 "it can't be edited"
             } else if field.constraints.unique.is_some() {
                 "it's unique, so records can't share a value"
-            } else if matches!(field.kind, Kind::Password | Kind::File | Kind::RichText) {
+            } else if matches!(
+                field.kind,
+                Kind::Password | Kind::File | Kind::Files | Kind::RichText
+            ) {
                 "its kind is edited one record at a time"
             } else {
                 return None;

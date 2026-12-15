@@ -101,14 +101,19 @@ impl Field {
             if !self.writable() {
                 return Some("it can't be edited, so there's nothing to parse");
             }
-            if matches!(self.kind, Kind::File | Kind::ManyToMany) {
+            if matches!(self.kind, Kind::File | Kind::Files | Kind::ManyToMany) {
                 return Some("`parse` can't change a file or a set of links");
             }
         }
         if formats {
             if matches!(
                 self.kind,
-                Kind::Password | Kind::File | Kind::RichText | Kind::BelongsTo | Kind::ManyToMany
+                Kind::Password
+                    | Kind::File
+                    | Kind::Files
+                    | Kind::RichText
+                    | Kind::BelongsTo
+                    | Kind::ManyToMany
             ) {
                 return Some("`format` can't stand in for this kind of field");
             }

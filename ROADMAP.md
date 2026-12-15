@@ -38,6 +38,7 @@ list is done.
 - Dashboard with number and bar chart cards
 - Many-to-many
 - File uploads, with image previews
+- Several files in one field
 - Per-resource permissions
 - Limit which rows each user sees
 - Search as you type in `belongs_to` and many-to-many

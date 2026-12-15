@@ -5,7 +5,7 @@
 | `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), `datetime` (read-only), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
-| `file`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
+| `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
 
 A password needs the function that hashes it. The stored value is never sent to
 the browser, and leaving the input blank keeps it:

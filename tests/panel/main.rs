@@ -31,6 +31,7 @@ mod inline;
 mod interface;
 mod list_where;
 mod lists;
+mod many_files;
 mod menu;
 mod money;
 mod overrides;

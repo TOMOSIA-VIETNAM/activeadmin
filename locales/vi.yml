@@ -93,6 +93,7 @@ form:
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"
+  choose_files: "Chọn các file"
   replace_file: "Đổi file khác"
   new_title: "Thêm mới"
   edit_title: "Sửa %{resource} #%{id}"

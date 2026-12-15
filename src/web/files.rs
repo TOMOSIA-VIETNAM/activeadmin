@@ -18,7 +18,7 @@ use crate::{
         picture::{self, Picture},
         safe_name,
     },
-    Action, Field, Kind, Resource,
+    Action, Field, Resource,
 };
 
 #[derive(Deserialize)]
@@ -30,7 +30,7 @@ fn is_file_field(resource: &Resource, key: &str) -> bool {
     resource
         .fields
         .iter()
-        .any(|f| f.key == key && f.kind == Kind::File)
+        .any(|f| f.key == key && f.holds_files())
 }
 
 fn takes_pictures(resource: &Resource, key: &str) -> bool {
@@ -146,27 +146,38 @@ pub(super) async fn picture(
     Ok((headers, content))
 }
 
-/// The file a record holds in `field`.
+#[derive(Deserialize)]
+pub(super) struct Wanted {
+    /// Which of the field's files, when it holds several.
+    path: Option<String>,
+}
+
+/// A file a record holds in `field`.
 pub(super) async fn download(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, field)): Path<(String, String, String)>,
+    Query(Wanted { path }): Query<Wanted>,
 ) -> Result<impl IntoResponse, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
-    if !is_file_field(resource, &field) {
-        return Err(Error::NotFound);
-    }
+    let declared = resource.fields.iter().find(|f| f.key == field);
+    let declared = declared
+        .filter(|f| f.holds_files())
+        .ok_or(Error::NotFound)?;
     let reach = admin.rows(&state, resource).await;
     let row = resource
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    let path = row[&field]
-        .as_str()
-        .filter(|p| !p.is_empty())
-        .ok_or(Error::NotFound)?;
+    // Only what the record holds, whatever was asked for.
+    let held = declared.files_in(&row[&field]);
+    let path = match &path {
+        Some(wanted) => held.into_iter().find(|p| p == wanted),
+        None => held.first().copied(),
+    };
+    let path = path.ok_or(Error::NotFound)?;
     let content: Vec<u8> = state
         .ctx
         .storage

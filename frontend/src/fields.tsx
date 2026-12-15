@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ApiError, download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
+import { ApiError, type Field, fileName, type Row, upload, type Id, shortId } from './api';
+import Attachment from './Attachment';
 import { inputTime, showTime } from './clock';
+import FilesInput from './FilesInput';
+import { tooBig } from './uploads';
 import { currencyOf, placesOf, showMoney } from './money';
 import MoneyInput from './MoneyInput';
 import { pill } from './tones';
@@ -14,9 +17,6 @@ import TagsInput from './TagsInput';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 import { href } from './route';
-
-/** What a `file` field takes when it doesn't say. */
-const MAX_BYTES = 10 * 1024 * 1024;
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
 const RichEditor = lazy(() => import('./RichEditor'));
@@ -94,24 +94,17 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
           {row._labels?.[field.key] ?? `#${value}`}
         </a>
       );
-    case 'file': {
-      const path = String(value);
-      const name = fileName(path);
-      const url = `${recordUrl}/files/${field.key}`;
-      const image = imageType(path) !== undefined;
+    case 'file':
+      return <Attachment url={`${recordUrl}/files/${field.key}`} path={String(value)} large={large} />;
+    case 'files':
+      if (!Array.isArray(value)) return <>{String(value)}</>;
       return (
-        <button
-          type="button"
-          title={name}
-          className="flex cursor-pointer flex-col items-start gap-2 text-brand-600 hover:underline"
-          onClick={() => download(url, name).catch((e) => window.alert(e.message))}
-        >
-          {image && <Picture source={url} path={path} large={large} />}
-          {/* In the table, a picture speaks for itself. */}
-          {(large || !image) && name}
-        </button>
+        <span className="flex flex-wrap items-center gap-2">
+          {value.map(String).map((path) => (
+            <Attachment key={path} url={`${recordUrl}/files/${field.key}?${new URLSearchParams({ path })}`} path={path} large={large} />
+          ))}
+        </span>
       );
-    }
     case 'many_to_many': {
       const names = row._labels?.[field.key];
       return (
@@ -192,12 +185,8 @@ function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onErro
 
   const pick = (file: File) => {
     setRefused('');
-    // Not worth sending: the server would refuse it.
-    const limit = field.max_size ?? MAX_BYTES;
-    if (file.size > limit) {
-      const size = `${Math.round((limit / 1024 / 1024) * 10) / 10} MB`;
-      return setRefused(t('form.too_big', { field: field.label, size }));
-    }
+    const big = tooBig(field, file);
+    if (big) return setRefused(big);
     setUploading(true);
     onBusy?.(true);
     upload(uploadUrl, file)
@@ -357,6 +346,18 @@ function BuiltIn(props: InputProps) {
       return <ManyToMany {...props} />;
     case 'file':
       return <FileInput {...props} />;
+    case 'files':
+      return (
+        <FilesInput
+          field={field}
+          value={Array.isArray(value) ? value.map(String) : []}
+          onChange={onChange}
+          uploadUrl={props.uploadUrl}
+          savedUrl={props.savedUrl ? (path) => `${props.savedUrl}?${new URLSearchParams({ path })}` : undefined}
+          onBusy={props.onBusy}
+          onError={props.onError}
+        />
+      );
     case 'rich_text':
       return (
         <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>

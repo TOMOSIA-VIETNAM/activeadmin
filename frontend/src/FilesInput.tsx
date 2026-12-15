@@ -1,0 +1,101 @@
+import { useRef, useState } from 'react';
+import { ApiError, type Field, fileName, upload } from './api';
+import FieldError from './components/FieldError';
+import { t } from './i18n';
+import Picture, { imageType } from './Picture';
+import { tooBig } from './uploads';
+
+type Props = {
+  field: Field;
+  value: string[];
+  onChange: (value: string[]) => void;
+  uploadUrl: string;
+  /** Where the record's saved file at a path can be fetched. */
+  savedUrl?: (path: string) => string;
+  onBusy?: (busy: boolean) => void;
+  onError: (e: unknown) => void;
+};
+
+/** Several files: each can be taken off, and more picked at once. */
+export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: Props) {
+  const [uploading, setUploading] = useState(false);
+  // New uploads aren't on the record yet, so preview what was picked.
+  const [picked, setPicked] = useState<Record<string, File>>({});
+  const [refused, setRefused] = useState('');
+  // Files finish one at a time, and some may be taken off meanwhile.
+  const latest = useRef(value);
+  latest.current = value;
+
+  const add = async (files: File[]) => {
+    setRefused('');
+    setUploading(true);
+    onBusy?.(true);
+    for (const file of files) {
+      const big = tooBig(field, file);
+      if (big) {
+        setRefused(big);
+        continue;
+      }
+      try {
+        const path = await upload(uploadUrl, file);
+        setPicked((known) => ({ ...known, [path]: file }));
+        latest.current = [...latest.current, path];
+        onChange(latest.current);
+      } catch (e) {
+        // Signed out is for the whole page to deal with.
+        if (e instanceof ApiError && e.status === 401) onError(e);
+        else setRefused((e as Error).message);
+      }
+    }
+    setUploading(false);
+    onBusy?.(false);
+  };
+
+  return (
+    <>
+      {value.length > 0 && (
+        <ul className="mb-1 flex flex-wrap gap-3 text-sm">
+          {value.map((path) => {
+            const source = picked[path] ?? savedUrl?.(path);
+            return (
+              <li key={path} className="flex items-center gap-2">
+                {source && imageType(path) && <Picture source={source} path={path} />}
+                <span className="font-medium">{fileName(path)}</span>
+                <button
+                  type="button"
+                  className="cursor-pointer text-slate-500 hover:text-red-600"
+                  aria-label={`${t('form.remove_file')} ${fileName(path)}`}
+                  onClick={() => onChange(value.filter((other) => other !== path))}
+                >
+                  ✕
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
+        {/* The browser's own control speaks its own language and forgets the saved files. */}
+        <input
+          id={field.key}
+          type="file"
+          multiple
+          accept={field.accept?.join(',')}
+          className="peer sr-only"
+          disabled={uploading}
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            // So the same file can be picked again after removing it.
+            e.target.value = '';
+            if (files.length) add(files);
+          }}
+        />
+        <label htmlFor={field.key} className="btn peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-50">
+          {t('form.choose_files')}
+        </label>
+        {uploading && <span className="text-slate-500">{t('form.uploading')}</span>}
+      </div>
+      {refused && <FieldError message={refused} />}
+    </>
+  );
+}

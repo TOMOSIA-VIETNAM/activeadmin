@@ -171,7 +171,7 @@ export default function Form({ resource, id, start, onError }: Props) {
     setErrors({});
     setRefusal('');
     setTheirs(undefined);
-    const unchanged = (f: Field) => f.kind === 'file' && saved && values?.[f.key] === saved[f.key];
+    const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
     if (version !== undefined) body._version = version;
     for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
@@ -269,7 +269,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                           choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
                           uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                           savedUrl={
-                            source && saved && values[f.key] === saved[f.key]
+                            source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
                               ? `${endpoint(resource, source)}/files/${f.key}`
                               : undefined
                           }
