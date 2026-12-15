@@ -110,6 +110,8 @@ form:
   show_password: "Show"
   hide_password: "Hide"
   replace_file: "Replace file"
+  save_and_create_another: Save and create another
+  created_continue: Record saved. You can create another.
   new_title: "New record"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…

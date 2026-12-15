@@ -12,6 +12,7 @@ mod list;
 mod lock;
 mod prefill;
 pub(crate) mod relations;
+mod save_destination;
 mod section;
 mod trash;
 
@@ -41,6 +42,7 @@ pub use list::{Breakpoint, CustomFilter};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
+pub use save_destination::SaveDestination;
 
 /// One admin page over a database table, which must have an `id` column: an
 /// integer or a UUID. Several resources may share a table.
@@ -57,6 +59,8 @@ pub struct Resource {
     pub(crate) sections: Vec<section::Section>,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) actions: Vec<CustomAction>,
+    pub(crate) after_create: Option<SaveDestination>,
+    pub(crate) after_update: Option<SaveDestination>,
     pub(crate) scopes: Vec<list::Scope>,
     /// Filters the app wrote, besides the filterable fields.
     pub(crate) filters: Vec<CustomFilter>,
@@ -146,6 +150,8 @@ impl Resource {
             sections: Vec::new(),
             has_many: Vec::new(),
             actions: Vec::new(),
+            after_create: None,
+            after_update: None,
             scopes: Vec::new(),
             filters: Vec::new(),
             mobile_card: None,

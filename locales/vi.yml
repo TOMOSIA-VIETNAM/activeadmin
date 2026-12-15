@@ -111,6 +111,8 @@ form:
   show_password: "Hiện"
   hide_password: "Ẩn"
   replace_file: "Đổi file khác"
+  save_and_create_another: Lưu và tạo tiếp
+  created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
   new_title: "Thêm mới"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…

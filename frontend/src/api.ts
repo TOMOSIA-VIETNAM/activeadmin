@@ -145,6 +145,8 @@ export type Resource = {
   /** Panels and tabs that group the fields. */
   sections: { label: string; tab: boolean; side: boolean }[];
   has_many: HasMany[];
+  after_create?: SaveDestination | null;
+  after_update?: SaveDestination | null;
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */
   default_scope: string | null;
@@ -173,6 +175,8 @@ export type Resource = {
 };
 /** A page of the app's own. */
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
+
 export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
 type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };

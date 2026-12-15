@@ -172,7 +172,7 @@ export default function App() {
               {error}
             </p>
           )}
-          <Notice message={said} />
+          <Notice key={visit} message={said} />
           <Callouts all={meta?.callouts ?? []} scope="*" />
           {page()}
         </div>

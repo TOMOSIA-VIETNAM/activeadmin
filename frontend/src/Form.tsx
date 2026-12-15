@@ -15,7 +15,7 @@ import { withoutItemErrors } from './repeater';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import Sections from './Sections';
-import { go, guard, href } from './route';
+import { follow, go, guard, href } from './route';
 
 type Props = {
   resource: Resource;
@@ -199,8 +199,25 @@ export default function Form({ resource, id, start, onError }: Props) {
   };
   useEffect(load, []);
 
+  const savedPage = (record: Row) => {
+    const destination = id ? resource.after_update : resource.after_create;
+    const show = `${base}/${record.id}`;
+    if (destination === 'index') return listPage(resource.name);
+    if (destination === 'edit') return `${show}/edit`;
+    if (destination && typeof destination === 'object') return destination.path;
+    return destination === 'show' ? show : parent ?? show;
+  };
+
+  const nextForm = () => {
+    const related = parent && new URLSearchParams([
+      ...given.map((f) => [f.key, start!.get(f.key)!]),
+      ['from', from!],
+    ]);
+    return `${base}/new${related ? `?${related}` : ''}`;
+  };
+
   /** Save what's in the form over `version` of the record. */
-  const save = (version?: unknown) => {
+  const save = (version?: unknown, another = false) => {
     setSaving(true);
     setErrors({});
     setRefusal('');
@@ -212,8 +229,11 @@ export default function Form({ resource, id, start, onError }: Props) {
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
-        // Back to the record it was added to, where it's now listed.
-        go(parent ?? `${base}/${row.id}`);
+        if (another) {
+          go(nextForm(), t('form.created_continue'), { revisit: true });
+        } else {
+          follow(savedPage(row), '', { revisit: true });
+        }
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
@@ -239,9 +259,11 @@ export default function Form({ resource, id, start, onError }: Props) {
       .finally(() => setSaving(false));
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save();
+    if (saving || uploads > 0) return;
+    const another = !id && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another';
+    save(undefined, another);
   };
 
   /** The fields they changed since this form loaded the record. */
@@ -356,9 +378,12 @@ export default function Form({ resource, id, start, onError }: Props) {
               {refusal}
             </p>
           )}
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
+          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             <a href={back} className="btn">{t('actions.cancel')}</a>
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
+            {!id && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+              {t('form.save_and_create_another')}
+            </button>}
           </div>
         </form>
       )}

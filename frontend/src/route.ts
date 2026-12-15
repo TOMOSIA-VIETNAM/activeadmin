@@ -59,20 +59,29 @@ const inPanel = (url: URL) =>
   !url.hash &&
   !SERVED.test(url.pathname);
 
-/** Open another page of the panel, with `message` on it. */
-export function go(to: string, message = '') {
-  if (to === here() || !mayLeave()) return;
+/** Open a panel page with a message, or reopen the current page when requested. */
+export function go(to: string, message = '', { revisit = false } = {}) {
+  const samePage = to === here();
+  if ((samePage && !revisit) || !mayLeave()) return;
   carried = message;
-  history.pushState(null, '', to);
+  if (!samePage) history.pushState(null, '', to);
+  else if (location.hash) history.replaceState(history.state, '', to);
   window.scrollTo(0, 0);
   show();
 }
 
 /** Go where an action sends the user: in the panel, or away from it. */
-export function follow(to: string, message: string) {
+export function follow(to: string, message: string, options?: { revisit?: boolean }) {
   const url = new URL(to, location.href);
-  if (inPanel(url)) go(url.pathname + url.search, message);
-  else location.assign(url);
+  if (inPanel(url)) {
+    go(url.pathname + url.search, message, options);
+  } else if (options?.revisit && url.origin === location.origin && url.pathname + url.search === here()) {
+    // A fragment alone would not reopen the form with its saved values.
+    history.replaceState(history.state, '', url);
+    location.reload();
+  } else {
+    location.assign(url);
+  }
 }
 
 /** Addresses used to be `/admin#/products`: saved links still work. */
