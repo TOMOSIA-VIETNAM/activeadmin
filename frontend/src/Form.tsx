@@ -1,5 +1,6 @@
 import Callouts from './Callouts';
 import PageTitle from './components/PageTitle';
+import DiscreetInformation from './DiscreetInformation';
 import { clearDependents } from './depends';
 import { addTags } from './tags';
 import Crumbs from './components/Crumbs';
@@ -207,6 +208,7 @@ export default function Form({ resource, id, start, onError }: Props) {
     setTheirs(undefined);
     const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
+    delete body._discreet;
     if (version !== undefined) body._version = version;
     for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
@@ -272,7 +274,10 @@ export default function Form({ resource, id, start, onError }: Props) {
     <>
       <Crumbs href={listPage(resource.name)} label={resource.label} />
       <PageTitle text={heading} />
-      <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
+        {id && <DiscreetInformation row={saved} />}
+      </div>
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">

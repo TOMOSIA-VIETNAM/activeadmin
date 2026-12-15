@@ -189,6 +189,11 @@ export type Card = {
   error?: string;
   data?: { value: unknown } | { bars: Bar[] } | { table: TableCard } | { list: ListCard };
 };
+export type DiscreetItem =
+  | { kind: 'id' }
+  | { kind: 'timestamps'; values: { key: 'created_at' | 'updated_at'; value: string }[] }
+  | { kind: 'link'; key: string; label: string; url: string; icon: string | null };
+
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
@@ -201,6 +206,7 @@ export type Row = {
   _title?: unknown;
   /** Which version this is, if its resource notices edit conflicts. */
   _version?: unknown;
+  _discreet?: DiscreetItem[];
   /** The callouts that hold for this record. */
   _callouts?: string[];
   /** What the user may do with this record, if that differs between records. */

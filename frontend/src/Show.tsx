@@ -1,5 +1,6 @@
 import PageTitle from './components/PageTitle';
 import Icon from './components/Icon';
+import DiscreetInformation from './DiscreetInformation';
 import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
@@ -88,7 +89,10 @@ export default function Show({ resource, resources, id, onError }: Props) {
         <div>
           <Crumbs href={list} label={resource.label} />
           <PageTitle text={titleOf(resource, id, row)} />
-          <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+            <DiscreetInformation row={row} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}

@@ -6,6 +6,7 @@ mod assets;
 mod auth;
 mod bulk;
 mod dashboard;
+mod discreet;
 mod error;
 mod export;
 mod files;

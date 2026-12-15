@@ -213,3 +213,9 @@ errors:
   page_failed: Couldn't load this page
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
+
+discreet:
+  id: ID
+  timestamps: Timestamps
+  created_at: Created at
+  updated_at: Updated at

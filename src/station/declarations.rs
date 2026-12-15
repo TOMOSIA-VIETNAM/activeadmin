@@ -246,6 +246,7 @@ impl Resource {
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;
+        self.check_discreet()?;
         self.check_list_layout()?;
         self.check_callouts()?;
         self.check_empty_state()?;

@@ -5,6 +5,7 @@ mod changes;
 mod checks;
 mod custom_action;
 mod depends;
+pub(crate) mod discreet;
 mod duplicate;
 mod field;
 mod hooks;
@@ -31,6 +32,7 @@ pub use access::{Action, Rows};
 pub use checks::Errors;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
 pub(crate) use depends::Choices;
+pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     key_value, picture, repeater, rich_text, safe_name, validate_input, Tally, Write, MAX_BYTES,
 };
@@ -53,6 +55,7 @@ pub struct Resource {
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
+    pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
     pub(crate) sections: Vec<section::Section>,
     pub(crate) has_many: Vec<HasMany>,
@@ -142,6 +145,7 @@ impl Resource {
             title: None,
             group: None,
             icon: None,
+            discreet: Vec::new(),
             fields: Vec::new(),
             sections: Vec::new(),
             has_many: Vec::new(),

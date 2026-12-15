@@ -213,3 +213,9 @@ errors:
   page_failed: Không tải được trang này
   bad_selection: Hãy chọn từ 1 đến 500 mục
   too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"
+
+discreet:
+  id: Mã bản ghi
+  timestamps: Thời gian
+  created_at: Tạo lúc
+  updated_at: Cập nhật lúc
