@@ -18,6 +18,10 @@ logs::resource().hide_from_global_search()
 
 ## Filters
 
+Open **Filters** above the list to show the filter controls. The button shows
+how many filters are active, and collapsing the panel keeps them applied.
+Search remains available above the list whenever the resource enables it.
+
 Mark a field and the list gets a filter for it:
 
 ```rust

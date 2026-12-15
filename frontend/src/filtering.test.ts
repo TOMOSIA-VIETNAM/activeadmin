@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changed, toggled } from './filtering.ts';
+import { appliedCount, changed, toggled } from './filtering.ts';
+
+test('the filters button counts active ranges once and skips cleared filters', () => {
+  assert.equal(appliedCount({ status: 'draft', 'price.from': '0', 'price.to': '10', active: '' }), 2);
+  assert.equal(appliedCount({ 'price.from': '', 'price.to': '10' }), 1);
+  assert.equal(appliedCount({ status: '', 'price.to': '' }), 0);
+});
 
 test('picks are kept in the order of the options', () => {
   const options = ['draft', 'published', 'gone'];
