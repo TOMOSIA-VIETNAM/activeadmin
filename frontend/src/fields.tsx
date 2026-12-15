@@ -6,6 +6,7 @@ import FieldError from './components/FieldError';
 import Custom, { componentFor } from './Custom';
 import { locale, t } from './i18n';
 import Picture, { imageType } from './Picture';
+import RadioGroup from './RadioGroup';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 import { href } from './route';
@@ -373,6 +374,9 @@ function BuiltIn(props: InputProps) {
         />
       );
     case 'select':
+      if (field.radio) {
+        return <RadioGroup id={field.key} label={field.label} value={text} onChange={onChange} options={field.options} none={field.required ? undefined : t('form.no_choice')} />;
+      }
       return <OptionSelect {...common} value={text} onChange={onChange} options={field.options} none={t('form.choose')} />;
     default:
       return (

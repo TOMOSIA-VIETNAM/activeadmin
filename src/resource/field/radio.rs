@@ -1,0 +1,44 @@
+//! A `select` whose choices are all in sight, as radio buttons.
+
+use std::collections::HashSet;
+
+use crate::resource::{Field, Kind, Resource};
+
+impl Field {
+    /// A [`select`](Field::select) shown on forms as radio buttons, for a
+    /// handful of `(value, label)` choices. It's checked, filtered and shown in
+    /// lists like any `select`.
+    ///
+    /// ```ignore
+    /// Field::radio("size", &[("s", "Small"), ("m", "Medium")])
+    /// ```
+    pub fn radio(key: &str, options: &[(&str, &str)]) -> Self {
+        let mut field = Self::select(key, options);
+        field.radio = true;
+        field
+    }
+}
+
+impl Resource {
+    /// Why a field's choices make no sense, if they don't.
+    pub(crate) fn bad_choices(&self) -> Option<String> {
+        let selects = self.fields.iter().filter(|f| f.kind == Kind::Select);
+        for field in selects {
+            let key = &field.key;
+            if field.options.is_empty() {
+                return Some(format!("field `{key}` has no choices"));
+            }
+            let mut values = HashSet::new();
+            for choice in &field.options {
+                // A blank value is what choosing nothing sends.
+                if choice.value.trim().is_empty() {
+                    return Some(format!("field `{key}` has a choice with a blank value"));
+                }
+                if !values.insert(&choice.value) {
+                    return Some(format!("field `{key}` offers `{}` twice", choice.value));
+                }
+            }
+        }
+        None
+    }
+}
