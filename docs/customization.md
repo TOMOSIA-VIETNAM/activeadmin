@@ -2,7 +2,8 @@
 
 ## Dashboard
 
-Add cards and the panel opens on a dashboard. A card runs your own query:
+Add cards and the panel opens on a dashboard. Metrics and charts run a query
+you supply:
 
 ```rust
 use stationmaster::Card;
@@ -16,9 +17,61 @@ Station::new("My App")
     }))
 ```
 
-Everyone let into the panel sees every card. Limit one with
-`.authorize(|ctx, user_pid| async move { ... })`. Translate headings under
-`groups.Shop` and card titles under `cards.users`.
+Limit a card to some users with `.authorize(|ctx, user_pid| async move { ... })`.
+Translate headings under `groups.Shop` and card titles under `cards.users`.
+
+### Table and list cards
+
+Use a table for custom query results, with a key and label per header. Return
+one scalar cell per header in each row, in the same order. Add `.row_links`
+to name a resource and `.record(id)` to link individual rows to it:
+
+```rust
+use sea_orm::{EntityTrait, QueryOrder, QuerySelect};
+use serde_json::json;
+use stationmaster::{Card, CardDensity, CardRow};
+
+let latest = Card::table(
+    "latest_products",
+    "Latest products",
+    &[("name", "Product"), ("status", "Status")],
+    |ctx| async move {
+        let latest = products::Entity::find()
+            .order_by_desc(products::Column::Id)
+            .limit(5)
+            .all(&ctx.db)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(latest.into_iter().map(|product| {
+            CardRow::new([json!(product.name), json!(product.status)]).record(product.id)
+        }).collect())
+    },
+)
+.row_links("products")
+.density(CardDensity::Tight);
+
+Station::new("My App")
+    .resource(products::resource())
+    .card(latest)
+    .card(Card::list("product_list", "Products", "products", &["name", "status"], 5)
+        .empty_message("No products yet"));
+```
+
+A list card takes up to 100 records in the resource's default sort order,
+with the chosen index fields in order. The first visible field leads each
+item, without column headers. Each item opens its record. The list applies
+resource read permissions, `rows`, `list_where`, field visibility and trash
+rules. A linked table card also requires access to its resource and omits
+linked rows the viewer cannot read or that are in the trash. Table cells
+are supplied by your query, so use the card's authorization rule and return
+only values its viewers may see.
+
+Both layouts take `CardDensity::{Tight, Normal, Relaxed}` and a custom
+`.empty_message(...)`. Translate a header under
+`card_headers.latest_products.name` and an empty message under
+`card_empty.product_list` in the app's locale files. Stationmaster checks
+header keys, resource names, list fields and limits when mounting. A malformed
+row returned by a query shows an error on its card.
 
 ## Your own pages
 

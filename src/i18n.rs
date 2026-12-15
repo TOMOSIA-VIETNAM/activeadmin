@@ -89,6 +89,18 @@ impl Messages {
         self.get_or(&format!("cards.{key}"), label)
     }
 
+    pub fn card_header(&self, card: &str, key: &str, label: &str) -> String {
+        self.get_or(&format!("card_headers.{card}.{key}"), label)
+    }
+
+    pub fn card_empty(&self, card: &str, written: Option<&str>) -> String {
+        self.0
+            .get(&format!("card_empty.{card}"))
+            .cloned()
+            .or_else(|| written.map(str::to_string))
+            .unwrap_or_else(|| self.t("dashboard.empty_card", &[]))
+    }
+
     /// `pages.{key}`, else the label written in code.
     pub fn page_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("pages.{key}"), label)

@@ -108,7 +108,7 @@ export default function App() {
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
 
   const page = () => {
-    if (at.page === 'dashboard') return <Dashboard onError={onError} />;
+    if (at.page === 'dashboard') return <Dashboard resources={meta.resources} onError={onError} />;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;

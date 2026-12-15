@@ -100,6 +100,10 @@ impl Station {
                 card.key
             )));
         }
+        for card in &self.cards {
+            card.check(&self.resources)
+                .map_err(|reason| Error::Message(format!("admin card `{}`: {reason}", card.key)))?;
+        }
         Ok(())
     }
 

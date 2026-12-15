@@ -172,7 +172,20 @@ export type Resource = {
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
 export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
-export type Card = { key: string; label: string; error?: string; data?: { value?: unknown; bars?: Bar[] } };
+type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };
+export type CardCell = string | number | boolean | null;
+export type TableCard = RecordCard & {
+  resource: string | null;
+  headers: string[];
+  rows: { cells: CardCell[]; record: Id | null }[];
+};
+export type ListCard = RecordCard & { resource: string; fields: string[]; rows: Row[] };
+export type Card = {
+  key: string;
+  label: string;
+  error?: string;
+  data?: { value: unknown } | { bars: Bar[] } | { table: TableCard } | { list: ListCard };
+};
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
