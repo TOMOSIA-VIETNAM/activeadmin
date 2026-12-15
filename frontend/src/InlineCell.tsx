@@ -100,7 +100,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
 
   if (toggle) {
     return (
-      <Cell className={`${className} ${card ? '' : 'px-3 py-1.5'}`}>
+      <Cell data-row-control className={`${className} ${card ? '' : 'px-3 py-1.5'}`}>
         <input
           type="checkbox"
           role="switch"
@@ -121,7 +121,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
       if (!(event.target as Element).closest('a, button')) open();
     };
     return (
-      <Cell className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
+      <Cell data-row-control className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
         <div className={`flex items-center gap-2 ${!card && (field.kind === 'number' || field.kind === 'money') ? 'flex-row-reverse' : ''}`}>
           <span className={`min-w-0 ${card ? 'wrap-anywhere' : 'truncate'}`}>
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
@@ -160,7 +160,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
   };
 
   return (
-    <Cell className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
+    <Cell data-row-control className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
       <form onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input

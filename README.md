@@ -53,6 +53,8 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | [Your own UI](docs/customization.md) | A dashboard, your own pages and field components. |
 | [Languages](docs/languages.md) | Translate labels and messages. |
 
+List columns and rows can [link directly to records](docs/lists.md#open-records-from-a-list).
+
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
 ## Development

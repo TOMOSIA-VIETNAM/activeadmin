@@ -92,6 +92,11 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.link_to_record {
+                return Some(format!(
+                    "item field `{key}` is not a list column for `link_to_record`"
+                ));
+            }
             if item.visible_from.is_some() {
                 return Some(format!(
                     "item field `{key}` is not a list column for `visible_from`"

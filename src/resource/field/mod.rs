@@ -194,6 +194,8 @@ pub struct Field {
     /// Set by [`Field::filter_default`].
     pub filter_default: Option<String>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) link_to_record: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
     pub on_show: bool,
@@ -291,6 +293,7 @@ impl Field {
             filter_many: false,
             filter_default: None,
             on_index: true,
+            link_to_record: false,
             visible_from: None,
             on_show: true,
             on_form: true,
@@ -509,6 +512,13 @@ impl Field {
     #[must_use]
     pub fn hide_on_index(mut self) -> Self {
         self.on_index = false;
+        self
+    }
+
+    /// Link this field's list value to the record that contains it.
+    #[must_use]
+    pub fn link_to_record(mut self) -> Self {
+        self.link_to_record = true;
         self
     }
 

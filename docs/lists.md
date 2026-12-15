@@ -26,6 +26,34 @@ The panel only renders fields the user may see. Screen size changes the
 layout, while permissions, access to rows, CSV export and history follow
 their existing rules.
 
+## Open records from a list
+
+Use `link_to_record()` on any number of supported list fields:
+
+```rust
+products::resource()
+    .field(Field::text("name"))
+    .field(Field::number("price").link_to_record())
+```
+
+The linked value opens its own row's Show page and works with middle-click
+and keyboard navigation. With explicit links, the panel leaves the first
+text column as configured. Otherwise the first text column keeps its usual
+link on the table. The ID remains a link. A field linked to its record shows
+its value without its own link or download control on the list. For example,
+a linked association shows its display label and opens the current row.
+Mount rejects `link_to_record()` on fields without a list column, fields
+with inline editing, or fields with a custom component.
+
+```rust
+Station::new("Shop").click_row_to_view(true)
+```
+
+Enable row clicks to open records by clicking a noninteractive part of a
+table row or mobile card. Middle-click and Ctrl/Cmd-click open a new tab.
+Links, controls, inline editors and text selection keep their usual behavior.
+These settings also apply in related lists.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`

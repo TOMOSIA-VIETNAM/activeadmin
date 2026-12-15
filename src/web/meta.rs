@@ -177,6 +177,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "duplicate": duplicate,
             "prefill": prefill,
             "name": r.name,
+            "click_row_to_view": state.station.click_row_to_view,
             "label": messages.resource_label(r),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
             "icon": r.icon,

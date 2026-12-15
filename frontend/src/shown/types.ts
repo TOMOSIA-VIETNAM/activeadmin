@@ -10,6 +10,7 @@ export type Shown = {
   recordUrl: string;
   /** Room to show more, as on the detail page. */
   large?: boolean;
+  interactive: boolean;
 };
 
 /**
