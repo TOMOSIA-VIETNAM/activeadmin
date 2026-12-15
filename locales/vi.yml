@@ -56,6 +56,10 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  density:
+    tight: "Hàng gọn"
+    normal: "Khoảng cách hàng tiêu chuẩn"
+    relaxed: "Hàng thoáng"
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
   sort_hint: "Shift+click để sắp theo nhiều cột"

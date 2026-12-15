@@ -29,6 +29,29 @@ mod declarations;
 
 const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 
+/// Vertical spacing of record rows.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Density {
+    Tight,
+    #[default]
+    Normal,
+    Relaxed,
+}
+
+impl TryFrom<&str> for Density {
+    type Error = String;
+
+    fn try_from(name: &str) -> std::result::Result<Self, Self::Error> {
+        match name {
+            "tight" => Ok(Self::Tight),
+            "normal" => Ok(Self::Normal),
+            "relaxed" => Ok(Self::Relaxed),
+            _ => Err(format!("expected tight, normal or relaxed, got {name:?}")),
+        }
+    }
+}
+
 pub struct Station {
     pub(crate) title: String,
     /// Offered languages; the first is the default.
@@ -39,6 +62,7 @@ pub struct Station {
     per_page: Option<u64>,
     /// Set by [`Station::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
+    density: std::result::Result<Density, String>,
     pub(crate) cards: Vec<Card>,
     pub(crate) pages: Vec<Page>,
     /// The app's own JavaScript.
@@ -68,6 +92,7 @@ impl Station {
             resources: Vec::new(),
             per_page: None,
             per_page_steps: None,
+            density: Ok(Density::default()),
             cards: Vec::new(),
             pages: Vec::new(),
             scripts: Vec::new(),
@@ -123,6 +148,19 @@ impl Station {
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
+        self
+    }
+
+    /// Set row spacing on resource tables, including related lists, and on
+    /// dashboard table and list cards. The default is [`Density::Normal`].
+    /// Use a [`Density`] or a name ("tight", "normal", "relaxed") from app
+    /// configuration. An unknown name makes [`Station::mount`] fail.
+    #[must_use]
+    pub fn density<D: TryInto<Density>>(mut self, density: D) -> Self
+    where
+        D::Error: std::fmt::Display,
+    {
+        self.density = density.try_into().map_err(|error| error.to_string());
         self
     }
 
@@ -360,6 +398,11 @@ impl Station {
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
     pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+        let density = self
+            .density
+            .as_ref()
+            .copied()
+            .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
         self.check_page_sizes()?;
         self.check_declarations()?;
         for resource in &mut self.resources {
@@ -375,7 +418,7 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
-        Ok(router.merge(web::router(ctx.clone(), self)))
+        Ok(router.merge(web::router(ctx.clone(), self, density)))
     }
 
     fn check_page_sizes(&self) -> Result<()> {

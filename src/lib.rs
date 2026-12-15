@@ -33,7 +33,7 @@ mod web;
 mod write;
 
 pub use callout::Callout;
-pub use card::{Card, CardDensity, CardRow};
+pub use card::{Card, CardRow};
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{
@@ -41,4 +41,5 @@ pub use resource::{
     Deletion, Errors, Field, Kind, Language, Protocol, Resource, Rows, Saved, Saving, Target, Tone,
     View, Width,
 };
-pub use station::Station;
+pub use station::Density as CardDensity;
+pub use station::{Density, Station};

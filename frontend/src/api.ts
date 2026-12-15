@@ -155,6 +155,7 @@ export type Resource = {
   /** The order the list starts in. */
   sort: { key: string; descending: boolean }[];
   per_page: number;
+  density?: Density;
   page_sizes: number[];
   /** Whether records show who changed them. */
   history: boolean;
@@ -175,7 +176,8 @@ export type Resource = {
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
 export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
-type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };
+export type Density = 'tight' | 'normal' | 'relaxed';
+type RecordCard = { empty: string; density: Density };
 export type CardCell = string | number | boolean | null;
 export type TableCard = RecordCard & {
   resource: string | null;

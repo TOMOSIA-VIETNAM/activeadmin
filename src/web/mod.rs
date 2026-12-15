@@ -28,12 +28,13 @@ use axum::{
 use loco_rs::app::AppContext;
 use tower_http::compression::CompressionLayer;
 
-use crate::{resource::MAX_BYTES, Station};
+use crate::{resource::MAX_BYTES, Density, Station};
 
 #[derive(Clone)]
 struct StationState {
     ctx: AppContext,
     station: Arc<Station>,
+    density: Density,
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -43,7 +44,7 @@ impl FromRef<StationState> for AppContext {
     }
 }
 
-pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
+pub(crate) fn router(ctx: AppContext, station: Station, density: Density) -> Router {
     // Room for the biggest file any field takes; each upload is then held to
     // its own field's limit.
     let biggest = station
@@ -56,6 +57,7 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
     let state = StationState {
         ctx,
         station: Arc::new(station),
+        density,
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))

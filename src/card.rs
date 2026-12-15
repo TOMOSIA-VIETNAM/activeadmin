@@ -8,7 +8,8 @@ use loco_rs::app::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 
-pub use records::{CardDensity, CardRow};
+use crate::Density;
+pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -49,7 +50,7 @@ pub struct Card {
     pub(crate) label: String,
     pub(crate) source: Source,
     pub(crate) link_resource: Option<String>,
-    pub(crate) density: Option<CardDensity>,
+    pub(crate) density: Option<Density>,
     pub(crate) empty_message: Option<String>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,

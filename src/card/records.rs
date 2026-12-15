@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{Boxed, Card, Source};
-use crate::{resource::MAX_PER_PAGE, Id, Kind, Resource};
+use crate::{resource::MAX_PER_PAGE, Density, Id, Kind, Resource};
 
 type TableLoad = dyn Fn(AppContext) -> Boxed<Result<Vec<CardRow>, String>> + Send + Sync;
 
@@ -43,16 +43,6 @@ impl CardRow {
         self.record = Some(id.into());
         self
     }
-}
-
-/// Vertical spacing of rows in a dashboard table or list.
-#[derive(Clone, Copy, Default, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum CardDensity {
-    Tight,
-    #[default]
-    Normal,
-    Relaxed,
 }
 
 impl Card {
@@ -101,7 +91,7 @@ impl Card {
 
     /// Vertical spacing on a table or list card.
     #[must_use]
-    pub fn density(mut self, density: CardDensity) -> Self {
+    pub fn density(mut self, density: Density) -> Self {
         self.density = Some(density);
         self
     }

@@ -54,7 +54,7 @@ async fn load(
 ) -> Result<Value, String> {
     let messages = &admin.lang.messages;
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
-    let density = card.density.unwrap_or_default();
+    let density = card.density.unwrap_or(state.density);
     match &card.source {
         Source::Metric(load) => load(state.ctx.clone()).await.map(|data| json!(data)),
         Source::Table(declared) => {

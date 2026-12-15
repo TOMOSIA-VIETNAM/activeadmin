@@ -121,9 +121,14 @@ export default function Rows({
     );
   }
 
+  const density = resource.density ?? 'normal';
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <table
+        className="w-full text-left text-sm"
+        data-density={density}
+        aria-description={t(`list.density.${density}`)}
+      >
         <ColumnHeads
           {...{ columns, marked, onSort }}
           selectable={!!selection}
@@ -132,7 +137,7 @@ export default function Rows({
         />
         <tbody className="divide-y divide-slate-100">
           {rows?.map((row) => (
-            <tr key={row.id} className="group/row hover:bg-slate-50">
+            <tr key={row.id} className="list-row group/row hover:bg-slate-50">
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               <td className="px-3 py-1.5">{recordLink(row)}</td>
               {columns.map((field) => {
