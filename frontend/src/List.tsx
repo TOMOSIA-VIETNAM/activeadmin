@@ -470,7 +470,7 @@ export default function List({ resource, onError, related }: Props) {
                   return (
                     <th
                       key={f.key}
-                      className={`whitespace-nowrap px-3 py-2 font-medium ${['number', 'money', 'aggregate'].includes(f.kind) ? 'text-right' : ''}`}
+                      className={`whitespace-nowrap px-3 py-2 font-medium ${(['number', 'money', 'aggregate'].includes(f.kind) && f.full === undefined) ? 'text-right' : ''}`}
                       aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
                     >
                       {f.sortable ? (
@@ -526,7 +526,7 @@ export default function List({ resource, onError, related }: Props) {
                     ) : (
                       <td
                         key={f.key}
-                        className={`max-w-xs truncate px-3 py-1.5 ${['number', 'money', 'aggregate'].includes(f.kind) ? 'text-right' : ''} ${['datetime', 'date', 'time'].includes(f.kind) ? 'whitespace-nowrap' : ''}`}
+                        className={`max-w-xs truncate px-3 py-1.5 ${(['number', 'money', 'aggregate'].includes(f.kind) && f.full === undefined) ? 'text-right' : ''} ${['datetime', 'date', 'time'].includes(f.kind) ? 'whitespace-nowrap' : ''}`}
                       >
                         {f === columns[0] && f.kind === 'text' && !f.component ? (
                           <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">

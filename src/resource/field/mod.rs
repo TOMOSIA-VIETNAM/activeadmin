@@ -333,6 +333,28 @@ impl Field {
         Self::new(key, Kind::Number)
     }
 
+    /// A number shown as a bar that fills up to 100, such as how far along
+    /// something is. It is a [`number`](Field::number) from 0 to 100 in every
+    /// other way: stored, filtered and typed as one.
+    ///
+    /// ```ignore
+    /// Field::progress("completion")
+    /// Field::progress("raised").full_at(50_000)
+    /// ```
+    pub fn progress(key: &str) -> Self {
+        Self::number(key).min(0).full_at(100)
+    }
+
+    /// Show a [`number`](Field::number) as a bar that is full at this, which
+    /// is also the most it can be. [`progress`](Field::progress) is this at
+    /// 100, from 0.
+    #[must_use]
+    pub fn full_at(mut self, full: impl Into<f64>) -> Self {
+        let full = full.into();
+        self.look.full = Some(full);
+        self.max(full)
+    }
+
     pub fn boolean(key: &str) -> Self {
         Self::new(key, Kind::Boolean)
     }

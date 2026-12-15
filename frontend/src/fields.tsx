@@ -22,6 +22,7 @@ import RadioGroup from './RadioGroup';
 import TagsInput from './TagsInput';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
+import { percent } from './progress';
 import { href } from './route';
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
@@ -77,8 +78,26 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     return <Custom redraw={row} draw={(el) => show(el, value, { field, record: row })} fallback={String(value)} />;
   }
   switch (field.kind) {
-    case 'number':
-      return <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
+    case 'number': {
+      const text = Number(value).toLocaleString(locale());
+      if (field.full === undefined) return <span className="tabular-nums">{text}</span>;
+      const share = percent(Number(value), field.full);
+      return (
+        <span className="flex items-center gap-2">
+          <span
+            role="progressbar"
+            aria-label={field.label}
+            aria-valuemin={0}
+            aria-valuemax={field.full}
+            aria-valuenow={Number(value)}
+            className={`h-2 overflow-hidden rounded-full bg-slate-200 ${large ? 'w-48' : 'w-24'}`}
+          >
+            <span className="block h-full rounded-full bg-brand-500" style={{ width: `${share}%` }} />
+          </span>
+          <span className="tabular-nums text-xs text-slate-600">{text}</span>
+        </span>
+      );
+    }
     case 'money': {
       const currency = currencyOf(field, row);
       if (!currency) break;

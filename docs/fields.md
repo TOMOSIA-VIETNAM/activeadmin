@@ -209,6 +209,20 @@ row's empty value; translate it with `resources.products.row_hints.specs.color`.
 `add_label("Add property")` and `remove_label("Delete %{key}")` word the two
 buttons, with `add_labels` and `remove_labels` to translate them.
 
+### Progress
+
+A number shown as a bar, in the list and on the record's page:
+
+```rust
+Field::progress("completion")              // 0 to 100
+Field::number("raised").full_at(50_000)    // full at 50,000
+```
+
+It is a `number` in every other way: stored, typed, filtered and exported as
+one. `progress` is 0 to 100; `full_at` sets where the bar is full and is also
+the most the value can be (a value past it is refused with a 422). The form
+stays a number input. `full_at` must be above 0.
+
 ### Tags
 
 Short labels typed one after another, for a JSON column that holds an array of
