@@ -1,5 +1,5 @@
 //! The built interface (`cd frontend && npm run build`), embedded in the binary,
-//! and the app's own scripts.
+//! and the app's own scripts and stylesheet.
 
 use std::hash::{DefaultHasher, Hasher};
 
@@ -15,6 +15,7 @@ use super::{error::Error, StationState};
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
 const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
+const CSS: &str = "text/css; charset=utf-8";
 
 /// Keep it, but ask each time whether it has changed.
 const ASK_FIRST: &str = "no-cache";
@@ -70,6 +71,23 @@ pub(super) async fn custom(State(state): State<StationState>, request: HeaderMap
     )
 }
 
+/// A stylesheet supplied by the app, shared by every panel page.
+pub(super) async fn style(
+    State(state): State<StationState>,
+    request: HeaderMap,
+) -> Result<Response, Error> {
+    let css = state.station.style.as_deref().ok_or(Error::NotFound)?;
+    let headers = [
+        (header::CONTENT_TYPE, CSS),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ];
+    Ok(unless_known(
+        &request,
+        css.as_bytes().to_vec(),
+        headers.into_response(),
+    ))
+}
+
 pub(super) async fn ui(
     State(state): State<StationState>,
     uri: Uri,
@@ -93,18 +111,29 @@ pub(super) async fn ui(
     let content_type = match path.rsplit('.').next() {
         Some("html") => "text/html; charset=utf-8",
         Some("js") => JAVASCRIPT,
-        Some("css") => "text/css; charset=utf-8",
+        Some("css") => CSS,
         Some("svg") => "image/svg+xml",
         _ => "application/octet-stream",
     };
     let mut body = file.contents().to_vec();
-    if path == "index.html" && !state.station.scripts.is_empty() {
-        // Deferred scripts run in order, so this one goes before the panel's.
-        let page = String::from_utf8_lossy(&body).replacen(
-            "<head>",
-            "<head><script defer src=\"/admin/custom.js\"></script>",
-            1,
-        );
+    if path == "index.html" && (!state.station.scripts.is_empty() || state.station.style.is_some())
+    {
+        let mut page = String::from_utf8_lossy(&body).into_owned();
+        if !state.station.scripts.is_empty() {
+            // Deferred scripts run in order, so this one goes before the panel's.
+            page = page.replacen(
+                "<head>",
+                "<head><script defer src=\"/admin/custom.js\"></script>",
+                1,
+            );
+        }
+        if state.station.style.is_some() {
+            page = page.replacen(
+                "</head>",
+                "<link rel=\"stylesheet\" href=\"/admin/custom.css\"></head>",
+                1,
+            );
+        }
         body = page.into_bytes();
     }
     let headers = [

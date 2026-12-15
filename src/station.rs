@@ -43,6 +43,7 @@ pub struct Station {
     pub(crate) pages: Vec<Page>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
+    pub(crate) style: Option<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     /// Set by [`Station::callout`].
@@ -71,6 +72,7 @@ impl Station {
             cards: Vec::new(),
             pages: Vec::new(),
             scripts: Vec::new(),
+            style: None,
             history: None,
             callouts: Vec::new(),
             timezone: None,
@@ -240,6 +242,19 @@ impl Station {
         self
     }
 
+    /// Serve the app's stylesheet on every panel page, after the panel CSS.
+    /// The stylesheet is public, including on the sign-in page.
+    /// An empty or malformed stylesheet makes [`Station::mount`] fail.
+    ///
+    /// ```ignore
+    /// .style(include_str!("admin.css"))
+    /// ```
+    #[must_use]
+    pub fn style(mut self, css: &str) -> Self {
+        self.style = Some(css.to_string());
+        self
+    }
+
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
@@ -375,7 +390,28 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
+        self.check_style()?;
         Ok(router.merge(web::router(ctx.clone(), self)))
+    }
+
+    fn check_style(&self) -> Result<()> {
+        let Some(css) = &self.style else {
+            return Ok(());
+        };
+        let messages = &self.translations[&self.locales[0]];
+        let report = |key, args: &[(&str, &str)]| {
+            Error::Message(format!("admin station: `style`: {}", messages.t(key, args)))
+        };
+        if css.trim().is_empty() {
+            return Err(report("errors.custom_style_empty", &[]));
+        }
+        lightningcss::stylesheet::StyleSheet::parse(css, Default::default()).map_err(|error| {
+            report(
+                "errors.custom_style_invalid",
+                &[("reason", &error.to_string())],
+            )
+        })?;
+        Ok(())
     }
 
     fn check_page_sizes(&self) -> Result<()> {
