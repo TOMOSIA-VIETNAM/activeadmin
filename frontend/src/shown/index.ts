@@ -1,6 +1,6 @@
 import type { Kind } from '../api';
 import { aggregate, money, number } from './numbers';
-import { boolean, multiSelect, select, tags } from './choices';
+import { boolean, multiSelect, select, stamp, tags } from './choices';
 import { date, datetime, time } from './times';
 import { belongsTo, email, manyToMany, text } from './links';
 import { file, files } from './files';
@@ -27,6 +27,7 @@ export const shows: Record<Kind, Show | undefined> = {
   select,
   multi_select: multiSelect,
   datetime,
+  stamp,
   belongs_to: belongsTo,
   computed: undefined,
   date,

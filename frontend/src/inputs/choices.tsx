@@ -17,6 +17,18 @@ export const boolean: Take = ({ field, value, onChange }) => (
   />
 );
 
+/** Ticked while there is a time; the server keeps it, or writes now. */
+export const stamp: Take = ({ field, value, onChange }) => (
+  <input
+    id={field.key}
+    name={field.key}
+    type="checkbox"
+    className="checkbox"
+    checked={!!value}
+    onChange={(e) => onChange(e.target.checked)}
+  />
+);
+
 export const select: Take = ({ field, value, onChange }) => {
   const text = String(value ?? '');
   if (field.radio) {

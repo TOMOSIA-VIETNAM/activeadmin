@@ -16,7 +16,8 @@ type ValueProps = {
 export function Value({ field, row, recordUrl, large }: ValueProps) {
   const value = row[field.key];
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
-    return <span className="text-slate-400">—</span>;
+    const own = shows[field.kind]?.blank;
+    return own ? <>{own(field)}</> : <span className="text-slate-400">—</span>;
   }
   const formatted = row._formatted?.[field.key];
   if (formatted !== undefined) {

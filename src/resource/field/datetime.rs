@@ -34,7 +34,8 @@ impl Resource {
     /// `value`, checked for `field`, as its column takes it: one without a
     /// time zone holds UTC and can't be told so.
     pub(crate) fn as_column_takes(&self, field: &Field, value: Value) -> Value {
-        let naive = field.kind == Kind::Datetime && self.repo.time_zoned(&field.key) == Some(false);
+        let naive = matches!(field.kind, Kind::Datetime | Kind::Stamp)
+            && self.repo.time_zoned(&field.key) == Some(false);
         match value {
             Value::String(text) if naive => text.trim_end_matches('Z').into(),
             value => value,

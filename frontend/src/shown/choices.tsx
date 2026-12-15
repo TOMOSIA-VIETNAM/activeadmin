@@ -1,10 +1,17 @@
 import { t } from '../i18n';
+import { moment } from './times';
 import { pill } from '../tones';
-import type { Show } from './types';
+import type { Show, Shown } from './types';
 
 const chip = 'rounded-full px-2 py-0.5 text-xs font-medium';
 
 export const boolean: Show = ({ value }) => <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
+
+/** Ticked, with the moment it was in the tooltip; not ticked is a plain "No". */
+export const stamp: Show = Object.assign(
+  ({ value }: Shown) => <span title={moment(String(value))}>{t('values.true_label')}</span>,
+  { blank: () => <>{t('values.false_label')}</> },
+);
 
 export const select: Show = ({ field, value }) => {
   const at = field.options.findIndex((o) => o.value === value);

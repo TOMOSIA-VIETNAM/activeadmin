@@ -333,6 +333,25 @@ and typed in the browser's time zone, named beside the input. The API takes
 `2026-01-31T17:00:00Z` or an offset such as `+07:00`; without one it's UTC. The
 CSV writes UTC, and a filter's whole days are UTC days.
 
+### A checkbox kept as a time
+
+For a column such as `published_at` that holds the time something was switched
+on, or nothing:
+
+```rust
+Field::boolean_timestamp("published_at").label("Published")
+```
+
+The form shows a checkbox. Ticking it writes the time, unticking it writes
+`NULL`, and saving a record that is still ticked keeps the time it had. The
+list and the page say Yes or No, with the time in the tooltip of a Yes, and the
+filter offers Yes and No. The column must be a nullable timestamp; `mount`
+refuses a `NOT NULL` one, as unticked would have nothing to write.
+
+Over the API, send `true` or `false`; sending back the time as it was read
+means "leave it". Nobody chooses the time. It can't be edited in bulk, since
+each record keeps its own, and it can't be searched.
+
 ### Times
 
 `Field::time("opens_at")` is a time of day, for a `time` column: opening hours
