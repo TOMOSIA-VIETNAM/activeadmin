@@ -69,8 +69,10 @@ impl Field {
             Some("only a `boolean` can be a `toggle`")
         } else if look.protocol.is_some() && self.kind != Kind::Text {
             Some("only `text` takes a `protocol`")
-        } else if look.rows.is_some() && !matches!(self.kind, Kind::Textarea | Kind::Code) {
-            Some("only a `textarea` or `code` has `rows`")
+        } else if look.rows.is_some()
+            && !matches!(self.kind, Kind::Textarea | Kind::Code | Kind::Markdown)
+        {
+            Some("only a `textarea`, `code` or `markdown` has `rows`")
         } else if look.rows == Some(0) {
             Some("`rows` must be at least 1")
         } else if look.revealable && self.kind != Kind::Password {

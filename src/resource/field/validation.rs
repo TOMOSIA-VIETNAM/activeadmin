@@ -303,7 +303,12 @@ impl Field {
         if blank {
             let text = matches!(
                 self.kind,
-                Kind::Text | Kind::Textarea | Kind::Code | Kind::Email | Kind::RichText
+                Kind::Text
+                    | Kind::Textarea
+                    | Kind::Code
+                    | Kind::Markdown
+                    | Kind::Email
+                    | Kind::RichText
             );
             return match (self.required, nullable) {
                 (false, true) => Ok(Value::Null),
@@ -313,9 +318,12 @@ impl Field {
         }
         let value = value.expect("not blank");
         let converted = match self.kind {
-            Kind::Text | Kind::Textarea | Kind::Password | Kind::File | Kind::RichText => {
-                value.is_string().then(|| value.clone())
-            }
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Markdown
+            | Kind::Password
+            | Kind::File
+            | Kind::RichText => value.is_string().then(|| value.clone()),
             Kind::Code => value
                 .as_str()
                 .filter(|text| self.look.language.is_none_or(|l| l.accepts(text)))

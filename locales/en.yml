@@ -102,6 +102,9 @@ form:
   no_choice: None
   currency_first: Choose a currency first
   add_tag: Add a tag…
+  markdown_write: Write
+  markdown_preview: Preview
+  markdown_empty: Nothing to preview
   remove_tag: "Remove %{tag}"
   leave: Leave without saving? Your changes will be lost.
   type_to_search: Type to search…

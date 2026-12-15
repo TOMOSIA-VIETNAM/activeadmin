@@ -83,6 +83,8 @@ pub enum Kind {
     RichText,
     /// [`Field::code`].
     Code,
+    /// [`Field::markdown`].
+    Markdown,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
 }
@@ -308,6 +310,20 @@ impl Field {
     /// Long text. Hidden from the table.
     pub fn textarea(key: &str) -> Self {
         Self::new(key, Kind::Textarea).hide_on_index()
+    }
+
+    /// Text written in Markdown, typed with a preview next to it and shown as
+    /// formatted text on the record's page. Stored as the Markdown typed, and
+    /// hidden from the table.
+    ///
+    /// The interface turns it into HTML and cleans that, so scripts and event
+    /// handlers in it do nothing. The CSV and history show the Markdown.
+    ///
+    /// ```ignore
+    /// Field::markdown("notes")
+    /// ```
+    pub fn markdown(key: &str) -> Self {
+        Self::new(key, Kind::Markdown).hide_on_index()
     }
 
     pub fn number(key: &str) -> Self {

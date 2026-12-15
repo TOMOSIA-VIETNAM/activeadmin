@@ -21,6 +21,8 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "trix": "^2.1.21"
@@ -29,8 +31,10 @@
     "@rsbuild/core": "^2.3.9",
     "@rsbuild/plugin-react": "^2.1.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/jsdom": "^30.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   }
