@@ -233,3 +233,21 @@ The list gets an **Export CSV** button for anyone who may read it. It downloads
 every row matching the current search, filters and scope, in the current order,
 up to 10,000. Foreign keys and choices are written by name, and passwords are
 left out.
+
+## When a list is empty
+
+A list with no records says "Nothing here yet." and offers "New" to those who
+may create. A list that is empty because of a search, filter or scope says
+"Nothing matches" and offers to clear them; that is told apart for you.
+
+To say more than the first, give the resource its own words:
+
+```rust
+products::resource().empty_state("No products yet", "Create the first one to see it here")
+```
+
+They show only when there are no records, not when filters hide them, and not
+in the trash. Translate them with `resources.products.empty_title` and
+`resources.products.empty_text` in your locale files (see
+[Languages](languages.md)); a translation alone gives a resource an empty state.
+`mount` refuses a title that is blank.
