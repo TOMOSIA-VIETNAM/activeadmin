@@ -490,7 +490,15 @@ export default function List({ resource, onError, related }: Props) {
               {data?.rows.length === 0 && (
                 <tr>
                   <td colSpan={columns.length + (selectable ? 3 : 2)} className="px-4 py-12 text-center text-slate-500">
-                    <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+                    {resource.empty_state && !narrowed && !trashed ? (
+                      <>
+                        <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
+                        {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
+                        <div className="mt-3" />
+                      </>
+                    ) : (
+                      <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+                    )}
                     {narrowed ? (
                       <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
                     ) : (

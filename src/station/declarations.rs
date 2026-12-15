@@ -243,7 +243,17 @@ impl Resource {
         self.check_keys()?;
         self.check_layout()?;
         self.check_callouts()?;
+        self.check_empty_state()?;
         self.check_filters()
+    }
+
+    fn check_empty_state(&self) -> Result<(), String> {
+        match &self.empty {
+            Some((title, _)) if title.trim().is_empty() => {
+                Err("`empty_state` has no title".to_string())
+            }
+            _ => Ok(()),
+        }
     }
 
     fn check_callouts(&self) -> Result<(), String> {

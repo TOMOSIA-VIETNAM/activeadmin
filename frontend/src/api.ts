@@ -127,6 +127,8 @@ export type Callout = {
 };
 export type Resource = {
   callouts: Callout[];
+  /** What an empty list says, in place of the usual words. */
+  empty_state: { title: string; text: string | null } | null;
   /** Whether the menu lists it. */
   in_menu: boolean;
   name: string;

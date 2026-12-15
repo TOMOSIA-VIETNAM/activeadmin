@@ -197,6 +197,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
             "page_sizes": r.page_sizes(),
+            "empty_state": messages
+                .empty_state(r)
+                .map(|(title, text)| json!({ "title": title, "text": text })),
             "callouts": callout::visible(&r.callouts, &state.ctx, &admin.pid).await,
             "history": state.station.history.is_some(),
             "trash": r.trash.is_some(),
