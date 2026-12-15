@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Field } from './api.ts';
-import { blankItem, errorKey, fromItems, hasItemErrors, itemsText, move, toItems, withoutItemErrors } from './repeater.ts';
+import { blankItem, titleOf, errorKey, fromItems, hasItemErrors, itemsText, move, toItems, withoutItemErrors } from './repeater.ts';
 
 const field = (key: string, extra: Partial<Field> = {}) => ({ key, kind: 'text', ...extra }) as Field;
 
@@ -46,4 +46,15 @@ test('messages for the parts of items go when the items are rearranged, the fiel
   assert.deepEqual(withoutItemErrors('links', errors), { links: 'Too few', 'linksmore.0.x': 'Other', name: 'Blank' });
   assert.equal(hasItemErrors('links', errors), true);
   assert.equal(hasItemErrors('links', { links: 'Too few' }), false);
+});
+
+test('an item is headed by its title field, or else by its number', () => {
+  assert.equal(titleOf({ label: ' Docs ' }, 'label', 0), 'Docs');
+  assert.equal(titleOf({ label: '' }, 'label', 1), '#2');
+  assert.equal(titleOf({ label: 'x' }, undefined, 2), '#3');
+});
+
+test('a list or a box starts empty', () => {
+  const blank = blankItem([field('tags', { kind: 'tags' }), field('sizes', { kind: 'multi_select' })]);
+  assert.deepEqual(blank.data, { tags: [], sizes: [] });
 });

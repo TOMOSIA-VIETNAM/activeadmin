@@ -9,7 +9,7 @@ use crate::resource::{Field, Kind, Resource};
 
 /// What an item's field may be: the kinds that take a value of their own and
 /// need nothing from the record around them.
-const ITEM_KINDS: [Kind; 9] = [
+const ITEM_KINDS: [Kind; 13] = [
     Kind::Text,
     Kind::Textarea,
     Kind::Email,
@@ -19,6 +19,10 @@ const ITEM_KINDS: [Kind; 9] = [
     Kind::Date,
     Kind::Time,
     Kind::Datetime,
+    Kind::Tags,
+    Kind::MultiSelect,
+    Kind::Code,
+    Kind::Markdown,
 ];
 
 impl Field {
@@ -33,15 +37,29 @@ impl Field {
     /// ```
     ///
     /// `min` and `max` count items. An item's fields take the kinds `text`,
-    /// `textarea`, `email`, `number`, `boolean`, `select`, `date`, `time` and
-    /// `datetime`, with the rules they have anywhere else. Their labels come
-    /// from `resources.{resource}.fields.{key}` as a field's do. For a list of
+    /// `textarea`, `email`, `number`, `boolean`, `select`, `date`, `time`,
+    /// `datetime`, `tags`, `multi_select`, `code` and `markdown`, with the
+    /// rules they have anywhere else. Their words are translated under the
+    /// list's name: `resources.{resource}.fields.{list}.{key}`, and likewise
+    /// `help`, `placeholders` and `options`. For a list of
     /// plain values use [`tags`](Field::tags); for any other JSON,
     /// [`json`](Field::json).
     pub fn repeater(key: &str, items: impl IntoIterator<Item = Field>) -> Self {
         let mut field = Self::new(key, Kind::Repeater).hide_on_index();
         field.look.items = items.into_iter().collect();
         field
+    }
+
+    /// The field of an item whose value heads it in the form, instead of its
+    /// number.
+    ///
+    /// ```ignore
+    /// Field::repeater("links", [Field::text("label"), Field::text("url")]).item_title("label")
+    /// ```
+    #[must_use]
+    pub fn item_title(mut self, key: &str) -> Self {
+        self.look.item_title = Some(key.to_string());
+        self
     }
 
     /// Why the items can't work, if so.
@@ -52,6 +70,16 @@ impl Field {
         }
         if items.is_empty() {
             return Some("a `repeater` needs fields for its items".into());
+        }
+        if let Some(title) = self
+            .look
+            .item_title
+            .as_ref()
+            .filter(|t| items.iter().all(|i| &i.key != *t))
+        {
+            return Some(format!(
+                "`item_title` names `{title}`, which isn't one of the item fields"
+            ));
         }
         for (at, item) in items.iter().enumerate() {
             let key = &item.key;
@@ -121,7 +149,8 @@ impl Resource {
                 errors.extend(refuse("errors.invalid".into()));
                 continue;
             };
-            match super::validation::validate_input(self, &field.look.items, item, messages) {
+            let label = |part: &Field| messages.item_label(self, field, part);
+            match super::validation::validate_labelled(&field.look.items, item, messages, label) {
                 Ok(clean) => kept.push(Value::Object(clean)),
                 Err(found) => {
                     for (key, message) in found {

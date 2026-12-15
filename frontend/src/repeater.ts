@@ -16,9 +16,18 @@ export function toItems(value: unknown): Item[] {
 /** What the form sends for `items`. */
 export const fromItems = (items: Item[]): Record<string, unknown>[] => items.map((i) => i.data);
 
+/** What a field of `kind` holds while it is empty. */
+const blankOf = (kind: Field['kind']) => (kind === 'boolean' ? false : kind === 'tags' || kind === 'multi_select' ? [] : '');
+
+/** What heads an item: the value of its title field if it has one, else its number. */
+export const titleOf = (data: Record<string, unknown>, key: string | undefined, at: number) => {
+  const text = key ? String(data[key] ?? '').trim() : '';
+  return text || `#${at + 1}`;
+};
+
 /** An item with nothing in it yet: each field's default, and "no" for a checkbox. */
 export function blankItem(fields: Field[]): Item {
-  return item(Object.fromEntries(fields.map((f) => [f.key, f.default ?? (f.kind === 'boolean' ? false : '')])));
+  return item(Object.fromEntries(fields.map((f) => [f.key, f.default ?? blankOf(f.kind)])));
 }
 
 /** `items` with the one at `from` moved to where `to` is; out of range changes nothing. */

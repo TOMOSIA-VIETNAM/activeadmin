@@ -155,6 +155,18 @@ pub(crate) fn validate_input(
     input: &Map<String, Value>,
     messages: &Messages,
 ) -> Result<Map<String, Value>, Map<String, Value>> {
+    validate_labelled(fields, input, messages, |field| {
+        messages.field_label(resource, field)
+    })
+}
+
+/// [`validate_input`], with the label each message is about given by `label`.
+pub(crate) fn validate_labelled(
+    fields: &[Field],
+    input: &Map<String, Value>,
+    messages: &Messages,
+    label: impl Fn(&Field) -> String,
+) -> Result<Map<String, Value>, Map<String, Value>> {
     let mut clean = Map::new();
     let mut errors = Map::new();
     for field in fields {
@@ -166,7 +178,7 @@ pub(crate) fn validate_input(
                 clean.insert(field.key.clone(), value);
             }
             Err(complaint) => {
-                let label = messages.field_label(resource, field);
+                let label = label(field);
                 let message = complaint.words(messages, &label);
                 errors.insert(field.key.clone(), message.into());
             }

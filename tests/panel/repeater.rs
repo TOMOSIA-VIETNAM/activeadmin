@@ -36,8 +36,13 @@ fn links() -> Field {
             Field::text("label").required(),
             Field::text("url").max_len(20),
             Field::select("kind", &[("page", "Page"), ("file", "File")]),
+            Field::tags("labels"),
+            Field::select("sizes", &[("s", "S"), ("m", "M")]).multiple(),
+            Field::code("snippet"),
+            Field::markdown("note"),
         ],
     )
+    .item_title("label")
     .min(1)
     .max(3)
 }
@@ -75,7 +80,13 @@ async fn items_are_kept_in_order() {
         .post(GADGETS, json!({ "name": "A", "links": items }))
         .await;
     assert_eq!(status, StatusCode::CREATED, "{row}");
-    assert_eq!(row["links"], items);
+    let kept = row["links"].as_array().unwrap();
+    assert_eq!(kept.len(), 2);
+    for (kept, sent) in kept.iter().zip(items.as_array().unwrap()) {
+        for key in ["label", "url", "kind"] {
+            assert_eq!(kept[key], sent[key], "{key}");
+        }
+    }
     // What no item field names is dropped.
     let (_, row) = app
         .post(
@@ -83,10 +94,32 @@ async fn items_are_kept_in_order() {
             json!({ "name": "B", "links": [{ "label": "X", "other": 1 }] }),
         )
         .await;
-    assert_eq!(
-        row["links"][0],
-        json!({ "label": "X", "url": null, "kind": null })
-    );
+    assert_eq!(row["links"][0]["label"], "X");
+    assert!(row["links"][0].get("other").is_none(), "{row}");
+    assert!(row["links"][0]["url"].is_null(), "{row}");
+}
+
+#[tokio::test]
+async fn tags_choices_code_and_markdown_are_kept_and_checked() {
+    let app = app().await;
+    let item = json!({
+        "label": "L", "labels": ["a", "b"], "sizes": ["s", "m"],
+        "snippet": "let x = 1;", "note": "# Hi",
+    });
+    let (status, row) = app
+        .post(GADGETS, json!({ "name": "A", "links": [item] }))
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    assert_eq!(row["links"][0]["labels"], json!(["a", "b"]));
+    assert_eq!(row["links"][0]["sizes"], json!(["s", "m"]));
+    let (status, body) = app
+        .post(
+            GADGETS,
+            json!({ "name": "A", "links": [{ "label": "L", "sizes": ["xl"] }] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body["errors"]["links.0.sizes"].is_string(), "{body}");
 }
 
 #[tokio::test]
@@ -161,7 +194,8 @@ async fn the_interface_is_told_the_item_fields() {
     let field = &meta["resources"][0]["fields"][1];
     assert_eq!(field["kind"], "repeater");
     let items = field["items"].as_array().unwrap();
-    assert_eq!(items.len(), 3);
+    assert_eq!(items.len(), 7);
+    assert_eq!(field["item_title"], "label");
     assert_eq!(items[0]["key"], "label");
     assert_eq!(items[0]["required"], true);
     assert_eq!(items[2]["options"][1]["value"], "file");
@@ -191,6 +225,14 @@ async fn refuses_items_that_cannot_work() {
                 [Field::text("a"), Field::text("a")],
             )],
             "key of its own",
+        ),
+        (
+            vec![Field::repeater("links", [Field::text("a")]).item_title("b")],
+            "item_title",
+        ),
+        (
+            vec![Field::text("name").item_title("a")],
+            "only a `repeater`",
         ),
         (
             vec![Field::repeater("links", [Field::file("a")])],

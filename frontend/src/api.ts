@@ -30,6 +30,8 @@ export type Field = {
   fixed_keys?: string[];
   /** The fields of each item of a `repeater`. */
   items?: Field[];
+  /** The item field whose value heads an item. */
+  item_title?: string;
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;

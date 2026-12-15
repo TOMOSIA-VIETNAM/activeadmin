@@ -260,19 +260,23 @@ a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
   `required`, which is inferred from the column as for any field; use
   `.optional()` to allow none on a `NOT NULL` column (it stores `[]`).
 - An item's fields can be `text`, `textarea`, `email`, `number`, `boolean`,
-  `select`, `date`, `time` and `datetime`, with the rules they have anywhere
-  else (`required`, `max_len`, `pattern`, `validate`...). What an item sends
-  that none of its fields names is dropped.
-- A message is shown under the field of its item, and a tab holding one is
-  opened. Over the API it is keyed `links.2.url`: the field, the item's
-  position (from 0) and its field.
-- An item field's label, help, placeholder and choices are translated as any
-  field's are, under `resources.products.fields.label`, and so on, so two
-  repeaters in a resource that share a key share their words.
+  `select` (also `.multiple()`), `date`, `time`, `datetime`, `tags`, `code` and
+  `markdown`, with the rules they have anywhere else (`required`, `max_len`,
+  `pattern`, `validate`...). What an item sends that none of its fields names is
+  dropped.
+- Items fold away with their arrow. `item_title("label")` heads each with the
+  value of that field, instead of its number; an item with a message is never
+  folded.
+- A message is shown under the field of its item. Over the API it is keyed
+  `links.2.url`: the field, the item's position (from 0) and its field.
+- An item field's label, help, placeholder and choices are translated under the
+  list's name: `resources.products.fields.links.label`,
+  `resources.products.help.links.label`, and so on.
 
 `mount` refuses a repeater on a column that isn't JSON, one without fields,
-repeated or blank item keys, an item field of another kind, and an item field
-that is `unique`, computed or takes its choices from the app.
+repeated or blank item keys, an item field of another kind, an item field
+that is `unique`, computed or takes its choices from the app, and an
+`item_title` that names no item field.
 For a list of plain values use `tags`; for any other JSON, `json`.
 
 ### Tags
