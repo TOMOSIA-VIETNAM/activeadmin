@@ -86,13 +86,11 @@ export default function Show({ resource, resources, id, onError }: Props) {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 [&>nav]:basis-full [&>h1]:wrap-anywhere">
           <Crumbs href={list} label={resource.label} />
           <PageTitle text={titleOf(resource, id, row)} />
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{titleOf(resource, id, row)}</h1>
-            <DiscreetInformation row={row} />
-          </div>
+          <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+          <DiscreetInformation row={row} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}

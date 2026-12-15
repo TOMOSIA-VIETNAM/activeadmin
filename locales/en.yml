@@ -143,6 +143,12 @@ conflict:
   field: Changed by someone else
   reload: Load their version
   overwrite: Save mine over it
+discreet:
+  id: ID
+  timestamps: Timestamps
+  created_at: Created at
+  updated_at: Updated at
+
 history:
   title: History
   empty: No changes recorded yet.
@@ -213,9 +219,3 @@ errors:
   page_failed: Couldn't load this page
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
-
-discreet:
-  id: ID
-  timestamps: Timestamps
-  created_at: Created at
-  updated_at: Updated at
