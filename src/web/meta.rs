@@ -73,6 +73,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             })
             .collect();
         let mut actions = Vec::new();
+        let mut row_actions = Vec::new();
         for action in &r.actions {
             if admin.may(&state, r, action.requires).await
                 && action.allows(&state.ctx, &admin.pid).await
@@ -110,6 +111,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 }
                 if let Some(view) = action.view {
                     shown["view"] = if view == View::Show { "show" } else { "index" }.into();
+                }
+                if r.row_actions.contains(&action.key) {
+                    row_actions.push(&action.key);
                 }
                 actions.push(shown);
             }
@@ -183,6 +187,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "in_menu": !r.hidden_from_menu,
             "fields": fields,
             "mobile_card": r.mobile_card_fields(),
+            "row_controls": r.row_controls.unwrap_or(state.station.row_controls),
+            "row_actions": row_actions,
             "sections": sections,
             "has_many": has_many,
             "actions": actions,

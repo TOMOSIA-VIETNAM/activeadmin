@@ -27,6 +27,7 @@ type Props = {
   onForget: (row: Row) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
+  onActionDone: (message: string) => void;
   onError: (e: unknown) => void;
 };
 
@@ -42,7 +43,7 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
+  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
   const recordLink = (row: Row) => (
@@ -61,7 +62,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, bin, onForget, onRemove, onError }} card={cards} />
+    <RowActions {...{ resource, row, base, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
   );
   const value = (field: Field, row: Row) => <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />;
   const edit = (field: Field, row: Row, className?: string) => (
@@ -121,11 +122,22 @@ export default function Rows({
     );
   }
 
+  const controlsLeft = resource.row_controls?.placement === 'left';
+  const controlsClass = resource.row_controls?.floating === false
+    ? ''
+    : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
+  const hover = resource.row_controls?.on_hover ? 'row-controls-on-hover' : '';
+  const controls = (row: Row) => (
+    <td className={`${controlsClass} whitespace-nowrap bg-white px-3 py-1 group-hover/row:bg-slate-50 ${controlsLeft ? 'text-left' : 'text-right'}`}>
+      <div className={hover}>{actions(row)}</div>
+    </td>
+  );
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <ColumnHeads
-          {...{ columns, marked, onSort }}
+          {...{ columns, marked, onSort, controlsLeft, controlsClass }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}
@@ -133,6 +145,7 @@ export default function Rows({
         <tbody className="divide-y divide-slate-100">
           {rows?.map((row) => (
             <tr key={row.id} className="group/row hover:bg-slate-50">
+              {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               <td className="px-3 py-1.5">{recordLink(row)}</td>
               {columns.map((field) => {
@@ -151,9 +164,7 @@ export default function Rows({
                   </td>
                 );
               })}
-              <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
-                {actions(row)}
-              </td>
+              {!controlsLeft && controls(row)}
             </tr>
           ))}
           {rows?.length === 0 && <tr><td colSpan={columns.length + (selection ? 3 : 2)}>{empty}</td></tr>}

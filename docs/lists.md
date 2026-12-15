@@ -1,5 +1,30 @@
 # Lists and search
 
+## Row controls
+
+Tables put record controls on the right and keep them visible while scrolling
+horizontally by default. Set the layout for every resource on the station,
+or override it on one resource. Related tables use the child resource's
+settings.
+
+```rust
+use stationmaster::{RowControls, Station};
+
+let station = Station::new("Shop")
+    .row_controls(RowControls::left().on_hover());
+```
+
+Use `RowControls::right()` for the right edge and `.floating(false)` to
+scroll the controls with the other columns. With `.on_hover()`, a mouse
+hover or keyboard focus reveals the controls. Touch devices and mobile
+record cards keep them visible.
+
+Use `.row_action("publish")` on a resource that registers the `publish`
+action with `Resource::action`. The button runs the action on that record
+alone in the main list, related lists and mobile cards. It uses the action's
+permissions, conditions, input and confirmation. At mount, each key must
+appear once and name a registered record action available on the index.
+
 ## Lists on phones
 
 Use `mobile_card` to show a card per record below 640px. Give the list fields

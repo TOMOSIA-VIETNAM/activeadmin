@@ -10,6 +10,8 @@ type Props = {
   /** Whether there is a column of checkboxes. */
   selectable: boolean;
   allSelected: boolean;
+  controlsLeft: boolean;
+  controlsClass: string;
   onPickAll: () => void;
   onSort: (key: string, adding: boolean) => void;
 };
@@ -33,10 +35,16 @@ export function SortButton({ field, marked, onSort, className, hint }: SortProps
 }
 
 /** The head of the table: a checkbox for the page, and a name for each column that sorts when it can. */
-export default function ColumnHeads({ columns, marked, selectable, allSelected, onPickAll, onSort }: Props) {
+export default function ColumnHeads({ columns, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort }: Props) {
+  const controls = (
+    <th scope="col" className={`${controlsClass} bg-slate-50 px-3 py-2`}>
+      <span className="sr-only">{t('list.actions')}</span>
+    </th>
+  );
   return (
     <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
       <tr>
+        {controlsLeft && controls}
         {selectable && (
           <th className="w-10 px-3 py-2">
             <input
@@ -65,7 +73,7 @@ export default function ColumnHeads({ columns, marked, selectable, allSelected, 
             </th>
           );
         })}
-        <th className="sticky right-0 bg-slate-50 px-3 py-2"><span className="sr-only">{t('list.actions')}</span></th>
+        {!controlsLeft && controls}
       </tr>
     </thead>
   );

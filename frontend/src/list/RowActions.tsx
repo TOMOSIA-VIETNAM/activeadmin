@@ -1,4 +1,5 @@
 import { type Resource, type Row, shortId } from '../api';
+import Actions from '../Actions';
 import Icon from '../components/Icon';
 import Tip from '../components/Tip';
 import { t } from '../i18n';
@@ -14,15 +15,18 @@ type Props = {
   /** Told when a row in the trash was restored or deleted for good. */
   onForget: (row: Row) => void;
   onRemove: (row: Row) => void;
+  onActionDone: (message: string) => void;
   onError: (e: unknown) => void;
   card?: boolean;
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, bin, onForget, onRemove, onError, card }: Props) {
+export default function RowActions({ resource, row, base, bin, onForget, onRemove, onActionDone, onError, card }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
+  const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
+  const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
   return row._trashed ? (
-    <span className="inline-flex items-center">
+    <span role="group" aria-label={groupLabel} className="inline-flex items-center">
       <Tip text={t('actions.view')}>
         <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
           <Icon name="eye" />
@@ -38,7 +42,12 @@ export default function RowActions({ resource, row, base, bin, onForget, onRemov
       />
     </span>
   ) : (
-    <span className="inline-flex items-center">
+    <div role="group" aria-label={groupLabel} className={`inline-flex items-center ${card ? 'flex-wrap' : ''}`}>
+      {!!custom?.length && (
+        <div className="inline-flex flex-wrap gap-1">
+          <Actions resource={resource} ids={[row.id]} view="index" only={custom} onDone={onActionDone} onError={onError} />
+        </div>
+      )}
       <Tip text={t('actions.view')} className={wideAction}>
         <a href={`${base}/${row.id}`} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
           <Icon name="eye" />
@@ -70,6 +79,6 @@ export default function RowActions({ resource, row, base, bin, onForget, onRemov
           </button>
         </Tip>
       )}
-    </span>
+    </div>
   );
 }
