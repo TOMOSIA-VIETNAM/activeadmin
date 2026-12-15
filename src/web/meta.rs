@@ -194,8 +194,6 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "fields": fields,
             "mobile_card": r.mobile_card_fields(),
             "sections": sections,
-            "after_create": r.after_create.as_ref().map(save_destination),
-            "after_update": r.after_update.as_ref().map(save_destination),
             "has_many": has_many,
             "actions": actions,
             "scopes": scopes,
@@ -211,6 +209,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
             "page_sizes": r.page_sizes(),
+            "after_create": r.after_create.as_ref().map(save_destination),
+            "after_update": r.after_update.as_ref().map(save_destination),
             "empty_state": messages
                 .empty_state(r)
                 .map(|(title, text)| json!({ "title": title, "text": text })),

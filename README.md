@@ -4,8 +4,7 @@ A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
 tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 
 - Lists with search, filters, scopes, sorting, editing in place and CSV export
-- Forms with validations, relations, file uploads, rich text and configurable
-  paths after saving
+- Forms with validations, relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
 - Dashboard metrics, charts, tables and lists, plus custom pages and field
@@ -53,6 +52,9 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard, your own pages and field components. |
 | [Languages](docs/languages.md) | Translate labels and messages. |
+
+The [form guide](docs/forms.md#after-saving) covers save destinations and
+creating records one after another.
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
