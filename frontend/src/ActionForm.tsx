@@ -61,6 +61,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
           </label>
           <Input
             field={f}
+            record={values}
             value={values[f.key]}
             onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
             choicesUrl=""

@@ -614,6 +614,16 @@ impl Station {
                         resource.name, action.key
                     )));
                 }
+                if let Some((field, wrong)) = action
+                    .fields
+                    .iter()
+                    .find_map(|f| Some((f, f.bad_money(&action.fields)?)))
+                {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: action `{}`: field `{}`: {wrong}",
+                        resource.name, action.key, field.key
+                    )));
+                }
                 if let Some(field) = action.fields.iter().find(|f| {
                     f.target.is_some()
                         || matches!(f.kind, Kind::Computed | Kind::File | Kind::Aggregate)
