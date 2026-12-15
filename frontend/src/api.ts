@@ -1,7 +1,9 @@
 import { chosenLocale } from './i18n';
 
+export type Step = { at: number; label: string };
+export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: Tone; step?: number };
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -24,6 +26,21 @@ export type Field = {
   rows?: number;
   /** What a `code` field is written in. */
   language?: string;
+  /** The only keys a `key_value` field has. */
+  fixed_keys?: string[];
+  /** The fields of each item of a `repeater`. */
+  items?: Field[];
+  /** The item field whose value heads an item. */
+  item_title?: string;
+  /** What a `key_value` field heads its columns. */
+  key_label?: string;
+  value_label?: string;
+  /** Set on a number shown as a bar. */
+  bar?: FieldBar;
+  add_label?: string;
+  remove_label?: string;
+  /** What to show in the empty value of a fixed key. */
+  row_hints?: Record<string, string>;
   revealable?: boolean;
   /** The app works out the choices, so a form asks for them again. */
   dynamic?: boolean;
@@ -54,6 +71,9 @@ export type Field = {
   help: string | null;
   placeholder: string | null;
   default: unknown;
+  width?: 'full' | 'two_thirds' | 'half' | 'third';
+  /** The label goes above the field. */
+  stacked?: boolean;
   /** Index into the resource's sections. */
   section: number | null;
   /** Drawn by the app's own script, registered under this name. */
@@ -102,7 +122,7 @@ export type Resource = {
   icon: string | null;
   fields: Field[];
   /** Panels and tabs that group the fields. */
-  sections: { label: string; tab: boolean }[];
+  sections: { label: string; tab: boolean; side: boolean }[];
   has_many: HasMany[];
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */

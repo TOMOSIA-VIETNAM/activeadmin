@@ -32,8 +32,8 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
   // A timestamp is narrowed by whole days.
   const type = number ? 'number' : field.kind === 'time' ? 'time' : 'date';
   return (
-    <fieldset className="flex items-center gap-2 text-sm text-slate-500">
-      <legend className="float-left mr-2">{field.label}</legend>
+    <fieldset className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-slate-500">
+      <legend className="sm:float-left sm:mr-2">{field.label}</legend>
       {(['from', 'to'] as const).map((end) => (
         <Fragment key={end}>
           {end === 'to' && <span aria-hidden>–</span>}

@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::i18n::Messages;
-use crate::resource::{rich_text, Field, Kind, Resource};
+use crate::resource::{key_value, repeater, rich_text, Field, Kind, Resource};
 
 impl Resource {
     /// Let those who may read the list download it as CSV.
@@ -95,6 +95,8 @@ fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> St
             .collect::<Vec<_>>()
             .join("; "),
         (Kind::RichText, Value::String(html)) => rich_text::plain_text(html),
+        (Kind::KeyValue, Value::Object(pairs)) => key_value::as_text(pairs),
+        (Kind::Repeater, Value::Array(items)) => repeater::as_text(items),
         _ => plain(value),
     }
 }

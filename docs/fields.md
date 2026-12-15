@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), [`key_value`](#key-value), `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -174,13 +174,112 @@ Field::markdown("notes").rows(12)
 It's stored as the Markdown typed, and is left out of the table. The list,
 CSV and history show that text. The browser turns it into HTML and cleans the
 HTML, so a script, an event handler or a `javascript:` link in it does nothing;
-links open in a tab of their own. Length rules, `filterable` (contains) and
+links open in a tab of their own. A picture is shown only if it's from the
+panel's own address, such as `/admin/api/files/...`; any other is left out, so
+that reading a text never makes the reader's browser call another site. Length rules, `filterable` (contains) and
 `rows` work as for a textarea. Tables, task lists and strikethrough are
 GitHub-style; attaching files isn't offered, use [`rich_text`](files-and-rich-text.md)
 for pictures.
 
 The editor and the Markdown renderer load only where a form or a record's page
 has such a field.
+
+### Key-value
+
+Settings as rows of a key and a value, in a JSON column:
+
+```rust
+Field::key_value("meta")
+Field::key_value("specs").fixed_keys(&["color", "size"])
+```
+
+The value is a JSON object whose values are all text, such as
+`{"color": "red"}`. The user adds, renames and removes rows; two rows with one
+key, or a value with no key, is refused with a 422 naming the field. With
+`fixed_keys` the rows are those keys, in that order, and the user only fills in
+values: any other key sent to the API is refused. It's left out of the table,
+shown as a list of pairs on a record's page, and as `key: value; key: value` in
+the CSV and history. To store any other JSON, use `json`.
+
+The columns are headed "Key" and "Value"; `key_label("Property")` and
+`value_label("Setting")` change them for one field, and
+`resources.products.key_labels.meta` and `value_labels.meta` translate them.
+With `fixed_keys`, `row_hint("color", "A name like red")` shows a hint in that
+row's empty value; translate it with `resources.products.row_hints.specs.color`.
+`add_label("Add property")` and `remove_label("Delete %{key}")` word the two
+buttons, with `add_labels` and `remove_labels` to translate them.
+
+### Progress
+
+A number shown as a bar, in the list and on the record's page:
+
+```rust
+Field::progress("completion").suffix("%")   // 0 to 100
+Field::number("raised").full_at(50_000)     // full at 50,000
+Field::number("raised").steps(&[(5000, "Start"), (20000, "Seed"), (50000, "Goal")])
+Field::progress("health").bar_color(Tone::Success)
+```
+
+It is a `number` in every other way: stored, typed, filtered and exported as
+one. The form adds a slider beside the number box; it moves by the field's
+`step` if it has one, else by a hundredth of the bar.
+
+- `progress` is 0 to 100. `full_at` sets where the bar is full, and is also
+  the most the value can be (a larger one is refused with a 422).
+- `steps` marks places along the bar. The bar shows a tick for each and, beside
+  the figure, the last mark the value has reached. Unless `full_at` says
+  otherwise, the bar is full at the last step.
+- `suffix` goes after the figure; `bar_color` takes the same `Tone`s as a
+  select's colors.
+- Translate with `resources.products.suffixes.completion` and
+  `resources.products.steps.raised.20000` (the step's number).
+
+`mount` refuses a bar on anything but a number, a `full_at` of 0 or less, a
+step without a label, two steps at one number, and a step beyond the full mark.
+
+### Repeater
+
+A list of items, each a small group of fields, kept as a JSON array of objects
+in one JSON column:
+
+```rust
+Field::repeater("links", [
+    Field::text("label").required(),
+    Field::text("url").max_len(200),
+    Field::select("kind", &[("page", "Page"), ("file", "File")]),
+])
+.min(1)
+.max(10)
+```
+
+In the form, items are added, removed and put in order by dragging or with the
+arrows. On the record's page they are a table, a column for each item field; in
+a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
+
+- `validate(|items| ...)` on the repeater itself gets the whole list, once each
+  item has passed its own fields' rules.
+- `min` and `max` count items. A list with none is refused if the field is
+  `required`, which is inferred from the column as for any field; use
+  `.optional()` to allow none on a `NOT NULL` column (it stores `[]`).
+- An item's fields can be `text`, `textarea`, `email`, `number`, `boolean`,
+  `select` (also `.multiple()`), `date`, `time`, `datetime`, `tags`, `code` and
+  `markdown`, with the rules they have anywhere else (`required`, `max_len`,
+  `pattern`, `validate`...). What an item sends that none of its fields names is
+  dropped.
+- Items fold away with their arrow. `item_title("label")` heads each with the
+  value of that field, instead of its number; an item with a message is never
+  folded.
+- A message is shown under the field of its item. Over the API it is keyed
+  `links.2.url`: the field, the item's position (from 0) and its field.
+- An item field's label, help, placeholder and choices are translated under the
+  list's name: `resources.products.fields.links.label`,
+  `resources.products.help.links.label`, and so on.
+
+`mount` refuses a repeater on a column that isn't JSON, one without fields,
+repeated or blank item keys, an item field of another kind, an item field
+that is `unique`, computed or takes its choices from the app, and an
+`item_title` that names no item field.
+For a list of plain values use `tags`; for any other JSON, `json`.
 
 ### Tags
 

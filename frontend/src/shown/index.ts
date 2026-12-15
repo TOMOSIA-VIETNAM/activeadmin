@@ -1,0 +1,46 @@
+import type { Kind } from '../api';
+import { aggregate, money, number } from './numbers';
+import { boolean, multiSelect, select, tags } from './choices';
+import { date, datetime, time } from './times';
+import { belongsTo, email, manyToMany, text } from './links';
+import { file, files } from './files';
+import { code, json, markdown, richText, textarea } from './writing';
+import { keyValue, repeater } from './structured';
+import type { Show } from './types';
+
+export { moment } from './times';
+export { textOf } from './writing';
+export type { Shown } from './types';
+
+/**
+ * How each kind draws a stored value. A `Record` over every kind, so a new
+ * kind doesn't compile until it is listed here; `undefined` leaves a kind to
+ * its plain text.
+ */
+export const shows: Record<Kind, Show | undefined> = {
+  text,
+  textarea,
+  email,
+  number,
+  money,
+  boolean,
+  select,
+  multi_select: multiSelect,
+  datetime,
+  belongs_to: belongsTo,
+  computed: undefined,
+  date,
+  time,
+  tags,
+  password: undefined,
+  json,
+  many_to_many: manyToMany,
+  file,
+  files,
+  rich_text: richText,
+  code,
+  markdown,
+  key_value: keyValue,
+  repeater,
+  aggregate,
+};

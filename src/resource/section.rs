@@ -10,6 +10,9 @@ pub(crate) struct Section {
     pub label: String,
     /// Behind a tab, rather than always shown.
     pub tab: bool,
+    /// Beside the other fields, in a narrow column of its own. It has no
+    /// label.
+    pub side: bool,
 }
 
 impl Resource {
@@ -21,7 +24,7 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn panel(self, label: &str, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.section(label, false, fields)
+        self.section(label, false, false, fields)
     }
 
     /// Add fields behind a tab. All of a resource's tabs share one tab bar,
@@ -33,14 +36,34 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn tab(self, label: &str, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.section(label, true, fields)
+        self.section(label, true, false, fields)
     }
 
-    fn section(mut self, label: &str, tab: bool, fields: impl IntoIterator<Item = Field>) -> Self {
+    /// Add fields in a narrow column beside the others, such as the ones that
+    /// say where a record stands rather than what it is. A resource has one
+    /// sidebar, and its fields take the whole column, so they can't have a
+    /// [`width`](Field::width).
+    ///
+    /// ```ignore
+    /// .sidebar([Field::select("status", &[("draft", "Draft")]), Field::datetime("created_at")])
+    /// ```
+    #[must_use]
+    pub fn sidebar(self, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.section("", false, true, fields)
+    }
+
+    fn section(
+        mut self,
+        label: &str,
+        tab: bool,
+        side: bool,
+        fields: impl IntoIterator<Item = Field>,
+    ) -> Self {
         let index = self.sections.len();
         self.sections.push(Section {
             label: label.to_string(),
             tab,
+            side,
         });
         fields.into_iter().fold(self, |resource, mut field| {
             field.section = Some(index);

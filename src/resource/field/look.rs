@@ -1,7 +1,13 @@
-//! How an input looks and a value reads. None of it changes what's accepted.
+//! How an input looks and a value reads, as sent to the interface. Most of it
+//! changes nothing about what's accepted; `language` and `fixed_keys` do, and
+//! are checked where the value is.
 
 use serde::Serialize;
 
+use super::bar::Bar;
+use super::key_value::Pairs;
+use super::layout::Width;
+use super::repeater::Items;
 use crate::resource::{Field, Kind, Language};
 
 /// What a value links to, for [`Field::protocol`].
@@ -25,6 +31,19 @@ pub(crate) struct Look {
     revealable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) language: Option<Language>,
+    /// Set by [`Field::key_value`] and its neighbours.
+    #[serde(flatten)]
+    pub(crate) pairs: Pairs,
+    /// Set by [`Field::repeater`] and its neighbours.
+    #[serde(flatten)]
+    pub(crate) list: Items,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) width: Option<Width>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) stacked: bool,
+    /// Set by [`Field::progress`] and its neighbours.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) bar: Option<Bar>,
 }
 
 impl Field {
@@ -67,6 +86,8 @@ impl Field {
         let look = &self.look;
         if look.toggle && self.kind != Kind::Boolean {
             Some("only a `boolean` can be a `toggle`")
+        } else if let Some(why) = self.bad_bar() {
+            Some(why)
         } else if look.protocol.is_some() && self.kind != Kind::Text {
             Some("only `text` takes a `protocol`")
         } else if look.rows.is_some()
@@ -79,6 +100,8 @@ impl Field {
             Some("only a `password` can be `revealable`")
         } else if look.language.is_some() && self.kind != Kind::Code {
             Some("only `code` has a `language`")
+        } else if let Some(why) = self.bad_pairs() {
+            Some(why)
         } else {
             None
         }

@@ -10,6 +10,17 @@ const TONES: Record<Tone, string> = {
   danger: 'bg-rose-50 text-rose-800 ring-rose-200',
 };
 
+const BARS: Record<Tone, string> = {
+  neutral: 'bg-slate-500',
+  info: 'bg-sky-500',
+  success: 'bg-emerald-500',
+  warning: 'bg-amber-500',
+  danger: 'bg-rose-500',
+};
+
+/** What a bar is filled with: the app's color if it gave one, else the panel's. */
+export const barColor = (tone?: Tone) => (tone ? BARS[tone] : 'bg-brand-500');
+
 /** By a choice's place among the options, when the app gave no colors. */
 const IN_TURN = [
   TONES.neutral,

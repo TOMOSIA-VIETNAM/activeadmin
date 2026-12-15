@@ -2,18 +2,23 @@
 //! some kinds need besides.
 
 mod accept;
+mod bar;
 mod code;
 mod columns;
 mod computed;
 mod constraints;
 mod datetime;
 mod format;
+pub(crate) mod key_value;
+mod kind;
+mod layout;
 mod look;
 mod money;
 mod multiselect;
 mod password;
 pub(crate) mod picture;
 mod radio;
+pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
 mod source;
@@ -28,6 +33,7 @@ pub(crate) use accept::MAX_BYTES;
 pub use code::Language;
 pub(crate) use datetime::utc;
 pub use format::View;
+pub use layout::Width;
 pub use look::Protocol;
 pub(crate) use tally::Tally;
 pub(crate) use time::{time_bound, time_of_day};
@@ -85,6 +91,10 @@ pub enum Kind {
     Code,
     /// [`Field::markdown`].
     Markdown,
+    /// [`Field::key_value`].
+    KeyValue,
+    /// [`Field::repeater`].
+    Repeater,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
 }
