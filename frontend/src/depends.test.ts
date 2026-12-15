@@ -8,7 +8,7 @@ const fields = [field('city'), field('district', ['city']), field('ward', ['dist
 
 test('clears what depended on a changed field, all the way down', () => {
   const values = { city: 'hue', district: 'd1', ward: ['w1'], name: 'A' };
-  assert.deepEqual(clearDependents(fields, values, 'city'), { city: 'hue', district: '', ward: [], name: 'A' });
+  assert.deepEqual(clearDependents(fields, values, 'city'), { city: 'hue', district: null, ward: [], name: 'A' });
   assert.deepEqual(clearDependents(fields, values, 'name'), values);
 });
 

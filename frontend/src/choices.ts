@@ -23,7 +23,7 @@ export function useChoices(url: string, onError: (e: unknown) => void) {
     let stale = false;
     request<Choice[]>(url)
       .then((found) => !stale && setFirst(found))
-      .catch(onError);
+      .catch((e) => !stale && onError(e));
     return () => {
       stale = true;
     };

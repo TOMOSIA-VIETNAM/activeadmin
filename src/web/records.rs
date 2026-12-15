@@ -396,10 +396,10 @@ pub(super) async fn options(
             let typed = owner.typed_parents(&field, &params);
             let record = Resource::chosen_for(&field, row.as_ref(), &typed);
             let can_choose = Resource::can_choose(&field, &record);
-            field
-                .fill_choices(&state.ctx, &admin.pid, Some(record))
-                .await;
-            if !can_choose {
+            if can_choose {
+                let filled = field.fill_choices(&state.ctx, &admin.pid, Some(record));
+                filled.await;
+            } else {
                 field.options.clear();
             }
         }
