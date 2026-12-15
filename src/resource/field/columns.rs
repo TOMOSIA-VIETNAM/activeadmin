@@ -26,7 +26,11 @@ impl Resource {
             if field.kind == Kind::Files && field.sortable {
                 return Some(format!("field `{key}`: files can't be `sortable`"));
             }
-            if let Some(wrong) = field.bad_multiple().or_else(|| field.bad_look()) {
+            let wrong = field
+                .bad_multiple()
+                .or_else(|| field.bad_look())
+                .or_else(|| field.bad_source());
+            if let Some(wrong) = wrong {
                 return Some(format!("field `{key}`: {wrong}"));
             }
             if let Some(wrong) = field.bad_editable() {

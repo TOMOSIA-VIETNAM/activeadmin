@@ -1,6 +1,6 @@
 //! CRUD on the rows of a resource.
 
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
     extract::{Path, Query, State},
@@ -382,10 +382,22 @@ pub(super) async fn options(
     Query(asked): Query<Asked>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let owner = &*admin.resource(&state, &name, Action::Read).await?;
-    let target = owner
-        .fields
-        .iter()
-        .find(|f| f.key == field)
+    let declared = owner.fields.iter().find(|f| f.key == field);
+    // The app's own choices, read afresh.
+    if declared.is_some_and(|f| f.source.is_some()) {
+        let owner = match &asked.record {
+            Some(id) => owner.keeping(&stored(&admin, &state, owner, id).await?),
+            None => Cow::Borrowed(owner),
+        };
+        let choices = owner.fields.iter().filter(|f| f.key == field);
+        let choices = choices.flat_map(|f| admin.lang.messages.field(&owner, f).options);
+        return Ok(Json(
+            choices
+                .map(|c| json!({ "id": c.value, "label": c.label }))
+                .collect(),
+        ));
+    }
+    let target = declared
         .and_then(|f| f.target.as_ref())
         .ok_or(Error::NotFound)?;
     if admin

@@ -138,7 +138,8 @@ impl Field {
             (None, Some(other)) => {
                 let codes = beside
                     .iter()
-                    .find(|f| &f.key == other && f.kind == Kind::Select);
+                    // The places of each code are worked out at boot.
+                    .find(|f| &f.key == other && f.kind == Kind::Select && f.source.is_none());
                 let Some(codes) = codes else {
                     return Some(format!(
                         "`currency_in` needs `{other}` to be a `select` of currency codes"

@@ -33,6 +33,8 @@ impl Resource {
             let unknown = field
                 .tones
                 .keys()
+                // With `select_from` there's nothing to hold them against yet.
+                .filter(|_| field.source.is_none())
                 .find(|value| !field.options.iter().any(|o| o.value == **value));
             if let Some(value) = unknown {
                 return Some(format!(
@@ -46,7 +48,7 @@ impl Resource {
             .filter(|f| matches!(f.kind, Kind::Select | Kind::MultiSelect));
         for field in selects {
             let key = &field.key;
-            if field.options.is_empty() {
+            if field.options.is_empty() && field.source.is_none() {
                 return Some(format!("field `{key}` has no choices"));
             }
             let mut values = HashSet::new();

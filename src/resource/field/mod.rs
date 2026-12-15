@@ -15,6 +15,7 @@ pub(crate) mod picture;
 mod radio;
 pub(crate) mod rich_text;
 mod rules;
+mod source;
 mod tags;
 mod tally;
 mod time;
@@ -106,6 +107,13 @@ pub struct Field {
     /// Set by [`Field::radio`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) radio: bool,
+    /// Set by [`Field::select_from`].
+    #[serde(
+        rename = "dynamic",
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "source::as_flag"
+    )]
+    pub(crate) source: Option<source::Source>,
     /// Set by [`Field::color`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) tones: BTreeMap<String, Tone>,
@@ -221,6 +229,7 @@ impl Field {
             kind,
             options: Vec::new(),
             radio: false,
+            source: None,
             tones: BTreeMap::new(),
             suggestions: Vec::new(),
             only_suggestions: false,

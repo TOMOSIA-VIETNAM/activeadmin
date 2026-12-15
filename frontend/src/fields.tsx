@@ -323,14 +323,22 @@ export function Input(props: InputProps) {
   // Drawn once, so call whatever `onChange` is current by then.
   const latest = useRef(onChange);
   latest.current = onChange;
-  if (!edit) return <BuiltIn {...props} />;
+  const builtIn = field.dynamic && props.choicesUrl ? <Offered {...props} /> : <BuiltIn {...props} />;
+  if (!edit) return builtIn;
   return (
     <Custom
       redraw={field.key}
       draw={(el) => edit(el, value, (v) => latest.current(v), { field })}
-      fallback={<BuiltIn {...props} />}
+      fallback={builtIn}
     />
   );
+}
+
+/** A `select_from`, with the choices as they are now rather than at sign-in. */
+function Offered(props: InputProps) {
+  const { first } = useChoices(props.choicesUrl, props.onError);
+  const options = first?.map((c) => ({ value: String(c.id), label: c.label }));
+  return <BuiltIn {...props} field={options ? { ...props.field, options } : props.field} />;
 }
 
 function BuiltIn(props: InputProps) {

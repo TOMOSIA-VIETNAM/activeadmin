@@ -69,15 +69,18 @@ impl Field {
 
 impl Resource {
     /// This resource as user `pid` has it: without the fields they may not
-    /// see, and with those they may not change made read-only.
+    /// see, with those they may not change made read-only, and with the
+    /// choices the app has for them.
     ///
     /// Use it for what the user reads and sends. Whatever must cover every
     /// column, such as cleaning up after a delete, needs the resource itself.
     pub(crate) async fn for_user(&self, ctx: &AppContext, pid: &str) -> Cow<'_, Resource> {
+        let asked = self.actions.iter().flat_map(|a| &a.fields);
         if self
             .fields
             .iter()
             .all(|f| f.see.is_none() && f.edit.is_none())
+            && self.fields.iter().chain(asked).all(|f| f.source.is_none())
         {
             return Cow::Borrowed(self);
         }
@@ -98,7 +101,13 @@ impl Resource {
             if let Some(gate) = &field.edit {
                 field.readonly |= !gate.passes(ctx, pid).await;
             }
+            field.fill_choices(ctx, pid).await;
             theirs.fields.push(field);
+        }
+        for action in &mut theirs.actions {
+            for field in &mut action.fields {
+                field.fill_choices(ctx, pid).await;
+            }
         }
         Cow::Owned(theirs)
     }
