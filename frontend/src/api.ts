@@ -24,6 +24,8 @@ export type Field = {
   revealable?: boolean;
   /** The app works out the choices, so a form asks for them again. */
   dynamic?: boolean;
+  /** The fields its choices follow. */
+  depends_on?: string[];
   /** What `tags` offer while typing, and whether nothing else is taken. */
   suggestions?: string[];
   only_suggestions?: boolean;

@@ -1,6 +1,6 @@
 //! CRUD on the rows of a resource.
 
-use std::{borrow::Cow, collections::HashMap};
+use std::collections::HashMap;
 
 use axum::{
     extract::{Path, Query, State},
@@ -380,19 +380,40 @@ pub(super) async fn options(
     State(state): State<StationState>,
     Path((name, field)): Path<(String, String)>,
     Query(asked): Query<Asked>,
+    // What the form says in the fields the choices depend on.
+    Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let owner = &*admin.resource(&state, &name, Action::Read).await?;
     let declared = owner.fields.iter().find(|f| f.key == field);
     // The app's own choices, read afresh.
-    if declared.is_some_and(|f| f.source.is_some()) {
-        let owner = match &asked.record {
-            Some(id) => owner.keeping(&stored(&admin, &state, owner, id).await?),
-            None => Cow::Borrowed(owner),
+    if let Some(declared) = declared.filter(|f| f.source.is_some()) {
+        let row = match &asked.record {
+            Some(id) => Some(stored(&admin, &state, owner, id).await?),
+            None => None,
         };
-        let choices = owner.fields.iter().filter(|f| f.key == field);
-        let choices = choices.flat_map(|f| admin.lang.messages.field(&owner, f).options);
+        let mut field = declared.clone();
+        if !field.depends_on.is_empty() {
+            let typed = owner.typed_parents(&field, &params);
+            let record = Resource::chosen_for(&field, row.as_ref(), &typed);
+            let can_choose = Resource::can_choose(&field, &record);
+            if can_choose {
+                let filled = field.fill_choices(&state.ctx, &admin.pid, Some(record));
+                filled.await;
+            } else {
+                field.options.clear();
+            }
+        }
+        // What the record holds stays on offer, unless it has to be made again.
+        if let Some(row) = &row {
+            let typed = owner.typed_parents(&field, &params);
+            if owner.moved(&typed, row).iter().all(|f| f.key != field.key) {
+                field.keep(row);
+            }
+        }
+        let choices = admin.lang.messages.field(owner, &field).options;
         return Ok(Json(
             choices
+                .into_iter()
                 .map(|c| json!({ "id": c.value, "label": c.label }))
                 .collect(),
         ));
@@ -417,10 +438,18 @@ pub(super) async fn options(
     let field = owner.fields.iter().find(|f| f.key == field);
     let narrowed = match field {
         Some(field) if asked.ids.is_none() && asked.any.is_none() => {
-            let record = match &asked.record {
+            let mut record = match &asked.record {
                 Some(id) => Some(stored(&admin, &state, owner, id).await?),
                 None => None,
             };
+            if !field.depends_on.is_empty() {
+                let typed = owner.typed_parents(field, &params);
+                let chosen = Resource::chosen_for(field, record.as_ref(), &typed);
+                if !Resource::can_choose(field, &chosen) {
+                    return Ok(Json(Vec::new()));
+                }
+                record = Some(chosen);
+            }
             owner
                 .offered(field, &state.ctx, &admin.pid, record.as_ref())
                 .await

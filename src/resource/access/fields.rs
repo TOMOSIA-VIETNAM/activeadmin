@@ -101,12 +101,12 @@ impl Resource {
             if let Some(gate) = &field.edit {
                 field.readonly |= !gate.passes(ctx, pid).await;
             }
-            field.fill_choices(ctx, pid).await;
+            field.fill_choices(ctx, pid, None).await;
             theirs.fields.push(field);
         }
         for action in &mut theirs.actions {
             for field in &mut action.fields {
-                field.fill_choices(ctx, pid).await;
+                field.fill_choices(ctx, pid, None).await;
             }
         }
         Cow::Owned(theirs)

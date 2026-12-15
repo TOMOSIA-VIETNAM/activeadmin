@@ -19,6 +19,7 @@ mod conditions;
 mod conflicts;
 mod counts;
 mod datetime;
+mod depends;
 mod duplicate;
 mod export;
 mod field_rules;

@@ -114,6 +114,9 @@ pub struct Field {
         serialize_with = "source::as_flag"
     )]
     pub(crate) source: Option<source::Source>,
+    /// Set by [`Field::depends_on`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) depends_on: Vec<String>,
     /// Set by [`Field::color`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) tones: BTreeMap<String, Tone>,
@@ -230,6 +233,7 @@ impl Field {
             options: Vec::new(),
             radio: false,
             source: None,
+            depends_on: Vec::new(),
             tones: BTreeMap::new(),
             suggestions: Vec::new(),
             only_suggestions: false,

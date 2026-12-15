@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::{Actor, Failure};
 use crate::{
     repo::Written,
-    resource::{relations, Link, Write},
+    resource::{relations, Choices, Link, Write},
     Action, Field, Id, Resource,
 };
 
@@ -98,6 +98,8 @@ impl Actor<'_> {
         let (input, resource) = self.unlocked(resource, input, &before)?;
         let resource = &*resource;
         let mut input = self.checked(resource, &input, write, Some(&before)).await?;
+        self.unsuited_unseen(resource, whole, &input, &before)
+            .await?;
         let links = take_links(resource, &mut input);
         let inputs = take_virtual(resource, &mut input);
         let input = resource
@@ -203,6 +205,111 @@ impl Actor<'_> {
         Ok((input, Cow::Owned(narrowed)))
     }
 
+    /// Errors, by field, for the choices in `input` that point at nothing on
+    /// offer, or no longer suit what they depend on.
+    async fn unsuited(
+        &self,
+        resource: &Resource,
+        input: &Map<String, Value>,
+        before: Option<&Value>,
+    ) -> Result<Map<String, Value>, Failure> {
+        let targets = self.target_rows(resource).await;
+        let all = &self.station.resources;
+        // A choice that depends on a field being changed is checked again,
+        // whether or not it was sent.
+        let moved = before.map_or_else(Vec::new, |row| resource.moved(input, row));
+        let mut checking = input.clone();
+        if let Some(row) = before {
+            for field in &moved {
+                let value = || row[&field.key].clone();
+                checking.entry(field.key.clone()).or_insert_with(value);
+            }
+        }
+        // What may stay as it is. A choice that moved has to be made again,
+        // except for links the user can't see, which are never dropped.
+        let mut held = before.cloned();
+        if let (Some(row), Some(held)) = (before, held.as_mut()) {
+            for field in &moved {
+                let db = &self.ctx.db;
+                let unseen = relations::unseen(db, all, field, &targets, row).await?;
+                held[&field.key] = match field.link {
+                    Some(_) => unseen.into_iter().map(Value::from).collect(),
+                    None => Value::Null,
+                };
+            }
+        }
+        let held = held.as_ref();
+        let mut narrowed = HashMap::new();
+        for field in &resource.fields {
+            let has_to_suit = field.writable() || moved.iter().any(|f| f.key == field.key);
+            if has_to_suit && checking.contains_key(&field.key) {
+                let typed;
+                let record = if field.depends_on.is_empty() {
+                    before
+                } else {
+                    typed = Resource::chosen_for(field, before, &checking);
+                    Some(&typed)
+                };
+                let condition = resource.offered(field, self.ctx, self.pid, record).await;
+                if let Some(condition) = condition {
+                    narrowed.insert(field.key.as_str(), condition);
+                }
+            }
+        }
+        let mut missing = relations::missing_references(
+            &self.ctx.db,
+            all,
+            resource,
+            &checking,
+            &relations::Limits {
+                rows: &targets,
+                narrowed,
+            },
+            held,
+            self.messages,
+        )
+        .await?;
+        let saving = Choices {
+            checking: &checking,
+            stored: before,
+            held,
+            moved: &moved,
+        };
+        let unoffered = resource.unoffered(self.ctx, self.pid, saving, self.messages);
+        missing.extend(unoffered.await);
+        Ok(missing)
+    }
+
+    /// The same, for dependent choices this user doesn't see but would leave
+    /// wrong. The errors name what they changed, not what they can't see.
+    async fn unsuited_unseen(
+        &self,
+        resource: &Resource,
+        whole: &Resource,
+        input: &Map<String, Value>,
+        before: &Value,
+    ) -> Result<(), Failure> {
+        let Some((narrow, followed)) = resource.unseen_dependents(whole) else {
+            return Ok(());
+        };
+        let wrong = self.unsuited(&narrow, input, Some(before)).await?;
+        let mut errors = Map::new();
+        for (child, parent) in followed {
+            if wrong.contains_key(&child) && input.contains_key(&parent) {
+                if let Some(field) = resource.fields.iter().find(|f| f.key == parent) {
+                    let label = self.messages.field_label(resource, field);
+                    let message = self.messages.t("errors.invalid", &[("field", &label)]);
+                    errors.insert(parent, message.into());
+                }
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(Failure::Invalid(errors))
+        }
+    }
+
     /// Validate a submitted record, including what its foreign keys point to.
     /// `before` is the record being changed.
     async fn checked(
@@ -216,34 +323,13 @@ impl Actor<'_> {
         let mut input = offering
             .check_input(input, self.messages, write)
             .map_err(Failure::Invalid)?;
-        let targets = self.target_rows(resource).await;
-        let all = &self.station.resources;
-        let mut narrowed = HashMap::new();
-        for field in resource.fields.iter().filter(|f| f.writable()) {
-            if input.contains_key(&field.key) {
-                let condition = resource.offered(field, self.ctx, self.pid, before).await;
-                if let Some(condition) = condition {
-                    narrowed.insert(field.key.as_str(), condition);
-                }
-            }
-        }
-        let missing = relations::missing_references(
-            &self.ctx.db,
-            all,
-            resource,
-            &input,
-            &relations::Limits {
-                rows: &targets,
-                narrowed,
-            },
-            before,
-            self.messages,
-        )
-        .await?;
+        let missing = self.unsuited(resource, &input, before).await?;
         if !missing.is_empty() {
             return Err(Failure::Invalid(missing));
         }
         if let Some(before) = before {
+            let targets = self.target_rows(resource).await;
+            let all = &self.station.resources;
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
         }

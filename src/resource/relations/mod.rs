@@ -219,33 +219,47 @@ pub(crate) async fn keep_unseen(
     input: &mut Map<String, Value>,
 ) -> Result<(), DbErr> {
     for field in owner.fields.iter().filter(|f| f.link.is_some()) {
-        let Some(target) = &field.target else {
-            continue;
-        };
-        let reach = reachable(targets, &target.resource);
-        let held = ids_in(&before[&field.key]);
-        let Some(other) = find(resources, &target.resource) else {
-            continue;
-        };
         let Some(Value::Array(links)) = input.get_mut(&field.key) else {
             continue;
         };
-        if matches!(reach, Rows::All) || held.is_empty() {
-            continue;
-        }
-        let wanted = held.len() as u64;
-        let seen = other
-            .repo
-            .pick(db, Some(held.clone()), wanted, reach)
-            .await?;
-        for id in held {
-            let unseen = !seen.iter().any(|row| id_of(row) == Some(id));
-            if unseen && !links.iter().any(|link| Id::from_json(link) == Some(id)) {
+        for id in unseen(db, resources, field, targets, before).await? {
+            if !links.iter().any(|link| Id::from_json(link) == Some(id)) {
                 links.push(id.into());
             }
         }
     }
     Ok(())
+}
+
+/// The links `before` holds in the many-to-many `field` that the user can't
+/// reach, and so can't have chosen to keep or drop.
+pub(crate) async fn unseen(
+    db: &DatabaseConnection,
+    resources: &[Resource],
+    field: &Field,
+    targets: &Targets<'_>,
+    before: &Value,
+) -> Result<Vec<Id>, DbErr> {
+    let Some(target) = &field.target else {
+        return Ok(Vec::new());
+    };
+    let reach = reachable(targets, &target.resource);
+    let held = ids_in(&before[&field.key]);
+    let Some(other) = find(resources, &target.resource) else {
+        return Ok(Vec::new());
+    };
+    if matches!(reach, Rows::All) || held.is_empty() {
+        return Ok(Vec::new());
+    }
+    let wanted = held.len() as u64;
+    let seen = other
+        .repo
+        .pick(db, Some(held.clone()), wanted, reach)
+        .await?;
+    Ok(held
+        .into_iter()
+        .filter(|id| !seen.iter().any(|row| id_of(row) == Some(*id)))
+        .collect())
 }
 
 /// Messages, by field, for foreign keys in `input` that point at nothing the

@@ -215,7 +215,7 @@ pub(in crate::resource) fn is_date(text: &str) -> bool {
 impl Field {
     /// Everything a submitted value goes through: conversion, the column's
     /// limits, the ready-made rules, the app's own, then hashing.
-    fn check_value(
+    pub(crate) fn check_value(
         &self,
         value: Option<&Value>,
         nullable: bool,
@@ -354,9 +354,12 @@ impl Field {
             },
             Kind::BelongsTo => Id::from_json(value).map(Value::from),
             Kind::Boolean => value.is_boolean().then(|| value.clone()),
+            // What suits this record is asked for afterwards, by `unoffered`.
             Kind::Select => value
                 .as_str()
-                .filter(|v| self.options.iter().any(|o| o.value == *v))
+                .filter(|v| {
+                    !self.depends_on.is_empty() || self.options.iter().any(|o| o.value == *v)
+                })
                 .map(Value::from),
         };
         converted.ok_or("errors.invalid")

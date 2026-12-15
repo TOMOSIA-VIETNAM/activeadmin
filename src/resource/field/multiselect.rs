@@ -39,15 +39,26 @@ impl Field {
             let text = item.as_str();
             text.is_some_and(|text| self.options.iter().any(|o| o.value == text))
         };
-        if !items.iter().all(offered) {
-            return Err("errors.invalid");
-        }
-        let chosen: Vec<&str> = self
-            .options
-            .iter()
-            .map(|o| o.value.as_str())
-            .filter(|value| items.iter().any(|item| item == value))
-            .collect();
+        // What suits the record is asked for afterwards, by `unoffered`.
+        let chosen: Vec<&str> = if self.depends_on.is_empty() {
+            if !items.iter().all(offered) {
+                return Err("errors.invalid");
+            }
+            self.options
+                .iter()
+                .map(|o| o.value.as_str())
+                .filter(|value| items.iter().any(|item| item == value))
+                .collect()
+        } else {
+            let mut chosen = Vec::new();
+            for item in items {
+                let value = item.as_str().ok_or("errors.invalid")?;
+                if !chosen.contains(&value) {
+                    chosen.push(value);
+                }
+            }
+            chosen
+        };
         match (chosen.is_empty(), self.required) {
             (true, true) => Err("errors.required"),
             (true, false) if nullable => Ok(Value::Null),

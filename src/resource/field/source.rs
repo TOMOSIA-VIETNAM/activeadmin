@@ -43,7 +43,8 @@ impl Field {
     /// ```
     ///
     /// It runs on every request that uses the resource, so keep it quick.
-    /// [`Choosing::record`] is `None`. A value a record already holds may stay,
+    /// [`Choosing::record`] is `None`, unless the field
+    /// [`depends_on`](Field::depends_on) others. A value a record already holds may stay,
     /// even when it's no longer offered.
     pub fn select_from<F, Fut>(key: &str, choices: F) -> Self
     where
@@ -58,14 +59,19 @@ impl Field {
     }
 
     /// Ask the app for this field's choices, as user `pid` gets them.
-    pub(crate) async fn fill_choices(&mut self, ctx: &AppContext, pid: &str) {
+    pub(crate) async fn fill_choices(
+        &mut self,
+        ctx: &AppContext,
+        pid: &str,
+        record: Option<Value>,
+    ) {
         let Some(Source(offer)) = self.source.clone() else {
             return;
         };
         let choosing = Choosing {
             ctx: ctx.clone(),
             user_pid: pid.to_string(),
-            record: None,
+            record,
         };
         let mut seen = HashSet::new();
         self.options = offer(choosing)
@@ -78,7 +84,7 @@ impl Field {
     }
 
     /// Offer what `record` already holds too, so saving it again is accepted.
-    fn keep(&mut self, record: &Value) {
+    pub(crate) fn keep(&mut self, record: &Value) {
         let held = match &record[&self.key] {
             Value::Array(items) => items.iter().filter_map(Value::as_str).collect(),
             value => value.as_str().into_iter().collect::<Vec<_>>(),
