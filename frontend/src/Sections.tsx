@@ -6,19 +6,20 @@ type Props = {
   resource: Resource;
   /** The fields this page shows. */
   fields: Field[];
-  render: (fields: Field[]) => ReactNode;
+  render: (fields: Field[], side?: boolean) => ReactNode;
   /** Messages per field; the tab holding the first one is opened. */
   errors?: Record<string, string>;
 };
 
-/** Fields without a section first, then panels, then one bar of tabs. */
+/** Fields without a section first, then panels, then one bar of tabs; a sidebar goes beside them all. */
 export default function Sections({ resource, fields, render, errors = {} }: Props) {
   const groups = resource.sections
     .map((section, index) => ({ ...section, index, fields: fields.filter((f) => f.section === index) }))
     .filter((g) => g.fields.length > 0);
   const loose = fields.filter((f) => f.section === null);
-  const panels = groups.filter((g) => !g.tab);
+  const panels = groups.filter((g) => !g.tab && !g.side);
   const tabs = groups.filter((g) => g.tab);
+  const side = groups.find((g) => g.side);
   const [chosen, setChosen] = useState<number>();
   const open = tabs.find((g) => g.index === chosen) ?? tabs[0];
   const failed = (list: Field[]) => list.some((f) => errors[f.key] || hasItemErrors(f.key, errors));
@@ -30,8 +31,8 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
     if (first) setChosen(first.index);
   }, [errors]);
 
-  return (
-    <div className="space-y-4">
+  const main = (
+    <div className="min-w-0 space-y-4">
       {loose.length > 0 && <div className="card">{render(loose)}</div>}
       {panels.map((g) => (
         <section key={g.index}>
@@ -66,6 +67,13 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
           ))}
         </div>
       )}
+    </div>
+  );
+  if (!side) return main;
+  return (
+    <div className="gap-4 space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:space-y-0">
+      {main}
+      <aside className="card">{render(side.fields, true)}</aside>
     </div>
   );
 }

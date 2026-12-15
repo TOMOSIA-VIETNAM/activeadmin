@@ -275,7 +275,10 @@ async fn panels_and_tabs_group_fields() {
     let docs = &meta["resources"][0];
     assert_eq!(
         docs["sections"],
-        json!([{ "label": "Basics", "tab": false }, { "label": "Files", "tab": true }])
+        json!([
+            { "label": "Basics", "tab": false, "side": false },
+            { "label": "Files", "tab": true, "side": false },
+        ])
     );
     assert_eq!(docs["fields"][0]["section"], 0);
     assert_eq!(docs["fields"][1]["section"], 1);

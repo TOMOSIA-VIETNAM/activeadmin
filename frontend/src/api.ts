@@ -71,6 +71,9 @@ export type Field = {
   help: string | null;
   placeholder: string | null;
   default: unknown;
+  width?: 'full' | 'two_thirds' | 'half' | 'third';
+  /** The label goes above the field. */
+  stacked?: boolean;
   /** Index into the resource's sections. */
   section: number | null;
   /** Drawn by the app's own script, registered under this name. */
@@ -119,7 +122,7 @@ export type Resource = {
   icon: string | null;
   fields: Field[];
   /** Panels and tabs that group the fields. */
-  sections: { label: string; tab: boolean }[];
+  sections: { label: string; tab: boolean; side: boolean }[];
   has_many: HasMany[];
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */

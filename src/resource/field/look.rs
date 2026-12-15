@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use super::bar::Bar;
+use super::layout::Width;
 use crate::resource::{Field, Kind, Language};
 
 /// What a value links to, for [`Field::protocol`].
@@ -48,6 +49,10 @@ pub(crate) struct Look {
     /// The fields of each item, for [`Field::repeater`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) items: Vec<Field>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) width: Option<Width>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) stacked: bool,
     /// Set by [`Field::progress`] and its neighbours.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bar: Option<Bar>,
