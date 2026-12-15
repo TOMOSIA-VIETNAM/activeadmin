@@ -145,12 +145,12 @@ impl Messages {
         };
         translated.help = text("help", &field.help);
         translated.placeholder = text("placeholders", &field.placeholder);
-        translated.look.key_label = text("key_labels", &field.look.key_label);
-        translated.look.value_label = text("value_labels", &field.look.value_label);
-        translated.look.add_label = text("add_labels", &field.look.add_label);
-        translated.look.remove_label = text("remove_labels", &field.look.remove_label);
+        translated.look.pairs.key_label = text("key_labels", &field.look.pairs.key_label);
+        translated.look.pairs.value_label = text("value_labels", &field.look.pairs.value_label);
+        translated.look.pairs.add_label = text("add_labels", &field.look.pairs.add_label);
+        translated.look.pairs.remove_label = text("remove_labels", &field.look.pairs.remove_label);
         // An item's fields are worded under their list: `links.label`.
-        for item in &mut translated.look.items {
+        for item in &mut translated.look.list.fields {
             let mut nested = item.clone();
             nested.key = format!("{}.{}", field.key, item.key);
             nested.label = self.item_label(resource, field, item);
@@ -168,7 +168,7 @@ impl Messages {
                 step.label = self.get_or(&path, &step.label);
             }
         }
-        for (key, hint) in &mut translated.look.row_hints {
+        for (key, hint) in &mut translated.look.pairs.row_hints {
             let path = format!("resources.{}.row_hints.{}.{key}", resource.name, field.key);
             *hint = self.get_or(&path, hint);
         }
@@ -338,10 +338,10 @@ mod tests {
             .value_label("Setting")
             .add_label("Add");
         let shown = vi.field(&resource, &field);
-        assert_eq!(shown.look.key_label.as_deref(), Some("Thuộc tính"));
-        assert_eq!(shown.look.value_label.as_deref(), Some("Setting"));
-        assert_eq!(shown.look.add_label.as_deref(), Some("Add"));
-        assert_eq!(shown.look.remove_label, None);
+        assert_eq!(shown.look.pairs.key_label.as_deref(), Some("Thuộc tính"));
+        assert_eq!(shown.look.pairs.value_label.as_deref(), Some("Setting"));
+        assert_eq!(shown.look.pairs.add_label.as_deref(), Some("Add"));
+        assert_eq!(shown.look.pairs.remove_label, None);
         vi.0.insert(
             "resources.parcels.row_hints.meta.owner".to_string(),
             "Người phụ trách".to_string(),
@@ -351,8 +351,8 @@ mod tests {
             .row_hint("owner", "Who")
             .row_hint("site", "Where");
         let shown = vi.field(&resource, &hinted);
-        assert_eq!(shown.look.row_hints["owner"], "Người phụ trách");
-        assert_eq!(shown.look.row_hints["site"], "Where");
+        assert_eq!(shown.look.pairs.row_hints["owner"], "Người phụ trách");
+        assert_eq!(shown.look.pairs.row_hints["site"], "Where");
     }
 
     #[test]
@@ -390,10 +390,10 @@ mod tests {
         let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
         let field = Field::repeater("links", [Field::text("label"), Field::text("url")]);
         let shown = vi.field(&resource, &field);
-        assert_eq!(shown.look.items[0].label, "Label");
-        assert_eq!(shown.look.items[1].label, "Địa chỉ");
-        assert_eq!(shown.look.items[1].help.as_deref(), Some("Đầy đủ"));
-        assert_eq!(shown.look.items[1].key, "url");
+        assert_eq!(shown.look.list.fields[0].label, "Label");
+        assert_eq!(shown.look.list.fields[1].label, "Địa chỉ");
+        assert_eq!(shown.look.list.fields[1].help.as_deref(), Some("Đầy đủ"));
+        assert_eq!(shown.look.list.fields[1].key, "url");
     }
 
     #[test]
