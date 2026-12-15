@@ -1,5 +1,6 @@
 //! The dashboard's cards: numbers, charts and records.
 
+mod chart;
 mod records;
 
 use std::{future::Future, pin::Pin, sync::Arc};
@@ -8,6 +9,8 @@ use loco_rs::app::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 
+pub(crate) use chart::ChartLoad;
+pub use chart::ChartSeries;
 pub use records::{CardDensity, CardRow};
 pub(crate) use records::{ListCard, TableCard};
 
@@ -18,6 +21,7 @@ type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 #[derive(Clone)]
 pub(crate) enum Source {
     Metric(Arc<Load>),
+    Chart(Arc<ChartLoad>),
     Table(TableCard),
     List(ListCard),
 }

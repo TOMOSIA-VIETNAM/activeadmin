@@ -20,6 +20,39 @@ Station::new("My App")
 Limit a card to some users with `.authorize(|ctx, user_pid| async move { ... })`.
 Translate headings under `groups.Shop` and card titles under `cards.users`.
 
+### Chart cards
+
+`Card::line`, `Card::area`, `Card::column` and `Card::stacked` take named
+series. Use the same category labels across series to compare values.
+`Card::pie` and `Card::donut` take a single list of (label, value) pairs.
+
+```rust
+use stationmaster::{Card, ChartSeries, Station};
+
+Station::new("Shop")
+    .card(Card::line("activity", "Sales and returns", |_| async {
+        Ok(vec![
+            ChartSeries::new("Sales", vec![("Jan".into(), 12.0), ("Feb".into(), 17.0)]),
+            ChartSeries::new("Returns", vec![("Jan".into(), 2.0), ("Feb".into(), 3.0)]),
+        ])
+    }))
+    .card(Card::pie("stock", "Stock by status", |_| async {
+        Ok(vec![("Draft".into(), 3.0), ("Published".into(), 12.0)])
+    }));
+```
+
+Categories appear in the order they first occur across series. Missing values
+leave gaps. For chronological charts, include the complete sequence of
+categories in your first series when possible. Values must be finite, and pie
+and donut values must be nonnegative. Use each category at most once within a
+series. An invalid query result shows an error on its card.
+
+Empty charts, including pies with only zero values, show the usual empty card
+message. Customize it with `.empty_message(...)` or `card_empty.<key>` in app
+locales. Category and series labels come from the query. Charts use the panel's
+brand color for the first series or slice, follow the system color scheme, and
+offer a keyboard-accessible table of their data.
+
 ### Table and list cards
 
 Use a table for custom query results, with a key and label per header. Return
