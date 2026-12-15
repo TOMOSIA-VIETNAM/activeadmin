@@ -10,6 +10,8 @@ import { NotFoundPage } from './ErrorPage';
 import Form from './Form';
 import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from './i18n';
+import { setNoticeTimeout } from './noticeTimeout';
+import { recall, remember } from './stored';
 import List from './List';
 import Login from './Login';
 import Menu from './Menu';
@@ -19,7 +21,7 @@ import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from './Show';
 import UserMenu from './UserMenu';
 
-const SIDEBAR = 'stationmaster_sidebar';
+const SIDEBAR = 'sidebar';
 
 // Routes under `/admin`: nothing (the dashboard, if any), {resource}, {resource}/new,
 // {resource}/{id}[/edit], and _pages/{key} for the app's own pages.
@@ -40,9 +42,9 @@ export default function App() {
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
   // Whether the sidebar is down to its icons, on a wide one. Kept for next time.
-  const [narrow, setNarrow] = useState(() => localStorage.getItem(SIDEBAR) === 'narrow');
+  const [narrow, setNarrow] = useState(() => recall(SIDEBAR) === 'narrow');
   const collapse = () => {
-    localStorage.setItem(SIDEBAR, narrow ? 'wide' : 'narrow');
+    remember(SIDEBAR, narrow ? 'wide' : 'narrow');
     setNarrow(!narrow);
   };
 
@@ -83,7 +85,10 @@ export default function App() {
   useEffect(() => {
     if (!loggedIn) return;
     request<Meta>('/admin/api/meta')
-      .then(setMeta)
+      .then((loaded) => {
+        setNoticeTimeout(loaded.notice_timeout);
+        setMeta(loaded);
+      })
       .catch((e) => {
         // Not allowed into the panel at all. Elsewhere a 403 is about one
         // action, and the user stays signed in.

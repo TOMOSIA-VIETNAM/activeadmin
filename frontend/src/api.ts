@@ -154,7 +154,7 @@ export type Resource = {
 };
 /** A page of the app's own. */
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
-export type Meta = { title: string; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
+export type Meta = { title: string; notice_timeout: number | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
 export type Card = { key: string; label: string; error?: string; data?: { value?: unknown; bars?: Bar[] } };
 /** A record's primary key: a number, or a UUID as text. */

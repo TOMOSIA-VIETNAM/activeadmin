@@ -44,6 +44,8 @@ pub struct Station {
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::notice_timeout`].
+    pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
     pub(crate) authorize: Authorize,
 }
@@ -61,6 +63,7 @@ impl Station {
             pages: Vec::new(),
             scripts: Vec::new(),
             history: None,
+            notice_timeout: None,
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
         }
@@ -106,6 +109,18 @@ impl Station {
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
+        self
+    }
+
+    /// Hide what an action reported ("Saved") after this long. Without it a
+    /// notice stays until the user leaves the page. It must be more than zero.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").notice_timeout(Duration::from_secs(5))
+    /// ```
+    #[must_use]
+    pub fn notice_timeout(mut self, timeout: Duration) -> Self {
+        self.notice_timeout = Some(timeout);
         self
     }
 
