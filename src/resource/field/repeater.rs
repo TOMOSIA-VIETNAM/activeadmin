@@ -8,24 +8,6 @@ use super::constraints::Complaint;
 use crate::i18n::Messages;
 use crate::resource::{Field, Kind, Resource};
 
-/// What an item's field may be: the kinds that take a value of their own and
-/// need nothing from the record around them.
-const ITEM_KINDS: [Kind; 13] = [
-    Kind::Text,
-    Kind::Textarea,
-    Kind::Email,
-    Kind::Number,
-    Kind::Boolean,
-    Kind::Select,
-    Kind::Date,
-    Kind::Time,
-    Kind::Datetime,
-    Kind::Tags,
-    Kind::MultiSelect,
-    Kind::Code,
-    Kind::Markdown,
-];
-
 /// What a repeater's items are, sent to the interface with the field.
 #[derive(Clone, Debug, Default, Serialize)]
 pub(crate) struct Items {
@@ -104,7 +86,7 @@ impl Field {
             if key.trim().is_empty() || items[..at].iter().any(|other| other.key == *key) {
                 return Some(format!("item field `{key}` needs a key of its own"));
             }
-            if !ITEM_KINDS.contains(&item.kind) {
+            if !item.kind.can_be_in_an_item() {
                 return Some(format!(
                     "item field `{key}` can't be a {:?}; an item takes simple fields only",
                     item.kind

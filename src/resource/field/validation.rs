@@ -322,15 +322,7 @@ impl Field {
             return Ok(Value::Bool(false));
         }
         if blank {
-            let text = matches!(
-                self.kind,
-                Kind::Text
-                    | Kind::Textarea
-                    | Kind::Code
-                    | Kind::Markdown
-                    | Kind::Email
-                    | Kind::RichText
-            );
+            let text = self.kind.blank_is_empty_text();
             return match (self.required, nullable) {
                 (false, true) => Ok(Value::Null),
                 (false, false) if text => Ok(Value::String(String::new())),

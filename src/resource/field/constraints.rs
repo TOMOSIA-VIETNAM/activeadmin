@@ -211,16 +211,8 @@ impl Field {
     /// What's wrong with the rules declared on this field, if anything.
     pub(crate) fn bad_constraint(&self) -> Option<String> {
         let rules = &self.constraints;
-        let typed = matches!(
-            self.kind,
-            Kind::Text
-                | Kind::Textarea
-                | Kind::Code
-                | Kind::Markdown
-                | Kind::Email
-                | Kind::Password
-        );
-        if !typed && (rules.min_len.is_some() || rules.max_len.is_some() || rules.pattern.is_some())
+        if !self.kind.takes_text_rules()
+            && (rules.min_len.is_some() || rules.max_len.is_some() || rules.pattern.is_some())
         {
             return Some("only text can have a length or a pattern".into());
         }
@@ -250,19 +242,7 @@ impl Field {
         if let Some(Err(error)) = &rules.pattern {
             return Some(format!("bad pattern: {error}"));
         }
-        let comparable = matches!(
-            self.kind,
-            Kind::Text
-                | Kind::Textarea
-                | Kind::Email
-                | Kind::Number
-                | Kind::Money
-                | Kind::Select
-                | Kind::Date
-                | Kind::Time
-                | Kind::BelongsTo
-        );
-        if rules.unique.is_some() && !comparable {
+        if rules.unique.is_some() && !self.kind.can_be_unique() {
             return Some("this kind of field can't be unique".into());
         }
         None
