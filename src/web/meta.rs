@@ -232,6 +232,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     };
     Json(json!({
         "title": state.station.title,
+        "notice_timeout": state.station.notice_timeout.map(|t| t.as_millis() as u64),
         "user": user,
         "search": search,
         "pages": pages,

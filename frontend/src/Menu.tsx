@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta } from './api';
 import Icon, { MenuIcon } from './components/Icon';
 import Tip from './components/Tip';
 import { t } from './i18n';
 import { href } from './route';
+import { recallList, rememberList, toggled } from './stored';
+
+const FOLDED = 'menu_folded';
 
 type Props = {
   meta: Meta;
@@ -39,6 +42,13 @@ function grouped(meta: Meta) {
 
 export default function Menu({ meta, current, narrow }: Props) {
   const here = (href: string) => (href === current ? 'page' : undefined);
+  // The groups folded away, kept for next time.
+  const [folded, setFolded] = useState(() => recallList(FOLDED));
+  const fold = (key: string) => {
+    const next = toggled(folded, key);
+    setFolded(next);
+    rememberList(FOLDED, next);
+  };
   // Room for icons only if anything has one, so the labels line up.
   const icons = [...meta.resources.filter((r) => r.in_menu), ...meta.pages].some((e) => e.icon);
   const entry = (to: string, label: string, drawn: ReactNode) => (
@@ -57,12 +67,25 @@ export default function Menu({ meta, current, narrow }: Props) {
   return (
     <nav className="flex flex-col gap-3">
       {meta.dashboard && entry(href(), t('app.dashboard'), icons || narrow ? <Icon name="home" /> : null)}
-      {grouped(meta).map(([key, { heading, members }]) => (
-        <div key={key} className={`flex flex-col gap-0.5 ${narrow ? 'md:border-t md:border-slate-200 md:pt-2' : ''}`}>
-          <p className={`px-2.5 pb-0.5 text-xs font-medium text-slate-500 ${narrow ? 'md:sr-only' : ''}`}>{heading}</p>
-          {members.map((e) => entry(e.href, e.label, e.icon ? <MenuIcon icon={e.icon} /> : null))}
-        </div>
-      ))}
+      {grouped(meta).map(([key, { heading, members }]) => {
+        // Only the icons are left when narrow, so nothing is folded then; nor
+        // is the group of the page being looked at, so it can be found.
+        const open = narrow || !folded.includes(key) || members.some((e) => e.href === current);
+        return (
+          <div key={key} className={`flex flex-col gap-0.5 ${narrow ? 'md:border-t md:border-slate-200 md:pt-2' : ''}`}>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => fold(key)}
+              className={`flex cursor-pointer items-center gap-1 px-2.5 pb-0.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800 ${narrow ? 'md:sr-only' : ''}`}
+            >
+              <span aria-hidden className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+              {heading}
+            </button>
+            {open && members.map((e) => entry(e.href, e.label, e.icon ? <MenuIcon icon={e.icon} /> : null))}
+          </div>
+        );
+      })}
     </nav>
   );
 }

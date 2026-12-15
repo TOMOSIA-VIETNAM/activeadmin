@@ -15,6 +15,7 @@ use crate::resource::{relations, Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
 impl Station {
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
+        self.check_notice_timeout()?;
         self.check_cards()?;
         self.check_pages()?;
         self.check_history()?;
@@ -40,6 +41,15 @@ impl Station {
             self.check_relations(resource).map_err(found_in)?;
         }
         Ok(())
+    }
+
+    fn check_notice_timeout(&self) -> Result<()> {
+        match self.notice_timeout {
+            Some(timeout) if timeout.is_zero() => Err(Error::Message(
+                "admin station: `notice_timeout` must be more than zero".to_string(),
+            )),
+            _ => Ok(()),
+        }
     }
 
     fn check_cards(&self) -> Result<()> {

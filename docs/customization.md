@@ -107,3 +107,21 @@ field's value is its text while being edited. Both also get a last argument with
 `field`, and `show` with the whole `record`. Set text with `textContent`, not
 `innerHTML`: values come from your database. The script is public, so keep
 secrets out of it.
+
+## What the panel remembers
+
+The browser keeps how the panel looks for next time, nothing about the data:
+
+- whether the sidebar is down to its icons;
+- which menu groups are folded (click a group's heading; the group of the page
+  being looked at stays open, so it can be found);
+- the tab last opened on each resource's forms and pages.
+
+A notice that an action leaves ("Repriced 1") stays until the user leaves the
+page. To have it go by itself:
+
+```rust
+Station::new("Shop").notice_timeout(Duration::from_secs(5))
+```
+
+`mount` refuses a timeout of zero.

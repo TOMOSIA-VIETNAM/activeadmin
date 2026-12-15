@@ -43,6 +43,7 @@ mod many_files;
 mod markdown;
 mod menu;
 mod money;
+mod notices;
 mod options;
 mod overrides;
 mod pages;

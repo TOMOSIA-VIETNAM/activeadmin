@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Field, Resource } from './api';
 import { hasItemErrors } from './repeater';
+import { recall, remember } from './stored';
 
 type Props = {
   resource: Resource;
@@ -20,7 +21,8 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
   const panels = groups.filter((g) => !g.tab && !g.side);
   const tabs = groups.filter((g) => g.tab);
   const side = groups.find((g) => g.side);
-  const [chosen, setChosen] = useState<number>();
+  const place = `tab_${resource.name}`;
+  const [chosen, setChosen] = useState<number | undefined>(() => tabs.find((g) => g.label === recall(place))?.index);
   const open = tabs.find((g) => g.index === chosen) ?? tabs[0];
   const failed = (list: Field[]) => list.some((f) => errors[f.key] || hasItemErrors(f.key, errors));
 
@@ -49,7 +51,10 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
                 type="button"
                 role="tab"
                 aria-selected={g === open}
-                onClick={() => setChosen(g.index)}
+                onClick={() => {
+                  setChosen(g.index);
+                  remember(place, g.label);
+                }}
                 className={`-mb-px cursor-pointer border-b-2 px-3 py-1.5 text-sm font-medium ${
                   g === open ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
