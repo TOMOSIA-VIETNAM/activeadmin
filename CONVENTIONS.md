@@ -34,9 +34,12 @@
   compile until it has been decided there.
 - How to use a feature is written in `docs/`, on the page it belongs to. The
   README only introduces the panel and points there.
-- After editing `frontend/src`, rebuild and commit `frontend/dist`. Its files
-  have no hash in their names, so a change touches only the files it changes;
-  when two pull requests still collide there, merge main and build again
-  rather than merging the files.
+- `frontend/dist` is built by CI after a merge (`.github/workflows/dist.yml`), not
+  by whoever edits `frontend/src`, and a pull request that carries it fails CI:
+  two builds always collided. Its files have no hash in their names, so a build
+  touches only the files a change touches. To see a change, run `npm run dev` in
+  `frontend` (it proxies to the app on :5150), or `npm run build` and the app,
+  and leave `frontend/dist` out of the commit. Before a release, check that the
+  last commit on main touching `frontend/` has its build after it.
 - Logic in the UI that can be kept apart from React has tests beside it, run
   with `npm test` in `frontend` (Node 22.18 or newer).
