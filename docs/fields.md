@@ -199,6 +199,10 @@ values: any other key sent to the API is refused. It's left out of the table,
 shown as a list of pairs on a record's page, and as `key: value; key: value` in
 the CSV and history. To store any other JSON, use `json`.
 
+The columns are headed "Key" and "Value"; `key_label("Property")` and
+`value_label("Setting")` change them for one field, and
+`resources.products.key_labels.meta` and `value_labels.meta` translate them.
+
 ### Tags
 
 Short labels typed one after another, for a JSON column that holds an array of

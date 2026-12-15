@@ -8,6 +8,9 @@ type Props = {
   onChange: (value: Record<string, string> | string[][]) => void;
   /** The only keys there are; the rows can't be added, removed or renamed. */
   fixed?: string[];
+  /** What the columns are headed, instead of the usual. */
+  keyLabel?: string;
+  valueLabel?: string;
   disabled?: boolean;
 };
 
@@ -15,7 +18,9 @@ type Props = {
  * Rows of a key and a value. Drawn from the value once: afterwards the rows
  * are held here and each change reports what they make.
  */
-export default function KeyValueInput({ id, value, onChange, fixed = [], disabled }: Props) {
+export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabel, valueLabel, disabled }: Props) {
+  const keyHead = keyLabel ?? t('form.key_header');
+  const valueHead = valueLabel ?? t('form.value_header');
   const [rows, setRows] = useState<Pair[]>(() => toPairs(value, fixed));
   const change = (next: Pair[]) => {
     setRows(next);
@@ -30,8 +35,8 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], disable
     <div id={id} className="space-y-1.5">
       {rows.length > 0 && (
         <div className="grid grid-cols-[minmax(6rem,1fr)_minmax(8rem,2fr)_auto] items-center gap-x-2 gap-y-1.5 text-sm">
-          <span className="text-xs font-medium text-slate-500">{t('form.key_header')}</span>
-          <span className="text-xs font-medium text-slate-500">{t('form.value_header')}</span>
+          <span className="text-xs font-medium text-slate-500">{keyHead}</span>
+          <span className="text-xs font-medium text-slate-500">{valueHead}</span>
           <span />
           {rows.map((row, i) => (
             <div key={row.id} className="contents">
@@ -40,7 +45,7 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], disable
               ) : (
                 <input
                   className={`input ${twice(row) ? 'border-red-400' : ''}`}
-                  aria-label={t('form.key_header')}
+                  aria-label={keyHead}
                   value={row.key}
                   disabled={disabled}
                   onChange={(e) => edit(i, 'key', e.target.value)}
@@ -48,7 +53,7 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], disable
               )}
               <input
                 className="input"
-                aria-label={row.key || t('form.value_header')}
+                aria-label={row.key || valueHead}
                 value={row.value}
                 disabled={disabled}
                 onChange={(e) => edit(i, 'value', e.target.value)}

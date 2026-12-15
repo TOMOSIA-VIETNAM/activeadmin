@@ -162,6 +162,7 @@ errors:
   confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"
+  key_rows: "%{field} cần một khoá ở mỗi dòng, không trùng nhau"
   too_short: "%{field} phải có ít nhất %{count} ký tự"
   too_long: "%{field} không được quá %{count} ký tự"
   bad_format: "%{field} không đúng định dạng"

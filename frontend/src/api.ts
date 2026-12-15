@@ -26,6 +26,9 @@ export type Field = {
   language?: string;
   /** The only keys a `key_value` field has. */
   fixed_keys?: string[];
+  /** What a `key_value` field heads its columns. */
+  key_label?: string;
+  value_label?: string;
   revealable?: boolean;
   /** The app works out the choices, so a form asks for them again. */
   dynamic?: boolean;

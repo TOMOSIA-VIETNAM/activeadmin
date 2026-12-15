@@ -317,6 +317,10 @@ impl Field {
             };
         }
         let value = value.expect("not blank");
+        // What the form sends while two rows share a key, or a row has none.
+        if self.kind == Kind::KeyValue && value.is_array() {
+            return Err("errors.key_rows");
+        }
         let converted = match self.kind {
             Kind::Text
             | Kind::Textarea

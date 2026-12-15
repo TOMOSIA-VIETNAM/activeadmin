@@ -26,6 +26,22 @@ impl Field {
         self
     }
 
+    /// What the column of keys is headed, instead of "Key". Translate it with
+    /// `resources.{resource}.key_labels.{field}`.
+    #[must_use]
+    pub fn key_label(mut self, label: &str) -> Self {
+        self.look.key_label = Some(label.to_string());
+        self
+    }
+
+    /// What the column of values is headed, instead of "Value". Translate it
+    /// with `resources.{resource}.value_labels.{field}`.
+    #[must_use]
+    pub fn value_label(mut self, label: &str) -> Self {
+        self.look.value_label = Some(label.to_string());
+        self
+    }
+
     /// Whether `pairs` is a key-value field's value: text values under keys
     /// that aren't blank, and among the fixed ones where there are any.
     pub(crate) fn fits_pairs(&self, pairs: &Map<String, Value>) -> bool {

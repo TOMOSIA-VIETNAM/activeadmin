@@ -43,7 +43,9 @@ async fn app() -> App {
     ctx.db.execute(&table).await.unwrap();
     let fields = vec![
         Field::text("name"),
-        Field::key_value("meta"),
+        Field::key_value("meta")
+            .key_label("Property")
+            .value_label("Setting"),
         Field::key_value("specs").fixed_keys(&["color", "size"]),
     ];
     App {
@@ -71,12 +73,24 @@ async fn anything_but_text_under_a_key_is_refused() {
         json!({ "a": 1 }),
         json!({ "a": { "b": "c" } }),
         json!({ "  ": "blank key" }),
-        // What the form sends while two rows share a key.
-        json!([["a", "1"], ["a", "2"]]),
     ] {
         let (status, body) = app.post(GADGETS, json!({ "name": "A", "meta": bad })).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{bad}: {body}");
         assert!(body["errors"]["meta"].is_string(), "{bad}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn two_rows_with_one_key_are_told_so() {
+    let app = app().await;
+    // What the form sends while two rows share a key, or one has none.
+    for rows in [json!([["a", "1"], ["a", "2"]]), json!([["", "x"]])] {
+        let (status, body) = app
+            .post(GADGETS, json!({ "name": "A", "meta": rows }))
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{rows}: {body}");
+        let message = body["errors"]["meta"].as_str().unwrap();
+        assert!(message.contains("key on every row"), "{message}");
     }
 }
 
@@ -104,6 +118,9 @@ async fn the_interface_is_told_the_fixed_keys() {
     let fields = &meta["resources"][0]["fields"];
     assert_eq!(fields[1]["kind"], "key_value");
     assert_eq!(fields[1]["fixed_keys"], serde_json::Value::Null);
+    assert_eq!(fields[1]["key_label"], "Property");
+    assert_eq!(fields[1]["value_label"], "Setting");
+    assert_eq!(fields[2]["key_label"], serde_json::Value::Null);
     assert_eq!(fields[2]["fixed_keys"], json!(["color", "size"]));
 }
 
@@ -124,6 +141,7 @@ async fn refuses_fixed_keys_that_cannot_work() {
     let ctx = context().await;
     for fields in [
         vec![Field::text("name").fixed_keys(&["a"])],
+        vec![Field::text("name").key_label("Key")],
         vec![Field::key_value("meta").fixed_keys(&["a", "a"])],
         vec![Field::key_value("meta").fixed_keys(&[" "])],
     ] {

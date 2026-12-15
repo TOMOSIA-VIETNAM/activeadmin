@@ -29,6 +29,10 @@ pub(crate) struct Look {
     pub(crate) language: Option<Language>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) fixed_keys: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) key_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) value_label: Option<String>,
 }
 
 impl Field {
@@ -83,8 +87,12 @@ impl Field {
             Some("only a `password` can be `revealable`")
         } else if look.language.is_some() && self.kind != Kind::Code {
             Some("only `code` has a `language`")
-        } else if !look.fixed_keys.is_empty() && self.kind != Kind::KeyValue {
-            Some("only `key_value` has `fixed_keys`")
+        } else if (!look.fixed_keys.is_empty()
+            || look.key_label.is_some()
+            || look.value_label.is_some())
+            && self.kind != Kind::KeyValue
+        {
+            Some("only `key_value` has `fixed_keys`, a `key_label` or a `value_label`")
         } else if look.fixed_keys.iter().any(|key| key.trim().is_empty()) {
             Some("a fixed key can't be blank")
         } else if look

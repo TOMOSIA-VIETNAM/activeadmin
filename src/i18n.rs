@@ -135,6 +135,8 @@ impl Messages {
         };
         translated.help = text("help", &field.help);
         translated.placeholder = text("placeholders", &field.placeholder);
+        translated.look.key_label = text("key_labels", &field.look.key_label);
+        translated.look.value_label = text("value_labels", &field.look.value_label);
         for choice in &mut translated.options {
             choice.label = self.option_label(resource, &field.key, &choice.value, &choice.label);
             if let Some(group) = &choice.group {
@@ -286,6 +288,22 @@ mod tests {
         let options = vi.field(&resource, &field).options;
         assert_eq!(options[0].group.as_deref(), Some("Miền Bắc"));
         assert_eq!(options[1].group.as_deref(), Some("South"));
+    }
+
+    #[test]
+    fn the_headings_of_key_value_rows_are_translated() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.key_labels.meta".to_string(),
+            "Thuộc tính".to_string(),
+        );
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::key_value("meta")
+            .key_label("Property")
+            .value_label("Setting");
+        let shown = vi.field(&resource, &field);
+        assert_eq!(shown.look.key_label.as_deref(), Some("Thuộc tính"));
+        assert_eq!(shown.look.value_label.as_deref(), Some("Setting"));
     }
 
     #[test]
