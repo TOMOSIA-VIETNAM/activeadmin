@@ -2,6 +2,7 @@
 //! some kinds need besides.
 
 mod accept;
+mod bar;
 mod code;
 mod columns;
 mod computed;

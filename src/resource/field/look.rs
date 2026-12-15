@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use super::bar::Bar;
 use crate::resource::{Field, Kind, Language};
 
 /// What a value links to, for [`Field::protocol`].
@@ -41,6 +42,9 @@ pub(crate) struct Look {
     pub(crate) add_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remove_label: Option<String>,
+    /// Set by [`Field::progress`] and its neighbours.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) bar: Option<Bar>,
 }
 
 impl Field {
@@ -83,6 +87,8 @@ impl Field {
         let look = &self.look;
         if look.toggle && self.kind != Kind::Boolean {
             Some("only a `boolean` can be a `toggle`")
+        } else if let Some(why) = self.bad_bar() {
+            Some(why)
         } else if look.protocol.is_some() && self.kind != Kind::Text {
             Some("only `text` takes a `protocol`")
         } else if look.rows.is_some()

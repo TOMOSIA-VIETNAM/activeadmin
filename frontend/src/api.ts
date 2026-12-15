@@ -1,5 +1,7 @@
 import { chosenLocale } from './i18n';
 
+export type Step = { at: number; label: string };
+export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: Tone; step?: number };
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'aggregate';
 
@@ -29,6 +31,8 @@ export type Field = {
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;
+  /** Set on a number shown as a bar. */
+  bar?: FieldBar;
   add_label?: string;
   remove_label?: string;
   /** What to show in the empty value of a fixed key. */

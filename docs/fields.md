@@ -209,6 +209,34 @@ row's empty value; translate it with `resources.products.row_hints.specs.color`.
 `add_label("Add property")` and `remove_label("Delete %{key}")` word the two
 buttons, with `add_labels` and `remove_labels` to translate them.
 
+### Progress
+
+A number shown as a bar, in the list and on the record's page:
+
+```rust
+Field::progress("completion").suffix("%")   // 0 to 100
+Field::number("raised").full_at(50_000)     // full at 50,000
+Field::number("raised").steps(&[(5000, "Start"), (20000, "Seed"), (50000, "Goal")])
+Field::progress("health").bar_color(Tone::Success)
+```
+
+It is a `number` in every other way: stored, typed, filtered and exported as
+one. The form adds a slider beside the number box; it moves by the field's
+`step` if it has one, else by a hundredth of the bar.
+
+- `progress` is 0 to 100. `full_at` sets where the bar is full, and is also
+  the most the value can be (a larger one is refused with a 422).
+- `steps` marks places along the bar. The bar shows a tick for each and, beside
+  the figure, the last mark the value has reached. Unless `full_at` says
+  otherwise, the bar is full at the last step.
+- `suffix` goes after the figure; `bar_color` takes the same `Tone`s as a
+  select's colors.
+- Translate with `resources.products.suffixes.completion` and
+  `resources.products.steps.raised.20000` (the step's number).
+
+`mount` refuses a bar on anything but a number, a `full_at` of 0 or less, a
+step without a label, two steps at one number, and a step beyond the full mark.
+
 ### Tags
 
 Short labels typed one after another, for a JSON column that holds an array of

@@ -22,6 +22,8 @@ import RadioGroup from './RadioGroup';
 import TagsInput from './TagsInput';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
+import ProgressBar from './ProgressBar';
+import ProgressInput from './ProgressInput';
 import { href } from './route';
 
 // The editor is bigger than the rest of the panel: fetch it only when needed.
@@ -77,8 +79,10 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     return <Custom redraw={row} draw={(el) => show(el, value, { field, record: row })} fallback={String(value)} />;
   }
   switch (field.kind) {
-    case 'number':
+    case 'number': {
+      if (field.bar) return <ProgressBar bar={field.bar} value={Number(value)} label={field.label} large={large} />;
       return <span className="tabular-nums">{Number(value).toLocaleString(locale())}</span>;
+    }
     case 'money': {
       const currency = currencyOf(field, row);
       if (!currency) break;
@@ -499,6 +503,9 @@ function BuiltIn(props: InputProps) {
           onChange={(e) => onChange(e.target.checked)}
         />
       );
+    case 'number':
+      if (field.bar) return <ProgressInput id={field.key} label={field.label} bar={field.bar} value={value} onChange={onChange} box={common} />;
+      return <input {...common} inputMode="decimal" value={text} onChange={(e) => onChange(e.target.value)} />;
     case 'select':
       if (field.radio) {
         return <RadioGroup label={field.label} value={text} onChange={onChange} options={field.options} none={field.required ? undefined : t('form.no_choice')} />;
@@ -508,7 +515,7 @@ function BuiltIn(props: InputProps) {
       return (
         <input
           {...common}
-          inputMode={field.kind === 'number' ? 'decimal' : 'text'}
+          inputMode="text"
           value={text}
           onChange={(e) => onChange(e.target.value)}
         />
