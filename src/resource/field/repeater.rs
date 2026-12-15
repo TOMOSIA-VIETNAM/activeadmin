@@ -159,10 +159,19 @@ impl Resource {
                 }
             }
         }
-        if errors.is_empty() {
-            Ok(Value::Array(kept))
-        } else {
-            Err(errors)
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        // The app's own rules on the field see the whole list, once each item
+        // has passed its own.
+        let kept = Value::Array(kept);
+        match field.rules.check(&kept) {
+            Ok(()) => Ok(kept),
+            Err(message) => {
+                let mut errors = Map::new();
+                errors.insert(field.key.clone(), message.into());
+                Err(errors)
+            }
         }
     }
 }
