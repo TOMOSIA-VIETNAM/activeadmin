@@ -1,0 +1,45 @@
+name: Build the interface
+
+# The crate embeds `frontend/dist`, so apps using it don't need Node. It is
+# built here, after a merge, rather than in each pull request: two pull
+# requests that each carried a build always collided.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '!frontend/dist/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dist
+  cancel-in-progress: false
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Commit the build, if it changed
+        run: |
+          if [ -z "$(git status --porcelain frontend/dist)" ]; then
+            echo "The build is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A frontend/dist
+          git commit -m "Build the interface [skip ci]"
+          git push

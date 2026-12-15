@@ -60,12 +60,9 @@ See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 cargo test
 ```
 
-`frontend/dist` is committed and embedded in the crate. After editing
-`frontend/src`:
-
-```sh
-cd frontend && npm install && npm run build
-```
+`frontend/dist` is committed and embedded in the crate, but a pull request
+leaves it alone: CI builds it after the merge. To work on the interface, run
+the app on port 5150 and, in `frontend`, `npm install && npm run dev`.
 
 ## License
 
