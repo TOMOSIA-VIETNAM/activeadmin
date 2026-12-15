@@ -29,6 +29,8 @@ export type Field = {
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;
+  add_label?: string;
+  remove_label?: string;
   /** What to show in the empty value of a fixed key. */
   row_hints?: Record<string, string>;
   revealable?: boolean;

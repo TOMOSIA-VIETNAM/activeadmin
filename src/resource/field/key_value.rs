@@ -59,6 +59,24 @@ impl Field {
         self
     }
 
+    /// What the button that adds a row says, instead of "Add a row". Translate
+    /// it with `resources.{resource}.add_labels.{field}`. With `fixed_keys`
+    /// there's no such button.
+    #[must_use]
+    pub fn add_label(mut self, label: &str) -> Self {
+        self.look.add_label = Some(label.to_string());
+        self
+    }
+
+    /// What the button that removes a row is called, to a screen reader and as
+    /// its tooltip, instead of "Remove {key}". `%{key}` is the row's key.
+    /// Translate it with `resources.{resource}.remove_labels.{field}`.
+    #[must_use]
+    pub fn remove_label(mut self, label: &str) -> Self {
+        self.look.remove_label = Some(label.to_string());
+        self
+    }
+
     /// Whether `pairs` is a key-value field's value: text values under keys
     /// that aren't blank, and among the fixed ones where there are any.
     pub(crate) fn fits_pairs(&self, pairs: &Map<String, Value>) -> bool {

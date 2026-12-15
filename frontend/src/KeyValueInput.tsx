@@ -13,6 +13,9 @@ type Props = {
   valueLabel?: string;
   /** What to show in the empty value of a key. */
   hints?: Record<string, string>;
+  /** What the buttons say, instead of the usual; `%{key}` is the row's key. */
+  addLabel?: string;
+  removeLabel?: string;
   disabled?: boolean;
 };
 
@@ -20,9 +23,10 @@ type Props = {
  * Rows of a key and a value. Drawn from the value once: afterwards the rows
  * are held here and each change reports what they make.
  */
-export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabel, valueLabel, hints = {}, disabled }: Props) {
+export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabel, valueLabel, hints = {}, addLabel, removeLabel, disabled }: Props) {
   const keyHead = keyLabel ?? t('form.key_header');
   const valueHead = valueLabel ?? t('form.value_header');
+  const removing = (key: string) => (removeLabel ? removeLabel.replace('%{key}', key) : t('form.remove_row', { key }));
   const [rows, setRows] = useState<Pair[]>(() => toPairs(value, fixed));
   const change = (next: Pair[]) => {
     setRows(next);
@@ -67,7 +71,8 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabe
                 <button
                   type="button"
                   className="btn-icon"
-                  aria-label={t('form.remove_row', { key: row.key })}
+                  aria-label={removing(row.key)}
+                  title={removing(row.key)}
                   disabled={disabled}
                   onClick={() => change(rows.filter((_, at) => at !== i))}
                 >
@@ -85,7 +90,7 @@ export default function KeyValueInput({ id, value, onChange, fixed = [], keyLabe
           disabled={disabled}
           onClick={() => change([...rows, blankPair()])}
         >
-          {t('form.add_row')}
+          {addLabel ?? t('form.add_row')}
         </button>
       )}
     </div>

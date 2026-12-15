@@ -137,6 +137,8 @@ impl Messages {
         translated.placeholder = text("placeholders", &field.placeholder);
         translated.look.key_label = text("key_labels", &field.look.key_label);
         translated.look.value_label = text("value_labels", &field.look.value_label);
+        translated.look.add_label = text("add_labels", &field.look.add_label);
+        translated.look.remove_label = text("remove_labels", &field.look.remove_label);
         for (key, hint) in &mut translated.look.row_hints {
             let path = format!("resources.{}.row_hints.{}.{key}", resource.name, field.key);
             *hint = self.get_or(&path, hint);
@@ -304,10 +306,13 @@ mod tests {
         let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
         let field = Field::key_value("meta")
             .key_label("Property")
-            .value_label("Setting");
+            .value_label("Setting")
+            .add_label("Add");
         let shown = vi.field(&resource, &field);
         assert_eq!(shown.look.key_label.as_deref(), Some("Thuộc tính"));
         assert_eq!(shown.look.value_label.as_deref(), Some("Setting"));
+        assert_eq!(shown.look.add_label.as_deref(), Some("Add"));
+        assert_eq!(shown.look.remove_label, None);
         vi.0.insert(
             "resources.parcels.row_hints.meta.owner".to_string(),
             "Người phụ trách".to_string(),

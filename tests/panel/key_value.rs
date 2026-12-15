@@ -45,7 +45,9 @@ async fn app() -> App {
         Field::text("name"),
         Field::key_value("meta")
             .key_label("Property")
-            .value_label("Setting"),
+            .value_label("Setting")
+            .add_label("Add property")
+            .remove_label("Delete %{key}"),
         Field::key_value("specs")
             .fixed_keys(&["color", "size"])
             .row_hint("color", "A name like red"),
@@ -122,6 +124,8 @@ async fn the_interface_is_told_the_fixed_keys() {
     assert_eq!(fields[1]["fixed_keys"], serde_json::Value::Null);
     assert_eq!(fields[1]["key_label"], "Property");
     assert_eq!(fields[1]["value_label"], "Setting");
+    assert_eq!(fields[1]["add_label"], "Add property");
+    assert_eq!(fields[1]["remove_label"], "Delete %{key}");
     assert_eq!(fields[2]["key_label"], serde_json::Value::Null);
     assert_eq!(
         fields[2]["row_hints"],
@@ -148,6 +152,8 @@ async fn refuses_fixed_keys_that_cannot_work() {
     for fields in [
         vec![Field::text("name").fixed_keys(&["a"])],
         vec![Field::text("name").key_label("Key")],
+        vec![Field::text("name").add_label("Add")],
+        vec![Field::text("name").remove_label("Remove")],
         vec![Field::text("name").row_hint("a", "x")],
         vec![Field::key_value("meta").row_hint("a", "x")],
         vec![Field::key_value("meta")

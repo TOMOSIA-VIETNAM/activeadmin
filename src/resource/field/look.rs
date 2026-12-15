@@ -37,6 +37,10 @@ pub(crate) struct Look {
     pub(crate) value_label: Option<String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) row_hints: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) add_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) remove_label: Option<String>,
 }
 
 impl Field {
@@ -93,10 +97,12 @@ impl Field {
             Some("only `code` has a `language`")
         } else if (!look.fixed_keys.is_empty()
             || look.key_label.is_some()
-            || look.value_label.is_some())
+            || look.value_label.is_some()
+            || look.add_label.is_some()
+            || look.remove_label.is_some())
             && self.kind != Kind::KeyValue
         {
-            Some("only `key_value` has `fixed_keys`, a `key_label` or a `value_label`")
+            Some("only `key_value` has `fixed_keys` and its labels")
         } else if !look.row_hints.is_empty() && self.kind != Kind::KeyValue {
             Some("only `key_value` has `row_hint`s")
         } else if look

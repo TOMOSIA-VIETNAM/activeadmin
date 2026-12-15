@@ -204,6 +204,8 @@ The columns are headed "Key" and "Value"; `key_label("Property")` and
 `resources.products.key_labels.meta` and `value_labels.meta` translate them.
 With `fixed_keys`, `row_hint("color", "A name like red")` shows a hint in that
 row's empty value; translate it with `resources.products.row_hints.specs.color`.
+`add_label("Add property")` and `remove_label("Delete %{key}")` word the two
+buttons, with `add_labels` and `remove_labels` to translate them.
 
 ### Tags
 
