@@ -43,6 +43,7 @@ mod rows;
 mod search;
 mod sorting;
 mod standalone_actions;
+mod time;
 mod trash;
 mod validations;
 mod virtual_inputs;

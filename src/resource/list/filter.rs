@@ -10,7 +10,10 @@ use std::collections::HashMap;
 use sea_orm::Value;
 use serde_json::{json, Map};
 
-use crate::resource::{field::is_date, Choice, Field, Kind, Resource};
+use crate::resource::{
+    field::{is_date, time_bound},
+    Choice, Field, Kind, Resource,
+};
 use crate::{i18n::Messages, repo};
 
 /// A filter's query parameter is this followed by the column: `f.status=draft`.
@@ -42,7 +45,7 @@ fn how(kind: Kind) -> Option<How> {
         Kind::BelongsTo => Some(How::Equals(|_, text| {
             text.parse::<Id>().ok().map(Into::into)
         })),
-        Kind::Number | Kind::Date | Kind::Datetime => Some(How::Range),
+        Kind::Number | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
         Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
         Kind::Computed
         | Kind::Aggregate
@@ -153,6 +156,7 @@ impl Resource {
                 let bound = match field.kind {
                     Kind::Number => self.number(&field.key, text)?,
                     Kind::Date => json!(is_date(text).then_some(text)?),
+                    Kind::Time => json!(time_bound(text, upper)?),
                     _ => json!(instant(text, upper)?),
                 };
                 Some(if upper {

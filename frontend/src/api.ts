@@ -1,6 +1,6 @@
 import { chosenLocale } from './i18n';
 
-export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'rich_text' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */

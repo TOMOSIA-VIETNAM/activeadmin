@@ -69,6 +69,8 @@ pub(crate) trait Repo: Send + Sync {
     /// Whether `column` holds UUIDs.
     fn is_uuid(&self, column: &str) -> bool;
     fn is_text(&self, column: &str) -> bool;
+    /// Whether `column` holds a time of day.
+    fn is_time(&self, column: &str) -> bool;
     /// Whether `column` holds floating point numbers.
     fn is_float(&self, column: &str) -> bool;
     /// For each of `ids` that rows among `rows` point at through `key`, how
@@ -445,6 +447,11 @@ where
                 ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text
             )
         })
+    }
+
+    fn is_time(&self, name: &str) -> bool {
+        E::Column::from_str(name)
+            .is_ok_and(|c| matches!(c.def().get_column_type(), ColumnType::Time))
     }
 
     fn time_zoned(&self, name: &str) -> Option<bool> {

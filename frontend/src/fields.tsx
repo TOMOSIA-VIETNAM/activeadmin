@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ApiError, download, type Field, fileName, type Row, upload, type Id, shortId } from './api';
+import { inputTime, showTime } from './clock';
 import { useChoices, useMatches, useNamed } from './choices';
 import FieldError from './components/FieldError';
 import Custom, { componentFor } from './Custom';
@@ -141,6 +142,8 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'date':
       // Without a time, `new Date` would read it as UTC and may show the day before.
       return <>{new Date(`${value}T00:00:00`).toLocaleDateString(locale())}</>;
+    case 'time':
+      return <span className="tabular-nums">{showTime(String(value), locale())}</span>;
     case 'email':
       return <a href={`mailto:${value}`} className="text-brand-600 hover:underline">{String(value)}</a>;
     case 'json':
@@ -349,6 +352,11 @@ function BuiltIn(props: InputProps) {
     case 'date':
     case 'email':
       return <input {...common} type={field.kind} value={text} onChange={(e) => onChange(e.target.value)} />;
+    case 'time': {
+      const clock = inputTime(text);
+      // Seconds are only asked about when there are some to keep.
+      return <input {...common} type="time" step={clock.length > 5 ? 1 : undefined} value={clock} onChange={(e) => onChange(e.target.value)} />;
+    }
     case 'password':
       return (
         <input {...common} type="password" autoComplete="new-password" value={text} onChange={(e) => onChange(e.target.value)} />

@@ -27,7 +27,7 @@ Field::datetime("created_at").filterable()                  // from … to …
 Field::text("sku").filterable()                             // contains …
 ```
 
-`select`, `boolean` and `belongs_to` fields get a dropdown; `number`, `date` and
+`select`, `boolean` and `belongs_to` fields get a dropdown; `number`, `date`, `time` and
 `datetime` fields get a range, either end of which may be left empty. `text`,
 `textarea` and `email` fields get a box and match what's typed anywhere in them,
 whatever the case (on SQLite, only for unaccented letters). Filters

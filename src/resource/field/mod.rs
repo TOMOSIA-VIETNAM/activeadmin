@@ -10,12 +10,14 @@ pub(crate) mod picture;
 pub(crate) mod rich_text;
 mod rules;
 mod tally;
+mod time;
 mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
 pub use format::View;
 pub(crate) use tally::Tally;
+pub(crate) use time::{time_bound, time_of_day};
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
 pub(crate) use validation::{validate_input, Write};
@@ -46,6 +48,8 @@ pub enum Kind {
     BelongsTo,
     Computed,
     Date,
+    /// [`Field::time`].
+    Time,
     Email,
     Password,
     Json,
