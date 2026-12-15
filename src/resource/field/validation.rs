@@ -1,6 +1,6 @@
 //! Checking submitted values and converting them to what the columns expect.
 
-use crate::resource::field::time_of_day;
+use crate::resource::field::{time_of_day, utc};
 use crate::Id;
 use serde_json::{Map, Value};
 
@@ -74,7 +74,7 @@ impl Resource {
                     if strays {
                         return Err("errors.invalid".into());
                     }
-                    Ok(value)
+                    Ok(self.as_column_takes(field, value))
                 });
             match accepted {
                 Ok(value) => {
@@ -114,6 +114,11 @@ impl Field {
             Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), |n| n.to_string()),
             other => other.to_string(),
         };
+        // One moment can be written several ways.
+        let moment = |value: &Value| value.as_str().and_then(utc);
+        if self.kind == Kind::Datetime && moment(sent).is_some() {
+            return moment(sent) == moment(stored);
+        }
         sent == stored || plain(sent) == plain(stored)
     }
 }
@@ -305,12 +310,9 @@ impl Field {
         }
         let value = value.expect("not blank");
         let converted = match self.kind {
-            Kind::Text
-            | Kind::Textarea
-            | Kind::Datetime
-            | Kind::Password
-            | Kind::File
-            | Kind::RichText => value.is_string().then(|| value.clone()),
+            Kind::Text | Kind::Textarea | Kind::Password | Kind::File | Kind::RichText => {
+                value.is_string().then(|| value.clone())
+            }
             Kind::Email => value
                 .as_str()
                 .map(str::trim)
@@ -318,6 +320,7 @@ impl Field {
                 .map(Value::from),
             Kind::Date => value.as_str().filter(|v| is_date(v)).map(Value::from),
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
+            Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             // The form sends text; API clients may send JSON itself.
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),

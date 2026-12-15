@@ -10,6 +10,9 @@ impl Resource {
             let key = &field.key;
             let needs = match field.kind {
                 Kind::Time if !self.repo.is_time(key) => Some("a `time`"),
+                Kind::Datetime if !field.readonly && self.repo.time_zoned(key).is_none() => {
+                    Some("a timestamp")
+                }
                 Kind::Money if self.repo.integer_range(key).is_none() => Some("an integer"),
                 Kind::Tags | Kind::Files if !self.repo.is_json(key) => Some("a JSON"),
                 _ => None,
@@ -20,6 +23,9 @@ impl Resource {
             // Not every database can order by JSON.
             if field.kind == Kind::Files && field.sortable {
                 return Some(format!("field `{key}`: files can't be `sortable`"));
+            }
+            if let Some(wrong) = field.bad_editable() {
+                return Some(format!("field `{key}`: {wrong}"));
             }
             let wrong = field
                 .bad_tags()
