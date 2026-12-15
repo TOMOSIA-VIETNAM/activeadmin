@@ -397,6 +397,27 @@ mod tests {
     }
 
     #[test]
+    fn an_items_label_is_the_same_on_the_form_and_in_its_error() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.fields.links.url".to_string(),
+            "Địa chỉ".to_string(),
+        );
+        vi.0.insert("errors.required".to_string(), "%{field} trống".to_string());
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::repeater("links", [Field::text("url").required()]);
+        let shown = vi.field(&resource, &field).look.list.fields[0]
+            .label
+            .clone();
+        let sent = serde_json::json!([{ "url": "" }]);
+        let errors = resource
+            .check_items(&field, Some(&sent), true, &vi)
+            .unwrap_err();
+        assert_eq!(shown, "Địa chỉ");
+        assert_eq!(errors["links.0.url"], format!("{shown} trống"));
+    }
+
+    #[test]
     fn fills_placeholders() {
         let vi = Messages::load("vi", nowhere()).unwrap();
         assert_eq!(
