@@ -10,6 +10,7 @@ import { NotFoundPage } from './ErrorPage';
 import Form from './Form';
 import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from './i18n';
+import Callouts from './Callouts';
 import { setDisplay } from './display';
 import { setNoticeTimeout } from './noticeTimeout';
 import { recall, remember } from './stored';
@@ -172,6 +173,7 @@ export default function App() {
             </p>
           )}
           <Notice message={said} />
+          <Callouts all={meta?.callouts ?? []} scope="*" />
           {page()}
         </div>
       </main>

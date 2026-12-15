@@ -11,6 +11,7 @@ import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
 import { download, endpoint, type Field, type List as Page, request, type Resource, type Row, type Id, shortId } from './api';
+import Callouts from './Callouts';
 import Filters from './Filters';
 import InlineCell from './InlineCell';
 import { Value } from './fields';
@@ -343,6 +344,7 @@ export default function List({ resource, onError, related }: Props) {
       />
 
       <Notice message={notice} />
+      {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 
       <div className="card">
         <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />

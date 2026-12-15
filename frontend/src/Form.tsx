@@ -1,3 +1,4 @@
+import Callouts from './Callouts';
 import PageTitle from './components/PageTitle';
 import { clearDependents } from './depends';
 import { addTags } from './tags';
@@ -272,6 +273,7 @@ export default function Form({ resource, id, start, onError }: Props) {
       <Crumbs href={listPage(resource.name)} label={resource.label} />
       <PageTitle text={heading} />
       <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
+      <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections

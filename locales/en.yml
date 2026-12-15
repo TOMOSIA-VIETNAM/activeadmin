@@ -89,6 +89,9 @@ list:
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
   trash: Trash
   in_trash: This record is in the trash.
+callout:
+  dismiss: "Dismiss"
+
 form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"

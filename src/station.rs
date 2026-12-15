@@ -45,6 +45,8 @@ pub struct Station {
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::callout`].
+    pub(crate) callouts: Vec<crate::callout::Callout>,
     /// Set by [`Station::timezone`], [`Station::date_format`] and [`Station::date_time_format`].
     pub(crate) timezone: Option<String>,
     pub(crate) date_format: Option<String>,
@@ -70,6 +72,7 @@ impl Station {
             pages: Vec::new(),
             scripts: Vec::new(),
             history: None,
+            callouts: Vec::new(),
             timezone: None,
             date_format: None,
             date_time_format: None,
@@ -120,6 +123,17 @@ impl Station {
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
+        self
+    }
+
+    /// Box a message above every page of the panel.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").callout(Callout::info("Maintenance on Sunday").dismissible())
+    /// ```
+    #[must_use]
+    pub fn callout(mut self, callout: crate::callout::Callout) -> Self {
+        self.callouts.push(callout);
         self
     }
 

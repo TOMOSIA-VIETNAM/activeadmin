@@ -115,7 +115,18 @@ export type CustomFilter = {
   many: boolean;
   default: string | null;
 };
+/** A box of words above a page. */
+export type Callout = {
+  id: string;
+  tone: Tone;
+  text: string;
+  link: { label: string; url: string } | null;
+  dismissible: boolean;
+  /** Only for the records it holds for, which say so in `_callouts`. */
+  on_record: boolean;
+};
 export type Resource = {
+  callouts: Callout[];
   /** Whether the menu lists it. */
   in_menu: boolean;
   name: string;
@@ -155,7 +166,7 @@ export type Resource = {
 };
 /** A page of the app's own. */
 export type Page = { key: string; label: string; group: string | null; icon: string | null };
-export type Meta = { title: string; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
 export type Bar = { label: string; value: number };
 export type Card = { key: string; label: string; error?: string; data?: { value?: unknown; bars?: Bar[] } };
 /** A record's primary key: a number, or a UUID as text. */
@@ -170,6 +181,8 @@ export type Row = {
   _title?: unknown;
   /** Which version this is, if its resource notices edit conflicts. */
   _version?: unknown;
+  /** The callouts that hold for this record. */
+  _callouts?: string[];
   /** What the user may do with this record, if that differs between records. */
   _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[] };
   /** Fields that can't be changed on this record. */
