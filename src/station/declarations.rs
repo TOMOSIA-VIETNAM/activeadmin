@@ -543,3 +543,48 @@ impl Resource {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    /// Every `bad_*` check is called from somewhere: a check nobody calls
+    /// refuses nothing, and the declaration it was written for boots anyway.
+    #[test]
+    fn every_bad_check_is_called() {
+        fn sources(dir: &Path, into: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    sources(&path, into);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    into.push(std::fs::read_to_string(path).unwrap());
+                }
+            }
+        }
+        let mut files = Vec::new();
+        sources(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut files,
+        );
+        let code = files.join("\n");
+        let mut names: Vec<&str> = code
+            .match_indices("fn bad_")
+            .map(|(at, _)| {
+                let rest = &code[at + 3..];
+                let end = rest
+                    .find(|c: char| !(c.is_ascii_lowercase() || c == '_'))
+                    .unwrap();
+                &rest[..end]
+            })
+            .filter(|name| name.len() > "bad_".len())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        assert!(names.len() > 15, "found only {names:?}");
+        for name in names {
+            let calls = code.matches(&format!("{name}(")).count();
+            assert!(calls > 1, "`{name}` is declared but never called");
+        }
+    }
+}
