@@ -122,6 +122,34 @@ so resource permissions don't apply to it by themselves. `.group("Shop")` puts
 it under a menu heading with resources of that group, and `pages.sales` in a
 locale file translates its name.
 
+## Breadcrumbs
+
+The panel starts each trail at Home and shows the current page at the end.
+Opening, editing or creating a record from a `has_many` panel includes its
+parent record in the trail. The parent links still work after reloading the
+page. If a relationship changes or an ancestor becomes unreadable, the panel
+shows the part of the trail it can still verify.
+
+Use `Station::breadcrumbs` to replace the starting links and
+`Page::breadcrumb` to insert a link before a custom page's title:
+
+```rust
+use stationmaster::{Breadcrumb, Page, Station};
+
+Station::new("Shop")
+    .breadcrumbs([Breadcrumb::new("shop", "Shop admin", "/admin")])
+    .page(
+        Page::new("sales", "Sales")
+            .breadcrumb(Breadcrumb::new("reports", "Reports", "/reports")),
+    )
+    .script(include_str!("admin.js"));
+```
+
+Translate the custom labels under `breadcrumb_labels.shop` and
+`breadcrumb_labels.reports` in the app's locale files. Within each group of
+links, keys must be unique and use letters, digits, underscores or hyphens.
+Every link needs a label and a same-site path beginning with `/`.
+
 ## Your own components
 
 When a field should look or behave differently, draw it with your own

@@ -1,5 +1,7 @@
 language:
   name: English
+breadcrumb:
+  navigation: Breadcrumb
 actions:
   previous_record: "Previous record (K)"
   next_record: "Next record (J)"

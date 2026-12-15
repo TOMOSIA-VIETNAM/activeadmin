@@ -226,12 +226,16 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     let mut pages = Vec::new();
     for page in &state.station.pages {
         if page.visible_to(&state.ctx, &admin.pid).await {
-            pages.push(json!({
+            let mut entry = json!({
                 "key": page.key,
                 "label": messages.page_label(&page.key, &page.label),
                 "group": page.group.as_deref().map(|g| messages.group_label(g)),
                 "icon": page.icon,
-            }));
+            });
+            if !page.breadcrumbs.is_empty() {
+                entry["breadcrumbs"] = json!(crate::breadcrumb::json(&page.breadcrumbs, messages));
+            }
+            pages.push(entry);
         }
     }
     let search = readable
@@ -243,6 +247,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     };
     Json(json!({
         "title": state.station.title,
+        "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
         "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,
         "display": state.station.display().json(),
         "home": state.station.home,
