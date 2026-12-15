@@ -26,6 +26,7 @@ list is done.
 - Fill a new record's form from a link
 - Scopes
 - Timestamps that can be typed
+- Switches, phone and mail links, stepped numbers, several choices in a `select`
 - Field types: text, number, boolean, select, date, time, radio, tags, money, email, password, JSON
 - Colored labels for the choices of a select or radio
 - Field options: help, placeholder, default, show or hide per page

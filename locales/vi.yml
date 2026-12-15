@@ -94,6 +94,8 @@ form:
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"
   choose_files: "Chọn các file"
+  show_password: "Hiện"
+  hide_password: "Ẩn"
   replace_file: "Đổi file khác"
   new_title: "Thêm mới"
   edit_title: "Sửa %{resource} #%{id}"
@@ -172,6 +174,7 @@ errors:
   storage: Không truy cập được kho lưu file
   locked: "Không thể sửa %{field} ở bản ghi này"
   file_too_big: "%{field} không được lớn hơn %{size}"
+  not_in_steps: "%{field} phải theo bước %{step}"
   file_type: "%{field} chỉ nhận: %{types}"
   not_a_picture: Ảnh phải là PNG, JPEG, GIF hoặc WebP
   outside_rows: "Không lưu được: sau khi lưu bạn sẽ không còn thấy bản ghi này"

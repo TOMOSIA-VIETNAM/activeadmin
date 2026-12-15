@@ -30,7 +30,7 @@ pub use access::{Action, Rows};
 pub use checks::Errors;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
 pub(crate) use field::{picture, rich_text, safe_name, validate_input, Tally, Write, MAX_BYTES};
-pub use field::{Choice, Field, Kind, Target, Tone, View};
+pub use field::{Choice, Field, Kind, Protocol, Target, Tone, View};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
 pub use list::CustomFilter;

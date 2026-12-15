@@ -7,7 +7,9 @@ mod computed;
 mod constraints;
 mod datetime;
 mod format;
+mod look;
 mod money;
+mod multiselect;
 mod password;
 pub(crate) mod picture;
 mod radio;
@@ -23,6 +25,7 @@ mod validation;
 pub(crate) use accept::MAX_BYTES;
 pub(crate) use datetime::utc;
 pub use format::View;
+pub use look::Protocol;
 pub(crate) use tally::Tally;
 pub(crate) use time::{time_bound, time_of_day};
 pub use tone::Tone;
@@ -71,6 +74,8 @@ pub enum Kind {
     File,
     /// [`Field::files`].
     Files,
+    /// A [`Field::select`] made [`multiple`](Field::multiple).
+    MultiSelect,
     RichText,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
@@ -128,6 +133,12 @@ pub struct Field {
     /// `editable` on a kind that doesn't take it.
     #[serde(skip)]
     pub(crate) misused_editable: bool,
+    /// `multiple` on a field that doesn't take it.
+    #[serde(skip)]
+    pub(crate) misused_multiple: bool,
+    /// Set by [`Field::toggle`] and its neighbours.
+    #[serde(flatten)]
+    pub(crate) look: look::Look,
     pub sortable: bool,
     pub searchable: bool,
     pub filterable: bool,
@@ -221,6 +232,8 @@ impl Field {
             optional: false,
             readonly: false,
             misused_editable: false,
+            misused_multiple: false,
+            look: look::Look::default(),
             sortable: false,
             searchable: false,
             filterable: false,

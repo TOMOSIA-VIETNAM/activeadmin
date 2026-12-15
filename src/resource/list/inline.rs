@@ -22,6 +22,7 @@ impl Resource {
                     Kind::Password
                         | Kind::File
                         | Kind::Files
+                        | Kind::MultiSelect
                         | Kind::Textarea
                         | Kind::Json
                         | Kind::RichText

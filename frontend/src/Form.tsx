@@ -48,6 +48,11 @@ function fromAddress(field: Field, text: string): unknown {
       return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
     case 'select':
       return field.options.some((o) => o.value === text) ? text : undefined;
+    case 'multi_select': {
+      const chosen = text.split(',');
+      const known = field.options.map((o) => o.value);
+      return chosen.every((value) => known.includes(value)) ? chosen : undefined;
+    }
     case 'tags':
       return addTags([], text, field.only_suggestions ? field.suggestions : undefined);
     case 'many_to_many':

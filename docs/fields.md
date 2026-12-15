@@ -26,6 +26,35 @@ optional one also offers "None".
 Every `select` and `radio` needs at least one choice, and no value twice or
 blank; otherwise `mount` refuses it.
 
+### Several choices
+
+For a JSON column, a `select` can hold several of its choices, as an array of
+their values:
+
+```rust
+Field::select("days", &[("mon", "Monday"), ("tue", "Tuesday")]).multiple().filterable()
+```
+
+It's a checkbox per choice on forms. A filter finds the records that have the
+chosen one. It can't be sorted by or edited in the list. For choices typed
+freely, use [`tags`](#tags).
+
+### Switches, links and other looks
+
+```rust
+Field::boolean("active").toggle()             // a switch
+Field::text("phone").protocol(Protocol::Tel)  // a link to call; or Mailto
+Field::textarea("notes").rows(10)             // taller; 5 lines unless set
+Field::password("password").revealable()      // a button to show what's typed
+```
+
+A number can go in steps, counted from `min`, or from 0 without one. The server
+refuses anything in between:
+
+```rust
+Field::number("quantity").min(0).max(100).step(5)
+```
+
 ### Colors
 
 The list and the record's page show a choice of a `select` or `radio` as a

@@ -35,6 +35,7 @@ mod lists;
 mod many_files;
 mod menu;
 mod money;
+mod options;
 mod overrides;
 mod pages;
 mod prefill;

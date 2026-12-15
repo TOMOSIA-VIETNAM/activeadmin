@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ApiError, type Field, fileName, type Row, upload, type Id, shortId } from './api';
 import Attachment from './Attachment';
+import Checkboxes from './Checkboxes';
+import PasswordInput from './PasswordInput';
 import { inputTime, showTime } from './clock';
 import { fromInput, instantOf, toInput, zone } from './datetime';
 import FilesInput from './FilesInput';
@@ -151,6 +153,20 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       return <span className="tabular-nums">{showTime(String(value), locale())}</span>;
     case 'email':
       return <a href={`mailto:${value}`} className="text-brand-600 hover:underline">{String(value)}</a>;
+    case 'text':
+      if (!field.protocol) return <>{String(value)}</>;
+      return <a href={`${field.protocol}:${value}`} className="text-brand-600 hover:underline">{String(value)}</a>;
+    case 'multi_select':
+      if (!Array.isArray(value)) return <>{String(value)}</>;
+      return (
+        <span className={`inline-flex flex-wrap gap-1 ${value.length > 1 ? 'min-w-40' : ''}`}>
+          {value.map(String).map((chosen) => (
+            <span key={chosen} className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${pill(field, chosen)}`}>
+              {field.options.find((o) => o.value === chosen)?.label ?? chosen}
+            </span>
+          ))}
+        </span>
+      );
     case 'json':
       return <pre className="overflow-x-auto text-xs">{JSON.stringify(value, null, 2)}</pre>;
     default:
@@ -373,7 +389,7 @@ function BuiltIn(props: InputProps) {
         </Suspense>
       );
     case 'textarea':
-      return <textarea {...common} rows={5} value={text} onChange={(e) => onChange(e.target.value)} />;
+      return <textarea {...common} rows={field.rows ?? 5} value={text} onChange={(e) => onChange(e.target.value)} />;
     case 'json':
       return (
         <textarea {...common} className="input font-mono" rows={8} spellCheck={false} value={text} onChange={(e) => onChange(e.target.value)} />
@@ -381,6 +397,8 @@ function BuiltIn(props: InputProps) {
     case 'date':
     case 'email':
       return <input {...common} type={field.kind} value={text} onChange={(e) => onChange(e.target.value)} />;
+    case 'multi_select':
+      return <Checkboxes id={field.key} label={field.label} options={field.options} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />;
     case 'tags':
       return (
         <TagsInput
@@ -406,16 +424,15 @@ function BuiltIn(props: InputProps) {
       return <input {...common} type="time" step={clock.length > 5 ? 1 : undefined} value={clock} onChange={(e) => onChange(e.target.value)} />;
     }
     case 'password':
-      return (
-        <input {...common} type="password" autoComplete="new-password" value={text} onChange={(e) => onChange(e.target.value)} />
-      );
+      return <PasswordInput {...common} revealable={field.revealable} value={text} onChange={(e) => onChange(e.target.value)} />;
     case 'boolean':
       return (
         <input
           id={field.key}
           name={field.key}
           type="checkbox"
-          className="checkbox"
+          role={field.toggle ? 'switch' : undefined}
+          className={field.toggle ? 'switch' : 'checkbox'}
           checked={value === true}
           onChange={(e) => onChange(e.target.checked)}
         />

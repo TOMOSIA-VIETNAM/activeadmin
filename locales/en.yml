@@ -93,6 +93,8 @@ form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
   choose_files: "Choose files"
+  show_password: "Show"
+  hide_password: "Hide"
   replace_file: "Replace file"
   new_title: "New record"
   edit_title: "Edit: %{resource} #%{id}"
@@ -172,6 +174,7 @@ errors:
   storage: Couldn't reach file storage
   locked: "%{field} can't be changed on this record"
   file_too_big: "%{field} can be at most %{size}"
+  not_in_steps: "%{field} must be in steps of %{step}"
   file_type: "%{field} must be one of: %{types}"
   not_a_picture: Pictures must be PNG, JPEG, GIF or WebP
   outside_rows: "Not saved: you wouldn't be able to see this record afterwards"
