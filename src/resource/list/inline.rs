@@ -27,6 +27,7 @@ impl Resource {
                         | Kind::Code
                         | Kind::Markdown
                         | Kind::KeyValue
+                        | Kind::Repeater
                         | Kind::Json
                         | Kind::RichText
                         | Kind::ManyToMany

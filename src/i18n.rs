@@ -139,6 +139,10 @@ impl Messages {
         translated.look.value_label = text("value_labels", &field.look.value_label);
         translated.look.add_label = text("add_labels", &field.look.add_label);
         translated.look.remove_label = text("remove_labels", &field.look.remove_label);
+        // An item's fields are worded as any field of the resource is.
+        for item in &mut translated.look.items {
+            *item = self.field(resource, item);
+        }
         if let Some(bar) = &mut translated.look.bar {
             bar.suffix = text("suffixes", &bar.suffix);
             for step in &mut bar.steps {
@@ -355,6 +359,26 @@ mod tests {
         assert_eq!(bar.suffix.as_deref(), Some(" xong"));
         assert_eq!(bar.steps[0].label, "Nửa");
         assert_eq!(bar.steps[1].label, "Done");
+    }
+
+    #[test]
+    fn the_fields_of_a_repeaters_items_are_translated() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.fields.url".to_string(),
+            "Địa chỉ".to_string(),
+        );
+        vi.0.insert(
+            "resources.parcels.help.url".to_string(),
+            "Đầy đủ".to_string(),
+        );
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::repeater("links", [Field::text("label"), Field::text("url")]);
+        let shown = vi.field(&resource, &field);
+        assert_eq!(shown.look.items[0].label, "Label");
+        assert_eq!(shown.look.items[1].label, "Địa chỉ");
+        assert_eq!(shown.look.items[1].help.as_deref(), Some("Đầy đủ"));
+        assert_eq!(shown.look.items[1].key, "url");
     }
 
     #[test]

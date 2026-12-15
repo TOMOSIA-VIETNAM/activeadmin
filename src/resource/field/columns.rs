@@ -17,7 +17,9 @@ impl Resource {
                     Some("a timestamp")
                 }
                 Kind::Money if self.repo.integer_range(key).is_none() => Some("an integer"),
-                Kind::Tags | Kind::Files | Kind::MultiSelect if !self.repo.is_json(key) => {
+                Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater
+                    if !self.repo.is_json(key) =>
+                {
                     Some("a JSON")
                 }
                 _ => None,
@@ -28,6 +30,9 @@ impl Resource {
             // Not every database can order by JSON.
             if field.kind == Kind::Files && field.sortable {
                 return Some(format!("field `{key}`: files can't be `sortable`"));
+            }
+            if let Some(wrong) = field.bad_items() {
+                return Some(format!("field `{key}`: {wrong}"));
             }
             let wrong = field
                 .bad_multiple()

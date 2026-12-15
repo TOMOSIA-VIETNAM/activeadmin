@@ -61,6 +61,15 @@ impl Resource {
                 true => field.kind != Kind::Boolean,
                 false => self.repo.nullable(&field.key).unwrap_or(false),
             };
+            if field.kind == Kind::Repeater {
+                match self.check_items(field, submitted.or(default), nullable, messages) {
+                    Ok(items) => {
+                        clean.insert(field.key.clone(), items);
+                    }
+                    Err(found) => errors.extend(found),
+                }
+                continue;
+            }
             let range = self.repo.integer_range(&field.key);
             let accepted = field
                 .check_value(submitted.or(default), nullable, range)
@@ -345,6 +354,8 @@ impl Field {
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             // The form sends text; API clients may send JSON itself.
+            // Never here: a list is checked by `check_items`.
+            Kind::Repeater => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

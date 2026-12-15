@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Field, Resource } from './api';
+import { hasItemErrors } from './repeater';
 
 type Props = {
   resource: Resource;
@@ -20,7 +21,7 @@ export default function Sections({ resource, fields, render, errors = {} }: Prop
   const tabs = groups.filter((g) => g.tab);
   const [chosen, setChosen] = useState<number>();
   const open = tabs.find((g) => g.index === chosen) ?? tabs[0];
-  const failed = (list: Field[]) => list.some((f) => errors[f.key]);
+  const failed = (list: Field[]) => list.some((f) => errors[f.key] || hasItemErrors(f.key, errors));
 
   // Don't leave a message hidden behind another tab.
   useEffect(() => {

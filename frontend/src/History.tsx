@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from './api';
 import { AT_ONCE, nameOf } from './choices';
 import { pairsText } from './keyvalue';
+import { itemsText } from './repeater';
 import { moment } from './fields';
 import { t, locale } from './i18n';
 
@@ -57,6 +58,7 @@ function words(field: Field, value: unknown, named: Named, record: Record<string
   }
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
+  if (field.kind === 'repeater') return itemsText(value) || '—';
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
     case 'datetime':

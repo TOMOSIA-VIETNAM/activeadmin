@@ -1,0 +1,54 @@
+// A repeater field as items. The server side is `resource/field/repeater.rs`.
+
+import type { Field } from './api';
+
+export type Item = { id: number; data: Record<string, unknown> };
+
+let counter = 0;
+const item = (data: Record<string, unknown>): Item => ({ id: counter++, data });
+
+/** The items for `value`: the objects it holds, in order. */
+export function toItems(value: unknown): Item[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v) => v && typeof v === 'object' && !Array.isArray(v)).map((v) => item({ ...(v as Record<string, unknown>) }));
+}
+
+/** What the form sends for `items`. */
+export const fromItems = (items: Item[]): Record<string, unknown>[] => items.map((i) => i.data);
+
+/** An item with nothing in it yet: each field's default, and "no" for a checkbox. */
+export function blankItem(fields: Field[]): Item {
+  return item(Object.fromEntries(fields.map((f) => [f.key, f.default ?? (f.kind === 'boolean' ? false : '')])));
+}
+
+/** `items` with the one at `from` moved to where `to` is; out of range changes nothing. */
+export function move<T>(items: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+  const next = items.slice();
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+/** Where a message for part of an item is kept in the form's errors. */
+export const errorKey = (field: string, at: number, part: string) => `${field}.${at}.${part}`;
+
+/** Whether any message in `errors` is for an item of `field`. */
+export const hasItemErrors = (field: string, errors: Record<string, string>) => Object.keys(errors).some((k) => k.startsWith(`${field}.`));
+
+/** `errors` without the messages for parts of the items of `field`. */
+export const withoutItemErrors = (field: string, errors: Record<string, string>) =>
+  Object.fromEntries(Object.entries(errors).filter(([k]) => !k.startsWith(`${field}.`)));
+
+/** Items on one line, such as in the history: `label: Docs, url: /docs; label: Blog`. */
+export function itemsText(value: unknown): string {
+  if (!Array.isArray(value)) return '';
+  return value
+    .filter((v) => v && typeof v === 'object')
+    .map((v) =>
+      Object.entries(v as Record<string, unknown>)
+        .filter(([, x]) => x !== null && x !== '')
+        .map(([k, x]) => `${k}: ${String(x)}`)
+        .join(', '),
+    )
+    .join('; ');
+}

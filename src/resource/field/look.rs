@@ -42,6 +42,9 @@ pub(crate) struct Look {
     pub(crate) add_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remove_label: Option<String>,
+    /// The fields of each item, for [`Field::repeater`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) items: Vec<Field>,
     /// Set by [`Field::progress`] and its neighbours.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bar: Option<Bar>,
