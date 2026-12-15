@@ -19,6 +19,8 @@ resource (`products.en.yml`). There's no top-level `en:` key.
 resources:
   products:
     label: Products
+    empty_title: No products yet
+    empty_text: Create the first one
     fields:
       name: Name
       price: Price

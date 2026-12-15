@@ -1,6 +1,7 @@
 import PageTitle from './components/PageTitle';
 import { useEffect, useState } from 'react';
-import { type Bar, type Card, request } from './api';
+import { type Bar, type Card, type Resource, request } from './api';
+import { RecordList, RecordTable } from './dashboard/RecordCards';
 import { locale, t } from './i18n';
 
 const format = (value: unknown) => (typeof value === 'number' ? value.toLocaleString(locale()) : String(value ?? '—'));
@@ -27,7 +28,7 @@ function Bars({ bars }: { bars: Bar[] }) {
   );
 }
 
-export default function Dashboard({ onError }: { onError: (e: unknown) => void }) {
+export default function Dashboard({ resources, onError }: { resources: Resource[]; onError: (e: unknown) => void }) {
   const [cards, setCards] = useState<Card[]>();
 
   useEffect(() => {
@@ -42,15 +43,21 @@ export default function Dashboard({ onError }: { onError: (e: unknown) => void }
       <h1 className="mb-3 text-xl font-semibold">{t('app.dashboard')}</h1>
       {!cards && <p className="text-slate-500">{t('app.loading')}</p>}
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards?.map((c) => (
-          // A chart needs more room than a number.
-          <section key={c.key} className={`card p-4 ${c.data?.bars ? 'sm:col-span-2' : ''}`}>
-            <h2 className="text-sm font-medium text-slate-500">{c.label}</h2>
-            {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
-            {c.data?.bars && <Bars bars={c.data.bars} />}
-            {c.data && !c.data.bars && <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{format(c.data.value)}</p>}
-          </section>
-        ))}
+        {cards?.map((c) => {
+          const data = c.data;
+          return (
+            <section key={c.key} className={`card min-w-0 p-4 ${data && !('value' in data) ? 'sm:col-span-2' : ''}`}>
+              <h2 className="text-sm font-medium text-slate-500">{c.label}</h2>
+              {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
+              {data && 'value' in data && (
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{format(data.value)}</p>
+              )}
+              {data && 'bars' in data && <Bars bars={data.bars} />}
+              {data && 'table' in data && <RecordTable label={c.label} table={data.table} />}
+              {data && 'list' in data && <RecordList label={c.label} list={data.list} resources={resources} />}
+            </section>
+          );
+        })}
       </div>
     </>
   );

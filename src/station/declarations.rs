@@ -100,6 +100,10 @@ impl Station {
                 card.key
             )));
         }
+        for card in &self.cards {
+            card.check(&self.resources)
+                .map_err(|reason| Error::Message(format!("admin card `{}`: {reason}", card.key)))?;
+        }
         Ok(())
     }
 
@@ -244,7 +248,26 @@ impl Resource {
         self.check_layout()?;
         self.check_list_layout()?;
         self.check_callouts()?;
+        self.check_empty_state()?;
+        self.check_deferred_filters()?;
         self.check_filters()
+    }
+
+    fn check_deferred_filters(&self) -> Result<(), String> {
+        let filtered = self.fields.iter().any(|f| f.filterable) || !self.filters.is_empty();
+        if self.defer_filters && !filtered {
+            return Err("`defer_filters` has no filters to defer".to_string());
+        }
+        Ok(())
+    }
+
+    fn check_empty_state(&self) -> Result<(), String> {
+        match &self.empty {
+            Some((title, _)) if title.trim().is_empty() => {
+                Err("`empty_state` has no title".to_string())
+            }
+            _ => Ok(()),
+        }
     }
 
     fn check_callouts(&self) -> Result<(), String> {

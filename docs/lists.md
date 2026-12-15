@@ -135,6 +135,24 @@ wrote: give it to the database as a value, as above, never as part of raw SQL.
 Translate the name with `resources.products.filters.stock`, and the choices with
 `resources.products.options.stock.out`.
 
+### What is applied, and waiting to apply
+
+Every filter that is set, the app's own too, appears as a chip under the
+toolbar ("Status: Draft", "Price: $10.00 – $50.00"). The × on a chip takes that
+filter away, and "Clear all" takes all of them away (the search box and the
+scope tab are left alone).
+
+A filter applies as soon as it's changed. For a big table, where each step is a
+slow query, make the list wait for the user instead:
+
+```rust
+orders::resource().defer_filters()
+```
+
+The filter boxes then change nothing until **Apply** (or Enter) is pressed. The
+chips show what is applied, and removing one or clearing all acts at once.
+`mount` refuses `defer_filters` on a resource that has no filters.
+
 ## Scopes
 
 Tabs above a list, each showing the rows that match a condition:
@@ -259,3 +277,21 @@ The list gets an **Export CSV** button for anyone who may read it. It downloads
 every row matching the current search, filters and scope, in the current order,
 up to 10,000. Foreign keys and choices are written by name, and passwords are
 left out.
+
+## When a list is empty
+
+A list with no records says "Nothing here yet." and offers "New" to those who
+may create. A list that is empty because of a search, filter or scope says
+"Nothing matches" and offers to clear them; that is told apart for you.
+
+To say more than the first, give the resource its own words:
+
+```rust
+products::resource().empty_state("No products yet", "Create the first one to see it here")
+```
+
+They show only when there are no records, not when filters hide them, and not
+in the trash. Translate them with `resources.products.empty_title` and
+`resources.products.empty_text` in your locale files (see
+[Languages](languages.md)); a translation alone gives a resource an empty state.
+`mount` refuses a title that is blank.

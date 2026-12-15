@@ -46,6 +46,11 @@ bulk:
   hint: Tick ô muốn đổi. Những ô còn lại giữ nguyên.
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
+dashboard:
+  empty_card: Không tìm thấy bản ghi.
+  open_record: "Mở bản ghi #%{id}"
+  "yes": Có
+  "no": Không
 search:
   open: Tìm kiếm
   placeholder: Tìm trong tất cả…
@@ -54,6 +59,9 @@ list:
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
   sort_hint: "Shift+click để sắp theo nhiều cột"
+  apply_filters: "Áp dụng"
+  clear_all: "Xoá tất cả"
+  remove_filter: "Bỏ bộ lọc %{label}"
   clear_filters: "Xoá bộ lọc"
   filters: Bộ lọc
   search: Tìm kiếm

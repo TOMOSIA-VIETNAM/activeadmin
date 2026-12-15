@@ -61,6 +61,24 @@ impl Messages {
         self.get_or(&key, &resource.label)
     }
 
+    /// `resources.{resource}.empty_title` and `empty_text`, else what was
+    /// written in code; `None` when the resource has no empty state of its own.
+    pub fn empty_state(&self, resource: &Resource) -> Option<(String, Option<String>)> {
+        let key = |part: &str| format!("resources.{}.{part}", resource.name);
+        let written = resource.empty.as_ref();
+        let title = self
+            .0
+            .get(&key("empty_title"))
+            .cloned()
+            .or_else(|| written.map(|(title, _)| title.clone()))?;
+        let text = self
+            .0
+            .get(&key("empty_text"))
+            .cloned()
+            .or_else(|| written.and_then(|(_, text)| text.clone()));
+        Some((title, text))
+    }
+
     /// `groups.{group}`, else the name written in code.
     pub fn group_label(&self, group: &str) -> String {
         self.get_or(&format!("groups.{group}"), group)
@@ -69,6 +87,18 @@ impl Messages {
     /// `cards.{key}`, else the label written in code.
     pub fn card_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("cards.{key}"), label)
+    }
+
+    pub fn card_header(&self, card: &str, key: &str, label: &str) -> String {
+        self.get_or(&format!("card_headers.{card}.{key}"), label)
+    }
+
+    pub fn card_empty(&self, card: &str, written: Option<&str>) -> String {
+        self.0
+            .get(&format!("card_empty.{card}"))
+            .cloned()
+            .or_else(|| written.map(str::to_string))
+            .unwrap_or_else(|| self.t("dashboard.empty_card", &[]))
     }
 
     /// `pages.{key}`, else the label written in code.
@@ -374,6 +404,33 @@ mod tests {
         assert_eq!(bar.suffix.as_deref(), Some(" xong"));
         assert_eq!(bar.steps[0].label, "Nửa");
         assert_eq!(bar.steps[1].label, "Done");
+    }
+
+    #[test]
+    fn an_empty_state_is_the_written_one_unless_translated() {
+        let plain = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let mut vi = Messages::default();
+        assert_eq!(vi.empty_state(&plain), None);
+        let written = plain.empty_state("None yet", "Make one");
+        assert_eq!(
+            vi.empty_state(&written),
+            Some(("None yet".to_string(), Some("Make one".to_string())))
+        );
+        vi.0.insert(
+            "resources.parcels.empty_title".to_string(),
+            "Chưa có gì".to_string(),
+        );
+        assert_eq!(
+            vi.empty_state(&written),
+            Some(("Chưa có gì".to_string(), Some("Make one".to_string())))
+        );
+        // A translation alone is enough to give a resource an empty state.
+        assert_eq!(
+            vi.empty_state(&Resource::new::<parcels::Entity, parcels::ActiveModel>(
+                "parcels", "P"
+            )),
+            Some(("Chưa có gì".to_string(), None))
+        );
     }
 
     #[test]

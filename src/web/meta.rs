@@ -190,6 +190,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "default_scope": r.default_scope,
             "without_all": r.without_all,
             "filters": filters,
+            "defer_filters": r.defer_filters,
             "exportable": r.exportable,
             "sort": r
                 .starting_sort()
@@ -198,6 +199,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
             "page_sizes": r.page_sizes(),
+            "empty_state": messages
+                .empty_state(r)
+                .map(|(title, text)| json!({ "title": title, "text": text })),
             "callouts": callout::visible(&r.callouts, &state.ctx, &admin.pid).await,
             "history": state.station.history.is_some(),
             "trash": r.trash.is_some(),
@@ -210,7 +214,11 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     }
     let mut dashboard = false;
     for card in &state.station.cards {
-        if card.visible_to(&state.ctx, &admin.pid).await {
+        if card
+            .resource()
+            .is_none_or(|name| readable.iter().any(|r| r.name == name))
+            && card.visible_to(&state.ctx, &admin.pid).await
+        {
             dashboard = true;
             break;
         }

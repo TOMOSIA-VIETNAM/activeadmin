@@ -46,6 +46,11 @@ bulk:
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
+dashboard:
+  empty_card: No records found.
+  open_record: "Open record #%{id}"
+  "yes": "Yes"
+  "no": "No"
 search:
   open: Search
   placeholder: Search everything…
@@ -55,6 +60,9 @@ list:
   select_page: Select this page
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
+  apply_filters: "Apply"
+  clear_all: "Clear all"
+  remove_filter: "Remove filter %{label}"
   filters: Filters
   search: Search
   all: All

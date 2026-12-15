@@ -92,6 +92,10 @@ pub struct Resource {
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::countless`].
     pub(crate) countless: bool,
+    /// Set by [`Resource::defer_filters`].
+    pub(crate) defer_filters: bool,
+    /// Set by [`Resource::empty_state`]: a title and perhaps a description.
+    pub(crate) empty: Option<(String, Option<String>)>,
     /// Set by [`Resource::callout`].
     pub(crate) callouts: Vec<crate::callout::Callout>,
     /// Set by [`Resource::lock_version`]: the column that tells versions apart.
@@ -147,6 +151,8 @@ impl Resource {
             mobile_card: None,
             bulk: Vec::new(),
             callouts: Vec::new(),
+            empty: None,
+            defer_filters: false,
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
@@ -216,6 +222,37 @@ impl Resource {
     #[must_use]
     pub fn hide_from_menu(mut self) -> Self {
         self.hidden_from_menu = true;
+        self
+    }
+
+    /// Run the list's filters only when the user presses Apply (or Enter in a
+    /// box), not at each change. For a big table, where each step would be a
+    /// slow query. The chips of what is applied, and "Clear all", work at once.
+    ///
+    /// ```ignore
+    /// orders::resource().defer_filters()
+    /// ```
+    #[must_use]
+    pub fn defer_filters(mut self) -> Self {
+        self.defer_filters = true;
+        self
+    }
+
+    /// What to say in place of "Nothing here yet." when the list is empty
+    /// because there are no records. A list that is empty because of a search,
+    /// a filter or a scope keeps saying "Nothing matches" and offers to clear
+    /// them. The "New" button stays for those who may create.
+    ///
+    /// Both can be translated: `resources.products.empty_title` and
+    /// `empty_text` in your locale files.
+    ///
+    /// ```ignore
+    /// products::resource().empty_state("No products yet", "Create the first one to see it here")
+    /// ```
+    #[must_use]
+    pub fn empty_state(mut self, title: &str, description: &str) -> Self {
+        let description = Some(description.to_string()).filter(|d| !d.trim().is_empty());
+        self.empty = Some((title.to_string(), description));
         self
     }
 
