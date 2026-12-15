@@ -57,6 +57,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Password
         | Kind::Json
         | Kind::KeyValue
+        | Kind::Repeater
         | Kind::ManyToMany
         | Kind::File
         | Kind::Files

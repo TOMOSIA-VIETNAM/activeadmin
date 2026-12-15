@@ -82,6 +82,16 @@ impl Messages {
         self.get_or(&key, &field.label)
     }
 
+    /// The label of `item`, one of the fields of the items of the repeater
+    /// `list`: `resources.{resource}.fields.{list}.{item}`.
+    pub fn item_label(&self, resource: &Resource, list: &Field, item: &Field) -> String {
+        let key = format!(
+            "resources.{}.fields.{}.{}",
+            resource.name, list.key, item.key
+        );
+        self.get_or(&key, &item.label)
+    }
+
     /// `resources.{resource}.sections.{label}`, else the name written in code.
     pub fn section_label(&self, resource: &Resource, label: &str) -> String {
         let path = format!("resources.{}.sections.{label}", resource.name);
@@ -139,6 +149,15 @@ impl Messages {
         translated.look.value_label = text("value_labels", &field.look.value_label);
         translated.look.add_label = text("add_labels", &field.look.add_label);
         translated.look.remove_label = text("remove_labels", &field.look.remove_label);
+        // An item's fields are worded under their list: `links.label`.
+        for item in &mut translated.look.items {
+            let mut nested = item.clone();
+            nested.key = format!("{}.{}", field.key, item.key);
+            nested.label = self.item_label(resource, field, item);
+            let mut worded = self.field(resource, &nested);
+            worded.key = std::mem::take(&mut item.key);
+            *item = worded;
+        }
         if let Some(bar) = &mut translated.look.bar {
             bar.suffix = text("suffixes", &bar.suffix);
             for step in &mut bar.steps {
@@ -355,6 +374,26 @@ mod tests {
         assert_eq!(bar.suffix.as_deref(), Some(" xong"));
         assert_eq!(bar.steps[0].label, "Nửa");
         assert_eq!(bar.steps[1].label, "Done");
+    }
+
+    #[test]
+    fn the_fields_of_a_repeaters_items_are_translated() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.fields.links.url".to_string(),
+            "Địa chỉ".to_string(),
+        );
+        vi.0.insert(
+            "resources.parcels.help.links.url".to_string(),
+            "Đầy đủ".to_string(),
+        );
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::repeater("links", [Field::text("label"), Field::text("url")]);
+        let shown = vi.field(&resource, &field);
+        assert_eq!(shown.look.items[0].label, "Label");
+        assert_eq!(shown.look.items[1].label, "Địa chỉ");
+        assert_eq!(shown.look.items[1].help.as_deref(), Some("Đầy đủ"));
+        assert_eq!(shown.look.items[1].key, "url");
     }
 
     #[test]

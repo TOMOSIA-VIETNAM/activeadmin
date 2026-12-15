@@ -3,7 +3,7 @@ import { chosenLocale } from './i18n';
 export type Step = { at: number; label: string };
 export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: Tone; step?: number };
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'aggregate';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -28,6 +28,10 @@ export type Field = {
   language?: string;
   /** The only keys a `key_value` field has. */
   fixed_keys?: string[];
+  /** The fields of each item of a `repeater`. */
+  items?: Field[];
+  /** The item field whose value heads an item. */
+  item_title?: string;
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;

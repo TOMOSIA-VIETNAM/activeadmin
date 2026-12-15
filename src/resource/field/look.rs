@@ -43,6 +43,12 @@ pub(crate) struct Look {
     pub(crate) add_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remove_label: Option<String>,
+    /// Which of its fields heads an item of a [`Field::repeater`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) item_title: Option<String>,
+    /// The fields of each item, for [`Field::repeater`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) items: Vec<Field>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) width: Option<Width>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -92,6 +98,8 @@ impl Field {
         let look = &self.look;
         if look.toggle && self.kind != Kind::Boolean {
             Some("only a `boolean` can be a `toggle`")
+        } else if look.item_title.is_some() && self.kind != Kind::Repeater {
+            Some("only a `repeater` has an `item_title`")
         } else if let Some(why) = self.bad_bar() {
             Some(why)
         } else if look.protocol.is_some() && self.kind != Kind::Text {

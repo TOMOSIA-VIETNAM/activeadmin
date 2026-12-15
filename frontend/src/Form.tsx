@@ -9,6 +9,7 @@ import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
 import { t } from './i18n';
 import { listPage } from './listUrl';
+import { withoutItemErrors } from './repeater';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import Sections from './Sections';
@@ -304,6 +305,8 @@ export default function Form({ resource, id, start, onError }: Props) {
                                 ? `${endpoint(resource, source)}/files/${f.key}`
                                 : undefined
                             }
+                            errors={errors}
+                            onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
                             onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
                             onError={onError}
                           />

@@ -61,6 +61,15 @@ impl Resource {
                 true => field.kind != Kind::Boolean,
                 false => self.repo.nullable(&field.key).unwrap_or(false),
             };
+            if field.kind == Kind::Repeater {
+                match self.check_items(field, submitted.or(default), nullable, messages) {
+                    Ok(items) => {
+                        clean.insert(field.key.clone(), items);
+                    }
+                    Err(found) => errors.extend(found),
+                }
+                continue;
+            }
             let range = self.repo.integer_range(&field.key);
             let accepted = field
                 .check_value(submitted.or(default), nullable, range)
@@ -146,6 +155,18 @@ pub(crate) fn validate_input(
     input: &Map<String, Value>,
     messages: &Messages,
 ) -> Result<Map<String, Value>, Map<String, Value>> {
+    validate_labelled(fields, input, messages, |field| {
+        messages.field_label(resource, field)
+    })
+}
+
+/// [`validate_input`], with the label each message is about given by `label`.
+pub(crate) fn validate_labelled(
+    fields: &[Field],
+    input: &Map<String, Value>,
+    messages: &Messages,
+    label: impl Fn(&Field) -> String,
+) -> Result<Map<String, Value>, Map<String, Value>> {
     let mut clean = Map::new();
     let mut errors = Map::new();
     for field in fields {
@@ -157,7 +178,7 @@ pub(crate) fn validate_input(
                 clean.insert(field.key.clone(), value);
             }
             Err(complaint) => {
-                let label = messages.field_label(resource, field);
+                let label = label(field);
                 let message = complaint.words(messages, &label);
                 errors.insert(field.key.clone(), message.into());
             }
@@ -345,6 +366,8 @@ impl Field {
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             // The form sends text; API clients may send JSON itself.
+            // Never here: a list is checked by `check_items`.
+            Kind::Repeater => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

@@ -106,6 +106,11 @@ form:
   value_header: Value
   add_row: Add a row
   remove_row: "Remove %{key}"
+  add_item: Add an item
+  remove_item: "Remove item %{n}"
+  move_up: "Move item %{n} up"
+  move_down: "Move item %{n} down"
+  drag_item: "Drag item %{n} to move it"
   markdown_write: Write
   markdown_preview: Preview
   markdown_empty: Nothing to preview
@@ -154,6 +159,7 @@ editor:
   urlPlaceholder: Enter a URL…
 values:
   true_label: "Yes"
+  item_count: "%{count} items"
   false_label: "No"
 errors:
   action_result: "The action ran, but what it sent back couldn't be used."
@@ -162,6 +168,8 @@ errors:
   confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"
+  too_few_items: "%{field} needs %{min} or more items"
+  too_many_items: "%{field} can have %{max} items at most"
   key_rows: "%{field} needs a key on every row, each different"
   too_short: "%{field} must be at least %{count} characters"
   too_long: "%{field} must be at most %{count} characters"

@@ -51,6 +51,7 @@ mod radio;
 mod record_rules;
 mod records;
 mod relations;
+mod repeater;
 mod rich_text;
 mod rows;
 mod search;

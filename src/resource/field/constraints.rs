@@ -73,6 +73,20 @@ impl From<String> for Complaint {
 }
 
 impl Constraints {
+    /// The rule that a list of `count` items breaks, if any: `min` and `max`
+    /// are numbers of items. Having none while `required` is a rule of its own.
+    pub(crate) fn check_count(&self, count: usize, required: bool) -> Option<Complaint> {
+        if count == 0 && required && self.min.is_none_or(|min| min <= 1.0) {
+            return Some("errors.required".into());
+        }
+        if let Some(min) = self.min.filter(|min| (count as f64) < *min) {
+            return Some(Complaint::with("errors.too_few_items", "min", min));
+        }
+        self.max
+            .filter(|max| (count as f64) > *max)
+            .map(|max| Complaint::with("errors.too_many_items", "max", max))
+    }
+
     /// The first rule a value breaks, if any. Uniqueness needs the database,
     /// so it's checked when the record is written.
     pub(crate) fn check(&self, value: &Value) -> Result<(), Complaint> {
@@ -210,10 +224,17 @@ impl Field {
         {
             return Some("only text can have a length or a pattern".into());
         }
-        if !matches!(self.kind, Kind::Number | Kind::Money)
+        if self.kind == Kind::Repeater && rules.step.is_some() {
+            return Some("a `repeater` has no `step`".into());
+        }
+        if !matches!(self.kind, Kind::Number | Kind::Money | Kind::Repeater)
             && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
-            return Some("only a number or money can have a `min`, `max` or `step`".into());
+            return Some(
+                "only a number or money can have a `min`, `max` or `step` (a repeater, \
+                 a `min` and `max`)"
+                    .into(),
+            );
         }
         if rules
             .step

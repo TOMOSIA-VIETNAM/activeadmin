@@ -17,6 +17,7 @@ mod multiselect;
 mod password;
 pub(crate) mod picture;
 mod radio;
+pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
 mod source;
@@ -91,6 +92,8 @@ pub enum Kind {
     Markdown,
     /// [`Field::key_value`].
     KeyValue,
+    /// [`Field::repeater`].
+    Repeater,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
 }

@@ -237,6 +237,48 @@ one. The form adds a slider beside the number box; it moves by the field's
 `mount` refuses a bar on anything but a number, a `full_at` of 0 or less, a
 step without a label, two steps at one number, and a step beyond the full mark.
 
+### Repeater
+
+A list of items, each a small group of fields, kept as a JSON array of objects
+in one JSON column:
+
+```rust
+Field::repeater("links", [
+    Field::text("label").required(),
+    Field::text("url").max_len(200),
+    Field::select("kind", &[("page", "Page"), ("file", "File")]),
+])
+.min(1)
+.max(10)
+```
+
+In the form, items are added, removed and put in order by dragging or with the
+arrows. On the record's page they are a table, a column for each item field; in
+a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
+
+- `min` and `max` count items. A list with none is refused if the field is
+  `required`, which is inferred from the column as for any field; use
+  `.optional()` to allow none on a `NOT NULL` column (it stores `[]`).
+- An item's fields can be `text`, `textarea`, `email`, `number`, `boolean`,
+  `select` (also `.multiple()`), `date`, `time`, `datetime`, `tags`, `code` and
+  `markdown`, with the rules they have anywhere else (`required`, `max_len`,
+  `pattern`, `validate`...). What an item sends that none of its fields names is
+  dropped.
+- Items fold away with their arrow. `item_title("label")` heads each with the
+  value of that field, instead of its number; an item with a message is never
+  folded.
+- A message is shown under the field of its item. Over the API it is keyed
+  `links.2.url`: the field, the item's position (from 0) and its field.
+- An item field's label, help, placeholder and choices are translated under the
+  list's name: `resources.products.fields.links.label`,
+  `resources.products.help.links.label`, and so on.
+
+`mount` refuses a repeater on a column that isn't JSON, one without fields,
+repeated or blank item keys, an item field of another kind, an item field
+that is `unique`, computed or takes its choices from the app, and an
+`item_title` that names no item field.
+For a list of plain values use `tags`; for any other JSON, `json`.
+
 ### Tags
 
 Short labels typed one after another, for a JSON column that holds an array of

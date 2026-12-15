@@ -23,6 +23,7 @@ import TagsInput from './TagsInput';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 import ProgressBar from './ProgressBar';
+import RepeaterInput from './RepeaterInput';
 import ProgressInput from './ProgressInput';
 import { href } from './route';
 
@@ -49,6 +50,37 @@ function PairsTable({ value }: { value: unknown }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The items of a `repeater` field on a record's page: a table, a column for each of their fields. */
+function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown; recordUrl: string }) {
+  const parts = field.items ?? [];
+  const items = Array.isArray(value) ? (value as Row[]) : [];
+  if (!items.length) return <>—</>;
+  return (
+    <table className="w-full text-left text-sm">
+      <thead>
+        <tr className="text-xs text-slate-500">
+          {parts.map((p) => (
+            <th key={p.key} className="pb-1 pr-3 font-medium">
+              {p.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100">
+        {items.map((it, i) => (
+          <tr key={i}>
+            {parts.map((p) => (
+              <td key={p.key} className="py-1 pr-3 align-top">
+                <Value field={p} row={it} recordUrl={recordUrl} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -171,6 +203,8 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       );
     case 'key_value':
       return large ? <PairsTable value={value} /> : <>{pairsText(value)}</>;
+    case 'repeater':
+      return large ? <ItemsTable field={field} value={value} recordUrl={recordUrl} /> : <>{t('values.item_count', { count: Array.isArray(value) ? value.length : 0 })}</>;
     case 'code':
       return large ? (
         <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs">{String(value)}</pre>
@@ -228,6 +262,10 @@ type InputProps = {
   record?: Record<string, unknown>;
   /** Where the file already saved in a `file` field can be fetched. */
   savedUrl?: string;
+  /** The form's messages, for a field that has parts of its own. */
+  errors?: Record<string, string>;
+  /** Told when a field's parts are added, removed or moved. */
+  onReshape?: () => void;
   /** Told when an upload starts and ends, so the form can wait for it. */
   onBusy?: (busy: boolean) => void;
   onError: (e: unknown) => void;
@@ -442,6 +480,8 @@ function BuiltIn(props: InputProps) {
       );
     case 'key_value':
       return <KeyValueInput id={field.key} value={value} onChange={onChange} fixed={field.fixed_keys} keyLabel={field.key_label} valueLabel={field.value_label} hints={field.row_hints} addLabel={field.add_label} removeLabel={field.remove_label} disabled={field.readonly} />;
+    case 'repeater':
+      return <RepeaterInput field={field} value={value} onChange={onChange} errors={props.errors} onReshape={props.onReshape} onError={props.onError} />;
     case 'markdown':
       return (
         <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>
