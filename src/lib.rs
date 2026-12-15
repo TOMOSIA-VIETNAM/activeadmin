@@ -35,6 +35,6 @@ pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{
     Action, ActionContext, ActionResult, Choice, Choosing, CustomAction, CustomFilter, Deletion,
-    Errors, Field, Kind, Protocol, Resource, Rows, Saved, Saving, Target, Tone, View,
+    Errors, Field, Kind, Language, Protocol, Resource, Rows, Saved, Saving, Target, Tone, View,
 };
 pub use station::Station;

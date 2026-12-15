@@ -81,6 +81,7 @@ list is done.
 - Filters that take several options, and default filters
 - Filters whose choices the app works out, and filters only some users see
 - Choices listed under headings
+- Code in an editor with colors
 - Actions that hand over a file or open a page
 - Page sizes set for the whole panel, and lists that don't count their rows
 

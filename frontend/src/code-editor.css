@@ -1,0 +1,20 @@
+/* The editor fills the box the field is given: `rows` lines tall, scrolling inside. */
+.code-editor .cm-editor {
+  height: var(--code-height);
+}
+
+.code-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.code-editor .cm-scroller {
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.4;
+}
+
+.code-editor .cm-gutters {
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #94a3b8;
+}

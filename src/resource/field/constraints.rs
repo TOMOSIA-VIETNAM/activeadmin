@@ -188,7 +188,7 @@ impl Field {
         let rules = &self.constraints;
         let typed = matches!(
             self.kind,
-            Kind::Text | Kind::Textarea | Kind::Email | Kind::Password
+            Kind::Text | Kind::Textarea | Kind::Code | Kind::Email | Kind::Password
         );
         if !typed && (rules.min_len.is_some() || rules.max_len.is_some() || rules.pattern.is_some())
         {

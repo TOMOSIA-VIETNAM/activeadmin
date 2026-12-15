@@ -48,7 +48,7 @@ fn how(kind: Kind) -> Option<How> {
             text.parse::<Id>().ok().map(Into::into)
         })),
         Kind::Number | Kind::Money | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
-        Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
+        Kind::Text | Kind::Textarea | Kind::Code | Kind::Email => Some(How::Contains),
         Kind::Tags | Kind::MultiSelect => Some(How::Tag),
         Kind::Computed
         | Kind::Aggregate

@@ -303,7 +303,7 @@ impl Field {
         if blank {
             let text = matches!(
                 self.kind,
-                Kind::Text | Kind::Textarea | Kind::Email | Kind::RichText
+                Kind::Text | Kind::Textarea | Kind::Code | Kind::Email | Kind::RichText
             );
             return match (self.required, nullable) {
                 (false, true) => Ok(Value::Null),
@@ -316,6 +316,10 @@ impl Field {
             Kind::Text | Kind::Textarea | Kind::Password | Kind::File | Kind::RichText => {
                 value.is_string().then(|| value.clone())
             }
+            Kind::Code => value
+                .as_str()
+                .filter(|text| self.look.language.is_none_or(|l| l.accepts(text)))
+                .map(Value::from),
             Kind::Email => value
                 .as_str()
                 .map(str::trim)

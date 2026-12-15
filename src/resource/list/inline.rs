@@ -24,6 +24,7 @@ impl Resource {
                         | Kind::Files
                         | Kind::MultiSelect
                         | Kind::Textarea
+                        | Kind::Code
                         | Kind::Json
                         | Kind::RichText
                         | Kind::ManyToMany
