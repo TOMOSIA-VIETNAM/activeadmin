@@ -388,7 +388,7 @@ function BuiltIn(props: InputProps) {
       );
     case 'select':
       if (field.radio) {
-        return <RadioGroup id={field.key} label={field.label} value={text} onChange={onChange} options={field.options} none={field.required ? undefined : t('form.no_choice')} />;
+        return <RadioGroup label={field.label} value={text} onChange={onChange} options={field.options} none={field.required ? undefined : t('form.no_choice')} />;
       }
       return <OptionSelect {...common} value={text} onChange={onChange} options={field.options} none={t('form.choose')} />;
     default:

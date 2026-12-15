@@ -74,3 +74,17 @@ async fn colors_reach_the_interface() {
     let tones = &meta["resources"][0]["fields"][2]["tones"];
     assert_eq!(*tones, json!({ "published": "success" }));
 }
+
+#[tokio::test]
+async fn choosing_none_empties_an_optional_radio() {
+    let field = Field::radio("description", STATUSES);
+    let app: App = app_with(products_with(Field::text("status")).field(field)).await;
+    let item = json!({ "name": "A", "price": 1, "status": "x", "description": "draft" });
+    let (status, row) = app.post(PRODUCTS, item).await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+
+    let url = format!("{PRODUCTS}/{}", row["id"]);
+    let (status, row) = app.patch(&url, json!({ "description": "" })).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["description"], serde_json::Value::Null);
+}
