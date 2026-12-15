@@ -121,6 +121,47 @@ body {
   }
 }
 
+/* What Markdown makes beyond what the rich text editor does. */
+.markdown {
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  table,
+  pre,
+  blockquote {
+    margin-bottom: 0.75rem;
+  }
+  code:not(pre code) {
+    border-radius: 0.25rem;
+    background: #f1f5f9;
+    padding: 0.1rem 0.3rem;
+    font-size: 0.8em;
+  }
+  pre code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  hr {
+    margin: 1rem 0;
+    border-color: #e2e8f0;
+  }
+  table {
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    border: 1px solid #e2e8f0;
+    padding: 0.25rem 0.6rem;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+  }
+}
+
 /* A refused field is red where it's typed, not only in the words under it. */
 :has(> .field-error) :is(.input, trix-editor) {
   border-color: var(--color-red-400);

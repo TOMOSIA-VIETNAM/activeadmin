@@ -27,8 +27,7 @@ hooks closed the ones found.
 ## Gaps in convenience
 
 - Search across all resources at once (paid in Avo)
-- Field types: key-value, Markdown,
-  progress
+- Field types: key-value, progress
 - Warn before leaving a form with unsaved changes
 - Dark mode
 

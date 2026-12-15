@@ -37,6 +37,7 @@ mod interface;
 mod list_where;
 mod lists;
 mod many_files;
+mod markdown;
 mod menu;
 mod money;
 mod options;

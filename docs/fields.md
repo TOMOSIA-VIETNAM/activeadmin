@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -161,6 +161,26 @@ is refused with a 422 naming the field. `Plain` (the default), `Html`, `Css`,
 
 The editor loads only on a form that has one, and the colors for a language
 only when it's used. To store JSON as JSON rather than text, use `json`.
+
+### Markdown
+
+Text written in Markdown, typed with a preview tab beside it and shown as
+formatted text on the record's page:
+
+```rust
+Field::markdown("notes").rows(12)
+```
+
+It's stored as the Markdown typed, and is left out of the table. The list,
+CSV and history show that text. The browser turns it into HTML and cleans the
+HTML, so a script, an event handler or a `javascript:` link in it does nothing;
+links open in a tab of their own. Length rules, `filterable` (contains) and
+`rows` work as for a textarea. Tables, task lists and strikethrough are
+GitHub-style; attaching files isn't offered, use [`rich_text`](files-and-rich-text.md)
+for pictures.
+
+The editor and the Markdown renderer load only where a form or a record's page
+has such a field.
 
 ### Tags
 

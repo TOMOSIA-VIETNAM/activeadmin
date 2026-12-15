@@ -25,6 +25,8 @@ import { href } from './route';
 // The editor is bigger than the rest of the panel: fetch it only when needed.
 const RichEditor = lazy(() => import('./RichEditor'));
 const CodeEditor = lazy(() => import('./CodeEditor'));
+const MarkdownEditor = lazy(() => import('./MarkdownEditor'));
+const MarkdownView = lazy(() => import('./MarkdownView'));
 
 /** The words of some HTML. Parsing this way runs nothing. */
 export const textOf = (html: string) =>
@@ -137,6 +139,14 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
       );
     case 'textarea':
       return <span className="whitespace-pre-wrap">{String(value)}</span>;
+    case 'markdown':
+      return large ? (
+        <Suspense fallback={<span className="text-slate-400">{t('app.loading')}</span>}>
+          <MarkdownView text={String(value)} />
+        </Suspense>
+      ) : (
+        <>{String(value)}</>
+      );
     case 'code':
       return large ? (
         <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs">{String(value)}</pre>
@@ -404,6 +414,12 @@ function BuiltIn(props: InputProps) {
             onBusy={props.onBusy}
             onError={props.onError}
           />
+        </Suspense>
+      );
+    case 'markdown':
+      return (
+        <Suspense fallback={<p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>}>
+          <MarkdownEditor id={field.key} label={field.label} value={text} onChange={onChange} rows={field.rows ?? 8} />
         </Suspense>
       );
     case 'code':
