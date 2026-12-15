@@ -36,7 +36,8 @@ impl Kind {
             | Kind::KeyValue
             | Kind::Repeater
             | Kind::Aggregate
-            | Kind::Stamp => false,
+            | Kind::Stamp
+            | Kind::Color => false,
         }
     }
 
@@ -48,7 +49,8 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Email
-            | Kind::RichText => true,
+            | Kind::RichText
+            | Kind::Color => true,
             Kind::Number
             | Kind::Money
             | Kind::Boolean
@@ -100,7 +102,8 @@ impl Kind {
             | Kind::KeyValue
             | Kind::Repeater
             | Kind::Aggregate
-            | Kind::Stamp => false,
+            | Kind::Stamp
+            | Kind::Color => false,
         }
     }
 
@@ -133,7 +136,8 @@ impl Kind {
             | Kind::Json
             | Kind::RichText
             | Kind::ManyToMany
-            | Kind::Stamp => false,
+            | Kind::Stamp
+            | Kind::Color => false,
         }
     }
 
@@ -162,7 +166,8 @@ impl Kind {
             | Kind::RichText
             | Kind::Code
             | Kind::Markdown
-            | Kind::Aggregate => true,
+            | Kind::Aggregate
+            | Kind::Color => true,
         }
     }
 
@@ -191,7 +196,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Aggregate
-            | Kind::Stamp => false,
+            | Kind::Stamp
+            | Kind::Color => false,
         }
     }
 
@@ -211,7 +217,8 @@ impl Kind {
             | Kind::Tags
             | Kind::MultiSelect
             | Kind::Code
-            | Kind::Markdown => true,
+            | Kind::Markdown
+            | Kind::Color => true,
             Kind::Money
             | Kind::BelongsTo
             | Kind::Computed

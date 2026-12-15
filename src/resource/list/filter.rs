@@ -64,7 +64,8 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::ManyToMany
         | Kind::File
         | Kind::Files
-        | Kind::RichText => None,
+        | Kind::RichText
+        | Kind::Color => None,
     }
 }
 

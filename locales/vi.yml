@@ -93,6 +93,7 @@ form:
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"
+  pick_color: "Chọn màu"
   choose_files: "Chọn các file"
   show_password: "Hiện"
   hide_password: "Ẩn"

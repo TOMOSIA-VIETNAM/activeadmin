@@ -3,6 +3,7 @@ import { inputTime } from '../clock';
 import { fromInput, toInput, zone } from '../datetime';
 import { t } from '../i18n';
 import { currencyOf, placesOf } from '../money';
+import ColorInput from '../ColorInput';
 import MoneyInput from '../MoneyInput';
 import PasswordInput from '../PasswordInput';
 import ProgressInput from '../ProgressInput';
@@ -28,6 +29,10 @@ export const typed: Take = ({ field, value, onChange }) => (
 
 export const textarea: Take = ({ field, value, onChange }) => (
   <textarea {...boxOf(field)} rows={field.rows ?? 5} value={textOf(value)} onChange={(e) => onChange(e.target.value)} />
+);
+
+export const color: Take = ({ field, value, onChange }) => (
+  <ColorInput id={field.key} value={value} onChange={onChange} placeholder={boxOf(field).placeholder} disabled={field.readonly} />
 );
 
 export const json: Take = ({ field, value, onChange }) => (

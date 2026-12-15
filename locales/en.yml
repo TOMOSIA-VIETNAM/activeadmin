@@ -92,6 +92,7 @@ list:
 form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
+  pick_color: "Pick a color"
   choose_files: "Choose files"
   show_password: "Show"
   hide_password: "Hide"

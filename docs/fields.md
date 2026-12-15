@@ -142,6 +142,21 @@ The tones are `Neutral`, `Info`, `Success`, `Warning` and `Danger`. Once one
 choice has a color, those without are gray. Add `readonly` to a status only
 your code sets. Coloring a value that isn't a choice stops the app at boot.
 
+### A color to pick
+
+```rust
+Field::color_picker("brand_color")
+```
+
+The form has a box to pick a color from and its hex to read or type, and the
+list and the page show a swatch beside the hex. The column is text. Whatever is
+typed (`#3B82F6`, `3b82f6`, `#38f`) is kept as `#3b82f6`; anything that isn't a
+hex color is a 422 naming the field. Blank is `NULL` where the column allows it
+and refused where it doesn't. It can't be `filterable` or `unique`.
+
+It is `color_picker`, not `color`, because [`.color(value, tone)`](#colors)
+already colors a choice of a `select`.
+
 ### Code
 
 Configuration or a script, typed into an editor with colors, line numbers and

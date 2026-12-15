@@ -3,7 +3,7 @@ import { boolean, multiSelect, select, stamp, tags } from './choices';
 import { file, files } from './files';
 import { belongsTo, manyToMany } from './records';
 import { keyValue, repeater } from './structured';
-import { code, datetime, json, markdown, money, number, password, richText, text, textarea, time, typed } from './text';
+import { code, color, datetime, json, markdown, money, number, password, richText, text, textarea, time, typed } from './text';
 import type { Take } from './types';
 
 export type { InputProps } from './types';
@@ -24,6 +24,7 @@ export const takes: Record<Kind, Take> = {
   multi_select: multiSelect,
   datetime,
   stamp,
+  color,
   belongs_to: belongsTo,
   computed: text,
   date: typed,
