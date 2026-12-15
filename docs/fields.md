@@ -214,14 +214,27 @@ buttons, with `add_labels` and `remove_labels` to translate them.
 A number shown as a bar, in the list and on the record's page:
 
 ```rust
-Field::progress("completion")              // 0 to 100
-Field::number("raised").full_at(50_000)    // full at 50,000
+Field::progress("completion").suffix("%")   // 0 to 100
+Field::number("raised").full_at(50_000)     // full at 50,000
+Field::number("raised").steps(&[(5000, "Start"), (20000, "Seed"), (50000, "Goal")])
+Field::progress("health").bar_color(Tone::Success)
 ```
 
 It is a `number` in every other way: stored, typed, filtered and exported as
-one. `progress` is 0 to 100; `full_at` sets where the bar is full and is also
-the most the value can be (a value past it is refused with a 422). The form
-stays a number input. `full_at` must be above 0.
+one. The form adds a slider beside the number box.
+
+- `progress` is 0 to 100. `full_at` sets where the bar is full, and is also
+  the most the value can be (a larger one is refused with a 422).
+- `steps` marks places along the bar. The bar shows a tick for each and, beside
+  the figure, the last mark the value has reached. Unless `full_at` says
+  otherwise, the bar is full at the last step.
+- `suffix` goes after the figure; `bar_color` takes the same `Tone`s as a
+  select's colors.
+- Translate with `resources.products.suffixes.completion` and
+  `resources.products.steps.raised.20000` (the step's number).
+
+`mount` refuses a bar on anything but a number, a `full_at` of 0 or less, a
+step without a label, two steps at one number, and a step beyond the full mark.
 
 ### Tags
 

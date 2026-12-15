@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use stationmaster::{Field, Resource, Station};
+use stationmaster::{Field, Resource, Station, Tone};
 
 use crate::support::{context, App};
 
@@ -42,8 +42,8 @@ async fn app() -> App {
     ctx.db.execute(&table).await.unwrap();
     let fields = vec![
         Field::text("name"),
-        Field::progress("done"),
-        Field::number("raised").full_at(50_000),
+        Field::progress("done").suffix("%").bar_color(Tone::Success),
+        Field::number("raised").steps(&[(5000, "Start"), (50_000, "Goal"), (20_000, "Seed")]),
     ];
     App {
         router: station(fields).mount(Router::new(), &ctx).unwrap(),
@@ -51,14 +51,26 @@ async fn app() -> App {
 }
 
 #[tokio::test]
-async fn the_interface_is_told_where_the_bar_is_full() {
+async fn the_interface_is_told_how_to_draw_the_bar() {
     let app = app().await;
     let meta = app.get("/admin/api/meta").await.1;
     let fields = &meta["resources"][0]["fields"];
     assert_eq!(fields[1]["kind"], "number");
-    assert_eq!(fields[1]["full"], 100.0);
-    assert_eq!(fields[2]["full"], 50_000.0);
-    assert_eq!(fields[0]["full"], serde_json::Value::Null);
+    assert_eq!(
+        fields[1]["bar"],
+        json!({ "full": 100.0, "suffix": "%", "tone": "success" })
+    );
+    // Steps come in order, and the bar is full at the last.
+    assert_eq!(fields[2]["bar"]["full"], 50_000.0);
+    assert_eq!(
+        fields[2]["bar"]["steps"],
+        json!([
+            { "at": 5000.0, "label": "Start" },
+            { "at": 20_000.0, "label": "Seed" },
+            { "at": 50_000.0, "label": "Goal" },
+        ])
+    );
+    assert_eq!(fields[0]["bar"], serde_json::Value::Null);
 }
 
 #[tokio::test]
@@ -82,12 +94,27 @@ async fn a_value_beyond_either_end_is_refused() {
 #[tokio::test]
 async fn refuses_a_bar_that_cannot_work() {
     let ctx = context().await;
-    for fields in [
-        vec![Field::text("name").full_at(10)],
-        vec![Field::number("done").full_at(0)],
-        vec![Field::number("done").full_at(-5)],
+    for (fields, why) in [
+        (vec![Field::text("name").full_at(10)], "only a `number`"),
+        (vec![Field::text("name").suffix("%")], "only a `number`"),
+        (vec![Field::number("done").full_at(0)], "above 0"),
+        (vec![Field::number("done").full_at(-5)], "above 0"),
+        (vec![Field::progress("done").suffix("")], "empty"),
+        (
+            vec![Field::progress("done").steps(&[(150, "Over")])],
+            "no further",
+        ),
+        (
+            vec![Field::progress("done").steps(&[(0, "Zero")])],
+            "above 0",
+        ),
+        (vec![Field::progress("done").steps(&[(5, " ")])], "label"),
+        (
+            vec![Field::progress("done").steps(&[(5, "A"), (5, "B")])],
+            "same number",
+        ),
     ] {
         let error = station(fields).mount(Router::new(), &ctx).unwrap_err();
-        assert!(error.to_string().contains("full_at"), "{error}");
+        assert!(error.to_string().contains(why), "{why}: {error}");
     }
 }

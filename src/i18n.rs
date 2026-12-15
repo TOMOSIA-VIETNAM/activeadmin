@@ -139,6 +139,16 @@ impl Messages {
         translated.look.value_label = text("value_labels", &field.look.value_label);
         translated.look.add_label = text("add_labels", &field.look.add_label);
         translated.look.remove_label = text("remove_labels", &field.look.remove_label);
+        if let Some(bar) = &mut translated.look.bar {
+            bar.suffix = text("suffixes", &bar.suffix);
+            for step in &mut bar.steps {
+                let path = format!(
+                    "resources.{}.steps.{}.{}",
+                    resource.name, field.key, step.at
+                );
+                step.label = self.get_or(&path, &step.label);
+            }
+        }
         for (key, hint) in &mut translated.look.row_hints {
             let path = format!("resources.{}.row_hints.{}.{key}", resource.name, field.key);
             *hint = self.get_or(&path, hint);
@@ -324,6 +334,27 @@ mod tests {
         let shown = vi.field(&resource, &hinted);
         assert_eq!(shown.look.row_hints["owner"], "Người phụ trách");
         assert_eq!(shown.look.row_hints["site"], "Where");
+    }
+
+    #[test]
+    fn the_marks_and_suffix_of_a_bar_are_translated() {
+        let mut vi = Messages::default();
+        vi.0.insert(
+            "resources.parcels.suffixes.done".to_string(),
+            " xong".to_string(),
+        );
+        vi.0.insert(
+            "resources.parcels.steps.done.50".to_string(),
+            "Nửa".to_string(),
+        );
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::progress("done")
+            .suffix("%")
+            .steps(&[(50, "Half"), (100, "Done")]);
+        let bar = vi.field(&resource, &field).look.bar.unwrap();
+        assert_eq!(bar.suffix.as_deref(), Some(" xong"));
+        assert_eq!(bar.steps[0].label, "Nửa");
+        assert_eq!(bar.steps[1].label, "Done");
     }
 
     #[test]
