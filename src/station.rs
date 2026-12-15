@@ -381,6 +381,12 @@ impl Station {
                     )));
                 }
             }
+            if resource.repo.integer_range("id").is_none() && !resource.repo.is_uuid("id") {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `id` must be an integer or a UUID",
+                    resource.name
+                )));
+            }
             for field in &resource.fields {
                 let wrong = field.bad_virtual().or_else(|| {
                     let column = resource.repo.nullable(&field.key).is_some();
