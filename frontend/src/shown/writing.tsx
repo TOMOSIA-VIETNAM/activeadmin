@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { hexOf } from '../color';
 import { t } from '../i18n';
 import type { Show } from './types';
 
@@ -30,5 +31,16 @@ export const code: Show = ({ value, large }) =>
   ) : (
     <code className="font-mono text-xs">{String(value)}</code>
   );
+
+/** A swatch of the color, and its hex. */
+export const color: Show = ({ value }) => (
+  <span className="inline-flex items-center gap-2">
+    {/* Whatever isn't a color gets no swatch, rather than a style from outside. */}
+    {hexOf(String(value)) && (
+      <span aria-hidden className="inline-block size-4 rounded border border-slate-300" style={{ backgroundColor: hexOf(String(value)) }} />
+    )}
+    <span className="font-mono text-xs">{String(value)}</span>
+  </span>
+);
 
 export const json: Show = ({ value }) => <pre className="overflow-x-auto text-xs">{JSON.stringify(value, null, 2)}</pre>;

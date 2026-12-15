@@ -4,7 +4,7 @@ import { boolean, multiSelect, select, stamp, tags } from './choices';
 import { date, datetime, time } from './times';
 import { belongsTo, email, manyToMany, text } from './links';
 import { file, files } from './files';
-import { code, json, markdown, richText, textarea } from './writing';
+import { code, color, json, markdown, richText, textarea } from './writing';
 import { keyValue, repeater } from './structured';
 import type { Show } from './types';
 
@@ -28,6 +28,7 @@ export const shows: Record<Kind, Show | undefined> = {
   multi_select: multiSelect,
   datetime,
   stamp,
+  color,
   belongs_to: belongsTo,
   computed: undefined,
   date,

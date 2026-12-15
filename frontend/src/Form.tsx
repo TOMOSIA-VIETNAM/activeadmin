@@ -89,6 +89,7 @@ const SIZES: Partial<Record<Field['kind'], string>> = {
   time: 'sm:max-w-56',
   money: 'sm:max-w-xs',
   datetime: 'sm:max-w-sm',
+  color: 'sm:max-w-sm',
   password: 'sm:max-w-sm',
   select: 'sm:max-w-sm',
   belongs_to: 'sm:max-w-sm',

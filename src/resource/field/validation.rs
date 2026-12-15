@@ -371,6 +371,7 @@ impl Field {
             Kind::Date => value.as_str().filter(|v| is_date(v)).map(Value::from),
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
+            Kind::Color => Self::as_color(value),
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.

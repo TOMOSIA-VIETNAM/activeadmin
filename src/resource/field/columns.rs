@@ -17,6 +17,7 @@ impl Resource {
                     Some("a timestamp")
                 }
                 Kind::Stamp if self.repo.time_zoned(key).is_none() => Some("a timestamp"),
+                Kind::Color if !self.repo.is_text(key) => Some("a text"),
                 Kind::Money if self.repo.integer_range(key).is_none() => Some("an integer"),
                 kind if kind.is_stored_as_json() && !self.repo.is_json(key) => Some("a JSON"),
                 _ => None,

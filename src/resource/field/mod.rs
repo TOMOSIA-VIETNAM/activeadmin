@@ -4,6 +4,7 @@
 mod accept;
 mod bar;
 mod code;
+mod color;
 mod columns;
 mod computed;
 mod constraints;
@@ -73,6 +74,8 @@ pub enum Kind {
     Datetime,
     /// [`Field::boolean_timestamp`].
     Stamp,
+    /// [`Field::color_picker`].
+    Color,
     BelongsTo,
     Computed,
     Date,

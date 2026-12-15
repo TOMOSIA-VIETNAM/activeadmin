@@ -16,6 +16,7 @@ mod bulk_delete;
 mod checks;
 mod choices;
 mod code;
+mod color;
 mod conditions;
 mod conflicts;
 mod counts;
