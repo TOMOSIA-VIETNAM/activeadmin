@@ -46,6 +46,8 @@ export const PATHS = {
   filter: 'M4 5h16l-6 7v6l-4 2v-8Z',
   restore: 'M4 5v5h5M5 10a8 8 0 1 1 0 5',
   sidebar: 'M4 5h16v14H4ZM10 5v14',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6L6 18',
 };
 
 export type IconName = keyof typeof PATHS;

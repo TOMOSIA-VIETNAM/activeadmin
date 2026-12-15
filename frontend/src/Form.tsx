@@ -3,6 +3,7 @@ import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
+import { componentFor } from './Custom';
 import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
 import { t } from './i18n';
@@ -74,6 +75,25 @@ const prefilled = (fields: Field[], allowed: string[], start?: URLSearchParams) 
         return value === undefined ? [] : [[f.key, value]];
       }),
   );
+
+/** About as wide as what goes into them; the others take the whole column. */
+const SIZES: Partial<Record<Field['kind'], string>> = {
+  number: 'sm:max-w-56',
+  date: 'sm:max-w-56',
+  time: 'sm:max-w-56',
+  money: 'sm:max-w-xs',
+  datetime: 'sm:max-w-sm',
+  password: 'sm:max-w-sm',
+  select: 'sm:max-w-sm',
+  belongs_to: 'sm:max-w-sm',
+  many_to_many: 'sm:max-w-md',
+  // As tall as a text box, so a tick sits level with its label.
+  boolean: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
+};
+
+/** An app's own component, and a row of radio buttons, keep the room. */
+const sizeOf = (field: Field) =>
+  componentFor(field)?.edit || (field.kind === 'select' && field.radio) ? undefined : SIZES[field.kind];
 
 /** A value as it'd be saved, so typing something and undoing it isn't a change. */
 const same = (value: unknown) => {
@@ -244,7 +264,7 @@ export default function Form({ resource, id, start, onError }: Props) {
             : t('form.new_title', { resource: resource.label })}
       </h1>
       {values && (
-        <form onSubmit={submit} noValidate className="space-y-4">
+        <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
             resource={resource}
             fields={shown}
@@ -266,21 +286,23 @@ export default function Form({ resource, id, start, onError }: Props) {
                           <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />
                         </div>
                       ) : (
-                        <Input
-                          field={f}
-                          record={values}
-                          value={values[f.key]}
-                          onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
-                          choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
-                          uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
-                          savedUrl={
-                            source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
-                              ? `${endpoint(resource, source)}/files/${f.key}`
-                              : undefined
-                          }
-                          onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
-                          onError={onError}
-                        />
+                        <div className={sizeOf(f)}>
+                          <Input
+                            field={f}
+                            record={values}
+                            value={values[f.key]}
+                            onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
+                            choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
+                            uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
+                            savedUrl={
+                              source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
+                                ? `${endpoint(resource, source)}/files/${f.key}`
+                                : undefined
+                            }
+                            onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+                            onError={onError}
+                          />
+                        </div>
                       )}
                       {f.help && <p className="mt-1 text-sm text-slate-500">{f.help}</p>}
                       <FieldError message={errors[f.key]} />
@@ -319,7 +341,7 @@ export default function Form({ resource, id, start, onError }: Props) {
               {refusal}
             </p>
           )}
-          <div className="card sticky bottom-3 flex justify-end gap-2 px-4 py-2 shadow-lg">
+          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             <a href={back} className="btn">{t('actions.cancel')}</a>
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
           </div>

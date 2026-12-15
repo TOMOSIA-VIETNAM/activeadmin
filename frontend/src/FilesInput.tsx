@@ -77,7 +77,7 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
           })}
         </ul>
       )}
-      <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
+      <div className="relative flex flex-wrap items-center gap-3 text-sm">
         {/* The browser's own control speaks its own language and forgets the saved files. */}
         <input
           id={field.key}

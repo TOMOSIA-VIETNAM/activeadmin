@@ -1,4 +1,5 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
 import Icon from './components/Icon';
 import Tip from './components/Tip';
@@ -290,12 +291,19 @@ export default function List({ resource, onError, related }: Props) {
     setVersion((v) => v + 1);
   };
 
+  const { dialog, ask } = useConfirm();
+
   const remove = (row: Row) => {
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
-    if (!window.confirm(t(question, { id: row.id }))) return;
-    request(endpoint(resource, row.id), 'DELETE')
-      .then(() => forget(row))
-      .catch(onError);
+    ask({
+      label: t('actions.delete'),
+      text: t(question, { id: row.id }),
+      danger: true,
+      onYes: () =>
+        request(endpoint(resource, row.id), 'DELETE')
+          .then(() => forget(row))
+          .catch(onError),
+    });
   };
 
   const exportCsv = () => {
@@ -313,6 +321,7 @@ export default function List({ resource, onError, related }: Props) {
 
   return (
     <>
+      {dialog}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         {related ? (
           <h2 className="text-lg font-semibold">{resource.label}</h2>

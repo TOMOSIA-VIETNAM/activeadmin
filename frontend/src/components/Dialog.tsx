@@ -22,7 +22,10 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     if (!dialog.current?.open) dialog.current?.showModal();
+    // Once it's gone, the keyboard is back on the button that opened it.
+    return () => void setTimeout(() => !document.querySelector('dialog[open]') && opener?.focus());
   }, []);
 
   // A drag that ends outside, such as one selecting text, isn't a click there.
@@ -48,7 +51,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
           dialog.current?.close();
         }
       }}
-      className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-left text-sm text-slate-900 backdrop:bg-slate-900/40`}
+      className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-left text-sm font-normal whitespace-normal text-slate-900 backdrop:bg-slate-900/40`}
     >
       <form onSubmit={send} noValidate className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">{title}</h2>

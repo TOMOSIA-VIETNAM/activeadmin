@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from './components/Icon';
 import Tip from './components/Tip';
+import useConfirm from './components/useConfirm';
 import { endpoint, type Id, request, type Resource, shortId } from './api';
 import { t } from './i18n';
 
@@ -21,14 +22,9 @@ type Props = {
 export default function TrashButtons({ resource, ids, can, onDone, onError, icons }: Props) {
   const [running, setRunning] = useState(false);
 
+  const { dialog, ask } = useConfirm();
+
   const run = async (gone: boolean) => {
-    const one = ids.length === 1;
-    const question = gone
-      ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { id: ids[0], count: ids.length })
-      : one
-        ? ''
-        : t('list.confirm_restore_selected', { count: ids.length });
-    if (question && !window.confirm(question)) return;
     setRunning(true);
     let failed: unknown;
     // One at a time, going on past those that can't be.
@@ -43,12 +39,26 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
     if (failed) onError(failed);
   };
 
+  /** Ask first, but not to bring one record back: that undoes itself. */
+  const confirm = (gone: boolean) => {
+    const one = ids.length === 1;
+    if (!gone && one) return void run(gone);
+    ask({
+      label: t(gone ? 'actions.delete_forever' : 'actions.restore'),
+      text: gone
+        ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { id: ids[0], count: ids.length })
+        : t('list.confirm_restore_selected', { count: ids.length }),
+      danger: gone,
+      onYes: () => run(gone),
+    });
+  };
+
   const button = (gone: boolean) => {
     const label = t(gone ? 'actions.delete_forever' : 'actions.restore');
     const off = running || ids.length === 0;
     if (!icons) {
       return (
-        <button type="button" className={gone ? 'btn-danger' : 'btn'} disabled={off} onClick={() => run(gone)}>
+        <button type="button" className={gone ? 'btn-danger' : 'btn'} disabled={off} onClick={() => confirm(gone)}>
           <Icon name={gone ? 'trash' : 'restore'} />
           {label}
         </button>
@@ -61,7 +71,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
           className={`btn-icon ${gone ? 'text-red-600 hover:bg-red-50 hover:text-red-700' : ''}`}
           aria-label={`${label} #${shortId(ids[0])}`}
           disabled={off}
-          onClick={() => run(gone)}
+          onClick={() => confirm(gone)}
         >
           <Icon name={gone ? 'trash' : 'restore'} />
         </button>
@@ -73,6 +83,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
     <>
       {can.restore && button(false)}
       {can.delete && button(true)}
+      {dialog}
     </>
   );
 }
