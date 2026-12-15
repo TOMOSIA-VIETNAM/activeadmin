@@ -17,6 +17,7 @@ impl Station {
     pub(super) fn check_declarations(&self) -> Result<()> {
         self.check_notice_timeout()?;
         self.check_display()?;
+        self.check_callouts()?;
         self.check_home()?;
         self.check_cards()?;
         self.check_pages()?;
@@ -41,6 +42,15 @@ impl Station {
             resource.check().map_err(found_in)?;
             self.check_components(resource).map_err(found_in)?;
             self.check_relations(resource).map_err(found_in)?;
+        }
+        Ok(())
+    }
+
+    fn check_callouts(&self) -> Result<()> {
+        for callout in &self.callouts {
+            if let Some(wrong) = callout.wrong(true) {
+                return Err(Error::Message(format!("admin station: {wrong}")));
+            }
         }
         Ok(())
     }
@@ -232,7 +242,15 @@ impl Resource {
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;
+        self.check_callouts()?;
         self.check_filters()
+    }
+
+    fn check_callouts(&self) -> Result<(), String> {
+        match self.callouts.iter().find_map(|c| c.wrong(false)) {
+            Some(wrong) => Err(wrong),
+            None => Ok(()),
+        }
     }
 
     /// Each column a field names is there, and the table has what a record needs.

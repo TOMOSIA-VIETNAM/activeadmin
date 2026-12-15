@@ -2,7 +2,7 @@
 
 import type { Field, Tone } from './api';
 
-const TONES: Record<Tone, string> = {
+export const TONES: Record<Tone, string> = {
   neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
   info: 'bg-sky-50 text-sky-800 ring-sky-200',
   success: 'bg-emerald-50 text-emerald-800 ring-emerald-200',

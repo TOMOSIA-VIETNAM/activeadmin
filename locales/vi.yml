@@ -89,6 +89,9 @@ list:
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
+callout:
+  dismiss: "Đóng"
+
 form:
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.

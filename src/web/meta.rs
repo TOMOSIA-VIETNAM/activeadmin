@@ -4,6 +4,7 @@ use axum::{extract::State, http::HeaderMap, Json};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
+use crate::callout;
 use crate::resource::{relations, Resource, Tally};
 use crate::Action;
 use crate::View;
@@ -196,6 +197,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
             "page_sizes": r.page_sizes(),
+            "callouts": callout::visible(&r.callouts, &state.ctx, &admin.pid).await,
             "history": state.station.history.is_some(),
             "trash": r.trash.is_some(),
             "can": {
@@ -232,6 +234,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     };
     Json(json!({
         "title": state.station.title,
+        "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,
         "display": state.station.display().json(),
         "home": state.station.home,
         "notice_timeout": state.station.notice_timeout.map(|t| t.as_millis() as u64),

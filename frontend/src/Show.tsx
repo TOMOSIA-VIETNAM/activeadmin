@@ -13,6 +13,7 @@ import { t } from './i18n';
 import List from './List';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
+import Callouts from './Callouts';
 import Notice from './Notice';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
@@ -135,6 +136,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
       </div>
       {dialog}
       <Notice message={notice} />
+      <Callouts all={resource.callouts} scope={resource.name} holding={row?._callouts} />
       {row?._trashed && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {t('list.in_trash')}
