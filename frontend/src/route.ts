@@ -1,7 +1,7 @@
 // Where the panel is, by address: `/admin/{resource}` and so on. The server
 // answers every one of them with the same page.
 
-import { t } from './i18n';
+import { t } from './i18n.ts';
 
 /** Sent when another page of the panel is to be shown. */
 export const NAVIGATED = 'stationmaster:navigated';
@@ -77,6 +77,7 @@ export function follow(to: string, message: string, options?: { revisit?: boolea
     go(url.pathname + url.search, message, options);
   } else if (options?.revisit && url.origin === location.origin && url.pathname + url.search === here()) {
     // A fragment alone would not reopen the form with its saved values.
+    if (!mayLeave()) return;
     history.replaceState(history.state, '', url);
     location.reload();
   } else {
