@@ -29,6 +29,8 @@ pub(crate) struct Look {
     rows: Option<u16>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     revealable: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    relative: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) language: Option<Language>,
     /// Set by [`Field::key_value`] and its neighbours.
@@ -81,6 +83,19 @@ impl Field {
         self
     }
 
+    /// Say how long ago a [`datetime`](Field::datetime) was ("3 days ago")
+    /// instead of when, in the language of the panel. The exact time is in the
+    /// tooltip, and an export keeps it.
+    ///
+    /// ```ignore
+    /// Field::datetime("created_at").relative()
+    /// ```
+    #[must_use]
+    pub fn relative(mut self) -> Self {
+        self.look.relative = true;
+        self
+    }
+
     /// Why a setting is on a field that doesn't take it, if one is.
     pub(crate) fn bad_look(&self) -> Option<&'static str> {
         let look = &self.look;
@@ -98,6 +113,8 @@ impl Field {
             Some("`rows` must be at least 1")
         } else if look.revealable && self.kind != Kind::Password {
             Some("only a `password` can be `revealable`")
+        } else if look.relative && self.kind != Kind::Datetime {
+            Some("only a `datetime` can be `relative`")
         } else if look.language.is_some() && self.kind != Kind::Code {
             Some("only `code` has a `language`")
         } else if let Some(why) = self.bad_pairs() {
