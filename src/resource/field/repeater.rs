@@ -1,11 +1,23 @@
 //! A list of items, each a small group of fields, kept as a JSON array of
 //! objects in one column.
 
+use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::constraints::Complaint;
 use crate::i18n::Messages;
 use crate::resource::{Field, Kind, Resource};
+
+/// What a repeater's items are, sent to the interface with the field.
+#[derive(Clone, Debug, Default, Serialize)]
+pub(crate) struct Items {
+    /// The fields of each item.
+    #[serde(rename = "items", skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fields: Vec<Field>,
+    /// Which of them heads an item.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) item_title: Option<String>,
+}
 
 impl Field {
     /// A list of items, each made of `items`, stored as a JSON array of
@@ -28,7 +40,7 @@ impl Field {
     /// [`json`](Field::json).
     pub fn repeater(key: &str, items: impl IntoIterator<Item = Field>) -> Self {
         let mut field = Self::new(key, Kind::Repeater).hide_on_index();
-        field.look.items = items.into_iter().collect();
+        field.look.list.fields = items.into_iter().collect();
         field
     }
 
@@ -40,21 +52,27 @@ impl Field {
     /// ```
     #[must_use]
     pub fn item_title(mut self, key: &str) -> Self {
-        self.look.item_title = Some(key.to_string());
+        self.look.list.item_title = Some(key.to_string());
         self
     }
 
     /// Why the items can't work, if so.
     pub(crate) fn bad_items(&self) -> Option<String> {
-        let items = &self.look.items;
+        let items = &self.look.list.fields;
         if self.kind != Kind::Repeater {
-            return None;
+            return self
+                .look
+                .list
+                .item_title
+                .is_some()
+                .then(|| "only a `repeater` has an `item_title`".into());
         }
         if items.is_empty() {
             return Some("a `repeater` needs fields for its items".into());
         }
         if let Some(title) = self
             .look
+            .list
             .item_title
             .as_ref()
             .filter(|t| items.iter().all(|i| &i.key != *t))
@@ -132,7 +150,12 @@ impl Resource {
                 continue;
             };
             let label = |part: &Field| messages.item_label(self, field, part);
-            match super::validation::validate_labelled(&field.look.items, item, messages, label) {
+            match super::validation::validate_labelled(
+                &field.look.list.fields,
+                item,
+                messages,
+                label,
+            ) {
                 Ok(clean) => kept.push(Value::Object(clean)),
                 Err(found) => {
                     for (key, message) in found {
