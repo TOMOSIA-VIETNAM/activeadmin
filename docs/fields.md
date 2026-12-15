@@ -333,6 +333,16 @@ and typed in the browser's time zone, named beside the input. The API takes
 `2026-01-31T17:00:00Z` or an offset such as `+07:00`; without one it's UTC. The
 CSV writes UTC, and a filter's whole days are UTC days.
 
+To say how long ago instead of when, in the language of the panel:
+
+```rust
+Field::datetime("created_at").relative()   // "3 days ago", "yesterday", "in 2 hours"
+```
+
+The list and the page show it that way, with the exact time in the tooltip (the
+page also writes it out). Forms, the history, filters and the CSV keep the exact
+time. Only a `datetime` can be `relative`; `mount` refuses it elsewhere.
+
 ### A checkbox kept as a time
 
 For a column such as `published_at` that holds the time something was switched

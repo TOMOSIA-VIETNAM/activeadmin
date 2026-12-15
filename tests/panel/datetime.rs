@@ -143,3 +143,14 @@ async fn editable_that_cannot_work_is_refused_at_boot() {
         assert!(error.to_string().contains(wrong), "{error}");
     }
 }
+
+#[tokio::test]
+async fn a_relative_time_is_told_to_the_interface_and_still_stored_in_full() {
+    let app = app(starts_at().relative()).await;
+    let meta = app.get("/admin/api/meta").await.1;
+    let fields = &meta["resources"][0]["fields"];
+    assert_eq!(fields[1]["relative"], true);
+    assert_eq!(fields[2]["relative"], Value::Null);
+    let row = event(&app, "A", "2026-02-01T00:00:00+07:00").await;
+    assert_eq!(row["starts_at"], "2026-01-31T17:00:00Z");
+}

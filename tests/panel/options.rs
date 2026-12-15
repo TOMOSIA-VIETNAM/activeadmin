@@ -122,6 +122,7 @@ async fn settings_on_the_wrong_field_are_refused_at_boot() {
         ),
         (Field::text("name").rows(3), "rows"),
         (Field::text("name").revealable(), "revealable"),
+        (Field::text("name").relative(), "`relative`"),
         (Field::number("seats").step(0), "step"),
         (Field::text("name").step(1), "only a number or money"),
     ] {

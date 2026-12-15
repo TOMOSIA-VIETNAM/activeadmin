@@ -42,6 +42,8 @@ export type Field = {
   /** What to show in the empty value of a fixed key. */
   row_hints?: Record<string, string>;
   revealable?: boolean;
+  /** A `datetime` told as how long ago. */
+  relative?: boolean;
   /** The app works out the choices, so a form asks for them again. */
   dynamic?: boolean;
   /** The fields its choices follow. */
