@@ -1,3 +1,4 @@
+import PageTitle from './components/PageTitle';
 import { clearDependents } from './depends';
 import { addTags } from './tags';
 import Crumbs from './components/Crumbs';
@@ -255,18 +256,19 @@ export default function Form({ resource, id, start, onError }: Props) {
     );
   }
 
+  const heading = id
+    ? title
+      ? t('form.edit_record', { title })
+      : t('form.edit_title', { resource: resource.label, id })
+    : copy && title
+      ? t('form.duplicate_title', { title })
+      : t('form.new_title', { resource: resource.label });
+
   return (
     <>
       <Crumbs href={listPage(resource.name)} label={resource.label} />
-      <h1 className="mb-3 text-xl font-semibold">
-        {id
-          ? title
-            ? t('form.edit_record', { title })
-            : t('form.edit_title', { resource: resource.label, id })
-          : copy && title
-            ? t('form.duplicate_title', { title })
-            : t('form.new_title', { resource: resource.label })}
-      </h1>
+      <PageTitle text={heading} />
+      <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections

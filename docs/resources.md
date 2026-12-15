@@ -8,6 +8,10 @@ Pages call a record `Products #12` unless you name a column for it:
 products::resource().title("name")
 ```
 
+The same title heads the browser tab, followed by the name of the app:
+`Mouse #3 — Admin`. A list says `Products — Admin`, a form `Edit: Mouse #3`,
+and the dashboard, a custom page and an error say their own heading.
+
 ## Order and page size
 
 A list shows the newest records first, 20 to a page. Change either:

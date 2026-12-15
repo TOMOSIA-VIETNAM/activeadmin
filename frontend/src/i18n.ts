@@ -33,6 +33,8 @@ export function setLocale(next: Locale) {
   document.title = next.title;
 }
 
+/** The name of the app, as the server sends it. */
+export const appTitle = () => current.title;
 export const locale = () => current.locale;
 export const locales = () => current.locales;
 
