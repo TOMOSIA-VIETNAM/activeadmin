@@ -459,7 +459,7 @@ impl Resource {
         // Searching or sorting a password would give away its hash.
         if let Some(field) = self.fields.iter().find(|f| {
             (f.kind == Kind::Password && (f.sortable || f.searchable))
-                || (matches!(f.kind, Kind::Json | Kind::KeyValue | Kind::Repeater) && f.searchable)
+                || (!f.kind.can_be_searched() && f.searchable)
         }) {
             return Err(format!(
                 "field `{}` can't be searched or sorted that way",

@@ -17,21 +17,7 @@ impl Resource {
                     "it can't be edited"
                 } else if !field.on_index {
                     "it isn't shown in the list"
-                } else if matches!(
-                    field.kind,
-                    Kind::Password
-                        | Kind::File
-                        | Kind::Files
-                        | Kind::MultiSelect
-                        | Kind::Textarea
-                        | Kind::Code
-                        | Kind::Markdown
-                        | Kind::KeyValue
-                        | Kind::Repeater
-                        | Kind::Json
-                        | Kind::RichText
-                        | Kind::ManyToMany
-                ) {
+                } else if !field.kind.edits_inline() {
                     "its kind is edited on the form"
                 } else {
                     return None;
