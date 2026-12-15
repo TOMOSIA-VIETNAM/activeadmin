@@ -7,6 +7,9 @@ type Props = {
   resource: Resource;
   /** Set when listing the rows that point at a record, on that record's page. */
   related: boolean;
+  headingInPanel?: boolean;
+  reload?: () => void;
+  loading?: boolean;
   trashed: boolean;
   /** Whether a new record can be added, and where. */
   canAdd: boolean;
@@ -19,15 +22,18 @@ type Props = {
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
+export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      {related ? (
+      {!headingInPanel && (related ? (
         <h2 className="text-lg font-semibold">{resource.label}</h2>
       ) : (
         <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
-      )}
-      <div className="flex flex-wrap gap-2">
+      ))}
+      <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ml-auto' : ''}`}>
+        {reload && <button type="button" className="btn" onClick={reload} disabled={loading}>
+          {t('related_panel.reload', { resource: resource.label })}
+        </button>}
         {!related && resource.trash && (
           <button
             type="button"

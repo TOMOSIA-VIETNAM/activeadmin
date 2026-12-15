@@ -11,6 +11,7 @@ import { Value } from './fields';
 import History from './History';
 import { t } from './i18n';
 import List from './List';
+import RelatedPanel from './RelatedPanel';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
 import Callouts from './Callouts';
@@ -161,16 +162,23 @@ export default function Show({ resource, resources, id, onError }: Props) {
         />
       )}
       {row &&
-        resource.has_many.map(({ resource: name, key }) => {
+        resource.has_many.map(({ resource: name, key, lazy }) => {
           const child = resources.find((r) => r.name === name);
           return (
             child && (
               <section key={`${name}.${key}`} className="mt-5">
-                <List
-                  resource={child}
-                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}
-                  onError={onError}
-                />
+                <RelatedPanel
+                  lazy={lazy}
+                  preference={JSON.stringify([resource.name, name, key])}
+                  label={child.label}
+                >
+                  <List
+                    resource={child}
+                    related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}
+                    headingInPanel={lazy}
+                    onError={onError}
+                  />
+                </RelatedPanel>
               </section>
             )
           );

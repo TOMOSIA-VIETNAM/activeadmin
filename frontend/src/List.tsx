@@ -27,6 +27,7 @@ import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selectio
 
 type Props = {
   resource: Resource;
+  headingInPanel?: boolean;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
   related?: { url: string; key: string; from: string; id: string };
@@ -35,8 +36,9 @@ type Props = {
 /** Where the bar for picked rows goes on a narrow screen. */
 const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:shadow-lg';
 
-export default function List({ resource, onError, related }: Props) {
+export default function List({ resource, onError, related, headingInPanel }: Props) {
   const [data, setData] = useState<Page>();
+  const [loading, setLoading] = useState(true);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const [search, setSearch] = useState(start.get('q') ?? '');
@@ -169,6 +171,7 @@ export default function List({ resource, onError, related }: Props) {
     let stale = false;
     const asked = params();
     const shown = address().toString();
+    if (headingInPanel) setLoading(true);
     request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`)
       .then((next) => {
         if (stale) return;
@@ -194,7 +197,8 @@ export default function List({ resource, onError, related }: Props) {
           }
         }
       })
-      .catch(onError);
+      .catch((error) => { if (!stale) onError(error); })
+      .finally(() => { if (!stale && headingInPanel) setLoading(false); });
     return () => {
       stale = true;
     };
@@ -339,6 +343,9 @@ export default function List({ resource, onError, related }: Props) {
       <Heading
         resource={resource}
         related={!!related}
+        headingInPanel={headingInPanel}
+        reload={headingInPanel ? () => setVersion((v) => v + 1) : undefined}
+        loading={loading}
         trashed={trashed}
         canAdd={canAdd}
         newPage={newPage}
@@ -351,6 +358,7 @@ export default function List({ resource, onError, related }: Props) {
         onError={onError}
       />
 
+      {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
       <Notice message={notice} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 

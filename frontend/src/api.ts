@@ -86,7 +86,7 @@ export type Field = {
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 
-export type HasMany = { resource: string; key: string };
+export type HasMany = { resource: string; key: string; lazy?: boolean };
 export type CustomAction = {
   /** Runs on no record; its button is at the top of the list. */
   standalone?: boolean;

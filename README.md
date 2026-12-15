@@ -10,6 +10,8 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - Dashboard metrics, charts, tables and lists, plus custom pages and field
   components, in any language
 
+Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand).
+
 ## Quick start
 
 In a Loco app created with the SaaS starter:
