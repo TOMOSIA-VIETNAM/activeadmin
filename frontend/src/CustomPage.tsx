@@ -1,3 +1,4 @@
+import PageTitle from './components/PageTitle';
 import { useEffect, useRef, useState } from 'react';
 import { type Page, request } from './api';
 import { t } from './i18n';
@@ -41,6 +42,7 @@ export default function CustomPage({ page, onError }: { page: Page; onError: (e:
 
   return (
     <>
+      <PageTitle text={page.label} />
       <h1 className="mb-3 text-xl font-semibold">{page.label}</h1>
       {!component && <p className="text-slate-500">{t('app.page_not_drawn')}</p>}
       {failed && <p className="text-red-600">{t('errors.page_failed')}</p>}

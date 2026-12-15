@@ -12,5 +12,8 @@ export type Shown = {
   large?: boolean;
 };
 
-/** Draws a value, or `undefined` to leave it to the plain text. */
-export type Show = (shown: Shown) => ReactNode | undefined;
+/**
+ * Draws a value, or `undefined` to leave it to the plain text. A kind that
+ * means something when blank says what in `blank`, in place of a dash.
+ */
+export type Show = ((shown: Shown) => ReactNode | undefined) & { blank?: (field: Field) => ReactNode };

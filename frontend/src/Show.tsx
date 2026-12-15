@@ -1,3 +1,4 @@
+import PageTitle from './components/PageTitle';
 import Icon from './components/Icon';
 import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
@@ -85,6 +86,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Crumbs href={list} label={resource.label} />
+          <PageTitle text={titleOf(resource, id, row)} />
           <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">

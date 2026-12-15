@@ -31,6 +31,7 @@ impl Resource {
         input: &Map<String, Value>,
         messages: &Messages,
         write: Write,
+        before: Option<&Value>,
     ) -> Result<Map<String, Value>, Map<String, Value>> {
         let mut clean = Map::new();
         let mut errors = Map::new();
@@ -61,6 +62,19 @@ impl Resource {
                 true => field.kind != Kind::Boolean,
                 false => self.repo.nullable(&field.key).unwrap_or(false),
             };
+            if field.kind == Kind::Stamp {
+                let stored = before.map(|row| &row[field.key.as_str()]);
+                match field.stamped(submitted.or(default), stored) {
+                    Ok(value) => {
+                        clean.insert(field.key.clone(), self.as_column_takes(field, value));
+                    }
+                    Err(complaint) => {
+                        let label = messages.field_label(self, field);
+                        errors.insert(field.key.clone(), complaint.words(messages, &label).into());
+                    }
+                }
+                continue;
+            }
             if field.kind == Kind::Repeater {
                 match self.check_items(field, submitted.or(default), nullable, messages) {
                     Ok(items) => {
@@ -358,8 +372,9 @@ impl Field {
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             // The form sends text; API clients may send JSON itself.
-            // Never here: a list is checked by `check_items`.
-            Kind::Repeater => None,
+            // Never here: a list is checked by `check_items`, and a stamp by
+            // `stamped`.
+            Kind::Repeater | Kind::Stamp => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

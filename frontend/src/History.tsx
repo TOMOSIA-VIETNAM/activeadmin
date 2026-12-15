@@ -62,6 +62,7 @@ function words(field: Field, value: unknown, named: Named, record: Record<string
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
     case 'datetime':
+    case 'stamp':
       return moment(String(value));
     case 'boolean':
       return t(value ? 'values.true_label' : 'values.false_label');

@@ -227,7 +227,11 @@ impl Resource {
     #[must_use]
     pub fn field(mut self, mut field: Field) -> Self {
         let not_null = self.repo.nullable(&field.key) == Some(false);
-        if not_null && !field.optional && !field.readonly && field.kind != Kind::Boolean {
+        if not_null
+            && !field.optional
+            && !field.readonly
+            && !matches!(field.kind, Kind::Boolean | Kind::Stamp)
+        {
             field.required = true;
         }
         self.fields.push(field);

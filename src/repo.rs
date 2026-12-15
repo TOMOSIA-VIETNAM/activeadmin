@@ -55,6 +55,8 @@ pub(crate) enum Filter {
     From(Value),
     /// At most this.
     To(Value),
+    /// Whether there is a value in it at all.
+    Present(bool),
     /// The app's own condition; the filter's name isn't a column.
     Matches(Condition),
 }
@@ -381,6 +383,8 @@ where
         select = match filter {
             Filter::Matches(condition) => select.filter(condition.clone()),
             Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
+            Filter::Present(true) => select.filter(column::<E>(name)?.is_not_null()),
+            Filter::Present(false) => select.filter(column::<E>(name)?.is_null()),
             Filter::In(values) => select.filter(column::<E>(name)?.is_in(values.clone())),
             Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
             Filter::From(bound) => {

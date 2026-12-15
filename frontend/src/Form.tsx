@@ -1,3 +1,4 @@
+import PageTitle from './components/PageTitle';
 import { clearDependents } from './depends';
 import { addTags } from './tags';
 import Crumbs from './components/Crumbs';
@@ -46,6 +47,7 @@ const defaults = (fields: Field[]) =>
 function fromAddress(field: Field, text: string): unknown {
   switch (field.kind) {
     case 'boolean':
+    case 'stamp':
       return text === 'true' ? true : text === 'false' ? false : undefined;
     case 'money':
       return /^-?\d+$/.test(text) ? text : undefined;
@@ -92,6 +94,7 @@ const SIZES: Partial<Record<Field['kind'], string>> = {
   belongs_to: 'sm:max-w-sm',
   many_to_many: 'sm:max-w-md',
   // As tall as a text box, so a tick sits level with its label.
+  stamp: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
   boolean: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
 };
 
@@ -255,18 +258,19 @@ export default function Form({ resource, id, start, onError }: Props) {
     );
   }
 
+  const heading = id
+    ? title
+      ? t('form.edit_record', { title })
+      : t('form.edit_title', { resource: resource.label, id })
+    : copy && title
+      ? t('form.duplicate_title', { title })
+      : t('form.new_title', { resource: resource.label });
+
   return (
     <>
       <Crumbs href={listPage(resource.name)} label={resource.label} />
-      <h1 className="mb-3 text-xl font-semibold">
-        {id
-          ? title
-            ? t('form.edit_record', { title })
-            : t('form.edit_title', { resource: resource.label, id })
-          : copy && title
-            ? t('form.duplicate_title', { title })
-            : t('form.new_title', { resource: resource.label })}
-      </h1>
+      <PageTitle text={heading} />
+      <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
