@@ -44,6 +44,7 @@ mod rows;
 mod search;
 mod sorting;
 mod standalone_actions;
+mod tags;
 mod time;
 mod trash;
 mod validations;

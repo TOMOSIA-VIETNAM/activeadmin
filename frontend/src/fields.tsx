@@ -8,6 +8,7 @@ import Custom, { componentFor } from './Custom';
 import { locale, t } from './i18n';
 import Picture, { imageType } from './Picture';
 import RadioGroup from './RadioGroup';
+import TagsInput from './TagsInput';
 import OptionSelect from './OptionSelect';
 import RecordSelect from './RecordSelect';
 import { href } from './route';
@@ -134,6 +135,17 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
     case 'date':
       // Without a time, `new Date` would read it as UTC and may show the day before.
       return <>{new Date(`${value}T00:00:00`).toLocaleDateString(locale())}</>;
+    case 'tags':
+      if (!Array.isArray(value)) return <>{String(value)}</>;
+      return (
+        <span className={`inline-flex flex-wrap gap-1 ${value.length > 1 ? 'min-w-40' : ''}`}>
+          {value.map((tag) => (
+            <span key={String(tag)} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              {String(tag)}
+            </span>
+          ))}
+        </span>
+      );
     case 'time':
       return <span className="tabular-nums">{showTime(String(value), locale())}</span>;
     case 'email':
@@ -344,6 +356,16 @@ function BuiltIn(props: InputProps) {
     case 'date':
     case 'email':
       return <input {...common} type={field.kind} value={text} onChange={(e) => onChange(e.target.value)} />;
+    case 'tags':
+      return (
+        <TagsInput
+          id={field.key}
+          value={Array.isArray(value) ? value.map(String) : []}
+          onChange={onChange}
+          suggestions={field.suggestions ?? []}
+          only={field.only_suggestions}
+        />
+      );
     case 'time': {
       const clock = inputTime(text);
       // Seconds are only asked about when there are some to keep.

@@ -267,6 +267,9 @@ impl Field {
         if self.kind == Kind::ManyToMany {
             return self.coerce_ids(value);
         }
+        if self.kind == Kind::Tags {
+            return self.coerce_tags(value, nullable);
+        }
         // Formatted text is judged by what's left once it's cleaned: markup
         // around nothing is blank.
         let cleaned;
@@ -316,7 +319,7 @@ impl Field {
                 other => Some(other.clone()),
             },
             // Computed is never submitted; lists of ids are handled above.
-            Kind::Computed | Kind::ManyToMany | Kind::Aggregate => None,
+            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Tags => None,
             Kind::Number => match value {
                 Value::Number(_) => Some(value.clone()),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from).or_else(|| {

@@ -30,6 +30,8 @@ enum How {
     Range,
     /// `f.sku=ab-1`, anywhere in the text.
     Contains,
+    /// `f.keywords=rust`, one whole tag.
+    Tag,
 }
 
 /// `None` for kinds that can't be filtered.
@@ -47,6 +49,7 @@ fn how(kind: Kind) -> Option<How> {
         })),
         Kind::Number | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
         Kind::Text | Kind::Textarea | Kind::Email => Some(How::Contains),
+        Kind::Tags => Some(How::Tag),
         Kind::Computed
         | Kind::Aggregate
         | Kind::Password
@@ -151,6 +154,9 @@ impl Resource {
                 .map(repo::Filter::In),
             (How::Equals(parse), None) => parse(field, text).map(repo::Filter::Equals),
             (How::Contains, None) => Some(repo::Filter::Contains(text.to_string())),
+            // As the column writes it, quotes and all, so `rust` doesn't find
+            // `rustic`.
+            (How::Tag, None) => Some(repo::Filter::Contains(json!(text).to_string())),
             (How::Range, Some(end @ ("from" | "to"))) => {
                 let upper = end == "to";
                 let bound = match field.kind {

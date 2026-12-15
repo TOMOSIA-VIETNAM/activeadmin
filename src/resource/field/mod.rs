@@ -2,6 +2,7 @@
 //! some kinds need besides.
 
 mod accept;
+mod columns;
 mod computed;
 mod constraints;
 mod format;
@@ -10,6 +11,7 @@ pub(crate) mod picture;
 mod radio;
 pub(crate) mod rich_text;
 mod rules;
+mod tags;
 mod tally;
 mod time;
 mod tone;
@@ -55,6 +57,8 @@ pub enum Kind {
     Date,
     /// [`Field::time`].
     Time,
+    /// [`Field::tags`].
+    Tags,
     Email,
     Password,
     Json,
@@ -93,6 +97,12 @@ pub struct Field {
     /// Set by [`Field::color`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) tones: BTreeMap<String, Tone>,
+    /// Set by [`Field::suggestions`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) suggestions: Vec<String>,
+    /// Set by [`Field::only_suggestions`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) only_suggestions: bool,
     pub target: Option<Target>,
     pub required: bool,
     /// Set by [`Field::optional`], so `required` isn't inferred.
@@ -182,6 +192,8 @@ impl Field {
             options: Vec::new(),
             radio: false,
             tones: BTreeMap::new(),
+            suggestions: Vec::new(),
+            only_suggestions: false,
             target: None,
             required: false,
             optional: false,

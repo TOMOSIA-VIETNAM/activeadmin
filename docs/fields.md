@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), `datetime` (read-only), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), `datetime` (read-only), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -43,6 +43,23 @@ Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Fa
 The tones are `Neutral`, `Info`, `Success`, `Warning` and `Danger`. Once one
 choice has a color, those without are gray. Add `readonly` to a status only
 your code sets. Coloring a value that isn't a choice stops the app at boot.
+
+### Tags
+
+Short labels typed one after another, for a JSON column that holds an array of
+strings:
+
+```rust
+Field::tags("keywords").suggestions(&["rust", "loco"]).filterable()
+```
+
+Enter or `,` adds what's typed, so a tag can't hold a comma. Suggestions are
+offered while typing; `only_suggestions()` refuses anything else. A filter
+finds records with that whole tag, and `searchable` looks inside the tags.
+Tags can't be sorted by.
+
+Use [`many_to_many`](relations.md) instead when tags are records of their own,
+to rename or delete in one place.
 
 ### Times
 

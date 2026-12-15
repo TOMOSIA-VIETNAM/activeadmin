@@ -65,6 +65,7 @@ fn words(field: &Field, value: &Value, label: &Value, messages: &Messages) -> St
             .map(plain)
             .collect::<Vec<_>>()
             .join("; "),
+        (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),
         (Kind::Select, Value::String(key)) => field
             .options
             .iter()
