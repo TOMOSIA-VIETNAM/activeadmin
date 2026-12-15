@@ -65,7 +65,10 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
                   type="button"
                   className="cursor-pointer text-slate-500 hover:text-red-600"
                   aria-label={`${t('form.remove_file')} ${fileName(path)}`}
-                  onClick={() => onChange(value.filter((other) => other !== path))}
+                  onClick={() => {
+                    latest.current = latest.current.filter((other) => other !== path);
+                    onChange(latest.current);
+                  }}
                 >
                   ✕
                 </button>
