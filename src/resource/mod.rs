@@ -92,6 +92,8 @@ pub struct Resource {
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::countless`].
     pub(crate) countless: bool,
+    /// Set by [`Resource::callout`].
+    pub(crate) callouts: Vec<crate::callout::Callout>,
     /// Set by [`Resource::lock_version`]: the column that tells versions apart.
     pub(crate) lock: Option<String>,
     /// Set by [`Resource::soft_delete`]: the column that marks deleted records.
@@ -144,6 +146,7 @@ impl Resource {
             filters: Vec::new(),
             mobile_card: None,
             bulk: Vec::new(),
+            callouts: Vec::new(),
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
@@ -213,6 +216,15 @@ impl Resource {
     #[must_use]
     pub fn hide_from_menu(mut self) -> Self {
         self.hidden_from_menu = true;
+        self
+    }
+
+    /// Box a message above this resource's list, and, if it is bound to
+    /// records with [`Callout::only_when`](crate::Callout::only_when), above
+    /// the page of each record it holds for.
+    #[must_use]
+    pub fn callout(mut self, callout: crate::callout::Callout) -> Self {
+        self.callouts.push(callout);
         self
     }
 

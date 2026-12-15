@@ -11,6 +11,7 @@ import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
 import { download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
+import Callouts from './Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from './datetime';
 import { t } from './i18n';
@@ -334,6 +335,7 @@ export default function List({ resource, onError, related }: Props) {
       />
 
       <Notice message={notice} />
+      {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 
       <div className="card">
         <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />

@@ -153,3 +153,43 @@ Station::new("Shop")
 
 `mount` refuses an unknown time zone, a format with other letters, and a `home`
 that is not a resource.
+
+## Messages above a page
+
+A `Callout` boxes some words above a page: an `info`, `success`, `warning` or
+`error` one. Put it on the whole panel, or on a resource, where it shows above
+the list and, if bound to records, above the pages of those records:
+
+```rust
+Station::new("Shop")
+    .callout(Callout::info("Maintenance on Sunday 02:00").dismissible())
+    .resource(
+        orders::resource()
+            .callout(
+                Callout::warning("Payments are slow today")
+                    .link("Status page", "https://status.example.com")
+                    .dismissible(),
+            )
+            .callout(
+                Callout::error("This order is blocked")
+                    .only_when(|order| order["status"] == "blocked"),
+            ),
+    )
+```
+
+- The words are yours, so write them in your users' language. They are plain
+  text, not HTML.
+- `link(label, url)`: an address of this site (`/admin/...`) or one starting
+  `https://`. Nothing else is accepted, so a link can't run script.
+- `dismissible()` adds a close button. The browser remembers what was closed,
+  per resource, until the words (or tone, or link) change, which shows it again.
+- `authorize(|ctx, pid| async { .. })` shows it only to users it says yes to.
+  Others are never sent it. A resource's callouts are also only sent to those
+  who may read the resource.
+- `only_when(|record| ..)` (a resource's only) binds it to records, judged on
+  the record as the API sends it. It's on that record's page and edit form,
+  not above the list or when creating. The records are the ones the user may
+  see, so `rows` is respected.
+
+`mount` refuses a callout without words, a link that isn't safe or has no
+label, and `only_when` on the whole panel, which has no records.

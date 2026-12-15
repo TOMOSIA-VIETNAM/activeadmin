@@ -225,6 +225,17 @@ pub(super) fn present(resource: &Resource, mut row: Value, view: View) -> Value 
     if let Some(labels) = labels {
         shown["_labels"] = labels;
     }
+    if view == View::Show {
+        let holding: Vec<String> = resource
+            .callouts
+            .iter()
+            .filter(|c| c.on_record() && c.applies_to(&row))
+            .map(|c| c.id())
+            .collect();
+        if !holding.is_empty() {
+            shown["_callouts"] = holding.into();
+        }
+    }
     shown
 }
 
