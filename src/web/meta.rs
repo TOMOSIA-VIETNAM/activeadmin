@@ -213,7 +213,11 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     }
     let mut dashboard = false;
     for card in &state.station.cards {
-        if card.visible_to(&state.ctx, &admin.pid).await {
+        if card
+            .resource()
+            .is_none_or(|name| readable.iter().any(|r| r.name == name))
+            && card.visible_to(&state.ctx, &admin.pid).await
+        {
             dashboard = true;
             break;
         }

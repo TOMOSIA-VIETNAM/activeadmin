@@ -46,6 +46,11 @@ bulk:
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
+dashboard:
+  empty_card: No records found.
+  open_record: "Open record #%{id}"
+  "yes": "Yes"
+  "no": "No"
 search:
   open: Search
   placeholder: Search everything…

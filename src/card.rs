@@ -1,4 +1,6 @@
-//! The dashboard's cards: numbers and charts you compute.
+//! The dashboard's cards: numbers, charts and records.
+
+mod records;
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
@@ -6,9 +8,19 @@ use loco_rs::app::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 
+pub use records::{CardDensity, CardRow};
+pub(crate) use records::{ListCard, TableCard};
+
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type Load = dyn Fn(AppContext) -> Boxed<Result<Data, String>> + Send + Sync;
 type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+
+#[derive(Clone)]
+pub(crate) enum Source {
+    Metric(Arc<Load>),
+    Table(TableCard),
+    List(ListCard),
+}
 
 /// What a card shows.
 #[derive(Serialize)]
@@ -35,7 +47,10 @@ pub(crate) struct Bar {
 pub struct Card {
     pub(crate) key: String,
     pub(crate) label: String,
-    load: Arc<Load>,
+    pub(crate) source: Source,
+    pub(crate) link_resource: Option<String>,
+    pub(crate) density: Option<CardDensity>,
+    pub(crate) empty_message: Option<String>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
 }
@@ -49,7 +64,7 @@ impl Card {
         Fut: Future<Output = Result<V, String>> + Send + 'static,
         V: Into<Value>,
     {
-        Self::new(key, label, move |ctx| {
+        Self::metric(key, label, move |ctx| {
             let loading = load(ctx);
             Box::pin(async move { loading.await.map(|v| Data::Value(v.into())) })
         })
@@ -67,7 +82,7 @@ impl Card {
         F: Fn(AppContext) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
     {
-        Self::new(key, label, move |ctx| {
+        Self::metric(key, label, move |ctx| {
             let loading = load(ctx);
             Box::pin(async move {
                 let pairs = loading.await?;
@@ -80,21 +95,28 @@ impl Card {
         })
     }
 
-    fn new(
+    fn metric(
         key: &str,
         label: &str,
         load: impl Fn(AppContext) -> Boxed<Result<Data, String>> + Send + Sync + 'static,
     ) -> Self {
+        Self::new(key, label, Source::Metric(Arc::new(load)))
+    }
+
+    fn new(key: &str, label: &str, source: Source) -> Self {
         Self {
             key: key.to_string(),
             label: label.to_string(),
-            load: Arc::new(load),
+            source,
+            link_resource: None,
+            density: None,
+            empty_message: None,
             rule: None,
         }
     }
 
-    /// Show the card only to some users, given their `pid`. A card runs your
-    /// own query, so resource permissions don't apply to it by themselves.
+    /// Show the card only to some users, given their `pid`. Resource list
+    /// cards also check who can read the resource and its records.
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
@@ -112,7 +134,11 @@ impl Card {
         }
     }
 
-    pub(crate) async fn load(&self, ctx: AppContext) -> Result<Data, String> {
-        (self.load)(ctx).await
+    /// The resource that must be readable for this card to appear.
+    pub(crate) fn resource(&self) -> Option<&str> {
+        match &self.source {
+            Source::List(list) => Some(&list.resource),
+            _ => self.link_resource.as_deref(),
+        }
     }
 }

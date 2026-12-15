@@ -14,6 +14,7 @@ mod asset_cache;
 mod bulk;
 mod bulk_delete;
 mod callouts;
+mod card_records;
 mod checks;
 mod choices;
 mod code;
