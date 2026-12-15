@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ApiError, type Field, fileName, type Row, upload, type Id, shortId } from './api';
 import Attachment from './Attachment';
 import { inputTime, showTime } from './clock';
+import { fromInput, instantOf, toInput, zone } from './datetime';
 import FilesInput from './FilesInput';
 import { tooBig } from './uploads';
 import { currencyOf, placesOf, showMoney } from './money';
@@ -35,7 +36,7 @@ type ValueProps = {
 
 /** A date and time as the panel writes it; seconds would only widen a column. */
 export const moment = (value: string) =>
-  new Date(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+  instantOf(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /** How a stored value reads in the table and on the detail page. */
 export function Value({ field, row, recordUrl, large }: ValueProps) {
@@ -390,6 +391,15 @@ function BuiltIn(props: InputProps) {
           only={field.only_suggestions}
         />
       );
+    case 'datetime': {
+      const local = text ? toInput(text) : '';
+      return (
+        <span className="flex items-center gap-2">
+          <input {...common} type="datetime-local" step={local.length > 16 ? 1 : undefined} value={local} onChange={(e) => onChange(e.target.value ? fromInput(e.target.value) : '')} />
+          <span className="whitespace-nowrap text-xs text-slate-500">{zone()}</span>
+        </span>
+      );
+    }
     case 'time': {
       const clock = inputTime(text);
       // Seconds are only asked about when there are some to keep.

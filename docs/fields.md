@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), `datetime` (read-only), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -81,6 +81,20 @@ and the history write it as the user's language writes money, and the CSV as
 With `currency_in`, amounts in different currencies can't be compared, so the
 field can't be `filterable` or edited in bulk. Sorting goes by the number
 stored.
+
+### Dates and times
+
+`Field::datetime("created_at")` shows a timestamp. To have it typed, such as
+when something starts, make it `editable`:
+
+```rust
+Field::datetime("starts_at").editable()
+```
+
+Everything is stored in UTC, also in a column without a time zone, and shown
+and typed in the browser's time zone, named beside the input. The API takes
+`2026-01-31T17:00:00Z` or an offset such as `+07:00`; without one it's UTC. The
+CSV writes UTC, and a filter's whole days are UTC days.
 
 ### Times
 

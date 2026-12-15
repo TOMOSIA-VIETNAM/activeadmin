@@ -5,6 +5,7 @@ mod accept;
 mod columns;
 mod computed;
 mod constraints;
+mod datetime;
 mod format;
 mod money;
 mod password;
@@ -20,6 +21,7 @@ mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
+pub(crate) use datetime::utc;
 pub use format::View;
 pub(crate) use tally::Tally;
 pub(crate) use time::{time_bound, time_of_day};
@@ -123,6 +125,9 @@ pub struct Field {
     #[serde(skip)]
     pub(crate) optional: bool,
     pub readonly: bool,
+    /// `editable` on a kind that doesn't take it.
+    #[serde(skip)]
+    pub(crate) misused_editable: bool,
     pub sortable: bool,
     pub searchable: bool,
     pub filterable: bool,
@@ -215,6 +220,7 @@ impl Field {
             required: false,
             optional: false,
             readonly: false,
+            misused_editable: false,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -281,7 +287,7 @@ impl Field {
         field
     }
 
-    /// A timestamp. Always read-only.
+    /// A timestamp. Read-only unless made [`editable`](Field::editable).
     pub fn datetime(key: &str) -> Self {
         Self::new(key, Kind::Datetime).readonly()
     }
