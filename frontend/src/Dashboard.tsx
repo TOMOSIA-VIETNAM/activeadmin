@@ -1,3 +1,4 @@
+import PageTitle from './components/PageTitle';
 import { useEffect, useState } from 'react';
 import { type Bar, type Card, request } from './api';
 import { locale, t } from './i18n';
@@ -37,6 +38,7 @@ export default function Dashboard({ onError }: { onError: (e: unknown) => void }
 
   return (
     <>
+      <PageTitle text={t('app.dashboard')} />
       <h1 className="mb-3 text-xl font-semibold">{t('app.dashboard')}</h1>
       {!cards && <p className="text-slate-500">{t('app.loading')}</p>}
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">

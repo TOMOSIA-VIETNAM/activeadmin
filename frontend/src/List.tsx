@@ -1,4 +1,5 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import PageTitle from './components/PageTitle';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
 import ColumnHeads from './list/ColumnHeads';
@@ -325,6 +326,7 @@ export default function List({ resource, onError, related }: Props) {
   return (
     <>
       {dialog}
+      {!related && <PageTitle text={resource.label} />}
       <Heading
         resource={resource}
         related={!!related}
