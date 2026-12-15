@@ -1,4 +1,5 @@
 import Icon from './components/Icon';
+import useConfirm from './components/useConfirm';
 import { useState } from 'react';
 import { endpoint, type Id, request, type Resource, shortId } from './api';
 import { t } from './i18n';
@@ -18,12 +19,9 @@ type Result = { deleted: number; failed: { id: Id; message: string }[] };
 export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
   const [running, setRunning] = useState(false);
 
+  const { dialog, ask } = useConfirm();
+
   const run = () => {
-    const one = ids.length === 1;
-    const question = resource.trash
-      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', { id: shortId(ids[0]), count: ids.length })
-      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', { id: shortId(ids[0]), count: ids.length });
-    if (!window.confirm(question)) return;
     setRunning(true);
     request<Result>(`${endpoint(resource)}/bulk-delete`, 'POST', { ids })
       .then(({ deleted, failed }) => {
@@ -35,10 +33,21 @@ export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
       .finally(() => setRunning(false));
   };
 
+  const confirm = () => {
+    const one = ids.length === 1;
+    const question = resource.trash
+      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', { id: shortId(ids[0]), count: ids.length })
+      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', { id: shortId(ids[0]), count: ids.length });
+    ask({ label: t('actions.delete'), text: question, danger: true, onYes: run });
+  };
+
   return (
-    <button type="button" className="btn-danger" disabled={running || ids.length === 0} onClick={run}>
-      <Icon name="trash" />
-      {t('actions.delete')}
-    </button>
+    <>
+      <button type="button" className="btn-danger" disabled={running || ids.length === 0} onClick={confirm}>
+        <Icon name="trash" />
+        {t('actions.delete')}
+      </button>
+      {dialog}
+    </>
   );
 }

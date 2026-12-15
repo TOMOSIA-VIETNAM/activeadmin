@@ -55,7 +55,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
       )}
       {action.fields.map((f) => (
         <div key={f.key}>
-          <label htmlFor={f.key} className="mb-1 block font-medium text-slate-500">
+          <label htmlFor={f.key} className="mb-1 block font-medium text-slate-700">
             {f.label}
             {f.required && <span className="text-red-500"> *</span>}
           </label>
@@ -74,7 +74,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
       ))}
       {action.confirm_text && (
         <div>
-          <label htmlFor="_confirmation" className="mb-1 block font-medium text-slate-500">
+          <label htmlFor="_confirmation" className="mb-1 block font-medium text-slate-700">
             {t('list.type_to_confirm', { text: action.confirm_text })}
           </label>
           <input

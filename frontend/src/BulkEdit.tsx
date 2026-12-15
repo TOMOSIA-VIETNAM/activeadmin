@@ -84,7 +84,7 @@ function BulkForm({ resource, ids, onDone, onCancel, onError }: Props & { onCanc
       <p className="text-slate-500">{t('bulk.hint')}</p>
       {fields.map((f) => (
         <div key={f.key}>
-          <label className="mb-1 flex items-center gap-2 font-medium text-slate-600">
+          <label className="mb-1 flex items-center gap-2 font-medium text-slate-700">
             <input
               type="checkbox"
               className="checkbox"

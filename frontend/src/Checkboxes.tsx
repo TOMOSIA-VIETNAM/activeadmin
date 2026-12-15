@@ -14,7 +14,7 @@ export default function Checkboxes({ id, label, options, value, onChange }: Prop
     onChange(options.map((o) => o.value).filter((v) => (v === choice ? on : value.includes(v))));
 
   return (
-    <fieldset id={id} aria-label={label} className="flex flex-wrap gap-x-5 gap-y-1 py-1 text-sm">
+    <fieldset id={id} aria-label={label} className="flex flex-wrap gap-x-5 gap-y-1 py-1.5 text-sm">
       {options.map((o) => (
         <label key={o.value} className="flex items-center gap-2">
           <input type="checkbox" className="checkbox" checked={value.includes(o.value)} onChange={(e) => toggle(o.value, e.target.checked)} />

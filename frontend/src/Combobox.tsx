@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Icon from './components/Icon';
 import { t } from './i18n';
 
 export type Option = { value: string; label: string };
@@ -103,7 +104,7 @@ export default function Combobox(props: Props) {
         aria-activedescendant={open ? `${list}-${at}` : undefined}
         aria-autocomplete="list"
         autoComplete="off"
-        className={className}
+        className={`${className} pr-8`}
         // Closed, it shows what's chosen; open, what's being typed.
         value={open ? text : shown}
         placeholder={open ? t('form.type_to_search') : none}
@@ -116,6 +117,10 @@ export default function Combobox(props: Props) {
         }}
         onKeyDown={key}
       />
+      {/* What sets it apart from a plain text box. */}
+      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-500">
+        <Icon name="chevrons" />
+      </span>
       {/* Always there, so a screen reader hears it change. */}
       <p role="status" className="sr-only">
         {open && matches ? (matches.length ? t('form.match_count', { count: matches.length }) : t('form.no_matches')) : ''}

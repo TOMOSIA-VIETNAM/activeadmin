@@ -224,7 +224,7 @@ function FileInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onErro
 
   return (
     <>
-      <div className="relative flex flex-wrap items-center gap-3 py-1 text-sm">
+      <div className="relative flex flex-wrap items-center gap-3 text-sm">
         {source && imageType(path) && <Picture source={source} path={path} />}
         {path && <span className="font-medium">{fileName(path)}</span>}
         {/* The browser's own control speaks its own language and forgets the saved file. */}
@@ -299,7 +299,7 @@ function ManyToMany({ field, value, onChange, choicesUrl, onError }: InputProps)
           onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
         />
       )}
-      <fieldset id={field.key} className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 bg-white p-3 text-sm">
+      <fieldset id={field.key} className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
         {ids.map((id) => (
           <label key={id} className="flex items-center gap-2">
             <input

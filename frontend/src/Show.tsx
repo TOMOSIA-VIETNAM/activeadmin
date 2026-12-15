@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Actions from './Actions';
 import { around, recall } from './browse';
 import { ApiError, endpoint, request, type Resource, type Row, titleOf } from './api';
+import useConfirm from './components/useConfirm';
 import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
@@ -47,6 +48,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
   };
   useEffect(load, []);
 
+  const { dialog, ask } = useConfirm();
+
   const done = (message: string) => {
     setNotice(message);
     load();
@@ -54,12 +57,15 @@ export default function Show({ resource, resources, id, onError }: Props) {
 
   const remove = () => {
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
-    if (!window.confirm(t(question, { id }))) return;
-    request(endpoint(resource, id), 'DELETE')
-      .then(() => {
-        go(listPage(resource.name));
-      })
-      .catch(onError);
+    ask({
+      label: t('actions.delete'),
+      text: t(question, { id }),
+      danger: true,
+      onYes: () =>
+        request(endpoint(resource, id), 'DELETE')
+          .then(() => go(listPage(resource.name)))
+          .catch(onError),
+    });
   };
 
   if (failed) {
@@ -123,6 +129,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
           )}
         </div>
       </div>
+      {dialog}
       <Notice message={notice} />
       {row?._trashed && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

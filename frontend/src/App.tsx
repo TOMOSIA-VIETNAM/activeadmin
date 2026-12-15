@@ -139,8 +139,14 @@ export default function App() {
               <Icon name="sidebar" />
             </button>
           </Tip>
-          <button type="button" className="btn md:hidden" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
-            {t('app.menu')}
+          <button
+            type="button"
+            className="btn-icon size-10 md:hidden"
+            aria-label={t('app.menu')}
+            aria-expanded={menu}
+            onClick={() => setMenu((open) => !open)}
+          >
+            <Icon name={menu ? 'close' : 'menu'} />
           </button>
         </div>
         {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}

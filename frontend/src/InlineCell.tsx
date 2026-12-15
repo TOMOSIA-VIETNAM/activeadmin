@@ -157,7 +157,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError }: P
   };
 
   return (
-    <td className="min-w-48 px-3 py-0.5">
+    <td className="min-w-64 px-3 py-0.5">
       <form onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input
