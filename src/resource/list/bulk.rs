@@ -43,6 +43,8 @@ impl Resource {
                 Kind::Password | Kind::File | Kind::Files | Kind::RichText
             ) {
                 "its kind is edited one record at a time"
+            } else if field.kind == Kind::Stamp {
+                "each record keeps the moment it was ticked"
             } else {
                 return None;
             };

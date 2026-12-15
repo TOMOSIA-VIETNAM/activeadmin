@@ -90,7 +90,7 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
 
   // What each filterable kind offers. The server side is `resource/list/filter.rs`.
   const options: Option[] =
-    field.kind === 'boolean'
+    field.kind === 'boolean' || field.kind === 'stamp'
       ? [
           { value: 'true', label: t('values.true_label') },
           { value: 'false', label: t('values.false_label') },

@@ -321,7 +321,7 @@ impl Actor<'_> {
     ) -> Result<Map<String, Value>, Failure> {
         let offering = before.map_or(Cow::Borrowed(resource), |row| resource.keeping(row));
         let mut input = offering
-            .check_input(input, self.messages, write)
+            .check_input(input, self.messages, write, before)
             .map_err(Failure::Invalid)?;
         let missing = self.unsuited(resource, &input, before).await?;
         if !missing.is_empty() {

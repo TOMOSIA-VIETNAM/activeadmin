@@ -1,5 +1,5 @@
 import type { Kind } from '../api';
-import { boolean, multiSelect, select, tags } from './choices';
+import { boolean, multiSelect, select, stamp, tags } from './choices';
 import { file, files } from './files';
 import { belongsTo, manyToMany } from './records';
 import { keyValue, repeater } from './structured';
@@ -23,6 +23,7 @@ export const takes: Record<Kind, Take> = {
   select,
   multi_select: multiSelect,
   datetime,
+  stamp,
   belongs_to: belongsTo,
   computed: text,
   date: typed,

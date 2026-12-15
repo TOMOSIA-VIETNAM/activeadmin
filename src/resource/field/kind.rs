@@ -35,7 +35,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
-            | Kind::Aggregate => false,
+            | Kind::Aggregate
+            | Kind::Stamp => false,
         }
     }
 
@@ -66,7 +67,8 @@ impl Kind {
             | Kind::Files
             | Kind::KeyValue
             | Kind::Repeater
-            | Kind::Aggregate => false,
+            | Kind::Aggregate
+            | Kind::Stamp => false,
         }
     }
 
@@ -97,7 +99,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
-            | Kind::Aggregate => false,
+            | Kind::Aggregate
+            | Kind::Stamp => false,
         }
     }
 
@@ -129,7 +132,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Json
             | Kind::RichText
-            | Kind::ManyToMany => false,
+            | Kind::ManyToMany
+            | Kind::Stamp => false,
         }
     }
 
@@ -137,7 +141,7 @@ impl Kind {
     /// its hash, and structured text has no meaning to a substring.
     pub(crate) fn can_be_searched(self) -> bool {
         match self {
-            Kind::Password | Kind::Json | Kind::KeyValue | Kind::Repeater => false,
+            Kind::Password | Kind::Json | Kind::KeyValue | Kind::Repeater | Kind::Stamp => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -186,7 +190,8 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::KeyValue
-            | Kind::Aggregate => false,
+            | Kind::Aggregate
+            | Kind::Stamp => false,
         }
     }
 
@@ -218,7 +223,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
-            | Kind::Aggregate => false,
+            | Kind::Aggregate
+            | Kind::Stamp => false,
         }
     }
 }

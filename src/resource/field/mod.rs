@@ -22,6 +22,7 @@ pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
 mod source;
+mod stamp;
 mod tags;
 mod tally;
 mod time;
@@ -70,6 +71,8 @@ pub enum Kind {
     Boolean,
     Select,
     Datetime,
+    /// [`Field::boolean_timestamp`].
+    Stamp,
     BelongsTo,
     Computed,
     Date,
@@ -342,6 +345,18 @@ impl Field {
 
     pub fn boolean(key: &str) -> Self {
         Self::new(key, Kind::Boolean)
+    }
+
+    /// A checkbox kept as the moment it was ticked, in a nullable timestamp
+    /// column such as `published_at`: ticking writes the time, unticking
+    /// writes nothing, and ticking again what is already ticked keeps its
+    /// time.
+    ///
+    /// ```ignore
+    /// Field::boolean_timestamp("published_at").label("Published")
+    /// ```
+    pub fn boolean_timestamp(key: &str) -> Self {
+        Self::new(key, Kind::Stamp)
     }
 
     /// A fixed set of `(value, label)` choices.

@@ -32,6 +32,8 @@ enum How {
     Contains,
     /// `f.keywords=rust`, one whole tag.
     Tag,
+    /// `f.published_at=true`: whether there is a value at all.
+    Present,
 }
 
 /// `None` for kinds that can't be filtered.
@@ -52,6 +54,7 @@ fn how(kind: Kind) -> Option<How> {
             Some(How::Contains)
         }
         Kind::Tags | Kind::MultiSelect => Some(How::Tag),
+        Kind::Stamp => Some(How::Present),
         Kind::Computed
         | Kind::Aggregate
         | Kind::Password
@@ -161,6 +164,7 @@ impl Resource {
             (How::Contains, None) => Some(repo::Filter::Contains(text.to_string())),
             // As the column writes it, quotes and all, so `rust` doesn't find
             // `rustic`.
+            (How::Present, None) => text.parse::<bool>().ok().map(repo::Filter::Present),
             (How::Tag, None) => Some(repo::Filter::Contains(json!(text).to_string())),
             (How::Range, Some(end @ ("from" | "to"))) => {
                 let upper = end == "to";

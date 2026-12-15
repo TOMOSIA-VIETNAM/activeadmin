@@ -57,6 +57,7 @@ mod rows;
 mod search;
 mod select_from;
 mod sorting;
+mod stamp;
 mod standalone_actions;
 mod tags;
 mod time;

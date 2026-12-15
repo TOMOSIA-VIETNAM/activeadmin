@@ -47,6 +47,7 @@ const defaults = (fields: Field[]) =>
 function fromAddress(field: Field, text: string): unknown {
   switch (field.kind) {
     case 'boolean':
+    case 'stamp':
       return text === 'true' ? true : text === 'false' ? false : undefined;
     case 'money':
       return /^-?\d+$/.test(text) ? text : undefined;
@@ -93,6 +94,7 @@ const SIZES: Partial<Record<Field['kind'], string>> = {
   belongs_to: 'sm:max-w-sm',
   many_to_many: 'sm:max-w-md',
   // As tall as a text box, so a tick sits level with its label.
+  stamp: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
   boolean: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
 };
 
