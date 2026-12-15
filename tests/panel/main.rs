@@ -35,6 +35,7 @@ mod menu;
 mod overrides;
 mod pages;
 mod prefill;
+mod radio;
 mod record_rules;
 mod records;
 mod relations;

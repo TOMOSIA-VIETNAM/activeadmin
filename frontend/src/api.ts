@@ -13,6 +13,8 @@ export type Field = {
   label: string;
   kind: Kind;
   options: { value: string; label: string }[];
+  /** A `select` shown as radio buttons. */
+  radio?: boolean;
   target: { resource: string; display: string } | null;
   required: boolean;
   readonly: boolean;

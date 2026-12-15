@@ -7,6 +7,7 @@ mod constraints;
 mod format;
 mod password;
 pub(crate) mod picture;
+mod radio;
 pub(crate) mod rich_text;
 mod rules;
 mod tally;
@@ -82,6 +83,9 @@ pub struct Field {
     pub label: String,
     pub kind: Kind,
     pub options: Vec<Choice>,
+    /// Set by [`Field::radio`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) radio: bool,
     pub target: Option<Target>,
     pub required: bool,
     /// Set by [`Field::optional`], so `required` isn't inferred.
@@ -169,6 +173,7 @@ impl Field {
             label: humanize(key),
             kind,
             options: Vec::new(),
+            radio: false,
             target: None,
             required: false,
             optional: false,

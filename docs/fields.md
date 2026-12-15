@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, `boolean`, `select`, `date`, [`time`](#times), `datetime` (read-only), `email`, `json`, `password` | this page |
+| `text`, `textarea`, `number`, `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), `datetime` (read-only), `email`, `json`, `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -15,6 +15,16 @@ Field::password("password", |plain| {
     loco_rs::hash::hash_password(plain).map_err(|e| e.to_string())
 })
 ```
+
+### Radio buttons
+
+`Field::radio("size", &[("s", "Small"), ("m", "Medium")])` is a `select` whose
+choices are all in sight on forms, which suits a handful of them. Everything
+else works as for `select`: lists, filters, the CSV and translated choices. An
+optional one also offers "None".
+
+Every `select` and `radio` needs at least one choice, and no value twice or
+blank; otherwise `mount` refuses it.
 
 ### Times
 
