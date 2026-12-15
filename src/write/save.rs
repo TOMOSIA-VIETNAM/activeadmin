@@ -98,6 +98,8 @@ impl Actor<'_> {
         let (input, resource) = self.unlocked(resource, input, &before)?;
         let resource = &*resource;
         let mut input = self.checked(resource, &input, write, Some(&before)).await?;
+        self.unsuited_unseen(resource, whole, &input, &before)
+            .await?;
         let links = take_links(resource, &mut input);
         let inputs = take_virtual(resource, &mut input);
         let input = resource
@@ -203,24 +205,19 @@ impl Actor<'_> {
         Ok((input, Cow::Owned(narrowed)))
     }
 
-    /// Validate a submitted record, including what its foreign keys point to.
-    /// `before` is the record being changed.
-    async fn checked(
+    /// Errors, by field, for the choices in `input` that point at nothing on
+    /// offer, or no longer suit what they depend on.
+    async fn unsuited(
         &self,
         resource: &Resource,
         input: &Map<String, Value>,
-        write: Write,
         before: Option<&Value>,
     ) -> Result<Map<String, Value>, Failure> {
-        let offering = before.map_or(Cow::Borrowed(resource), |row| resource.keeping(row));
-        let mut input = offering
-            .check_input(input, self.messages, write)
-            .map_err(Failure::Invalid)?;
         let targets = self.target_rows(resource).await;
         let all = &self.station.resources;
         // A choice that depends on a field being changed is checked again,
         // whether or not it was sent.
-        let moved = before.map_or_else(Vec::new, |row| resource.moved(&input, row));
+        let moved = before.map_or_else(Vec::new, |row| resource.moved(input, row));
         let mut checking = input.clone();
         if let Some(row) = before {
             for field in &moved {
@@ -280,10 +277,59 @@ impl Actor<'_> {
         };
         let unoffered = resource.unoffered(self.ctx, self.pid, saving, self.messages);
         missing.extend(unoffered.await);
+        Ok(missing)
+    }
+
+    /// The same, for dependent choices this user doesn't see but would leave
+    /// wrong. The errors name what they changed, not what they can't see.
+    async fn unsuited_unseen(
+        &self,
+        resource: &Resource,
+        whole: &Resource,
+        input: &Map<String, Value>,
+        before: &Value,
+    ) -> Result<(), Failure> {
+        let Some((narrow, followed)) = resource.unseen_dependents(whole) else {
+            return Ok(());
+        };
+        let wrong = self.unsuited(&narrow, input, Some(before)).await?;
+        let mut errors = Map::new();
+        for (child, parent) in followed {
+            if wrong.contains_key(&child) && input.contains_key(&parent) {
+                if let Some(field) = resource.fields.iter().find(|f| f.key == parent) {
+                    let label = self.messages.field_label(resource, field);
+                    let message = self.messages.t("errors.invalid", &[("field", &label)]);
+                    errors.insert(parent, message.into());
+                }
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(Failure::Invalid(errors))
+        }
+    }
+
+    /// Validate a submitted record, including what its foreign keys point to.
+    /// `before` is the record being changed.
+    async fn checked(
+        &self,
+        resource: &Resource,
+        input: &Map<String, Value>,
+        write: Write,
+        before: Option<&Value>,
+    ) -> Result<Map<String, Value>, Failure> {
+        let offering = before.map_or(Cow::Borrowed(resource), |row| resource.keeping(row));
+        let mut input = offering
+            .check_input(input, self.messages, write)
+            .map_err(Failure::Invalid)?;
+        let missing = self.unsuited(resource, &input, before).await?;
         if !missing.is_empty() {
             return Err(Failure::Invalid(missing));
         }
         if let Some(before) = before {
+            let targets = self.target_rows(resource).await;
+            let all = &self.station.resources;
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
         }

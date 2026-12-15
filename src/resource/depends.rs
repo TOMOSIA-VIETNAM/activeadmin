@@ -78,6 +78,37 @@ impl Resource {
             .collect()
     }
 
+    /// The dependent fields of `whole` that this copy of it, made for a user,
+    /// leaves out: a resource holding them with what they follow, and each as
+    /// `(field, followed)`.
+    pub(crate) fn unseen_dependents(
+        &self,
+        whole: &Resource,
+    ) -> Option<(Resource, Vec<(String, String)>)> {
+        let seen = |key: &str| self.fields.iter().any(|f| f.key == key);
+        let unseen: Vec<&Field> = whole
+            .fields
+            .iter()
+            .filter(|f| !f.depends_on.is_empty() && !seen(&f.key))
+            .collect();
+        if unseen.is_empty() {
+            return None;
+        }
+        let followed: Vec<_> = unseen
+            .iter()
+            .flat_map(|f| {
+                let pairs = f.depends_on.iter().filter(|parent| seen(parent));
+                pairs.map(|parent| (f.key.clone(), parent.clone()))
+            })
+            .collect();
+        let mut narrow = self.clone();
+        narrow
+            .fields
+            .retain(|f| followed.iter().any(|(_, parent)| parent == &f.key));
+        narrow.fields.extend(unseen.into_iter().cloned());
+        Some((narrow, followed))
+    }
+
     /// The record `field`'s choices are asked for: what's stored, with what it
     /// depends on as `typed`.
     pub(crate) fn chosen_for(

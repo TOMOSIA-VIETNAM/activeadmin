@@ -302,6 +302,30 @@ async fn linked_records_are_checked_again_and_unseen_ones_kept() {
 }
 
 #[tokio::test]
+async fn a_choice_out_of_sight_keeps_what_it_follows_from_moving() {
+    let ctx = database().await;
+    let hidden = town().visible_if(|_, pid| async move { pid == "boss" });
+    let fields = vec![Field::text("name"), region(), hidden];
+    let router = station(trips_resource(fields))
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let body = json!({ "name": "A", "region": "north", "town_id": 1 });
+    let id = app.boss_creates(TRIPS, body).await;
+    let url = format!("{TRIPS}/{id}");
+
+    let moved = json!({ "region": "south" });
+    let (status, reply) = app.as_user("ann", "PATCH", &url, Some(moved)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{reply}");
+    let named: Vec<_> = reply["errors"].as_object().unwrap().keys().collect();
+    assert_eq!(named, ["region"], "{reply}");
+
+    let renamed = json!({ "name": "B", "region": "north" });
+    let (status, reply) = app.as_user("ann", "PATCH", &url, Some(renamed)).await;
+    assert_eq!(status, StatusCode::OK, "{reply}");
+}
+
+#[tokio::test]
 async fn the_form_is_offered_what_suits_what_it_says() {
     let app = app().await;
     let towns = format!("{TRIPS}/options/town_id");

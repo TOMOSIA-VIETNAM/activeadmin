@@ -69,8 +69,8 @@ as written and can't be filtered by.
 While a field it follows is blank, nothing is offered and the server refuses a
 value. Changing one empties the choice on the form, and the server checks it
 again even if it wasn't sent. That goes for a choice that's locked on the
-record too: what it follows can't change to something it doesn't suit. Links
-the user can't see are kept as they are. Such a choice can't be edited in bulk, and what
+record too, or hidden from the user: what it follows can't change to something
+it doesn't suit. Links the user can't see are kept as they are. Such a choice can't be edited in bulk, and what
 it follows is edited on the form only. What a function is given comes from the
 user, so don't offer what they may not see on its say-so.
 
