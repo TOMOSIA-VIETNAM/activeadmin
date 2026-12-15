@@ -219,7 +219,9 @@ export default function Form({ resource, id, start, onError }: Props) {
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
         if (id && e instanceof ApiError && e.status === 409) {
-          return request<Row>(endpoint(resource, id)).then(setTheirs).catch(onError);
+          return request<Row>(endpoint(resource, id))
+            .then(setTheirs)
+            .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
         }
         const failure = id ? 'update_failed' : 'create_failed';
         if (!(e instanceof ApiError && e.status === 422)) {
@@ -335,7 +337,8 @@ export default function Form({ resource, id, start, onError }: Props) {
           />
           {theirs && (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <p className="font-medium">{t('conflict.title')}</p>
+              <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
+              <p className="mt-1">{t('conflict.title')}</p>
               {changed.length > 0 && (
                 <p className="mt-1">{t('conflict.changed', { fields: changed.map((f) => f.label).join(', ') })}</p>
               )}
