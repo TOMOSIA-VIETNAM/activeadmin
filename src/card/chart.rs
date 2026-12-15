@@ -112,26 +112,44 @@ macro_rules! chart_card {
 impl Card {
     chart_card!(
         /// A line chart with one or more named series. Missing points leave gaps.
-        line, Line, Vec<ChartSeries>, std::convert::identity
+        line,
+        Line,
+        Vec<ChartSeries>,
+        std::convert::identity
     );
     chart_card!(
         /// A line chart with the area between each series and zero filled in.
-        area, Area, Vec<ChartSeries>, std::convert::identity
+        area,
+        Area,
+        Vec<ChartSeries>,
+        std::convert::identity
     );
     chart_card!(
         /// Vertical columns grouped by category.
-        column, Column, Vec<ChartSeries>, std::convert::identity
+        column,
+        Column,
+        Vec<ChartSeries>,
+        std::convert::identity
     );
     chart_card!(
         /// Vertical columns stacked by category. Negative values stack below zero.
-        stacked, Stacked, Vec<ChartSeries>, std::convert::identity
+        stacked,
+        Stacked,
+        Vec<ChartSeries>,
+        std::convert::identity
     );
     chart_card!(
         /// A pie chart of (label, value) pairs with nonnegative values.
-        pie, Pie, Vec<(String, f64)>, |points| vec![ChartSeries::new("", points)]
+        pie,
+        Pie,
+        Vec<(String, f64)>,
+        |points| vec![ChartSeries::new("", points)]
     );
     chart_card!(
         /// A pie chart with a hollow center.
-        donut, Donut, Vec<(String, f64)>, |points| vec![ChartSeries::new("", points)]
+        donut,
+        Donut,
+        Vec<(String, f64)>,
+        |points| vec![ChartSeries::new("", points)]
     );
 }
