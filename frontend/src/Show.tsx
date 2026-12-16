@@ -87,6 +87,14 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     );
   }
 
+  const relatedSections = resource.has_many.flatMap(({ resource: name, key }) => {
+    const child = resources.find((r) => r.name === name);
+    if (!child) return [];
+    const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
+    const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
+    return [{ child, name, key, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+  });
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -150,6 +158,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       {row && (
         <Sections
           resource={resource}
+          relatedSections={relatedSections}
           fields={resource.fields.filter((f) => f.on_show && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
           render={(fields, side) => (
             <dl>
@@ -166,18 +175,15 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         />
       )}
       {row &&
-        resource.has_many.map(({ resource: name, key }) => {
-          const child = resources.find((r) => r.name === name);
+        relatedSections.map(({ child, name, key, id: anchor }) => {
           return (
-            child && (
-              <section key={`${name}.${key}`} className="mt-5">
+              <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
                 <List
                   resource={child}
                   related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`] }}
                   onError={onError}
                 />
               </section>
-            )
           );
         })}
       {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}

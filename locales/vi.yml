@@ -109,6 +109,8 @@ list:
 callout:
   dismiss: "Đóng"
 
+section_nav:
+  title: Mục lục trang này
 form:
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.

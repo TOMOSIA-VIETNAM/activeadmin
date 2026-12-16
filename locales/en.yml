@@ -109,6 +109,8 @@ list:
 callout:
   dismiss: "Dismiss"
 
+section_nav:
+  title: On this page
 form:
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
