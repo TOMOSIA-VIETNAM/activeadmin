@@ -1,3 +1,4 @@
+import { externalImageValue } from '../widgets/ExternalImage';
 import { starsValue } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
 import { aggregate, money, number, range } from './numbers';
@@ -50,4 +51,5 @@ export const shows: Record<Kind, Show | undefined> = {
   status,
   range,
   stars: starsValue,
+  external_image: externalImageValue,
 };

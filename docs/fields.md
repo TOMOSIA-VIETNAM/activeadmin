@@ -133,6 +133,22 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### External images
+
+```rust
+Field::external_image("avatar_url").image_size(64, 64, 8)
+```
+
+Store an absolute HTTP or HTTPS URL in a text column. Images appear on lists
+and record pages, and forms show a preview when the URL input loses focus.
+The image defaults to 40 by 40 pixels with square corners. Use
+`.image_size(width, height, radius)` to customize it. Include the field in
+`.mobile_card(&["avatar_url", ...])` to display it in a card list.
+
+The browser loads images directly. If the panel uses a strict content
+security policy, add the image host to its [image sources](customization.md#a-strict-content-security-policy).
+CSV and history keep the URL as text.
+
 ### Star ratings
 
 ```rust

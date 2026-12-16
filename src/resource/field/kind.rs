@@ -41,7 +41,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Aggregate
             | Kind::Range
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::ExternalImage => false,
         }
     }
 
@@ -78,7 +79,8 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::KeyValue
-            | Kind::Repeater => false,
+            | Kind::Repeater
+            | Kind::ExternalImage => false,
         }
     }
 
@@ -90,7 +92,8 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Email
-            | Kind::Password => true,
+            | Kind::Password
+            | Kind::ExternalImage => true,
             Kind::Stars
             | Kind::Number
             | Kind::Money
@@ -128,7 +131,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::Email
             | Kind::RichText
-            | Kind::Color => true,
+            | Kind::Color
+            | Kind::ExternalImage => true,
             Kind::Number
             | Kind::Money
             | Kind::Boolean
@@ -167,7 +171,8 @@ impl Kind {
             | Kind::Select
             | Kind::Date
             | Kind::Time
-            | Kind::BelongsTo => true,
+            | Kind::BelongsTo
+            | Kind::ExternalImage => true,
             Kind::Boolean
             | Kind::MultiSelect
             | Kind::Datetime
@@ -227,7 +232,8 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Range
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::ExternalImage => false,
         }
     }
 
@@ -265,7 +271,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::Aggregate
             | Kind::Color
-            | Kind::Status => true,
+            | Kind::Status
+            | Kind::ExternalImage => true,
         }
     }
 
@@ -298,7 +305,8 @@ impl Kind {
             | Kind::Color
             | Kind::Preview
             | Kind::Status
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::ExternalImage => false,
         }
     }
 
@@ -336,7 +344,8 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Range
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::ExternalImage => false,
         }
     }
 }

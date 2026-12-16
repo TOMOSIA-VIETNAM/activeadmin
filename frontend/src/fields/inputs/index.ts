@@ -1,3 +1,4 @@
+import { externalImageInput } from '../widgets/ExternalImage';
 import { starsInput } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
 import { boolean, multiSelect, select, stamp, tags } from './choices';
@@ -47,4 +48,5 @@ export const takes: Record<Kind, Take> = {
   aggregate: text,
   range,
   stars: starsInput,
+  external_image: externalImageInput,
 };

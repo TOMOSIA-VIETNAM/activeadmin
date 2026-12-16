@@ -430,7 +430,10 @@ stars:
   rating: "%{value} of %{max} stars"
   clear: Clear rating
   unrated: Unrated
+external_image:
+  unavailable: "Could not display %{field}."
 errors:
+  image_url: "%{field} must be an absolute HTTP or HTTPS URL without credentials."
   invalid_stars: "%{field} must be a whole rating within its star limit."
   preview_readonly: The preview does not take a value
   custom_style_empty: "The stylesheet is empty"

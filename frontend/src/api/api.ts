@@ -9,7 +9,7 @@ export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: T
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 /** What a value of a `status` field says: still going, done, went wrong, or none of those. */
 export type State = 'loading' | 'success' | 'failed' | 'neutral';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -80,6 +80,7 @@ export type Field = {
   filter_default: string | null;
   on_index: boolean;
   stars_max?: number;
+  image_size?: { width: number; height: number; radius: number };
   align?: 'left' | 'center' | 'right';
   index_class?: string;
   index_data?: Record<string, string>;

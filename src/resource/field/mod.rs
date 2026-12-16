@@ -13,6 +13,7 @@ mod constraints;
 mod copyable;
 mod datetime;
 mod derive;
+mod external_image;
 mod format;
 mod hints;
 pub(crate) mod key_value;
@@ -125,6 +126,8 @@ pub enum Kind {
     Range,
     /// A whole-star rating.
     Stars,
+    /// An image loaded by the browser from a URL.
+    ExternalImage,
 }
 
 #[derive(Clone, Debug, Serialize)]
