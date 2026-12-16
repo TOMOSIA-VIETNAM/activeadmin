@@ -1,6 +1,6 @@
 //! CRUD on the rows of a resource.
 
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
     extract::{Path, Query, State},
@@ -45,7 +45,78 @@ pub(super) async fn related(
     Path((name, id, child, key)): Path<(String, String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
-    let parent = &*admin.resource(&state, &name, Action::Read).await?;
+    let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
+    let summary_fields = summaries_requested(&child, &params, Some(&key));
+    page_of(&admin, &state, &child, query, false, &summary_fields).await
+}
+
+pub(super) async fn distribution(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, field)): Path<(String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
+    let rows = admin.rows(&state, &resource).await;
+    let query = list_query(&admin.lang, &resource, &params, rows)?;
+    let scope = params.get("scope").map(String::as_str);
+    distribution_of(&admin, &state, &resource, query, &field, scope, None).await
+}
+
+pub(super) async fn related_distribution(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key, field)): Path<(String, String, String, String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
+    let scope = params.get("scope").map(String::as_str);
+    distribution_of(&admin, &state, &child, query, &field, scope, Some(&key)).await
+}
+
+async fn distribution_of(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    mut query: crate::repo::Query,
+    field: &str,
+    scope: Option<&str>,
+    except: Option<&str>,
+) -> Result<Json<Value>, Error> {
+    const LIMIT: usize = 20;
+    let field = resource
+        .distribution_field(field, scope, except)
+        .ok_or(Error::NotFound)?;
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
+    let values = resource
+        .repo
+        .distribution(&state.ctx.db, &query, &field.key, LIMIT as u64 + 1)
+        .await?;
+    let more = values.len() > LIMIT;
+    let values: Vec<_> = values
+        .into_iter()
+        .take(LIMIT)
+        .map(|(value, count)| json!({ "value": value, "count": count }))
+        .collect();
+    Ok(Json(json!({ "values": values, "more": more })))
+}
+
+async fn related_query<'a>(
+    admin: &'a Admin,
+    state: &'a StationState,
+    name: &str,
+    id: &str,
+    child: &str,
+    key: &str,
+    params: &HashMap<String, String>,
+) -> Result<(Cow<'a, Resource>, crate::repo::Query), Error> {
+    let parent = admin.resource(state, name, Action::Read).await?;
     if !parent
         .has_many
         .iter()
@@ -53,25 +124,24 @@ pub(super) async fn related(
     {
         return Err(Error::NotFound);
     }
-    let id = parent.id(&id).ok_or(Error::NotFound)?;
-    let child = &*admin.resource(&state, &child, Action::Read).await?;
+    let id = parent.id(id).ok_or(Error::NotFound)?;
+    let child = admin.resource(state, child, Action::Read).await?;
     // Listing by a field the user can't see would give its values away.
     if !child.fields.iter().any(|f| f.key == key) {
         return Err(Error::NotFound);
     }
-    let reach = admin.rows(&state, parent).await;
+    let reach = admin.rows(state, &parent).await;
     parent
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    let rows = admin.rows(&state, child).await;
-    let mut query = list_query(&admin.lang, child, &params, rows)?;
+    let rows = admin.rows(state, &child).await;
+    let mut query = list_query(&admin.lang, &child, params, rows)?;
     query
         .filters
-        .push((key.clone(), crate::repo::Filter::Equals(id.into())));
-    let summary_fields = summaries_requested(child, &params, Some(&key));
-    page_of(&admin, &state, child, query, false, &summary_fields).await
+        .push((key.to_string(), crate::repo::Filter::Equals(id.into())));
+    Ok((child, query))
 }
 
 /// What a list page asks for: page, search, sorting, filters and scope.

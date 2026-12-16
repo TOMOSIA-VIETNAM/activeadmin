@@ -93,6 +93,7 @@ pub(crate) trait Repo: Send + Sync {
     fn is_float(&self, column: &str) -> bool;
     /// Whether the database column holds a number suitable for aggregate queries.
     fn is_numeric(&self, column: &str) -> bool;
+    fn groups_as_text(&self, column: &str) -> bool;
     async fn summaries(
         &self,
         db: &DatabaseConnection,
@@ -100,6 +101,14 @@ pub(crate) trait Repo: Send + Sync {
         fields: &[(&str, Summary)],
         ids: Option<&[Id]>,
     ) -> Result<Vec<Value>, DbErr>;
+    /// The most frequent values, counted over all the rows of the list.
+    async fn distribution(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        key: &str,
+        limit: u64,
+    ) -> Result<Vec<(Option<String>, i64)>, DbErr>;
     /// For each of `ids` that rows among `rows` point at through `key`, how
     /// many do, or what their `sum` column adds up to.
     async fn tally(
@@ -584,6 +593,47 @@ where
             || E::Column::from_str(name).is_ok_and(|column| {
                 matches!(column.def().get_column_type(), ColumnType::Decimal(_))
             })
+    }
+
+    fn groups_as_text(&self, name: &str) -> bool {
+        self.is_text(name)
+            || E::Column::from_str(name).is_ok_and(|column| {
+                matches!(column.def().get_column_type(), ColumnType::Enum { .. })
+            })
+    }
+
+    async fn distribution(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        key: &str,
+        limit: u64,
+    ) -> Result<Vec<(Option<String>, i64)>, DbErr> {
+        let backend = db.get_database_backend();
+        let column = column::<E>(query.column(key))?;
+        let raw = Expr::col(column.as_column_ref());
+        let text_type = if backend == DatabaseBackend::MySql {
+            "char"
+        } else {
+            "text"
+        };
+        let count = Expr::from(Func::count(Expr::cust("*")));
+        let select = filtered::<E, A>(backend, query)?
+            .select_only()
+            .column_as(raw.cast_as(Alias::new(text_type)), "value")
+            .column_as(
+                count.clone().cast_as(Alias::new(integer(backend))),
+                "frequency",
+            )
+            .group_by(column)
+            .order_by(count, Order::Desc)
+            .order_by(Expr::col(column.as_column_ref()), Order::Asc)
+            .limit(limit);
+        db.query_all(&select.into_query())
+            .await?
+            .into_iter()
+            .map(|row| Ok((row.try_get("", "value")?, row.try_get("", "frequency")?)))
+            .collect()
     }
 
     async fn summaries(

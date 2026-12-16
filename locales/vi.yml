@@ -54,6 +54,7 @@ actions:
   delete_forever: Xoá vĩnh viễn
   save: Lưu
   cancel: Huỷ
+  close: Đóng
   delete: Xoá
   undo: Hoàn tác
   edit: Sửa
@@ -255,6 +256,12 @@ list:
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
   search_column: "Tìm theo %{field}"
+  distribution:
+    title: "Phân bố của %{field}"
+    blank: Trống
+    empty: Không có giá trị phù hợp.
+    failed: Không tải được biểu đồ phân bố.
+    more: Đang hiển thị 20 giá trị phổ biến nhất.
   sort_hint: "Shift+click để sắp theo nhiều cột"
   apply_filters: "Áp dụng"
   clear_all: "Xoá tất cả"

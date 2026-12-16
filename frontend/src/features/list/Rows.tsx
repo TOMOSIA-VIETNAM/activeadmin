@@ -1,4 +1,5 @@
 import Icon from '../../components/Icon';
+import { DistributionButton } from './Distribution';
 import { CardSummaries, TableSummaries } from './Summaries';
 import type { ListSummaries } from '../../api/api';
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
@@ -28,6 +29,7 @@ type Props = {
   empty: ReactNode;
   marked: Order[];
   onSort: (key: string, adding: boolean) => void;
+  onDistribution?: (key: string) => void;
   selection?: {
     ids: Id[];
     all: boolean;
@@ -63,7 +65,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  columnSearch, onColumnSearch,
+  columnSearch, onColumnSearch, onDistribution,
   resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
@@ -150,12 +152,19 @@ export default function Rows({
   if (cards) {
     const fields = (scoped ? columns : cardColumns(columns, resource.mobile_card ?? []))
       .filter((field) => field.kind !== 'preview');
-    if (!rows?.length) return <>{separateSearches}{rows && empty}<CardSummaries columns={columns} data={summaries} /></>;
+    const distributions = onDistribution && fields.filter((field) => field.summarizable).map((field) => (
+      <DistributionButton key={field.key} field={field} onOpen={onDistribution} labeled />
+    ));
+    const chartButtons = distributions && distributions.length > 0 && (
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 px-3 py-2">{distributions}</div>
+    );
+    if (!rows?.length) return <>{separateSearches}{chartButtons}{rows && empty}<CardSummaries columns={columns} data={summaries} /></>;
     const preview = columns.find((field) => field.kind === 'preview');
     const sortable = fields.filter((field) => field.sortable);
     return (
       <>
         {separateSearches}
+        {chartButtons}
         {(selection || sortable.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2">
             {selection && (
@@ -224,7 +233,7 @@ export default function Rows({
         aria-description={t(`list.density.${density}`)}
       >
         <ColumnHeads
-          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass, showIdentifier }}
+          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass, showIdentifier, onDistribution }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}

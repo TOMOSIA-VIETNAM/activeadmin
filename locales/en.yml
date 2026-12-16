@@ -51,6 +51,7 @@ actions:
   new: New
   save: Save
   cancel: Cancel
+  close: Close
   delete: Delete
   undo: Undo
   edit: Edit
@@ -255,6 +256,12 @@ list:
   sort_by: Sort by
   select_page: Select this page
   search_column: "Search %{field}"
+  distribution:
+    title: "%{field} distribution"
+    blank: Blank
+    empty: No matching values.
+    failed: Could not load the distribution.
+    more: Showing the 20 most frequent values.
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
   apply_filters: "Apply"

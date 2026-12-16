@@ -10,6 +10,7 @@ import { cardColumns, useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
 import ExportDialog from './ExportDialog';
+import Distribution from './Distribution';
 import { withoutHeld } from './held';
 import { holdDelete } from './holdDelete';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
@@ -50,6 +51,7 @@ const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 ma
 
 export default function List({ resource, onError, related, headingInPanel }: Props) {
   const [loaded, setData] = useState<Page>();
+  const [distribution, setDistribution] = useState<string>();
   // Rows deleted but still to be taken back aren't shown, nor counted.
   const held = useHeld();
   const hidden = useMemo(() => hiddenIds(held, resource.name), [held, resource.name]);
@@ -230,6 +232,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     if (date) all.set('date', date);
     return all;
   };
+
+  const chartField = hidden.size ? undefined : columns.find((field) => field.key === distribution && field.summarizable);
+  const chartUrl = chartField && `${related?.url ?? endpoint(resource)}/summary/${encodeURIComponent(chartField.key)}?${params()}`;
 
   /** The same, as the address writes it. */
   const address = () => {
@@ -614,6 +619,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           trail={related?.trail}
           rows={data?.rows}
           summaries={hidden.size ? undefined : data?.summaries}
+          onDistribution={hidden.size ? undefined : setDistribution}
           onSort={sortBy}
           selection={selectable ? {
             ids: selected,
@@ -656,6 +662,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           />
         )}
       </div>
+      {chartField && chartUrl && <Distribution key={chartUrl} field={chartField} url={chartUrl} onClose={() => setDistribution(undefined)} />}
       {docked && <div className="h-32 sm:hidden" />}
     </>
   );

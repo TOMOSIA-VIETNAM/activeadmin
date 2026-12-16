@@ -221,6 +221,8 @@ pub struct Field {
     pub on_index: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) summaries: Vec<crate::Summary>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) summarizable: bool,
     #[serde(skip)]
     pub(crate) on_preview: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -338,6 +340,7 @@ impl Field {
             filter_when: None,
             on_index: true,
             summaries: Vec::new(),
+            summarizable: false,
             on_preview: false,
             link_to_record: false,
             visible_from: None,

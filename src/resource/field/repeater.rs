@@ -92,6 +92,9 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.summarizable {
+                return Some(format!("item field `{key}` cannot be `summarizable`"));
+            }
             if !item.summaries.is_empty() {
                 return Some(format!("item field `{key}` cannot declare list summaries"));
             }

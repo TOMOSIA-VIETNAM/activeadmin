@@ -2,6 +2,7 @@ import { type Field } from '../../api/api';
 import { t } from '../../lib/i18n';
 import type { Order } from './sort';
 import { columnVisibility } from './layout';
+import { DistributionButton } from './Distribution';
 
 type Props = {
   columns: Field[];
@@ -17,6 +18,7 @@ type Props = {
   controlsClass: string;
   onPickAll: () => void;
   onSort: (key: string, adding: boolean) => void;
+  onDistribution?: (key: string) => void;
 };
 
 type SortProps = Pick<Props, 'marked' | 'onSort'> & { field: Field; className: string; hint?: boolean };
@@ -54,7 +56,7 @@ export function ColumnSearch({ field, value, onSearch }: {
 }
 
 /** The head of the table: a checkbox for the page, and a name for each column that sorts when it can. */
-export default function ColumnHeads({ columns, showIdentifier, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch }: Props) {
+export default function ColumnHeads({ columns, showIdentifier, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch, onDistribution }: Props) {
   const controls = (
     <th scope="col" className={`${controlsClass} bg-slate-50 px-3 py-2`}>
       <span className="sr-only">{t('list.actions')}</span>
@@ -89,6 +91,7 @@ export default function ColumnHeads({ columns, showIdentifier, marked, selectabl
               ) : (
                 f.label
               )}
+              {f.summarizable && onDistribution && <DistributionButton field={f} onOpen={onDistribution} />}
               {f.searchable_individually && (
                 <div className="mt-1">
                   <ColumnSearch field={f} value={columnSearch[f.key]} onSearch={onColumnSearch} />
