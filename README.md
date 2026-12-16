@@ -54,6 +54,11 @@ and pages. See [CLI generators](docs/generators.md) for registration examples.
 [Record heading details](docs/resources.md#record-heading-details) can show IDs,
 timestamps and links on record pages.
 
+For coding agents, use the [API map](llms.txt) and the
+[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
+Copy the skill folder into your agent's skills directory to use it in a
+Loco app. Keep its `assets/` folder with the instructions.
+
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |

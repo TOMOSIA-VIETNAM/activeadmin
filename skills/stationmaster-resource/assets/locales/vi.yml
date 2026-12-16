@@ -1,0 +1,15 @@
+resources:
+  products:
+    label: Sản phẩm
+    fields:
+      name: Tên
+      price: Giá
+      status: Trạng thái
+    actions:
+      count_selected: Đếm mục đã chọn
+    filters:
+      exact_name: Tên chính xác
+    options:
+      status:
+        draft: Bản nháp
+        published: Đã xuất bản

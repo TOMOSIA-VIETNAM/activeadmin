@@ -1,0 +1,15 @@
+resources:
+  products:
+    label: Products
+    fields:
+      name: Name
+      price: Price
+      status: Status
+    actions:
+      count_selected: Count selected
+    filters:
+      exact_name: Exact name
+    options:
+      status:
+        draft: Draft
+        published: Published

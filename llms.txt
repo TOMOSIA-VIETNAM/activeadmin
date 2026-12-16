@@ -1,0 +1,30 @@
+# Stationmaster
+
+> Declarative Rust admin panel for Loco. Register SeaORM-backed resources on a Station and mount the panel at /admin.
+
+A resource is an admin page with its own name, fields and rules. Several
+resources can share a table. Add fields explicitly and use the app's Loco
+authentication. Station::mount validates declarations before serving routes.
+
+## Start here
+
+- [Install and mount](docs/getting-started.md): CLI setup and Loco Hooks::after_routes.
+- [Resource authoring skill](skills/stationmaster-resource/SKILL.md): create and test working resource, action and filter declarations.
+- [Conventions](CONVENTIONS.md): declarations, permissions, writes, load-time validation and translations.
+
+## API guides
+
+- [Resources](docs/resources.md): Resource::new, titles, menu and layout.
+- [Fields](docs/fields.md): Field constructors, validation and options.
+- [Relations](docs/relations.md): belongs_to, has_many and many-to-many.
+- [Lists](docs/lists.md): search, scopes, filters, pagination and exports.
+- [Actions](docs/actions.md): CustomAction, input, confirmation and bulk operations.
+- [Permissions](docs/permissions.md): Station authorization, resource rules, rows and fields.
+- [Translations](docs/languages.md): app locale files and field labels.
+
+## Optional
+
+- [Forms](docs/forms.md)
+- [History and hooks](docs/records.md)
+- [Uploads and rich text](docs/files-and-rich-text.md)
+- [Dashboard cards and custom pages](docs/customization.md)

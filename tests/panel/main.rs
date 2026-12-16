@@ -2,7 +2,13 @@
 //!
 //! One module per feature; what they share is in `support`.
 
+mod resource_skill;
 mod support;
+mod models {
+    pub mod _entities {
+        pub(crate) use crate::support::products;
+    }
+}
 #[cfg(feature = "testing")]
 mod testing;
 
