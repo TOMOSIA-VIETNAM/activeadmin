@@ -56,6 +56,18 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 Fields outside any group come first, then panels, then the tabs. Translate their
 names under `resources.products.sections.Pricing`.
 
+### Section navigation
+
+Add `.section_nav()` to a resource with long record pages or forms. The
+**On this page** menu lists visible panels and tabs. On a record page it
+also lists the related lists the user may access. Selecting a tab opens it
+and jumps to it. Section links add a fragment to the URL so you can reload,
+share, or revisit that part of the same page. Labels use the current panel
+language.
+
+Use nonblank names for panels and tabs when enabling section navigation.
+Panels with no visible fields and the unnamed sidebar have no menu entry.
+
 ## Fields side by side, and a sidebar
 
 A field takes a whole row unless it says how much:

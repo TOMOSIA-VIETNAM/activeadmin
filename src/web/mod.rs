@@ -4,6 +4,7 @@
 mod actions;
 mod assets;
 mod auth;
+mod breadcrumbs;
 mod bulk;
 mod dashboard;
 mod error;
@@ -82,6 +83,10 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/parent",
+            get(breadcrumbs::parent),
         )
         .route(
             "/resources/{name}/{id}",

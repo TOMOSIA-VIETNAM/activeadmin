@@ -16,6 +16,14 @@ pub(crate) struct Section {
 }
 
 impl Resource {
+    /// Add a section menu to record pages and forms. It jumps to visible panels
+    /// and tabs, and on the record page it also links to related lists.
+    #[must_use]
+    pub fn section_nav(mut self) -> Self {
+        self.section_nav = true;
+        self
+    }
+
     /// Add fields under their own heading, on a record's page and in its form.
     ///
     /// ```ignore
