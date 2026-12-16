@@ -8,7 +8,7 @@ import Actions from '../actions/Actions';
 import { around, recall } from '../list/browse';
 import { ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
-import { LoadFailed } from '../../app/ErrorPage';
+import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
 import History from './History';
 import { recordMessage, t } from '../../lib/i18n';

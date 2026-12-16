@@ -9,7 +9,7 @@ import { ApiError, endpoint, type Field, request, type Resource, type Row, title
 import FieldError from '../../components/FieldError';
 import useConfirm from '../../components/useConfirm';
 import { componentFor } from '../../fields/Custom';
-import ErrorPage, { LoadFailed } from '../../app/ErrorPage';
+import ErrorPage, { LoadFailed } from '../../pages/ErrorPage';
 import { Input, Value } from '../../fields';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from './recordFailure';

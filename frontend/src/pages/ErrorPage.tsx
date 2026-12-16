@@ -3,7 +3,7 @@ import Crumbs from '../components/Crumbs';
 import type { ReactNode } from 'react';
 import { ApiError } from '../api/api';
 import { t } from '../lib/i18n';
-import { href } from './route';
+import { href } from '../app/route';
 
 type Props = {
   title: string;
