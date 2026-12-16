@@ -72,6 +72,7 @@ export type Field = {
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  summaries?: Summary[];
   link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   on_show: boolean;
@@ -297,7 +298,11 @@ export type Row = {
   _trashed?: boolean;
 } & Record<string, unknown>;
 export type Choice = { id: Id; label: string; group?: string };
+export type Summary = 'sum' | 'avg' | 'count' | 'min' | 'max';
+export type ListSummaries = Record<string, Partial<Record<Summary, { page: number | null; all: number | null }>>>;
+
 export type List = {
+  summaries?: ListSummaries;
   rows: Row[];
   /** `null`, as is `total_pages`, on a list that isn't counted. */
   total: number | null;

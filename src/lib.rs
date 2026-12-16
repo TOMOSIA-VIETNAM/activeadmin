@@ -48,6 +48,7 @@ pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::SaveDestination;
+pub use resource::Summary;
 pub use resource::{
     Action, ActionContext, ActionResult, Breakpoint, Choice, Choosing, CustomAction, CustomFilter,
     Deletion, Discreet, DiscreetLink, Errors, ExportFormat, Field, Kind, Language, Protocol,

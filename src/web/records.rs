@@ -31,7 +31,8 @@ pub(super) async fn list(
     let rows = admin.rows(&state, resource).await;
     let query = list_query(&admin.lang, resource, &params, rows)?;
     let show_cards = params.get("cards").is_some_and(|value| value == "1");
-    page_of(&admin, &state, resource, query, show_cards).await
+    let summary_fields = summaries_requested(resource, &params, None);
+    page_of(&admin, &state, resource, query, show_cards, &summary_fields).await
 }
 
 /// The rows of `child` that point at record `id` of `name`.
@@ -65,8 +66,9 @@ pub(super) async fn related(
     let mut query = list_query(&admin.lang, child, &params, rows)?;
     query
         .filters
-        .push((key, crate::repo::Filter::Equals(id.into())));
-    page_of(&admin, &state, child, query, false).await
+        .push((key.clone(), crate::repo::Filter::Equals(id.into())));
+    let summary_fields = summaries_requested(child, &params, Some(&key));
+    page_of(&admin, &state, child, query, false, &summary_fields).await
 }
 
 /// What a list page asks for: page, search, sorting, filters and scope.
@@ -104,6 +106,7 @@ async fn page_of(
     resource: &Resource,
     mut query: crate::repo::Query,
     show_cards: bool,
+    summary_fields: &[(&str, crate::Summary)],
 ) -> Result<Json<Value>, Error> {
     query.totals = totals::orders(admin, state, resource, &query.sort).await?;
     admin
@@ -130,6 +133,28 @@ async fn page_of(
         let (rows, total) = resource.repo.list(&state.ctx.db, &query).await?;
         (rows, Some(total), page < total.div_ceil(per_page))
     };
+    let summaries = if summary_fields.is_empty() {
+        None
+    } else {
+        let ids: Vec<_> = rows
+            .iter()
+            .filter_map(|row| crate::Id::from_json(&row["id"]))
+            .collect();
+        let page = resource
+            .repo
+            .summaries(&state.ctx.db, &query, summary_fields, Some(&ids))
+            .await?;
+        let all = resource
+            .repo
+            .summaries(&state.ctx.db, &query, summary_fields, None)
+            .await?;
+        let mut figures = serde_json::Map::new();
+        for ((&(key, measure), page), all) in summary_fields.iter().zip(page).zip(all) {
+            let field = figures.entry(key).or_insert_with(|| json!({}));
+            field[measure.key()] = json!({ "page": page, "all": all });
+        }
+        Some(figures)
+    };
     let allowed = allowed(admin, state, resource, &rows).await;
     relations::load_links(&state.ctx.db, resource, &mut rows).await?;
     add_labels(admin, state, resource, &mut rows).await?;
@@ -149,6 +174,9 @@ async fn page_of(
         "total_pages": total.map(|total| total.div_ceil(per_page).max(1)),
         "more": more,
     });
+    if let Some(summaries) = summaries {
+        body["summaries"] = summaries.into();
+    }
     if let Some(counts) = counts {
         body["scope_counts"] = counts.into();
     }
@@ -158,6 +186,18 @@ async fn page_of(
         body["cards"] = cards.into();
     }
     Ok(Json(body))
+}
+
+fn summaries_requested<'a>(
+    resource: &'a Resource,
+    params: &HashMap<String, String>,
+    except: Option<&str>,
+) -> Vec<(&'a str, crate::Summary)> {
+    if params.get("summaries").is_some_and(|value| value == "1") {
+        resource.summary_fields(params.get("scope").map(String::as_str), except)
+    } else {
+        Vec::new()
+    }
 }
 
 /// How many rows each tab would show, with the rest of `query` as it is. "All"

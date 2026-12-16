@@ -62,6 +62,7 @@ mod interface;
 mod key_value;
 mod layout;
 mod lazy_associations;
+mod list_summaries;
 mod list_where;
 mod lists;
 mod many_files;

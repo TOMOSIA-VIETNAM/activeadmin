@@ -1,3 +1,5 @@
+import { CardSummaries, TableSummaries } from './Summaries';
+import type { ListSummaries } from '../../api/api';
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
@@ -15,6 +17,7 @@ type Props = {
   resource: Resource;
   trail?: string[];
   columns: Field[];
+  summaries?: ListSummaries;
   showIdentifier: boolean;
   scoped: boolean;
   columnSearch: Record<string, string>;
@@ -60,7 +63,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch,
-  resource, trail = [], columns, showIdentifier, scoped, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
+  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
@@ -137,9 +140,9 @@ export default function Rows({
   ));
 
   if (cards) {
-    if (!rows?.length) return <>{separateSearches}{rows && empty}</>;
     const fields = (scoped ? columns : cardColumns(columns, resource.mobile_card ?? []))
       .filter((field) => field.kind !== 'preview');
+    if (!rows?.length) return <>{separateSearches}{rows && empty}<CardSummaries columns={columns} data={summaries} /></>;
     const preview = columns.find((field) => field.kind === 'preview');
     const sortable = fields.filter((field) => field.sortable);
     return (
@@ -187,6 +190,7 @@ export default function Rows({
             </li>
           ))}
         </ul>
+        <CardSummaries columns={columns} data={summaries} />
       </>
     );
   }
@@ -240,6 +244,7 @@ export default function Rows({
           ))}
           {rows?.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)}>{empty}</td></tr>}
         </tbody>
+        <TableSummaries {...{ columns, controlsLeft, showIdentifier }} selectable={!!selection} data={summaries} />
       </table>
     </div>
   );

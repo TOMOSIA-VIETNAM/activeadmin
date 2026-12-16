@@ -14,7 +14,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Id, Rows};
+use crate::{Id, Rows, Summary};
 
 pub(crate) struct Query {
     pub page: u64,
@@ -89,6 +89,15 @@ pub(crate) trait Repo: Send + Sync {
     fn is_json(&self, column: &str) -> bool;
     /// Whether `column` holds floating point numbers.
     fn is_float(&self, column: &str) -> bool;
+    /// Whether the database column holds a number suitable for aggregate queries.
+    fn is_numeric(&self, column: &str) -> bool;
+    async fn summaries(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        fields: &[(&str, Summary)],
+        ids: Option<&[Id]>,
+    ) -> Result<Vec<Value>, DbErr>;
     /// For each of `ids` that rows among `rows` point at through `key`, how
     /// many do, or what their `sum` column adds up to.
     async fn tally(
@@ -285,6 +294,14 @@ fn integer(backend: DatabaseBackend) -> &'static str {
     }
 }
 
+fn float_type(backend: DatabaseBackend) -> &'static str {
+    match backend {
+        DatabaseBackend::Postgres => "double precision",
+        DatabaseBackend::MySql => "double",
+        _ => "real",
+    }
+}
+
 /// How many rows, or `sum` added up, as one type whatever the column's.
 fn total<E: EntityTrait>(
     backend: DatabaseBackend,
@@ -301,11 +318,10 @@ where
             Func::coalesce([sum.into(), Expr::val(0)]).into()
         }
     };
-    let kind = match (float, backend) {
-        (false, _) => integer(backend),
-        (true, DatabaseBackend::Postgres) => "double precision",
-        (true, DatabaseBackend::MySql) => "double",
-        (true, _) => "real",
+    let kind = if float {
+        float_type(backend)
+    } else {
+        integer(backend)
     };
     Ok(figure.cast_as(Alias::new(kind)))
 }
@@ -558,6 +574,60 @@ where
                 ColumnType::Float | ColumnType::Double
             )
         })
+    }
+
+    fn is_numeric(&self, name: &str) -> bool {
+        self.integer_range(name).is_some()
+            || self.is_float(name)
+            || E::Column::from_str(name).is_ok_and(|column| {
+                matches!(column.def().get_column_type(), ColumnType::Decimal(_))
+            })
+    }
+
+    async fn summaries(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        fields: &[(&str, Summary)],
+        ids: Option<&[Id]>,
+    ) -> Result<Vec<Value>, DbErr> {
+        let backend = db.get_database_backend();
+        let mut select = filtered::<E, A>(backend, query)?.select_only();
+        if let Some(ids) = ids {
+            select = select.filter(column::<E>("id")?.is_in(ids.iter().copied()));
+        }
+        let number = Alias::new(float_type(backend));
+        for (index, &(key, measure)) in fields.iter().enumerate() {
+            let value = Expr::col(column::<E>(key)?.as_column_ref());
+            let alias = format!("summary_{index}");
+            let figure = match measure {
+                Summary::Count => {
+                    Expr::from(Func::count(value)).cast_as(Alias::new(integer(backend)))
+                }
+                Summary::Sum => Expr::from(Func::sum(value.cast_as(number.clone()))),
+                Summary::Avg => Expr::from(Func::avg(value.cast_as(number.clone()))),
+                Summary::Min => Expr::from(Func::min(value)).cast_as(number.clone()),
+                Summary::Max => Expr::from(Func::max(value)).cast_as(number.clone()),
+            };
+            select = select.column_as(figure, alias);
+        }
+        let row = db
+            .query_one(&select.into_query())
+            .await?
+            .ok_or(DbErr::RecordNotFound("list summaries".into()))?;
+        fields
+            .iter()
+            .enumerate()
+            .map(|(index, &(_, measure))| {
+                let key = format!("summary_{index}");
+                match measure {
+                    Summary::Count => row.try_get::<i64>("", &key).map(Value::from),
+                    _ => row
+                        .try_get::<Option<f64>>("", &key)
+                        .map(|value| value.map_or(Value::Null, Value::from)),
+                }
+            })
+            .collect()
     }
 
     async fn tally(

@@ -242,8 +242,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     let displayedPage = data?.page;
     const asked = params();
     if (!related) asked.set('cards', '1');
+    if (columns.some((field) => field.summaries?.length)) asked.set('summaries', '1');
     const url = `${related?.url ?? endpoint(resource)}?${asked}`;
     asked.delete('cards');
+    asked.delete('summaries');
     const shown = address().toString();
     asked.delete('page');
     setRefreshStatus('on');
@@ -578,6 +580,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           scoped={scopedColumns !== undefined}
           trail={related?.trail}
           rows={data?.rows}
+          summaries={hidden.size ? undefined : data?.summaries}
           onSort={sortBy}
           selection={selectable ? {
             ids: selected,

@@ -190,6 +190,14 @@ search:
   open: Tìm kiếm
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
+list_summary:
+  page: "Trang này"
+  all: "Tất cả bản ghi phù hợp"
+  sum: "Tổng"
+  avg: "Trung bình"
+  count: "Số lượng"
+  min: "Nhỏ nhất"
+  max: "Lớn nhất"
 list:
   no_scope_columns: "Chế độ xem này không có cột nào có thể hiển thị."
   row_controls_for: "Thao tác cho #%{id}"

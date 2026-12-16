@@ -212,6 +212,8 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) summaries: Vec<crate::Summary>,
     #[serde(skip)]
     pub(crate) on_preview: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -322,6 +324,7 @@ impl Field {
             filter_default: None,
             filter_when: None,
             on_index: true,
+            summaries: Vec::new(),
             on_preview: false,
             link_to_record: false,
             visible_from: None,
