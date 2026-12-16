@@ -23,6 +23,18 @@ To list those rows on the target's own page, add `has_many` to it:
 That list has a **New** button, which opens the form with this record already
 chosen and locked, as long as the field is on the form.
 
+### Load related lists on demand
+
+Declare an association with `.has_many_lazy("products", "category_id")`
+to start with its related list collapsed. Open **Load** to fetch its
+records, **Collapse** to close it, or **Reload Products** to fetch the
+current page again. This works well on Show pages with several lists.
+
+The browser remembers whether each association is open for a resource,
+including when you visit another record of that resource. The list uses the
+same access rules as `has_many`. Mount requires a matching `belongs_to`
+field and rejects duplicate declarations of the same association.
+
 ## Limit what can be chosen
 
 Offer and accept only some records, by a condition on their columns:

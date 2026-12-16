@@ -41,7 +41,7 @@ pub(crate) use field::{
 pub use field::{Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
-pub use list::{Breakpoint, CustomFilter};
+pub use list::{Breakpoint, CustomFilter, RowControls};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
@@ -72,6 +72,8 @@ pub struct Resource {
     /// Filters the app wrote, besides the filterable fields.
     pub(crate) filters: Vec<CustomFilter>,
     mobile_card: Option<Vec<String>>,
+    pub(crate) row_controls: Option<RowControls>,
+    pub(crate) row_actions: Vec<String>,
     /// Set by [`Resource::bulk_editable`].
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
@@ -170,6 +172,8 @@ impl Resource {
             scopes: Vec::new(),
             filters: Vec::new(),
             mobile_card: None,
+            row_controls: None,
+            row_actions: Vec::new(),
             bulk: Vec::new(),
             callouts: Vec::new(),
             empty: None,
@@ -336,10 +340,22 @@ impl Resource {
     /// .has_many("products", "category_id")
     /// ```
     #[must_use]
-    pub fn has_many(mut self, resource: &str, key: &str) -> Self {
+    pub fn has_many(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, false)
+    }
+
+    /// Like [`has_many`](Self::has_many), with a panel the user opens to load
+    /// its records. The browser keeps the user's choice for this association.
+    #[must_use]
+    pub fn has_many_lazy(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, true)
+    }
+
+    fn related_list(mut self, resource: &str, key: &str, lazy: bool) -> Self {
         self.has_many.push(HasMany {
             resource: resource.to_string(),
             key: key.to_string(),
+            lazy,
         });
         self
     }

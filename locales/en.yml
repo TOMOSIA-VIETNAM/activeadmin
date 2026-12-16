@@ -1,3 +1,9 @@
+testing:
+  jwt_config: "Set up Loco JWT authentication in the test configuration"
+  jwt_sign: "Could not sign a test token with the configured Loco JWT secret"
+  path: "Supply a resource or action name"
+  request: "Could not build the test request: %{reason}"
+  response: "Could not read the test response: %{reason}"
 language:
   name: English
 breadcrumb:
@@ -65,6 +71,7 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  row_controls_for: "Actions for #%{id}"
   density:
     tight: "Compact rows"
     normal: "Standard row spacing"
@@ -116,6 +123,10 @@ list:
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
   trash: Trash
   in_trash: This record is in the trash.
+related_panel:
+  load: Load
+  collapse: Collapse
+  reload: "Reload %{resource}"
 callout:
   dismiss: "Dismiss"
 
@@ -214,6 +225,8 @@ preview:
   failed: Couldn't load the preview.
 errors:
   preview_readonly: The preview does not take a value
+  custom_style_empty: "The stylesheet is empty"
+  custom_style_invalid: "Invalid stylesheet: %{reason}"
   action_result: "The action ran, but what it sent back couldn't be used."
   not_found_hint: "It may have been deleted, or the address is wrong."
   load_failed: "This page couldn't be loaded"

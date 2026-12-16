@@ -235,7 +235,14 @@ impl Station {
                 return wrong("counts its own table, which can't be sorted by yet".to_string());
             }
         }
+        let mut associations = HashSet::new();
         for many in &resource.has_many {
+            if !associations.insert((&many.resource, &many.key)) {
+                return Err(format!(
+                    "association `{}.{}` is registered twice",
+                    many.resource, many.key
+                ));
+            }
             let matched = relations::find(&self.resources, &many.resource).is_some_and(|r| {
                 r.fields.iter().any(|f| {
                     f.key == many.key

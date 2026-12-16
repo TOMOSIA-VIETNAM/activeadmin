@@ -1,3 +1,9 @@
+testing:
+  jwt_config: "Hãy thiết lập xác thực JWT của Loco trong cấu hình kiểm thử"
+  jwt_sign: "Không thể ký token kiểm thử bằng khóa bí mật JWT của Loco"
+  path: "Hãy nhập tên tài nguyên hoặc thao tác"
+  request: "Không thể tạo yêu cầu kiểm thử: %{reason}"
+  response: "Không thể đọc phản hồi kiểm thử: %{reason}"
 language:
   name: Tiếng Việt
 breadcrumb:
@@ -65,6 +71,7 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  row_controls_for: "Thao tác cho #%{id}"
   density:
     tight: "Hàng gọn"
     normal: "Khoảng cách hàng tiêu chuẩn"
@@ -116,6 +123,10 @@ list:
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
+related_panel:
+  load: Tải
+  collapse: Thu gọn
+  reload: "Tải lại %{resource}"
 callout:
   dismiss: "Đóng"
 
@@ -214,6 +225,8 @@ preview:
   failed: Không tải được bản xem nhanh.
 errors:
   preview_readonly: Không thể nhập giá trị cho nút xem nhanh
+  custom_style_empty: "Tệp CSS trống"
+  custom_style_invalid: "CSS không hợp lệ: %{reason}"
   action_result: "Action đã chạy, nhưng không dùng được kết quả nó gửi về."
   not_found_hint: "Có thể nó đã bị xoá, hoặc địa chỉ không đúng."
   load_failed: "Không tải được trang này"
