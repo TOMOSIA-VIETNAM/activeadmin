@@ -6,12 +6,6 @@ use stationmaster::{CustomFilter, Station};
 
 use crate::support::{context, App, PRODUCTS};
 
-mod models {
-    pub mod _entities {
-        pub(crate) use crate::support::products;
-    }
-}
-
 #[path = "../../skills/stationmaster-resource/assets/products.rs"]
 mod sample;
 

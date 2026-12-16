@@ -4,6 +4,11 @@
 
 mod resource_skill;
 mod support;
+mod models {
+    pub mod _entities {
+        pub(crate) use crate::support::products;
+    }
+}
 
 mod access;
 mod action_confirmation;
