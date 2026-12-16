@@ -4,6 +4,7 @@ Run these in a Loco app with Stationmaster installed. For commands that take
 `--resource`, give the module name in `src/admin/`, such as `products`.
 
 ```sh
+cargo stationmaster resource --all     # every table, with its relations
 cargo stationmaster action publish --resource products
 cargo stationmaster filter keyword --resource products
 cargo stationmaster scope featured --resource products

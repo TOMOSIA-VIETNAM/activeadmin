@@ -24,6 +24,23 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
 to change labels or options. For a `category_id` dropdown, add `category`
 first. Columns that look secret (passwords, tokens) are left out.
 
+To do every table at once:
+
+```sh
+cargo stationmaster resource --all
+```
+
+It writes a resource for each model, each after the tables it points to, so a
+`category_id` becomes a dropdown without doing `category` first. The tables that
+point at one are listed on its page with `has_many`, and a table that only joins
+two others (`product_tags`: `product_id`, `tag_id`) becomes a `many_to_many`
+field on both, with no resource of its own. It leaves out the panel's own tables
+and `users` (the sign-in table: `resource users` adds it), and prints a note for
+everything it left out or couldn't decide. Files that exist are kept, and a
+module already registered isn't registered twice; add `--force` to replace
+them, here or with `resource <name> --force`. Tables that point at each other
+get a dropdown on one side only, and the other stays a plain number.
+
 ## Set it up by hand
 
 1. Add the dependency:
