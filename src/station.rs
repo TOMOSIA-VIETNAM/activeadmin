@@ -78,6 +78,8 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::roles`].
+    pub(crate) roles: Option<Arc<crate::resource::Roles>>,
     /// Set by [`Station::mfa`]: the table of second steps.
     pub(crate) mfa: Option<Arc<dyn Repo>>,
     /// Set by [`Station::require_mfa`].
@@ -117,6 +119,7 @@ impl Station {
             style: None,
             csp: None,
             history: None,
+            roles: None,
             mfa: None,
             mfa_required: false,
             callouts: Vec::new(),
@@ -383,6 +386,39 @@ impl Station {
         self
     }
 
+    /// Keep roles in a table: each says, for every resource, which of `Read`,
+    /// `Create`, `Update` and `Delete` its members may do, and which fields
+    /// they may not see or change. The panel gets a **Roles** page, for
+    /// superadmins, to set them up and say who is in each. The table needs
+    /// `name` (text), `superadmin` (boolean), `permissions` (JSON) and
+    /// `members` (JSON); see the docs for a migration.
+    ///
+    /// What a role allows comes on top of [`Station::authorize`], a
+    /// resource's [`authorize`](crate::Resource::authorize) rule and its
+    /// fields' `visible_if` and `editable_if`: all must say yes. A user in no
+    /// role may do nothing. While no superadmin role has a member, every
+    /// user let in is a superadmin, so that there is someone to set it up.
+    ///
+    /// ```ignore
+    /// .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
+    /// ```
+    #[must_use]
+    pub fn roles<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        let repo: Arc<dyn Repo> = Arc::new(SeaRepo::<E, A>(PhantomData));
+        self.roles = Some(Arc::new(crate::resource::Roles::new(repo)));
+        self
+    }
+
     /// Let users sign in in two steps: after their password, a code from an
     /// authenticator app, or a recovery code. The table needs `pid` (text,
     /// unique), `secret` (text), `enabled` (boolean), `recovery_codes` (JSON)
@@ -532,6 +568,11 @@ impl Station {
             }
             if let Some(steps) = &self.per_page_steps {
                 resource.page_steps.clone_from(steps);
+            }
+        }
+        if let Some(roles) = &self.roles {
+            for resource in &mut self.resources {
+                resource.follow_roles(roles);
             }
         }
         for locale in &self.locales {

@@ -4,6 +4,7 @@ import type { Meta } from '../api/api';
 export type Place =
   | { page: 'dashboard' }
   | { page: 'custom'; key: string }
+  | { page: 'roles' }
   | { page: 'list' | 'new'; name: string }
   | { page: 'show' | 'edit'; name: string; id: string }
   /** The panel has nothing to show at all. */
@@ -11,7 +12,7 @@ export type Place =
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { home?: string | null } & { resources: { name: string; in_menu: boolean }[]; pages: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean }[]; pages: { key: string }[] };
 
 const NOT_FOUND: Place = { page: 'not_found' };
 
@@ -26,6 +27,7 @@ export function place(parts: string[], meta: Known): Place {
     if (first) return { page: 'list', name: first.name };
     return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
   }
+  if (name === '_roles') return meta.roles && second === undefined ? { page: 'roles' } : NOT_FOUND;
   if (name === '_pages') {
     const known = third === undefined && meta.pages.some((p) => p.key === second);
     return known ? { page: 'custom', key: second } : NOT_FOUND;

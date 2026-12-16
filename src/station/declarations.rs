@@ -25,6 +25,7 @@ impl Station {
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
         self.check_mfa()?;
+        self.check_roles()?;
         let mut names = HashSet::new();
         for resource in &self.resources {
             if RESERVED.contains(&resource.name.as_str()) {
@@ -144,6 +145,31 @@ impl Station {
                 continue;
             };
             return Err(Error::Message(format!("admin page `{}` {wrong}", page.key)));
+        }
+        Ok(())
+    }
+
+    fn check_roles(&self) -> Result<()> {
+        let Some(roles) = &self.roles else {
+            return Ok(());
+        };
+        let repo = &roles.repo;
+        if let Some(column) = std::iter::once("id")
+            .chain(crate::resource::ROLE_COLUMNS)
+            .find(|c| repo.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!("admin roles: no column `{column}`")));
+        }
+        for (column, wrong) in [
+            ("name", !repo.is_text("name")),
+            ("permissions", !repo.is_json("permissions")),
+            ("members", !repo.is_json("members")),
+        ] {
+            if wrong {
+                return Err(Error::Message(format!(
+                    "admin roles: `{column}` is not the kind of column it needs"
+                )));
+            }
         }
         Ok(())
     }

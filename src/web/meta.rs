@@ -297,6 +297,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     };
     Json(json!({
         "mfa": two_step,
+        "roles": super::roles::manages(&state, &admin.pid).await,
         "title": state.station.title,
         "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
         "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,

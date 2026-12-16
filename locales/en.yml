@@ -75,6 +75,29 @@ export:
   only_selected: "Only the %{count} selected rows"
   download: Download
   job: "Export %{name}"
+roles:
+  title: Roles
+  new: New role
+  name: Name
+  superadmin: "Superadmin: may do everything, and set the roles"
+  superadmin_all: A superadmin may do everything with every resource.
+  members: Members
+  members_help: "The pid of each user, one per line."
+  resource: Resource
+  read: Read
+  create: Create
+  update: Update
+  delete: Delete
+  delete_sure: Yes, delete it
+  fields: Fields
+  field: Field
+  hide: Hide
+  readonly: Read-only
+  save: Save
+  saved: Saved
+  open: Until a superadmin role has a member, every user let in is a superadmin. Make one first.
+  last_superadmin: There must stay a superadmin role with someone in it.
+  name_blank: The name can't be blank.
 mfa:
   verify_title: Two-step verification
   verify_text: Enter the 6-digit code from your authenticator app, or a recovery code.
