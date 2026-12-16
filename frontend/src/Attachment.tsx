@@ -8,14 +8,20 @@ type Props = {
   url: string;
   path: string;
   large?: boolean;
+  interactive?: boolean;
 };
 
 /** One saved file: its picture if it is one, and a click to download it. */
-export default function Attachment({ url, path, large }: Props) {
+export default function Attachment({ url, path, large, interactive = true }: Props) {
   const name = fileName(path);
   const image = imageType(path) !== undefined;
   // Said by the file it's about.
   const [failed, setFailed] = useState('');
+  if (!interactive) {
+    return <span className="inline-flex flex-wrap items-center gap-2">
+      {image && <Picture source={url} path={path} large={large} />}{name}
+    </span>;
+  }
   return (
     <span className="inline-flex flex-col items-start">
       <button
