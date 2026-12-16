@@ -7,8 +7,10 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - Forms with validations, relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
-- Dashboard metrics, charts, tables and lists, plus custom pages and field
-  components, in any language
+- Breadcrumbs for records, related records and custom pages
+- Dashboard metrics with period comparisons, line, area, column, stacked, pie and
+  donut charts, tables and lists, plus custom pages and field components, in
+  any language
 
 ## Quick start
 
@@ -41,16 +43,16 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
-| [Resources](docs/resources.md) | Titles, order, layout and the menu. |
+| [Resources](docs/resources.md) | Titles, order, layout, section navigation and the menu. |
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
 | [Lists and search](docs/lists.md) | Search, filters, scopes, mobile cards, editing in place and export. |
-| [Forms](docs/forms.md) | Saving, duplicating, prefilling and edit conflicts. |
+| [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
-| [Your own UI](docs/customization.md) | A dashboard, your own pages and field components. |
+| [Your own UI](docs/customization.md) | [Dashboard card layout](docs/customization.md#card-layout), your own pages and field components. |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.

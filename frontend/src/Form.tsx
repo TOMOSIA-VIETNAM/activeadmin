@@ -6,6 +6,7 @@ import Crumbs from './components/Crumbs';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from './api';
 import FieldError from './components/FieldError';
+import useConfirm from './components/useConfirm';
 import { componentFor } from './Custom';
 import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
@@ -17,9 +18,13 @@ import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import Sections from './Sections';
 import { go, guard, href } from './route';
+import { formTrail, withTrail } from './relatedTrail';
+import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 
 type Props = {
   resource: Resource;
+  resources: Resource[];
+  query: string;
   id?: string;
   /**
    * For a new record: the id and resource of the page it was started from, or
@@ -116,7 +121,7 @@ const same = (value: unknown) => {
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
-export default function Form({ resource, id, start, onError }: Props) {
+export default function Form({ resource, resources, query, id, start, onError }: Props) {
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
   const base = href(resource.name);
   // The relations the address fills in, and where it came from.
@@ -126,7 +131,9 @@ export default function Form({ resource, id, start, onError }: Props) {
   // The record a new one is being filled in from.
   const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
   const source = copy ?? id;
-  const back = source ? `${base}/${source}` : (parent ?? listPage(resource.name));
+  const expected = parent ? `${from}/${start!.get(given[0].key)}/${given[0].key}` : undefined;
+  const related = useRelatedBreadcrumbs(resource.name, source, source ? query : formTrail(query, expected), resources);
+  const back = source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name));
   const [values, setValues] = useState<Record<string, unknown> | undefined>(
     source
       ? undefined
@@ -140,6 +147,7 @@ export default function Form({ resource, id, start, onError }: Props) {
   // Why a save was refused, when it isn't about one field.
   const [refusal, setRefusal] = useState('');
   const [saving, setSaving] = useState(false);
+  const { dialog, ask } = useConfirm();
   const [uploads, setUploads] = useState(0);
   // Files as they were loaded: sending one back unchanged isn't needed.
   const [saved, setSaved] = useState<Row>();
@@ -214,7 +222,7 @@ export default function Form({ resource, id, start, onError }: Props) {
       .then((row) => {
         done.current = true;
         // Back to the record it was added to, where it's now listed.
-        go(parent ?? `${base}/${row.id}`, recordMessage(resource.name, id ? 'updated' : 'created'));
+        go(parent ? (related.parent ?? parent) : withTrail(`${base}/${row.id}`, related.trail), recordMessage(resource.name, id ? 'updated' : 'created'));
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
@@ -246,9 +254,21 @@ export default function Form({ resource, id, start, onError }: Props) {
       .finally(() => setSaving(false));
   };
 
+  const confirmSave = (version?: unknown) => {
+    if (!values || saving || uploads > 0) return;
+    if (!resource.confirm_on_save) return save(version);
+    const overwrite = version !== undefined;
+    ask({
+      label: t('form.confirm_save'),
+      submit: t(overwrite ? 'conflict.overwrite' : 'actions.save'),
+      text: t(overwrite ? 'form.confirm_overwrite' : id ? 'form.confirm_update' : 'form.confirm_create'),
+      onYes: () => save(version),
+    });
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save();
+    confirmSave();
   };
 
   /** The fields they changed since this form loaded the record. */
@@ -261,7 +281,7 @@ export default function Form({ resource, id, start, onError }: Props) {
   if (!allowed) {
     return (
       <ErrorPage title={saved?._trashed ? t('list.in_trash') : t('errors.not_allowed')}>
-        {id && <a href={`${base}/${id}`} className="btn">{t('actions.view')}</a>}
+        {id && <a href={back} className="btn">{t('actions.view')}</a>}
         <a href={listPage(resource.name)} className="btn">{t('actions.to_list')}</a>
       </ErrorPage>
     );
@@ -277,10 +297,18 @@ export default function Form({ resource, id, start, onError }: Props) {
 
   return (
     <>
-      <Crumbs href={listPage(resource.name)} label={resource.label} />
+      <Crumbs
+        links={[
+          ...related.links,
+          { href: listPage(resource.name), label: resource.label },
+          ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
+        ]}
+        current={t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
+      />
       <PageTitle text={heading} />
       <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
+      {dialog}
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
@@ -353,7 +381,7 @@ export default function Form({ resource, id, start, onError }: Props) {
                 >
                   {t('conflict.reload')}
                 </button>
-                <button type="button" className="btn" disabled={saving} onClick={() => save(theirs._version)}>
+                <button type="button" className="btn" disabled={saving || uploads > 0} onClick={() => confirmSave(theirs._version)}>
                   {t('conflict.overwrite')}
                 </button>
               </div>

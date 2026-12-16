@@ -89,6 +89,10 @@ impl Messages {
         self.get_or(&format!("cards.{key}"), label)
     }
 
+    pub fn card_divider_label(&self, label: &str) -> String {
+        self.get_or(&format!("card_dividers.{label}"), label)
+    }
+
     pub fn card_header(&self, card: &str, key: &str, label: &str) -> String {
         self.get_or(&format!("card_headers.{card}.{key}"), label)
     }
@@ -104,6 +108,10 @@ impl Messages {
     /// `pages.{key}`, else the label written in code.
     pub fn page_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("pages.{key}"), label)
+    }
+
+    pub fn breadcrumb_label(&self, key: &str, label: &str) -> String {
+        self.get_or(&format!("breadcrumb_labels.{key}"), label)
     }
 
     /// `resources.{resource}.fields.{field}`, else the label written in code.

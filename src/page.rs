@@ -45,6 +45,7 @@ pub struct Page {
     pub(crate) label: String,
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
+    pub(crate) breadcrumbs: Vec<crate::Breadcrumb>,
     load: Option<Arc<Load>>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
@@ -59,6 +60,7 @@ impl Page {
             label: label.to_string(),
             group: None,
             icon: None,
+            breadcrumbs: Vec::new(),
             load: None,
             rule: None,
         }
@@ -78,6 +80,13 @@ impl Page {
     #[must_use]
     pub fn icon(mut self, icon: &str) -> Self {
         self.icon = Some(icon.to_string());
+        self
+    }
+
+    /// Add a link before this page's own breadcrumb.
+    #[must_use]
+    pub fn breadcrumb(mut self, crumb: crate::Breadcrumb) -> Self {
+        self.breadcrumbs.push(crumb);
         self
     }
 
