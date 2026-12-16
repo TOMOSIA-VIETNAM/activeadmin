@@ -20,7 +20,7 @@ use serde_json::{Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
 use crate::{
-    resource::{ActionContext, ActionResult},
+    resource::{ActionContext, ActionFeedback, ActionResult},
     CustomAction, Id, Resource,
 };
 
@@ -68,6 +68,8 @@ pub(super) struct Job {
     pub failures: Vec<Failure>,
     /// What the last batch that went well said.
     pub message: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub feedback: Vec<ActionFeedback>,
     /// Seconds since 1970.
     pub started_at: u64,
     pub finished_at: Option<u64>,
@@ -199,6 +201,7 @@ pub(super) fn start(
         failed: 0,
         failures: Vec::new(),
         message: None,
+        feedback: Vec::new(),
         started_at: now(),
         finished_at: None,
         file: None,
@@ -232,7 +235,9 @@ pub(super) fn start(
             // In a task of its own, so that a panic is a failed batch and not a job that never ends.
             let outcome = tokio::spawn(async move { runs.run(context).await }).await;
             match outcome {
-                Ok(Ok(ActionResult { message, .. })) => {
+                Ok(Ok(ActionResult {
+                    message, feedback, ..
+                })) => {
                     let done = format!("action:{}", action.key);
                     for id in &batch {
                         admin.actor(&state).note(&resource, *id, &done, None).await;
@@ -240,6 +245,7 @@ pub(super) fn start(
                     jobs.change(&id, |job| {
                         job.done += count;
                         job.message = Some(message);
+                        job.feedback = feedback;
                     });
                 }
                 failed => {
@@ -347,6 +353,7 @@ where
         failed: 0,
         failures: Vec::new(),
         message: None,
+        feedback: Vec::new(),
         started_at: now(),
         finished_at: None,
         file: None,

@@ -2,6 +2,7 @@
 // answers every one of them with the same page.
 
 import { t } from '../lib/i18n.ts';
+import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
 export const NAVIGATED = 'stationmaster:navigated';
@@ -44,7 +45,7 @@ export function mayLeave() {
 }
 
 /** What to say on the page being opened. */
-let carried = '';
+let carried: NoticeContent = '';
 export const takeMessage = () => {
   const message = carried;
   carried = '';
@@ -60,7 +61,7 @@ const inPanel = (url: URL) =>
   !SERVED.test(url.pathname);
 
 /** Open a panel page with a message, or reopen the current page when requested. */
-export function go(to: string, message = '', { revisit = false } = {}) {
+export function go(to: string, message: NoticeContent = '', { revisit = false } = {}) {
   const samePage = to === here();
   if ((samePage && !revisit) || !mayLeave()) return;
   carried = message;
@@ -71,7 +72,7 @@ export function go(to: string, message = '', { revisit = false } = {}) {
 }
 
 /** Go where an action sends the user: in the panel, or away from it. */
-export function follow(to: string, message: string, options?: { revisit?: boolean }) {
+export function follow(to: string, message: NoticeContent, options?: { revisit?: boolean }) {
   const url = new URL(to, location.href);
   if (inPanel(url)) {
     go(url.pathname + url.search, message, options);

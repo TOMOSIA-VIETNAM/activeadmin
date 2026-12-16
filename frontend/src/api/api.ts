@@ -373,9 +373,16 @@ export async function downloadOrQueue(url: string, filename: string): Promise<Jo
   return undefined;
 }
 
+export type ActionFeedback = {
+  tone: 'success' | 'info' | 'warning' | 'error';
+  message: string;
+};
+export type NoticeContent = string | ActionFeedback[];
+
 /** What a custom action sends back. */
 export type ActionDone = {
   message: string;
+  feedback?: ActionFeedback[];
   /** A page to open next. */
   redirect?: string;
   /** A file to save, in base64. */

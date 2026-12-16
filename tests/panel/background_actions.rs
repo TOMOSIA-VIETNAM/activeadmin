@@ -7,7 +7,7 @@ use std::{
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{CustomAction, Station};
+use stationmaster::{ActionResult, CustomAction, Station};
 
 use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
 
@@ -35,6 +35,32 @@ async fn products(app: &App, count: usize) -> Vec<i64> {
         ids.push(app.product(&format!("P{n}"), 1).await);
     }
     ids
+}
+
+#[tokio::test]
+async fn a_finished_background_batch_keeps_typed_feedback() {
+    let action = CustomAction::with_result("report", "Report", |action| async move {
+        Ok(ActionResult::new()
+            .info(format!("Checked {}", action.ids.len()))
+            .warn("Review pending"))
+    })
+    .chunk(2);
+    let app = app_with(products_resource().action(action)).await;
+    let ids = products(&app, 3).await;
+    assert_eq!(
+        app.post(&url("report"), json!({ "ids": ids })).await.0,
+        StatusCode::OK
+    );
+    let jobs = finished(&app).await;
+    assert_eq!(jobs[0]["status"], "done");
+    assert_eq!(jobs[0]["message"], "Checked 1");
+    assert_eq!(
+        jobs[0]["feedback"],
+        json!([
+            { "tone": "info", "message": "Checked 1" },
+            { "tone": "warning", "message": "Review pending" }
+        ])
+    );
 }
 
 #[tokio::test]

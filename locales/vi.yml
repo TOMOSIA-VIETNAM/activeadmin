@@ -35,6 +35,11 @@ language:
   name: Tiếng Việt
 breadcrumb:
   navigation: Đường dẫn điều hướng
+action_feedback:
+  success: Thành công
+  info: Thông tin
+  warning: Cảnh báo
+  error: Lỗi
 actions:
   menu: Thao tác
   open_in_editor: Mở trong trình soạn thảo

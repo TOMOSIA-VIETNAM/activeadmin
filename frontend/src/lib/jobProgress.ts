@@ -1,4 +1,5 @@
 // What the panel knows of an action running in the background.
+import type { ActionFeedback } from '../api/api';
 
 export type Job = {
   id: string;
@@ -11,6 +12,7 @@ export type Job = {
   failed: number;
   failures: { batch: number; count: number; message: string }[];
   message: string | null;
+  feedback?: ActionFeedback[];
   started_at: number;
   finished_at: number | null;
   /** A file it made, to fetch until it expires. */

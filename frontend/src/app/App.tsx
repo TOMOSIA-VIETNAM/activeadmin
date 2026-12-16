@@ -3,7 +3,7 @@ import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import Mark from '../components/Mark';
 import Tip from '../components/Tip';
 import { useEffect, useState } from 'react';
-import { ApiError, type Meta, request, session } from '../api/api';
+import { type NoticeContent, ApiError, type Meta, request, session } from '../api/api';
 import { forgetTrails } from '../features/list/browse';
 import CustomPage from '../pages/CustomPage';
 import Mfa from '../pages/Mfa';
@@ -44,7 +44,7 @@ export default function App() {
   const [visit, setVisit] = useState(0);
   const [error, setError] = useState('');
   // What an action said before sending the user here.
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useState<NoticeContent>('');
   const [ready, setReady] = useState(false);
   // The second step of signing in, when the server asks for it, and how many times it was given.
   const [mfa, setMfa] = useState<'verify' | 'setup'>();

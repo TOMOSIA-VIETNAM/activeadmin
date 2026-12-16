@@ -1,4 +1,4 @@
-import { type Resource } from '../../api/api';
+import { type NoticeContent, type Resource } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import EditorLink from '../../components/EditorLink';
@@ -18,7 +18,7 @@ type Props = {
   onTrash: (shown: boolean) => void;
   onExport: () => void;
   /** Told when an action that doesn't need rows has run. */
-  onDone: (message: string) => void;
+  onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
