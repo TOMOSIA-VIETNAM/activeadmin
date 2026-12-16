@@ -1,7 +1,7 @@
 import { type Field } from '../../api/api';
 import { t } from '../../lib/i18n';
 import type { Order } from './sort';
-import { columnVisibility } from './layout';
+import { columnClass, columnData } from './layout';
 import { DistributionButton } from './Distribution';
 import { FieldCaption, LabelHelp, LabelTip } from '../../fields/widgets/FieldHints';
 
@@ -84,7 +84,9 @@ export default function ColumnHeads({ columns, showIdentifier, marked, selectabl
           return (
             <th
               key={f.key}
-              className={`${columnVisibility(f)} whitespace-nowrap px-3 py-2 font-medium ${(['number', 'money', 'aggregate'].includes(f.kind) && !f.bar) ? 'text-right' : ''}`}
+              {...columnData(f)}
+              className={`${columnClass(f)} whitespace-nowrap px-3 py-2 font-medium`}
+              aria-description={f.align ? t(`list.column_alignment.${f.align}`) : undefined}
               aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
             >
               {f.sortable ? (

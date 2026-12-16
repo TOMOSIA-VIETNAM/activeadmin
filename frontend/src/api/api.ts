@@ -79,6 +79,9 @@ export type Field = {
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  align?: 'left' | 'center' | 'right';
+  index_class?: string;
+  index_data?: Record<string, string>;
   summaries?: Summary[];
   summarizable?: boolean;
   link_to_record?: boolean;

@@ -1,6 +1,22 @@
 import { useSyncExternalStore } from 'react';
 import type { Field } from '../../api/api';
 
+const align = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
+} satisfies Record<NonNullable<Field['align']>, string>;
+
+export function columnClass(field: Field): string {
+  const numeric = ['number', 'money', 'aggregate'].includes(field.kind) && !field.bar;
+  const placement = field.align ?? (numeric ? 'right' : undefined);
+  return [columnVisibility(field), placement && align[placement], field.index_class].filter(Boolean).join(' ');
+}
+
+export function columnData(field: Field): Record<string, string> {
+  return Object.fromEntries(Object.entries(field.index_data ?? {}).map(([key, value]) => [`data-column-${key}`, value]));
+}
+
 const tableVisibility = {
   sm: 'hidden sm:table-cell',
   md: 'hidden md:table-cell',

@@ -241,6 +241,10 @@ lock:
   take_over: Take over
   locked_by: "Being edited by %{name}"
 list:
+  column_alignment:
+    left: Left-aligned column
+    center: Centered column
+    right: Right-aligned column
   columns: Columns
   columns_reset: Reset columns
   column_up: "Move %{column} up"

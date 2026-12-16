@@ -92,6 +92,11 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.has_column_look() {
+                return Some(format!(
+                    "item field `{key}` cannot customize an index column"
+                ));
+            }
             if item.derivation.is_some() {
                 return Some(format!("item field `{key}` cannot use `derive_from`"));
             }

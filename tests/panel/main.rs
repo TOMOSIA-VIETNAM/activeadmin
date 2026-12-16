@@ -34,6 +34,7 @@ mod choices;
 mod code;
 mod color;
 mod column_distribution;
+mod column_look;
 mod column_search;
 mod conditions;
 mod conflicts;

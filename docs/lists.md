@@ -340,6 +340,25 @@ CSV export uses the same search. Related lists apply column search within
 their parent record. Mount rejects individual search for fields that cannot
 be searched as database columns or are omitted from the list.
 
+## Column alignment and attributes
+
+Use `.align(Align::Left)`, `.align(Align::Center)`, or `.align(Align::Right)`
+to align a table column's heading and cells. Numbers, money and aggregate
+values align right by default, with progress bars keeping their usual layout.
+
+```rust
+Field::number("price")
+    .align(Align::Center)
+    .index_class("catalog-price")
+    .index_data("report-key", "price")
+```
+
+The header and each data cell receive the class and
+`data-column-report-key="price"`. Use lowercase letters, digits and hyphens
+for the data name, beginning with a letter. Define custom CSS classes in the
+panel's stylesheet. These options apply to Index table columns, including
+related lists and inline-editable cells.
+
 ## Column distributions
 
 Add `.summarizable()` to a text, select or status column to show a chart

@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef,
 import { ApiError, endpoint, type Field, request, type Resource, type Row, shortId } from '../../api/api';
 import { Input, Value } from '../../fields';
 import { t } from '../../lib/i18n';
+import { columnData } from './layout';
 
 type Props = {
   resource: Resource;
@@ -17,6 +18,7 @@ type Props = {
 /** A list value that can be edited in place. */
 export default function InlineCell({ resource, field, row, onSaved, onError, as: Cell = 'td', className = '' }: Props) {
   const card = Cell === 'div';
+  const attributes = card ? {} : columnData(field);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState<unknown>();
   const [error, setError] = useState('');
@@ -100,7 +102,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
 
   if (toggle) {
     return (
-      <Cell data-row-control className={`${className} ${card ? '' : 'px-3 py-1.5'}`}>
+      <Cell {...attributes} data-row-control className={`${className} ${card ? '' : 'px-3 py-1.5'}`}>
         <input
           type="checkbox"
           role="switch"
@@ -120,9 +122,11 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
     const click = (event: MouseEvent) => {
       if (!(event.target as Element).closest('a, button')) open();
     };
+    const placement = card ? undefined : field.align ?? (field.kind === 'number' || field.kind === 'money' ? 'right' : undefined);
+    const items = placement === 'right' ? 'flex-row-reverse' : placement === 'center' ? 'justify-center' : '';
     return (
-      <Cell data-row-control className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
-        <div className={`flex items-center gap-2 ${!card && (field.kind === 'number' || field.kind === 'money') ? 'flex-row-reverse' : ''}`}>
+      <Cell {...attributes} data-row-control className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
+        <div className={`flex items-center gap-2 ${items}`}>
           <span className={`min-w-0 ${card ? 'wrap-anywhere' : 'truncate'}`}>
             <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} copy={card ? 'detail' : 'table'} />
           </span>
@@ -160,7 +164,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
   };
 
   return (
-    <Cell className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
+    <Cell {...attributes} className={`${className} ${card ? 'min-w-0' : 'min-w-64 px-3 py-0.5'}`}>
       <form data-inline-editing onSubmit={submit} onKeyDown={key} noValidate className="flex items-center gap-1">
         <div ref={input} className="min-w-0 flex-1">
           <Input
