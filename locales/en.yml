@@ -426,7 +426,12 @@ preview:
   loading: Loading preview…
   empty: No fields to preview.
   failed: Couldn't load the preview.
+stars:
+  rating: "%{value} of %{max} stars"
+  clear: Clear rating
+  unrated: Unrated
 errors:
+  invalid_stars: "%{field} must be a whole rating within its star limit."
   preview_readonly: The preview does not take a value
   custom_style_empty: "The stylesheet is empty"
   custom_style_invalid: "Invalid stylesheet: %{reason}"

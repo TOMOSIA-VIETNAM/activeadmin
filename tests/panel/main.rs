@@ -107,6 +107,7 @@ mod slider;
 mod sorting;
 mod stamp;
 mod standalone_actions;
+mod stars;
 mod status;
 mod status_page;
 mod tags;

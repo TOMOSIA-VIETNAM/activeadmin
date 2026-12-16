@@ -348,6 +348,9 @@ impl Field {
     /// Check a submitted value and convert it to what the column expects.
     /// On failure, returns the message key.
     fn coerce(&self, value: Option<&Value>, nullable: bool) -> Result<Value, &'static str> {
+        if self.kind == Kind::Stars {
+            return self.coerce_stars(value.filter(|_| !is_blank(value)));
+        }
         if self.kind == Kind::ManyToMany {
             return self.coerce_ids(value);
         }
@@ -420,7 +423,7 @@ impl Field {
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.
-            Kind::Repeater | Kind::Stamp | Kind::Range => None,
+            Kind::Repeater | Kind::Stamp | Kind::Range | Kind::Stars => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

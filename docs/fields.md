@@ -133,6 +133,19 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Star ratings
+
+```rust
+Field::stars("rating").max(5).optional()
+```
+
+Use a numeric column for whole-star ratings. The default maximum is five.
+Configure `.max(...)` from 1 to 50. On an optional field, **Clear rating**
+sets the value to zero. Use `.required()` to require at least one star.
+
+Lists and record pages show the rating as stars. The form's radio buttons
+work with arrow keys, and CSV and history show the rating in words.
+
 ### Saving empty values as NULL
 
 ```rust

@@ -40,7 +40,8 @@ impl Kind {
             | Kind::KeyValue
             | Kind::Repeater
             | Kind::Aggregate
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Stars => false,
         }
     }
 
@@ -60,7 +61,8 @@ impl Kind {
             | Kind::Email
             | Kind::Status
             | Kind::Range
-            | Kind::Aggregate => true,
+            | Kind::Aggregate
+            | Kind::Stars => true,
             Kind::Boolean
             | Kind::Stamp
             | Kind::Computed
@@ -89,7 +91,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::Email
             | Kind::Password => true,
-            Kind::Number
+            Kind::Stars
+            | Kind::Number
             | Kind::Money
             | Kind::Boolean
             | Kind::Select
@@ -148,7 +151,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Preview
             | Kind::Status
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Stars => false,
         }
     }
 
@@ -184,7 +188,8 @@ impl Kind {
             | Kind::Color
             | Kind::Preview
             | Kind::Status
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Stars => false,
         }
     }
 
@@ -221,7 +226,8 @@ impl Kind {
             | Kind::Color
             | Kind::Preview
             | Kind::Status
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Stars => false,
         }
     }
 
@@ -235,7 +241,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Stamp
             | Kind::Range
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Stars => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -290,7 +297,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Color
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Stars => false,
         }
     }
 
@@ -327,7 +335,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Preview
             | Kind::Status
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Stars => false,
         }
     }
 }
