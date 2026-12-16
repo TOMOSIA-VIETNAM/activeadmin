@@ -373,7 +373,14 @@ pub(super) async fn show(
     } else {
         Vec::new()
     };
+    let published = resource
+        .drafts
+        .as_ref()
+        .map(|(status, _)| row[status.as_str()] == crate::resource::PUBLISHED);
     let mut row = present(resource, row, View::Show);
+    if let Some(published) = published {
+        row["_published"] = published.into();
+    }
     super::discreet::attach(resource, &timestamps, &mut row, &admin.lang.messages);
     if let Some(can) = can {
         row["_can"] = can;

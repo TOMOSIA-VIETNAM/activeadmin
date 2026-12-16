@@ -168,6 +168,8 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const opened = useRef(values);
   const done = useRef(false);
   const lock = useRecordLock(resource, id);
+  // Whether the record being edited is published, for a resource with drafts.
+  const live = !!id && !!saved?._published;
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
   useEffect(() => guard(() => unsaved.current()), []);
@@ -234,7 +236,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
   };
 
   /** Save what's in the form over `version` of the record. */
-  const save = (version?: unknown, another = false) => {
+  const save = (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
     setErrors({});
     setRefusal('');
@@ -243,6 +245,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
     const body = { ...values };
     delete body._discreet;
     if (version !== undefined) body._version = version;
+    if (publish !== undefined) body._publish = publish;
     for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
@@ -283,22 +286,23 @@ export default function Form({ resource, resources, query, id, start, onError }:
       .finally(() => setSaving(false));
   };
 
-  const confirmSave = (version?: unknown, another = false) => {
+  const confirmSave = (version?: unknown, another = false, publish?: boolean) => {
     if (!values || saving || uploads > 0) return;
-    if (!resource.confirm_on_save) return save(version, another);
+    if (!resource.confirm_on_save) return save(version, another, publish);
     const overwrite = version !== undefined;
     ask({
       label: t('form.confirm_save'),
       submit: t(overwrite ? 'conflict.overwrite' : 'actions.save'),
       text: t(overwrite ? 'form.confirm_overwrite' : id ? 'form.confirm_update' : 'form.confirm_create'),
-      onYes: () => save(version, another),
+      onYes: () => save(version, another, publish),
     });
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const another = !id && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another';
-    confirmSave(undefined, another);
+    const asked = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+    const another = !id && asked === 'another';
+    confirmSave(undefined, another, asked === 'publish' ? true : asked === 'unpublish' ? false : undefined);
   };
 
   /** The fields they changed since this form loaded the record. */
@@ -439,7 +443,14 @@ export default function Form({ resource, resources, query, id, start, onError }:
           )}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             {!resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>{t('actions.save')}</button>
+            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
+              {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')}
+            </button>
+            {resource.drafts?.can_publish && (
+              <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
+                {live ? t('drafts.unpublish') : t('drafts.publish')}
+              </button>
+            )}
             {!id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
               {t('form.save_and_create_another')}
             </button>}

@@ -212,6 +212,10 @@ views:
   delete: "Xoá %{name}"
   confirm_delete: "Xoá chế độ xem %{name}?"
   failed: "Không lưu được chế độ xem"
+drafts:
+  save_draft: Lưu nháp
+  publish: Xuất bản
+  unpublish: Gỡ xuất bản
 lock:
   held_by: "%{name} đang sửa bản ghi này."
   held: "Có người khác đang sửa bản ghi này."

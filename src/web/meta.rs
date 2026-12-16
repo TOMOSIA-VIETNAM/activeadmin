@@ -266,6 +266,13 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         });
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
+        if let Some((status, _)) = &r.drafts {
+            let may = match &r.publisher {
+                Some(gate) => gate.passes(&state.ctx, &admin.pid).await,
+                None => true,
+            };
+            metadata["drafts"] = json!({ "status": status, "can_publish": may });
+        }
         if let Some(time) = r
             .lockable
             .filter(|_| state.station.edit_locks.is_some() && update)
