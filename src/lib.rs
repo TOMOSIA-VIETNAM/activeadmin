@@ -26,6 +26,7 @@ mod csp;
 mod display;
 mod editor;
 mod history;
+mod mfa;
 mod i18n;
 mod id;
 mod page;

@@ -13,6 +13,7 @@ mod models {
 mod testing;
 
 mod access;
+mod mfa;
 mod action_confirmation;
 mod action_dialog;
 mod action_results;

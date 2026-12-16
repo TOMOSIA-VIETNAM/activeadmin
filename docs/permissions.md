@@ -98,3 +98,49 @@ A record that doesn't exist, or that's outside `rows`, shows a "not found" page,
 and so does a resource the user may not read, so neither gives away what's
 there. Opening a form without the permission to save it says so at once. The
 server checks every request whatever the pages show.
+
+## Two-step sign-in
+
+Besides the password, ask for a code from an authenticator app (any TOTP app:
+Google Authenticator, 1Password, Authy…):
+
+```rust
+Station::new("App")
+    .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
+    .require_mfa() // optional: everyone must have it
+```
+
+The table is yours, like the [history](records.md)'s. It needs these columns
+besides `id`:
+
+| column | type |
+|---|---|
+| `pid` | text, unique |
+| `secret` | text |
+| `enabled` | boolean |
+| `recovery_codes` | JSON |
+| `last_step` | integer, may be empty |
+
+`mount` refuses a table without them, and `require_mfa` without `mfa`.
+
+- A user turns it on from the menu at the foot of the sidebar: the panel shows
+  a QR code (and the key, to type by hand), asks for the code the app shows,
+  and then gives ten recovery codes, once.
+- From then on each sign-in asks for a code (or a recovery code) after the
+  password. The proof is good for 12 hours of that sign-in, is checked on every
+  request, and is tied to the user and the sign-in token: signing in again asks
+  again. It is signed with the app's JWT secret, so rotating the secret ends
+  every proof.
+- A code works once; the recovery codes are kept only as hashes and each works
+  once. Five wrong codes in a row lock the user out for five minutes (counted
+  in the server's memory, so per server, and cleared by a restart).
+- With `require_mfa`, a user who hasn't set it up is taken to that first, and
+  nothing else of the panel works until they have; it can't be turned off.
+- The panel only guards itself: your app's own `/api/auth/login` still gives a
+  token to those who know the password, and the app's other routes don't ask
+  for the code.
+- Turning it off, for a user who is allowed to, is `POST /admin/api/mfa/disable`
+  with a code. A user who has lost both their app and their recovery codes needs
+  the app's developer to delete or reset their row in the table.
+- These steps are not written to the history.
+

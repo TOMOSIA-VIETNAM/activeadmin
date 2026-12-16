@@ -1,6 +1,9 @@
 use std::{borrow::Cow, collections::HashSet};
 
-use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::{
+    extract::FromRequestParts,
+    http::{header, request::Parts},
+};
 use loco_rs::controller::extractor::auth::JWT;
 
 use super::{error::Error, locale::Lang, StationState};
@@ -70,7 +73,16 @@ impl Admin {
     }
 }
 
-impl FromRequestParts<StationState> for Admin {
+/// A signed-in user the app allows in, whether or not they gave the second
+/// step yet.
+pub(super) struct Signed {
+    pub pid: String,
+    pub lang: Lang,
+    /// Says which sign-in this is: a hash of the token it came with.
+    pub session: String,
+}
+
+impl FromRequestParts<StationState> for Signed {
     type Rejection = Error;
 
     async fn from_request_parts(
@@ -83,9 +95,36 @@ impl FromRequestParts<StationState> for Admin {
         let pid = jwt.claims.pid;
         if (state.station.authorize)(state.ctx.clone(), pid.clone()).await {
             let lang = Lang::of(state, &parts.headers);
-            Ok(Self { pid, lang })
+            let credentials = [header::AUTHORIZATION, header::COOKIE]
+                .iter()
+                .filter_map(|name| parts.headers.get(name)?.to_str().ok())
+                .collect::<Vec<_>>()
+                .join("\n");
+            Ok(Self {
+                pid,
+                lang,
+                session: crate::mfa::fingerprint(&credentials),
+            })
         } else {
             Err(Error::Forbidden)
         }
+    }
+}
+
+impl FromRequestParts<StationState> for Admin {
+    type Rejection = Error;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &StationState,
+    ) -> Result<Self, Self::Rejection> {
+        let Signed { pid, lang, session } = Signed::from_request_parts(parts, state).await?;
+        let token = parts
+            .headers
+            .get("x-mfa-token")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default();
+        super::mfa::gate(state, &pid, &session, token).await?;
+        Ok(Self { pid, lang })
     }
 }

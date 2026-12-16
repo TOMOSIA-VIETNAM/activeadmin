@@ -24,6 +24,7 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        self.check_mfa()?;
         let mut names = HashSet::new();
         for resource in &self.resources {
             if RESERVED.contains(&resource.name.as_str()) {
@@ -143,6 +144,36 @@ impl Station {
                 continue;
             };
             return Err(Error::Message(format!("admin page `{}` {wrong}", page.key)));
+        }
+        Ok(())
+    }
+
+    fn check_mfa(&self) -> Result<()> {
+        let Some(mfa) = &self.mfa else {
+            if self.mfa_required {
+                return Err(Error::Message(
+                    "admin station: `require_mfa` needs `mfa`, the table to keep the secrets in"
+                        .to_string(),
+                ));
+            }
+            return Ok(());
+        };
+        if let Some(column) = std::iter::once("id")
+            .chain(crate::mfa::COLUMNS)
+            .find(|c| mfa.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!("admin mfa: no column `{column}`")));
+        }
+        for (column, wrong) in [
+            ("pid", !mfa.is_text("pid")),
+            ("secret", !mfa.is_text("secret")),
+            ("recovery_codes", !mfa.is_json("recovery_codes")),
+        ] {
+            if wrong {
+                return Err(Error::Message(format!(
+                    "admin mfa: `{column}` is not the kind of column it needs"
+                )));
+            }
         }
         Ok(())
     }

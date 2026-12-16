@@ -288,7 +288,15 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         Some(name) => name(state.ctx.clone(), admin.pid.clone()).await,
         None => None,
     };
+    let two_step = match state.station.mfa {
+        Some(_) => Some(json!({
+            "enabled": super::mfa::enabled(&state, &admin.pid).await,
+            "required": state.station.mfa_required,
+        })),
+        None => None,
+    };
     Json(json!({
+        "mfa": two_step,
         "title": state.station.title,
         "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
         "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,

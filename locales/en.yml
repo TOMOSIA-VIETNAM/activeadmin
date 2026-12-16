@@ -75,6 +75,22 @@ export:
   only_selected: "Only the %{count} selected rows"
   download: Download
   job: "Export %{name}"
+mfa:
+  verify_title: Two-step verification
+  verify_text: Enter the 6-digit code from your authenticator app, or a recovery code.
+  code: Code
+  verify: Verify
+  setup_title: Set up two-step sign-in
+  setup_text: Scan the QR code with an authenticator app, then enter the code it shows.
+  secret: Or type this key into the app
+  turn_on: Turn on
+  menu: Two-step sign-in
+  recovery_title: Save your recovery codes
+  recovery_text: Each works once if you lose your device. They are not shown again.
+  saved: I have saved them
+  needed: Give the code from your authenticator app to go on.
+  locked: Too many wrong codes. Try again in a few minutes.
+  wrong: That code is not right.
 jobs:
   queued: "Queued: %{label}."
   title: Running in the background

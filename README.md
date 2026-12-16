@@ -70,7 +70,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, [in the background](docs/actions.md#in-the-background) too, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting (a [message with Undo](docs/records.md#undo-a-delete), or a trash), see who did what. |
-| [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
+| [Permissions](docs/permissions.md) | Who gets in, with a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 

@@ -9,13 +9,15 @@ type Props = {
   user: string | null;
   narrow?: boolean;
   onSignOut: () => void;
+  /** Offered when the app has two-step sign-in and the user hasn't turned it on. */
+  onTwoStep?: () => void;
 };
 
 const item =
   'flex min-h-8 pointer-coarse:min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-sm text-slate-700 hover:bg-slate-100';
 
 /** The signed-in user at the foot of the sidebar; language and sign-out drop from it. */
-export default function UserMenu({ user, narrow, onSignOut }: Props) {
+export default function UserMenu({ user, narrow, onSignOut, onTwoStep }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -69,6 +71,19 @@ export default function UserMenu({ user, narrow, onSignOut }: Props) {
           </div>
         )}
         <div className="pt-1">
+          {onTwoStep && (
+            <button
+              type="button"
+              className={item}
+              onClick={() => {
+                menu.current?.hidePopover();
+                onTwoStep();
+              }}
+            >
+              <Icon name="check" />
+              {t('mfa.menu')}
+            </button>
+          )}
           <button
             type="button"
             className={item}

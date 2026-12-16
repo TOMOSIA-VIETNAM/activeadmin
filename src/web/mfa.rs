@@ -1,0 +1,289 @@
+//! The second step of signing in.
+
+use axum::{extract::State, http::StatusCode, Json};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use super::{
+    auth::{Admin, Signed},
+    error::Error,
+    StationState,
+};
+use crate::{
+    mfa,
+    repo::{Filter, Query},
+    Id, Rows,
+};
+
+/// What the app's JWT secret signs the proof with.
+fn key(state: &StationState) -> String {
+    state
+        .ctx
+        .config
+        .get_jwt_config()
+        .map(|c| c.secret.clone())
+        .unwrap_or_default()
+}
+
+/// The user's row in the table, if they have one.
+async fn row(state: &StationState, pid: &str) -> Result<Option<Value>, Error> {
+    let Some(repo) = &state.station.mfa else {
+        return Ok(None);
+    };
+    let query = Query {
+        page: 1,
+        per_page: 1,
+        search: None,
+        sort: vec![("id".to_string(), false)],
+        totals: Vec::new(),
+        filters: vec![("pid".to_string(), Filter::Equals(pid.into()))],
+        scope: None,
+        rows: Rows::All,
+    };
+    Ok(repo.rows(&state.ctx.db, &query, 0, 1).await?.pop())
+}
+
+/// Whether the user has the second step on.
+pub(super) async fn enabled(state: &StationState, pid: &str) -> bool {
+    is_on(&row(state, pid).await.unwrap_or(None))
+}
+
+fn is_on(row: &Option<Value>) -> bool {
+    row.as_ref().is_some_and(|r| r["enabled"] == true)
+}
+
+/// Let `pid`, signed in as `session`, through only with the second step
+/// given, if it is asked of them.
+pub(super) async fn gate(
+    state: &StationState,
+    pid: &str,
+    session: &str,
+    token: &str,
+) -> Result<(), Error> {
+    if state.station.mfa.is_none() {
+        return Ok(());
+    }
+    if is_on(&row(state, pid).await?) {
+        if mfa::valid(&key(state), pid, session, token) {
+            Ok(())
+        } else {
+            Err(Error::Mfa("verify"))
+        }
+    } else if state.station.mfa_required {
+        Err(Error::Mfa("setup"))
+    } else {
+        Ok(())
+    }
+}
+
+/// Save `values` in the user's row, making it if there is none.
+async fn save(
+    state: &StationState,
+    pid: &str,
+    existing: &Option<Value>,
+    mut values: Map<String, Value>,
+) -> Result<(), Error> {
+    let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
+    match existing.as_ref().and_then(|r| Id::from_json(&r["id"])) {
+        Some(id) => {
+            repo.update(&state.ctx.db, id, values, &Rows::All, None)
+                .await?;
+        }
+        None => {
+            values.insert("pid".into(), pid.into());
+            repo.create(&state.ctx.db, values, &Rows::All).await?;
+        }
+    }
+    Ok(())
+}
+
+fn map(values: Value) -> Map<String, Value> {
+    values.as_object().cloned().unwrap_or_default()
+}
+
+fn wrong(lang: &super::locale::Lang) -> Error {
+    let message = lang.messages.t("mfa.wrong", &[]);
+    Error::Invalid(Map::from_iter([("code".to_string(), message.into())]))
+}
+
+/// `GET`: whether the second step is on for the user, and asked of everyone.
+pub(super) async fn status(
+    signed: Signed,
+    State(state): State<StationState>,
+) -> Result<Json<Value>, Error> {
+    if state.station.mfa.is_none() {
+        return Err(Error::NotFound);
+    }
+    let row = row(&state, &signed.pid).await?;
+    Ok(Json(json!({
+        "enabled": is_on(&row),
+        "required": state.station.mfa_required,
+    })))
+}
+
+/// `POST`: a new secret, to be confirmed with [`enable`].
+pub(super) async fn setup(
+    signed: Signed,
+    State(state): State<StationState>,
+) -> Result<Json<Value>, Error> {
+    let existing = row(&state, &signed.pid).await?;
+    if state.station.mfa.is_none() {
+        return Err(Error::NotFound);
+    }
+    if is_on(&existing) {
+        return Err(Error::Forbidden);
+    }
+    let secret = mfa::new_secret();
+    let values = map(json!({
+        "secret": secret,
+        "enabled": false,
+        "recovery_codes": [],
+        "last_step": null,
+    }));
+    save(&state, &signed.pid, &existing, values).await?;
+    let account = match &state.station.user_name {
+        Some(name) => name(state.ctx.clone(), signed.pid.clone()).await,
+        None => None,
+    };
+    let uri = mfa::uri(
+        &state.station.title,
+        account.as_deref().unwrap_or(&signed.pid),
+        &secret,
+    );
+    Ok(Json(
+        json!({ "secret": secret, "uri": uri, "qr": mfa::qr(&uri) }),
+    ))
+}
+
+#[derive(Deserialize)]
+pub(super) struct Code {
+    #[serde(default)]
+    code: String,
+}
+
+/// Whether `code` is right for this row: a code of the app, or a recovery
+/// code, which is then used up. Saves what changed.
+async fn accept(
+    state: &StationState,
+    pid: &str,
+    existing: &Option<Value>,
+    code: &str,
+    recovery: bool,
+) -> Result<bool, Error> {
+    let Some(row) = existing else {
+        return Ok(false);
+    };
+    let secret = row["secret"].as_str().unwrap_or_default();
+    let last = row["last_step"].as_u64();
+    if let Some(step) = mfa::check(secret, code, mfa::now_step(), last) {
+        save(state, pid, existing, map(json!({ "last_step": step }))).await?;
+        return Ok(true);
+    }
+    if recovery {
+        let hashes: Vec<String> = row["recovery_codes"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|h| h.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if let Some(rest) = mfa::use_recovery(&hashes, code) {
+            save(state, pid, existing, map(json!({ "recovery_codes": rest }))).await?;
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `POST`: confirm the new secret with a code from the app, and turn the
+/// second step on. The recovery codes are told once, here.
+pub(super) async fn enable(
+    signed: Signed,
+    State(state): State<StationState>,
+    Json(Code { code }): Json<Code>,
+) -> Result<Json<Value>, Error> {
+    let existing = row(&state, &signed.pid).await?;
+    if state.station.mfa.is_none() {
+        return Err(Error::NotFound);
+    }
+    if is_on(&existing) || existing.is_none() {
+        return Err(Error::Forbidden);
+    }
+    if !state.attempts.may(&signed.pid) {
+        return Err(Error::Locked);
+    }
+    if !accept(&state, &signed.pid, &existing, &code, false).await? {
+        state.attempts.failed(&signed.pid);
+        return Err(wrong(&signed.lang));
+    }
+    state.attempts.passed(&signed.pid);
+    let codes = mfa::new_recovery_codes();
+    let hashes: Vec<_> = codes.iter().map(|c| mfa::hash_recovery(c)).collect();
+    // Saved on top of the row `accept` has just changed.
+    let fresh = row(&state, &signed.pid).await?;
+    save(
+        &state,
+        &signed.pid,
+        &fresh,
+        map(json!({ "enabled": true, "recovery_codes": hashes })),
+    )
+    .await?;
+    let token = mfa::issue(&key(&state), &signed.pid, &signed.session);
+    Ok(Json(json!({ "recovery_codes": codes, "token": token })))
+}
+
+/// `POST`: give the second step, with a code from the app or a recovery code.
+pub(super) async fn verify(
+    signed: Signed,
+    State(state): State<StationState>,
+    Json(Code { code }): Json<Code>,
+) -> Result<Json<Value>, Error> {
+    let existing = row(&state, &signed.pid).await?;
+    if !is_on(&existing) {
+        return Err(Error::NotFound);
+    }
+    if !state.attempts.may(&signed.pid) {
+        return Err(Error::Locked);
+    }
+    if !accept(&state, &signed.pid, &existing, &code, true).await? {
+        state.attempts.failed(&signed.pid);
+        return Err(wrong(&signed.lang));
+    }
+    state.attempts.passed(&signed.pid);
+    let token = mfa::issue(&key(&state), &signed.pid, &signed.session);
+    Ok(Json(json!({ "token": token })))
+}
+
+/// `POST`: turn the second step off, with a code to show it is the user, unless
+/// everyone has to have it.
+pub(super) async fn disable(
+    admin: Admin,
+    State(state): State<StationState>,
+    Json(Code { code }): Json<Code>,
+) -> Result<StatusCode, Error> {
+    if state.station.mfa_required {
+        return Err(Error::Forbidden);
+    }
+    let existing = row(&state, &admin.pid).await?;
+    if !is_on(&existing) {
+        return Err(Error::NotFound);
+    }
+    if !state.attempts.may(&admin.pid) {
+        return Err(Error::Locked);
+    }
+    if !accept(&state, &admin.pid, &existing, &code, true).await? {
+        state.attempts.failed(&admin.pid);
+        return Err(wrong(&admin.lang));
+    }
+    state.attempts.passed(&admin.pid);
+    let fresh = row(&state, &admin.pid).await?;
+    save(
+        &state,
+        &admin.pid,
+        &fresh,
+        map(json!({ "enabled": false, "secret": "", "recovery_codes": [], "last_step": null })),
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}

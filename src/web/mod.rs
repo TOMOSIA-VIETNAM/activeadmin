@@ -14,6 +14,7 @@ mod files;
 mod history;
 mod jobs;
 mod locale;
+mod mfa;
 mod meta;
 mod pages;
 mod records;
@@ -40,6 +41,7 @@ struct StationState {
     editor_links: Arc<HashMap<String, String>>,
     density: Density,
     jobs: Arc<jobs::Jobs>,
+    attempts: Arc<crate::mfa::Attempts>,
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -70,6 +72,7 @@ pub(crate) fn router(
         editor_links: Arc::new(editor_links),
         density,
         jobs: Arc::default(),
+        attempts: Arc::default(),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
@@ -84,6 +87,11 @@ pub(crate) fn router(
         .route("/resources/{name}/options/{field}", get(records::options))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
+        .route("/mfa", get(mfa::status))
+        .route("/mfa/setup", post(mfa::setup))
+        .route("/mfa/enable", post(mfa::enable))
+        .route("/mfa/verify", post(mfa::verify))
+        .route("/mfa/disable", post(mfa::disable))
         .route("/jobs", get(jobs::list))
         .route("/jobs/{id}/cancel", post(jobs::cancel))
         .route("/jobs/{id}/file", get(jobs::file))

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, type Meta, request, session } from '../api/api';
 import { forgetTrails } from '../features/list/browse';
 import CustomPage from '../pages/CustomPage';
+import Mfa from '../pages/Mfa';
 import Dashboard from '../features/dashboard/Dashboard';
 import { NotFoundPage } from '../pages/ErrorPage';
 import Form from '../features/record/Form';
@@ -44,6 +45,11 @@ export default function App() {
   // What an action said before sending the user here.
   const [said, setSaid] = useState('');
   const [ready, setReady] = useState(false);
+  // The second step of signing in, when the server asks for it, and how many times it was given.
+  const [mfa, setMfa] = useState<'verify' | 'setup'>();
+  const [mfaGiven, setMfaGiven] = useState(0);
+  // Whether it is being set up from the menu rather than asked for.
+  const [settingUp, setSettingUp] = useState(false);
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
   // Whether the sidebar is down to its icons, on a wide one. Kept for next time.
@@ -78,6 +84,8 @@ export default function App() {
     session.clear();
     forgetTrails();
     setNotice(reason);
+    setMfa(undefined);
+    setSettingUp(false);
     setMeta(undefined);
     setLoggedIn(false);
   };
@@ -98,13 +106,20 @@ export default function App() {
       .catch((e) => {
         // Not allowed into the panel at all. Elsewhere a 403 is about one
         // action, and the user stays signed in.
-        if (e instanceof ApiError && e.status === 403) logout(e.message);
+        if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
+        else if (e instanceof ApiError && e.status === 403) logout(e.message);
         else onError(e);
       });
-  }, [loggedIn]);
+  }, [loggedIn, mfaGiven]);
 
   if (!ready) return <p className="p-6 text-slate-500">{error}</p>;
   if (!loggedIn) return <Login notice={notice} onLogin={() => setLoggedIn(true)} />;
+  if (mfa) {
+    return <Mfa step={mfa} leaveLabel={t('actions.sign_out')} onLeave={() => logout()} onDone={() => { setMfa(undefined); setMfaGiven((n) => n + 1); }} />;
+  }
+  if (settingUp) {
+    return <Mfa step="setup" leaveLabel={t('actions.cancel')} onLeave={() => setSettingUp(false)} onDone={() => { setSettingUp(false); setMfaGiven((n) => n + 1); }} />;
+  }
   if (!meta) return <p className="p-6 text-slate-500">{error || t('app.loading')}</p>;
 
   const at = place(path.parts, meta);
@@ -165,7 +180,7 @@ export default function App() {
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} narrow={narrow} />
           <div className="mt-4 border-t border-slate-200 pt-2 md:mt-auto">
-            <UserMenu user={meta.user} narrow={narrow} onSignOut={() => mayLeave() && logout()} />
+            <UserMenu user={meta.user} narrow={narrow} onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined} onSignOut={() => mayLeave() && logout()} />
           </div>
         </div>
       </aside>
