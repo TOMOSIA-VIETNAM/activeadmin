@@ -73,8 +73,11 @@ impl Resource {
             if field.kind == Kind::Password && write != Write::Create && is_blank(submitted) {
                 continue;
             }
-            // Nor can a form resend a file: leaving it out keeps it.
-            if field.holds_files() && write == Write::Replace && submitted.is_none() {
+            // An omitted file or hidden input keeps its stored value.
+            if (field.holds_files() || field.kind == Kind::Hidden)
+                && write == Write::Replace
+                && submitted.is_none()
+            {
                 continue;
             }
             // With no column, blank is nothing, and an unchecked box is "no".
@@ -397,7 +400,8 @@ impl Field {
             return Ok(Value::Bool(false));
         }
         if blank {
-            let text = self.kind.blank_is_empty_text();
+            let text = self.kind.blank_is_empty_text()
+                || self.hidden_value == Some(super::hidden::HiddenValue::Text);
             return match (self.required, nullable) {
                 (false, true) => Ok(Value::Null),
                 (false, false) if text => Ok(Value::String(String::new())),
@@ -439,6 +443,12 @@ impl Field {
                     .ok_or("errors.country_code")
             }
             Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
+            Kind::Hidden => {
+                return self
+                    .hidden_value
+                    .and_then(|kind| kind.accept(value))
+                    .ok_or("errors.hidden_value")
+            }
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.

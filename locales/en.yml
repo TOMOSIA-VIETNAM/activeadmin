@@ -437,6 +437,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  hidden_value: "%{field} has an invalid hidden value."
   heading_readonly: "%{field} is a heading and does not accept a value."
   checkbox_choice: "%{field} contains an invalid checkbox choice."
   country_code: "%{field} must be an assigned two-letter country code."

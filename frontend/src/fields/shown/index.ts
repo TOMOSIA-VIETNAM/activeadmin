@@ -38,6 +38,7 @@ export const shows: Record<Kind, Show | undefined> = {
   computed: undefined,
   preview: undefined,
   heading: undefined,
+  hidden: undefined,
   date,
   time,
   tags,

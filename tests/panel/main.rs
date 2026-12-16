@@ -67,6 +67,7 @@ mod for_column;
 mod format;
 mod grouped_choices;
 mod heading;
+mod hidden_input;
 mod history;
 mod hooks;
 mod inline;

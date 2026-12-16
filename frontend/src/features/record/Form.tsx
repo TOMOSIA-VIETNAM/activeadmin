@@ -166,7 +166,10 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const hidden = (id && saved?._hidden) || [];
   const locked = (id && saved?._locked) || [];
   const shown = resource.fields.filter((f) =>
-    (fields.includes(f) || (f.kind === 'heading' && f.on_form)) && !hidden.includes(f.key),
+    f.kind !== 'hidden' && (fields.includes(f) || (f.kind === 'heading' && f.on_form)) && !hidden.includes(f.key),
+  );
+  const hiddenInputs = fields.filter((f) =>
+    f.kind === 'hidden' && !hidden.includes(f.key) && !locked.includes(f.key),
   );
 
   // The form as it was opened, to tell whether leaving would lose anything.
@@ -365,6 +368,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
       )}
       {values && (
         <form ref={focusField} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
+          {hiddenInputs.map((field) => (
+            <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
+          ))}
           <Sections
             resource={resource}
             fields={shown}

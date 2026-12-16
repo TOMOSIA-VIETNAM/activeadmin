@@ -240,6 +240,18 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Hidden inputs
+
+`Field::hidden("user_id").default(42)` adds a hidden input to the New and
+Edit forms. It accepts text, integers, booleans and UUIDs, according to the
+database column. Defaults apply on create. Editing keeps the stored value
+unless a new one is submitted.
+
+The value is absent from the list, Show layout and exports. Record history
+shows changes to it. The browser can read and submit the value, so use a
+[`before_save`](records.md#hooks) hook for values the server must control, such as
+the authenticated owner.
+
 ### Field headings
 
 Add headings in field order to organize the new and edit forms, the record
