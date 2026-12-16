@@ -2,6 +2,62 @@ use serde::Serialize;
 
 use crate::{Field, Resource};
 
+/// Placement and visibility of record controls in list tables.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct RowControls {
+    placement: ControlsPlacement,
+    floating: bool,
+    on_hover: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ControlsPlacement {
+    Left,
+    Right,
+}
+
+impl Default for RowControls {
+    fn default() -> Self {
+        Self::right()
+    }
+}
+
+impl RowControls {
+    /// Put the controls before the record's columns.
+    pub fn left() -> Self {
+        Self {
+            placement: ControlsPlacement::Left,
+            ..Self::right()
+        }
+    }
+
+    /// Put the controls after the record's columns, the default.
+    pub fn right() -> Self {
+        Self {
+            placement: ControlsPlacement::Right,
+            floating: true,
+            on_hover: false,
+        }
+    }
+
+    /// Keep the controls at the table's edge during horizontal scrolling.
+    /// Enabled by default.
+    #[must_use]
+    pub fn floating(mut self, floating: bool) -> Self {
+        self.floating = floating;
+        self
+    }
+
+    /// Reveal controls on hover or keyboard focus on devices with hover.
+    /// Controls stay visible on touch devices.
+    #[must_use]
+    pub fn on_hover(mut self) -> Self {
+        self.on_hover = true;
+        self
+    }
+}
+
 /// The smallest viewport that shows a column in the list table.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -29,6 +85,22 @@ impl Field {
 }
 
 impl Resource {
+    /// Override the station's row control layout for this resource.
+    #[must_use]
+    pub fn row_controls(mut self, controls: RowControls) -> Self {
+        self.row_controls = Some(controls);
+        self
+    }
+
+    /// Offer a registered action on each eligible row. The button runs on
+    /// that row alone and uses the action's usual input and permission rules.
+    /// The action must be available on the index and take a record.
+    #[must_use]
+    pub fn row_action(mut self, key: &str) -> Self {
+        self.row_actions.push(key.to_string());
+        self
+    }
+
     /// Below 640px, show each record as a card with these list fields, in order.
     /// Give at least one distinct key of a field shown on the index.
     #[must_use]
@@ -48,6 +120,19 @@ impl Resource {
     }
 
     pub(crate) fn check_list_layout(&self) -> Result<(), String> {
+        for (at, key) in self.row_actions.iter().enumerate() {
+            let Some(action) = self.actions.iter().find(|action| &action.key == key) else {
+                return Err(format!("`row_action` names an unregistered action `{key}`"));
+            };
+            if action.standalone || !matches!(action.view, None | Some(crate::View::Index)) {
+                return Err(format!(
+                    "`row_action` needs a record action on the index: `{key}`"
+                ));
+            }
+            if self.row_actions[..at].contains(key) {
+                return Err(format!("`row_action` lists action `{key}` twice"));
+            }
+        }
         if let Some(field) = self
             .fields
             .iter()

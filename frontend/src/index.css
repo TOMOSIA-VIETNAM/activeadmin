@@ -76,6 +76,13 @@ body {
   @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  tr:not(:hover, :focus-within) .row-controls-on-hover:not(:has(dialog[open])) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 table[data-density="tight"] > tbody > .list-row > td {
   padding-block: 0;
 }

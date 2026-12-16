@@ -14,6 +14,7 @@ import History from './History';
 import { recordMessage, t } from './i18n';
 import { recordFailure } from './recordFailure';
 import List from './List';
+import RelatedPanel from './RelatedPanel';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
 import Callouts from './Callouts';
@@ -90,12 +91,12 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     );
   }
 
-  const relatedSections = resource.has_many.flatMap(({ resource: name, key }) => {
+  const relatedSections = resource.has_many.flatMap(({ resource: name, key, lazy }) => {
     const child = resources.find((r) => r.name === name);
     if (!child) return [];
     const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
     const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
-    return [{ child, name, key, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+    return [{ child, name, key, lazy, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
   });
 
   return (
@@ -187,17 +188,22 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         />
       )}
       {row &&
-        relatedSections.map(({ child, name, key, id: anchor }) => {
-          return (
-              <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
-                <List
-                  resource={child}
-                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`] }}
-                  onError={onError}
-                />
-              </section>
-          );
-        })}
+        relatedSections.map(({ child, name, key, id: anchor, lazy }) => (
+          <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
+            <RelatedPanel
+              lazy={lazy}
+              preference={JSON.stringify([resource.name, name, key])}
+              label={child.label}
+            >
+              <List
+                resource={child}
+                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`] }}
+                headingInPanel={lazy}
+                onError={onError}
+              />
+            </RelatedPanel>
+          </section>
+        ))}
       {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}
     </>
   );

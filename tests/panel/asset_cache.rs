@@ -3,10 +3,12 @@
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
+    Router,
 };
+use stationmaster::Station;
 use tower::ServiceExt;
 
-use crate::support::App;
+use crate::support::{context, App};
 
 async fn fetch(app: &App, url: &str, known: Option<&str>) -> (StatusCode, HeaderMap, String) {
     let mut request = Request::builder().uri(url);
@@ -64,6 +66,73 @@ async fn files_at_a_fixed_address_are_sent_again_only_once_changed() {
         }
         let (status, _, _) = fetch(&app, url, Some("W/\"old\"")).await;
         assert_eq!(status, StatusCode::OK, "{url}");
+    }
+}
+
+#[tokio::test]
+async fn a_custom_stylesheet_follows_the_built_styles_on_every_panel_page() {
+    let ctx = context().await;
+    let styles = r#"main { color: rebeccapurple; &::before { content: "</head>"; } }"#;
+    let app = App {
+        router: Station::new("Shop")
+            .script("window.shopReady = true")
+            .style(styles)
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    for path in ["/admin", "/admin/", "/admin/products/1"] {
+        let (status, _, html) = fetch(&app, path, None).await;
+        assert_eq!(status, StatusCode::OK);
+        let built = html.find("/admin/static/css/").unwrap();
+        let custom = html.find("/admin/custom.css").unwrap();
+        assert!(
+            built < custom && custom < html.find("</head>").unwrap(),
+            "{html}"
+        );
+        assert_eq!(html.matches("/admin/custom.css").count(), 1, "{html}");
+        assert!(html.find("/admin/custom.js").unwrap() < html.find("/admin/static/js/").unwrap());
+        assert!(!html.contains(styles), "{html}");
+    }
+
+    let (status, headers, body) = fetch(&app, "/admin/custom.css", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, styles);
+    assert_eq!(headers[header::CONTENT_TYPE], "text/css; charset=utf-8");
+    assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    assert_eq!(headers[header::CACHE_CONTROL], "no-cache");
+    let tag = headers[header::ETAG].to_str().unwrap();
+    let (status, _, body) = fetch(&app, "/admin/custom.css", Some(tag)).await;
+    assert_eq!(status, StatusCode::NOT_MODIFIED);
+    assert!(body.is_empty());
+
+    let plain = App::new().await;
+    let (_, _, html) = fetch(&plain, "/admin", None).await;
+    assert!(!html.contains("/admin/custom.css"), "{html}");
+    assert_eq!(
+        fetch(&plain, "/admin/custom.css", None).await.0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn mount_reports_invalid_styles_in_the_default_language() {
+    let ctx = context().await;
+    for (locale, styles, expected) in [
+        ("en", "  ", "The stylesheet is empty"),
+        ("vi", "  ", "Tệp CSS trống"),
+        ("en", "main { color tomato; }", "Invalid stylesheet"),
+        ("vi", "main { color tomato; }", "CSS không hợp lệ"),
+    ] {
+        let error = Station::new("Shop")
+            .locale(locale)
+            .style(styles)
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(
+            error.contains("`style`") && error.contains(expected),
+            "{error}"
+        );
     }
 }
 

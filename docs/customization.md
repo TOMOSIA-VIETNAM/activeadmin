@@ -270,6 +270,24 @@ field's value is its text while being edited. Both also get a last argument with
 `innerHTML`: values come from your database. The script is public, so keep
 secrets out of it.
 
+## Custom styles
+
+Load a stylesheet on every panel page, including sign-in:
+
+```rust
+use stationmaster::Station;
+
+let station = Station::new("Shop").style(include_str!("admin.css"));
+```
+
+The panel links `/admin/custom.css` after its own stylesheet. Normal CSS
+cascade rules apply. The browser resolves relative URLs in the stylesheet
+against `/admin/custom.css`. The stylesheet is public.
+
+Pass compiled CSS if you use a preprocessor. An empty stylesheet or a syntax
+error reported by the CSS parser stops `mount` and reports the issue in the
+station's default language.
+
 ## What the panel remembers
 
 The browser keeps how the panel looks for next time, nothing about the data:
