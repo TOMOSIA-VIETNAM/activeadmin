@@ -153,6 +153,10 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  refresh_card: "Refresh"
+  refresh_labeled: "Refresh %{label}"
+  card_range: "Range for %{label}"
+  invalid_range: "Choose one of the available ranges."
   resource_cards: Record summaries
   no_cards: No dashboard cards to display.
   metric_comparison: "%{change} vs. previous period"

@@ -98,6 +98,10 @@ impl Messages {
         self.get_or(&format!("cards.{key}"), label)
     }
 
+    pub fn card_range(&self, card: &str, range: &str, label: &str) -> String {
+        self.get_or(&format!("cards.{card}.ranges.{range}"), label)
+    }
+
     pub fn card_divider_label(&self, label: &str) -> String {
         self.get_or(&format!("card_dividers.{label}"), label)
     }

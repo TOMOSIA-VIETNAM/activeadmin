@@ -1,20 +1,37 @@
 //! Load the cards on the front page and resource pages.
 
+mod cache;
+
+pub(super) use cache::CardCache;
+
 use std::collections::{HashMap, HashSet};
 
-use axum::{extract::State, Json};
+use axum::{
+    extract::{Path, Query, State},
+    http::header::{self, HeaderName},
+    Json,
+};
+use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, totals, StationState};
 use crate::{
     card::{ListCard, Source, TableCard},
     resource::relations,
-    Action, Card, Id, Resource, ResourceCardContext, View,
+    Action, Card, DashboardCardContext, Id, Resource, ResourceCardContext, View,
 };
 
-/// Every card this user may see, loaded. One that fails doesn't take the
-/// others down.
-pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Json<Value> {
+use cache::LoadPolicy;
+
+type DashboardReply = ([(HeaderName, &'static str); 1], Json<Value>);
+
+fn reply(payload: Value) -> DashboardReply {
+    ([(header::CACHE_CONTROL, "no-store")], Json(payload))
+}
+
+/// The visible dashboard cards in declaration order. Lazy cards initially
+/// contribute only their metadata.
+pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> DashboardReply {
     let mut cards = Vec::new();
     let mut dividers = state.station.card_dividers.iter().peekable();
     let mut divider = None;
@@ -22,27 +39,128 @@ pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Jso
         if dividers.peek().is_some_and(|(start, _)| *start == at) {
             divider = dividers.next().map(|(_, label)| label);
         }
-        if !card.visible_to(&state.ctx, &admin.pid).await {
+        let Some(resource) = visible(&admin, &state, card).await else {
             continue;
-        }
-        let resource = if let Some(name) = card.resource() {
-            let Some(resource) = relations::find(&state.station.resources, name) else {
-                continue;
-            };
-            if !admin.may(&state, resource, Action::Read).await {
-                continue;
-            }
-            Some(resource)
-        } else {
-            None
         };
-        let mut shown = present(&admin, card, load(&admin, &state, card, resource).await);
+        let range = card.loading.range(None);
+        let data = if card.loading.lazy {
+            None
+        } else {
+            Some(load(&admin, &state, card, resource, range, false).await)
+        };
+        let mut shown = dashboard_card(&admin, card, range, data);
         if let Some(label) = divider.take() {
             shown["divider"] = admin.lang.messages.card_divider_label(label).into();
         }
         cards.push(shown);
     }
-    Json(json!({ "cards": cards }))
+    reply(json!({ "cards": cards }))
+}
+
+#[derive(Deserialize)]
+pub(super) struct CardRequest {
+    range: Option<String>,
+}
+
+pub(super) async fn card(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(key): Path<String>,
+    Query(request): Query<CardRequest>,
+) -> Result<DashboardReply, Error> {
+    one(&admin, &state, &key, request, false).await
+}
+
+pub(super) async fn refresh(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(key): Path<String>,
+    Query(request): Query<CardRequest>,
+) -> Result<DashboardReply, Error> {
+    one(&admin, &state, &key, request, true).await
+}
+
+async fn one(
+    admin: &Admin,
+    state: &StationState,
+    key: &str,
+    request: CardRequest,
+    force: bool,
+) -> Result<DashboardReply, Error> {
+    let card = state
+        .station
+        .cards
+        .iter()
+        .find(|card| card.key == key)
+        .ok_or(Error::NotFound)?;
+    let resource = visible(admin, state, card).await.ok_or(Error::NotFound)?;
+    if force && !card.loading.manual {
+        return Err(Error::NotFound);
+    }
+    let asked = request.range.as_deref();
+    let range = card.loading.range(asked);
+    if asked.is_some() && range != asked {
+        let message = admin.lang.messages.t("dashboard.invalid_range", &[]);
+        return Err(Error::Invalid(serde_json::Map::from_iter([(
+            "range".into(),
+            message.into(),
+        )])));
+    }
+    let data = load(admin, state, card, resource, range, force).await;
+    Ok(reply(dashboard_card(admin, card, range, Some(data))))
+}
+
+async fn visible<'a>(
+    admin: &Admin,
+    state: &'a StationState,
+    card: &Card,
+) -> Option<Option<&'a Resource>> {
+    if !card.visible_to(&state.ctx, &admin.pid).await {
+        return None;
+    }
+    let resource = match card.resource() {
+        Some(name) => {
+            let resource = relations::find(&state.station.resources, name)?;
+            if !admin.may(state, resource, Action::Read).await {
+                return None;
+            }
+            Some(resource)
+        }
+        None => None,
+    };
+    Some(resource)
+}
+
+fn dashboard_card(
+    admin: &Admin,
+    card: &Card,
+    range: Option<&str>,
+    data: Option<Result<Value, String>>,
+) -> Value {
+    let pending = data.is_none();
+    let mut shown = present(admin, card, data);
+    if pending {
+        shown["pending"] = true.into();
+        shown["wide"] = matches!(
+            card.source,
+            Source::Bars(_) | Source::Chart(_) | Source::Table(_) | Source::List(_)
+        )
+        .into();
+    }
+    if let Some(interval) = card.loading.interval {
+        shown["refresh_ms"] = (interval.as_millis() as u64).into();
+    }
+    if card.loading.manual {
+        shown["refresh_button"] = true.into();
+    }
+    if let Some(ranges) = &card.loading.ranges {
+        let ranges: Vec<_> = ranges.iter().map(|(key, label)|
+            json!({ "key": key, "label": admin.lang.messages.card_range(&card.key, key, label) })
+        ).collect();
+        shown["ranges"] = ranges.into();
+        shown["range"] = json!(range);
+    }
+    shown
 }
 
 /// The card rules are evaluated after the resource and record have been authorized.
@@ -62,18 +180,19 @@ pub(super) async fn on_resource(
         }
         if let Source::ResourceValue(load) = &card.source {
             let data = metric(state, card, load(context.clone()).await).await;
-            cards.push(present(admin, card, data));
+            cards.push(present(admin, card, Some(data)));
         }
     }
     cards
 }
 
-fn present(admin: &Admin, card: &Card, data: Result<Value, String>) -> Value {
+fn present(admin: &Admin, card: &Card, data: Option<Result<Value, String>>) -> Value {
     let messages = &admin.lang.messages;
     let label = messages.card_label(&card.key, &card.label);
     let mut shown = match data {
-        Ok(data) => json!({ "key": card.key, "label": label, "data": data }),
-        Err(error) => {
+        None => json!({ "key": card.key, "label": label }),
+        Some(Ok(data)) => json!({ "key": card.key, "label": label, "data": data }),
+        Some(Err(error)) => {
             // The details may name tables or hosts: log, don't show.
             tracing::error!(target: "loco_rs::stationmaster", card = %card.key, %error, "admin panel card failed");
             let message = messages.t("errors.card_failed", &[]);
@@ -106,17 +225,50 @@ async fn load(
     state: &StationState,
     card: &Card,
     resource: Option<&Resource>,
+    range: Option<&str>,
+    force: bool,
 ) -> Result<Value, String> {
+    let policy = LoadPolicy {
+        cache: &state.card_cache,
+        key: json!([card.key, admin.pid, admin.lang.code, range]).to_string(),
+        ttl: card.loading.ttl,
+        force,
+    };
     let messages = &admin.lang.messages;
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or(state.density);
     match &card.source {
-        Source::Value(load) => metric(state, card, load(state.ctx.clone()).await).await,
+        Source::Value(load) => {
+            policy
+                .read(async { metric(state, card, load(state.ctx.clone()).await).await })
+                .await
+        }
+        Source::DashboardValue(load) => {
+            policy
+                .read(async {
+                    let selection = DashboardCardContext {
+                        app: state.ctx.clone(),
+                        user_pid: admin.pid.clone(),
+                        locale: admin.lang.code.clone(),
+                        range: range.map(str::to_owned),
+                    };
+                    metric(state, card, load(selection).await).await
+                })
+                .await
+        }
         Source::ResourceValue(_) => Err("a resource card needs Index or Show".into()),
-        Source::Bars(load) => Ok(json!({ "bars": load(state.ctx.clone()).await? })),
+        Source::Bars(load) => {
+            policy
+                .read(async { Ok(json!({ "bars": load(state.ctx.clone()).await? })) })
+                .await
+        }
         Source::Chart(load) => {
-            let chart = load(state.ctx.clone()).await?;
-            Ok(json!({ "chart": chart, "empty": empty() }))
+            policy
+                .read(async {
+                    let chart = load(state.ctx.clone()).await?;
+                    Ok(json!({ "chart": chart, "empty": empty() }))
+                })
+                .await
         }
         Source::Table(declared) => {
             let headers: Vec<_> = declared
@@ -124,7 +276,7 @@ async fn load(
                 .iter()
                 .map(|(key, label)| messages.card_header(&card.key, key, label))
                 .collect();
-            let rows = table_rows(admin, state, declared, resource).await?;
+            let rows = table_rows(admin, state, declared, resource, &policy).await?;
             Ok(json!({ "table": { "headers": headers, "rows": rows,
                 "resource": card.resource(), "empty": empty(), "density": density } }))
         }
@@ -132,9 +284,7 @@ async fn load(
             let Some(resource) = resource else {
                 return Err("a list card needs a resource".into());
             };
-            let (fields, rows) = list_rows(admin, state, declared, resource)
-                .await
-                .map_err(|error| error.reason(&admin.lang))?;
+            let (fields, rows) = list_rows(admin, state, declared, resource, &policy).await?;
             Ok(json!({ "list": { "fields": fields, "rows": rows,
                 "resource": resource.name, "empty": empty(), "density": density } }))
         }
@@ -146,25 +296,35 @@ async fn table_rows(
     state: &StationState,
     table: &TableCard,
     resource: Option<&Resource>,
+    policy: &LoadPolicy<'_>,
 ) -> Result<Vec<crate::CardRow>, String> {
-    let mut rows = (table.load)(state.ctx.clone()).await?;
-    if rows.iter().any(|row| {
-        row.cells.len() != table.headers.len()
-            || row
-                .cells
+    let mut rows = policy
+        .read(async {
+            let rows = (table.load)(state.ctx.clone()).await?;
+            if rows.iter().any(|row| {
+                row.cells.len() != table.headers.len()
+                    || row
+                        .cells
+                        .iter()
+                        .any(|cell| cell.is_object() || cell.is_array())
+            }) {
+                return Err("a table needs one scalar cell per header in every row".into());
+            }
+            if rows
                 .iter()
-                .any(|cell| cell.is_object() || cell.is_array())
-    }) {
-        return Err("a table needs one scalar cell per header in every row".into());
-    }
+                .filter_map(|row| row.record)
+                .any(|id| resource.is_none_or(|resource| !resource.takes(id)))
+            {
+                return Err("a table row needs an ID matching its linked resource".into());
+            }
+            Ok(rows)
+        })
+        .await?;
     let ids: Vec<_> = rows.iter().filter_map(|row| row.record).collect();
     if ids.is_empty() {
         return Ok(rows);
     }
     let resource = resource.ok_or("table rows with records need `row_links`")?;
-    if ids.iter().any(|id| !resource.takes(*id)) {
-        return Err("a table row has the wrong id type for its resource".into());
-    }
     let reach = resource.live(&admin.rows(state, resource).await);
     let records = resource
         .repo
@@ -184,21 +344,56 @@ async fn list_rows(
     state: &StationState,
     list: &ListCard,
     resource: &Resource,
-) -> Result<(Vec<String>, Vec<Value>), Error> {
+    policy: &LoadPolicy<'_>,
+) -> Result<(Vec<String>, Vec<Value>), String> {
     let theirs = resource.for_user(&state.ctx, &admin.pid).await;
     let theirs = admin.actor(state).with_through(theirs).await;
     let mut resource = totals::visible(admin, state, theirs).await.into_owned();
     let reach = admin.rows(state, &resource).await;
-    let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), reach)?;
-    query.totals = totals::orders(admin, state, &resource, &query.sort).await?;
+    let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), reach)
+        .map_err(|error| error.reason(&admin.lang))?;
+    query.totals = totals::orders(admin, state, &resource, &query.sort)
+        .await
+        .map_err(|error| error.to_string())?;
     admin
         .actor(state)
         .through_query(&resource, &mut query)
-        .await?;
-    let mut rows = resource
-        .repo
-        .rows(&state.ctx.db, &query, 0, list.limit)
-        .await?;
+        .await
+        .map_err(|error| error.to_string())?;
+    let mut rows = if policy.ttl.is_some() {
+        let ids: Vec<Id> = policy
+            .read(async {
+                let rows = resource
+                    .repo
+                    .rows(&state.ctx.db, &query, 0, list.limit)
+                    .await
+                    .map_err(|error| error.to_string())?;
+                Ok(rows
+                    .iter()
+                    .filter_map(|row| Id::from_json(&row["id"]))
+                    .collect())
+            })
+            .await?;
+        let reach = resource.live(&query.rows);
+        let current = resource
+            .repo
+            .pick(&state.ctx.db, Some(ids.clone()), 0, &reach)
+            .await
+            .map_err(|error| error.to_string())?;
+        let mut current: HashMap<_, _> = current
+            .into_iter()
+            .filter_map(|row| Some((Id::from_json(&row["id"])?, row)))
+            .collect();
+        ids.into_iter()
+            .filter_map(|id| current.remove(&id))
+            .collect()
+    } else {
+        resource
+            .repo
+            .rows(&state.ctx.db, &query, 0, list.limit)
+            .await
+            .map_err(|error| error.to_string())?
+    };
 
     let fields: Vec<_> = list
         .fields
@@ -218,9 +413,15 @@ async fn list_rows(
         .retain(|field| fields.contains(&field.key) || currencies.contains(&field.key));
     resource.title = None;
     resource.lock = None;
-    relations::load_links(&state.ctx.db, &resource, &mut rows).await?;
-    records::add_labels(admin, state, &resource, &mut rows).await?;
-    totals::add(admin, state, &resource, &mut rows).await?;
+    relations::load_links(&state.ctx.db, &resource, &mut rows)
+        .await
+        .map_err(|error| error.to_string())?;
+    records::add_labels(admin, state, &resource, &mut rows)
+        .await
+        .map_err(|error| error.reason(&admin.lang))?;
+    totals::add(admin, state, &resource, &mut rows)
+        .await
+        .map_err(|error| error.to_string())?;
     let rows = rows
         .into_iter()
         .map(|row| records::present(&resource, row, View::Index))

@@ -3,6 +3,7 @@ import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type Resource, request } from '../../api/api';
 import { RecordList, RecordTable } from './RecordCards';
 import { formatMetric, formatMetricChange } from './metric';
+import { useDashboardCard } from './useDashboardCard';
 import { locale, t } from '../../lib/i18n';
 
 const ChartCard = lazy(() => import('./ChartCard'));
@@ -31,44 +32,74 @@ function Bars({ bars }: { bars: Bar[] }) {
   );
 }
 
-function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Resource[]; grouped?: boolean }) {
+type ErrorHandler = (e: unknown) => void;
+
+function CardTile({ card, resources, grouped, onError }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler }) {
+  const { tile, shown, range, busy, reload } = useDashboardCard(card, onError);
   const Heading = grouped ? 'h3' : 'h2';
+  const { data, label, size } = shown;
+  const chart = data && 'chart' in data ? data : undefined;
+  const cols = size?.cols ?? ((data && !('value' in data)) || shown.wide ? 2 : 1);
+  const rows = size?.rows ?? 1;
+  const style = {
+    '--card-cols': cols,
+    '--card-cols-medium': Math.min(cols, 2),
+    '--card-rows': rows,
+  } as CSSProperties;
+  const controls = card.refresh_button || !!card.ranges?.length;
+  return (
+    <section
+      ref={tile}
+      aria-label={label}
+      aria-busy={busy || shown.pending}
+      style={style}
+      className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''} ${chart ? 'dashboard-chart' : ''}`}
+    >
+      {(card.display_header !== false || controls) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {card.display_header !== false && <Heading className={`min-w-0 text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
+          {controls && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {!!card.ranges?.length && (
+                <select
+                  className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+                  aria-label={t('dashboard.card_range', { label })}
+                  value={range}
+                  disabled={busy}
+                  onChange={(event) => reload(event.target.value, false)}
+                >
+                  {card.ranges.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+                </select>
+              )}
+              {card.refresh_button && (
+                <button type="button" className="btn px-2 py-1 text-xs" disabled={busy} aria-label={t('dashboard.refresh_labeled', { label })} onClick={() => reload(range, true)}>
+                  {t('dashboard.refresh_card')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {shown.pending && <p className="mt-2 text-sm text-slate-500">{t('app.loading')}</p>}
+      {shown.error && <p role="alert" className="mt-2 text-sm text-red-600">{shown.error}</p>}
+      {data && 'value' in data && <Metric value={data.value} display={data.display} />}
+      {data && 'bars' in data && <Bars bars={data.bars} />}
+      {data && 'table' in data && <RecordTable label={label} table={data.table} />}
+      {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
+      {chart && (
+        <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
+          <ChartCard chart={chart.chart} empty={chart.empty} label={label} />
+        </Suspense>
+      )}
+    </section>
+  );
+}
+
+function CardGrid({ cards, resources, grouped, onError }: { cards: Card[]; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler }) {
   const hasTallCard = cards.some(({ size }) => (size?.rows ?? 1) > 1);
   return (
     <div className={`grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 ${hasTallCard ? 'sm:auto-rows-[minmax(3rem,auto)]' : ''}`}>
-      {cards.map((card) => {
-        const { data, label, size } = card;
-        const chart = data && 'chart' in data ? data : undefined;
-        const cols = size?.cols ?? (data && !('value' in data) ? 2 : 1);
-        const rows = size?.rows ?? 1;
-        const style = {
-          '--card-cols': cols,
-          '--card-cols-medium': Math.min(cols, 2),
-          '--card-rows': rows,
-        } as CSSProperties;
-        return (
-          <section
-            key={card.key}
-            aria-label={label}
-            style={style}
-            className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''} ${chart ? 'dashboard-chart' : ''}`}
-          >
-            {card.display_header !== false && <Heading className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
-            {card.error && <p role="alert" className="mt-2 text-sm text-red-600">{card.error}</p>}
-            {data && 'value' in data && (
-              <Metric value={data.value} display={data.display} />
-            )}
-            {data && 'bars' in data && <Bars bars={data.bars} />}
-            {data && 'table' in data && <RecordTable label={label} table={data.table} />}
-            {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
-            {chart && (
-              <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
-                <ChartCard chart={chart.chart} empty={chart.empty} label={label} />
-              </Suspense>
-            )}
-          </section>
-        );
-      })}
+      {cards.map((card) => <CardTile key={card.key} card={card} resources={resources} grouped={grouped} onError={onError} />)}
     </div>
   );
 }
@@ -107,9 +138,9 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
         return divider ? (
           <section key={key} className="mt-5">
             <h2 className="mb-3 border-b border-slate-200 pb-2 text-base font-semibold">{divider}</h2>
-            <CardGrid cards={group} resources={resources} grouped />
+            <CardGrid cards={group} resources={resources} grouped onError={onError} />
           </section>
-        ) : <CardGrid key={key} cards={group} resources={resources} />;
+        ) : <CardGrid key={key} cards={group} resources={resources} onError={onError} />;
       })}
     </>
   );

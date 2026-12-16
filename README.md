@@ -10,7 +10,8 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - Permissions per resource, per record, per row and per field
 - Breadcrumbs for records, related records and custom pages
 - Dashboard metrics with period comparisons, line, area, column, stacked, pie and
-  donut charts, tables and lists, plus [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
+  donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
+  plus [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
   and custom pages and field components in any language
 
 Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand).
