@@ -40,7 +40,7 @@ enum How {
 /// `None` for kinds that can't be filtered.
 fn how(kind: Kind) -> Option<How> {
     match kind {
-        Kind::Select => Some(How::Equals(|field, text| {
+        Kind::Select | Kind::Status => Some(How::Equals(|field, text| {
             let known = field.options.iter().any(|o| o.value == text);
             known.then(|| text.into())
         })),

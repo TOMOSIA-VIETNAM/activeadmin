@@ -1,6 +1,6 @@
 import type { Kind } from '../../api/api';
 import { aggregate, money, number } from './numbers';
-import { boolean, multiSelect, select, stamp, tags } from './choices';
+import { boolean, multiSelect, select, stamp, status, tags } from './choices';
 import { date, datetime, time } from './times';
 import { belongsTo, email, manyToMany, text } from './links';
 import { file, files } from './files';
@@ -46,4 +46,5 @@ export const shows: Record<Kind, Show | undefined> = {
   key_value: keyValue,
   repeater,
   aggregate,
+  status,
 };

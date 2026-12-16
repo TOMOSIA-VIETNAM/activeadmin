@@ -520,10 +520,9 @@ impl Resource {
     fn check_list(&self) -> Result<(), String> {
         let sort = self.starting_sort();
         for (at, (column, _)) in sort.iter().enumerate() {
-            let figure = self
-                .fields
-                .iter()
-                .any(|f| &f.key == column && (f.tally.is_some() || f.through.is_some()) && f.sortable);
+            let figure = self.fields.iter().any(|f| {
+                &f.key == column && (f.tally.is_some() || f.through.is_some()) && f.sortable
+            });
             if !figure && self.repo.nullable(column).is_none() {
                 return Err(format!("can't sort by `{column}`, there's no such column"));
             }

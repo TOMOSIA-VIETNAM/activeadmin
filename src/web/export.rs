@@ -134,7 +134,10 @@ async fn query_of(
     }
     (query.page, query.per_page) = (1, MAX_ROWS);
     query.totals = totals::orders(admin, state, resource, &query.sort).await?;
-    admin.actor(state).through_query(resource, &mut query).await?;
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
     Ok(query)
 }
 

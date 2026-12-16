@@ -21,6 +21,8 @@ export const takes: Record<Kind, Take> = {
   money,
   boolean,
   select,
+  // Its values are chosen from a list, as a select's are.
+  status: select,
   multi_select: multiSelect,
   datetime,
   stamp,

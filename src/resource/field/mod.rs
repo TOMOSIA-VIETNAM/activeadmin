@@ -25,6 +25,7 @@ pub(crate) mod rich_text;
 mod rules;
 mod source;
 mod stamp;
+mod status;
 mod tags;
 mod tally;
 mod through;
@@ -108,6 +109,8 @@ pub enum Kind {
     Repeater,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
+    /// [`Field::status`].
+    Status,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -161,6 +164,10 @@ pub struct Field {
     /// Set by [`Field::color`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) tones: BTreeMap<String, Tone>,
+    /// Set by [`Field::loading`], [`Field::success`], [`Field::failed`] and
+    /// [`Field::neutral`].
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) states: status::States,
     /// Set by [`Field::suggestions`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) suggestions: Vec<String>,
@@ -290,6 +297,7 @@ impl Field {
             source: None,
             depends_on: Vec::new(),
             tones: BTreeMap::new(),
+            states: BTreeMap::new(),
             suggestions: Vec::new(),
             only_suggestions: false,
             currency: None,

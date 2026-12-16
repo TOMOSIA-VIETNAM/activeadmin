@@ -419,7 +419,7 @@ impl Field {
             Kind::BelongsTo => Id::from_json(value).map(Value::from),
             Kind::Boolean => value.is_boolean().then(|| value.clone()),
             // What suits this record is asked for afterwards, by `unoffered`.
-            Kind::Select => value
+            Kind::Select | Kind::Status => value
                 .as_str()
                 .filter(|v| {
                     !self.depends_on.is_empty() || self.options.iter().any(|o| o.value == *v)
