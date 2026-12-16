@@ -1,5 +1,6 @@
 //! The dashboard's cards: numbers, charts and records.
 
+mod metric;
 mod chart;
 mod records;
 
@@ -10,29 +11,24 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::Density;
+pub use metric::MetricFormat;
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
 pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type Load = dyn Fn(AppContext) -> Boxed<Result<Data, String>> + Send + Sync;
+type ValueLoad = dyn Fn(AppContext) -> Boxed<Result<Value, String>> + Send + Sync;
+type BarsLoad = dyn Fn(AppContext) -> Boxed<Result<Vec<Bar>, String>> + Send + Sync;
 type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 
 #[derive(Clone)]
 pub(crate) enum Source {
-    Metric(Arc<Load>),
+    Value(Arc<ValueLoad>),
+    Bars(Arc<BarsLoad>),
     Chart(Arc<ChartLoad>),
     Table(TableCard),
     List(ListCard),
-}
-
-/// What a card shows.
-#[derive(Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Data {
-    Value(Value),
-    Bars(Vec<Bar>),
 }
 
 #[derive(Serialize)]
@@ -56,6 +52,7 @@ pub struct Card {
     pub(crate) link_resource: Option<String>,
     pub(crate) density: Option<Density>,
     pub(crate) empty_message: Option<String>,
+    pub(crate) metric: Option<metric::MetricOptions>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
 }
@@ -69,10 +66,14 @@ impl Card {
         Fut: Future<Output = Result<V, String>> + Send + 'static,
         V: Into<Value>,
     {
-        Self::metric(key, label, move |ctx| {
-            let loading = load(ctx);
-            Box::pin(async move { loading.await.map(|v| Data::Value(v.into())) })
-        })
+        Self::new(
+            key,
+            label,
+            Source::Value(Arc::new(move |ctx| {
+                let loading = load(ctx);
+                Box::pin(async move { loading.await.map(Into::into) })
+            })),
+        )
     }
 
     /// A bar chart of `(label, value)` pairs, drawn in the order given.
@@ -87,25 +88,20 @@ impl Card {
         F: Fn(AppContext) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
     {
-        Self::metric(key, label, move |ctx| {
-            let loading = load(ctx);
-            Box::pin(async move {
-                let pairs = loading.await?;
-                let bars = pairs
-                    .into_iter()
-                    .map(|(label, value)| Bar { label, value })
-                    .collect();
-                Ok(Data::Bars(bars))
-            })
-        })
-    }
-
-    fn metric(
-        key: &str,
-        label: &str,
-        load: impl Fn(AppContext) -> Boxed<Result<Data, String>> + Send + Sync + 'static,
-    ) -> Self {
-        Self::new(key, label, Source::Metric(Arc::new(load)))
+        Self::new(
+            key,
+            label,
+            Source::Bars(Arc::new(move |ctx| {
+                let loading = load(ctx);
+                Box::pin(async move {
+                    let pairs = loading.await?;
+                    Ok(pairs
+                        .into_iter()
+                        .map(|(label, value)| Bar { label, value })
+                        .collect())
+                })
+            })),
+        )
     }
 
     fn new(key: &str, label: &str, source: Source) -> Self {
@@ -116,6 +112,7 @@ impl Card {
             link_resource: None,
             density: None,
             empty_message: None,
+            metric: None,
             rule: None,
         }
     }

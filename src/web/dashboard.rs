@@ -56,7 +56,14 @@ async fn load(
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or(state.density);
     match &card.source {
-        Source::Metric(load) => load(state.ctx.clone()).await.map(|data| json!(data)),
+        Source::Value(load) => {
+            let value = load(state.ctx.clone()).await?;
+            match &card.metric {
+                Some(options) => options.data(state.ctx.clone(), value).await,
+                None => Ok(json!({ "value": value })),
+            }
+        }
+        Source::Bars(load) => Ok(json!({ "bars": load(state.ctx.clone()).await? })),
         Source::Chart(load) => {
             let chart = load(state.ctx.clone()).await?;
             Ok(json!({ "chart": chart, "empty": empty() }))
