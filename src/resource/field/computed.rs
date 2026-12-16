@@ -66,7 +66,7 @@ impl Resource {
         for field in self.fields.iter().filter(kept) {
             let value = match &field.compute {
                 Some(Computer(compute)) => compute(&record),
-                None => match &record[&field.key] {
+                None => match &record[field.column_name()] {
                     // Not only the panel writes to the column.
                     Value::String(html) if field.kind == Kind::RichText => {
                         field.clean_html(html).into()

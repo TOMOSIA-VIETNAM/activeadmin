@@ -34,6 +34,15 @@ pub(crate) struct Query {
     pub search_also: Vec<Condition>,
     /// What the user may reach at all.
     pub rows: Rows,
+    /// The column behind each key that shows another, for sorting and filtering.
+    pub columns: std::collections::HashMap<String, String>,
+}
+
+impl Query {
+    /// The column `key` stands for.
+    fn column<'a>(&'a self, key: &'a str) -> &'a str {
+        self.columns.get(key).map_or(key, String::as_str)
+    }
 }
 
 /// How an update went.
@@ -457,7 +466,7 @@ where
 {
     let mut select = within(E::find(), &query.rows);
     for (name, filter) in &query.filters {
-        select = narrowed::<E, A>(select, backend, name, filter)?;
+        select = narrowed::<E, A>(select, backend, query.column(name), filter)?;
     }
     if let Some(scope) = &query.scope {
         select = select.filter(scope.clone());
@@ -678,7 +687,7 @@ where
                     let figure = SubQueryStatement::SelectStatement(figure.clone());
                     select.order_by(Expr::SubQuery(None, Box::new(figure)), last.clone())
                 }
-                None => select.order_by(column::<E>(name)?, last.clone()),
+                None => select.order_by(column::<E>(query.column(name))?, last.clone()),
             };
         }
         // Equal values need a fixed order, or pages overlap.

@@ -90,7 +90,19 @@ impl Resource {
         }
         let mut theirs = self.clone();
         theirs.fields.clear();
+        // What may not be seen can't be seen through another field either.
+        let mut hidden = Vec::new();
         for field in &self.fields {
+            if let Some(gate) = &field.see {
+                if !gate.passes(ctx, pid).await {
+                    hidden.push(field.key.as_str());
+                }
+            }
+        }
+        for field in &self.fields {
+            if field.column.as_deref().is_some_and(|c| hidden.contains(&c)) {
+                continue;
+            }
             if let Some(gate) = &field.see {
                 if !gate.passes(ctx, pid).await {
                     // Nor may it name the records, or order them.
