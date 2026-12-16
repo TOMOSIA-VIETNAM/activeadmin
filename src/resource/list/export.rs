@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::display::Display;
 use crate::i18n::Messages;
-use crate::resource::{area, key_value, repeater, rich_text, Field, Kind, Resource};
+use crate::resource::{area, array, key_value, repeater, rich_text, Field, Kind, Resource};
 
 /// A file format a list can be downloaded in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
@@ -293,6 +293,7 @@ fn words(
             .collect::<Vec<_>>()
             .join("; "),
         (Kind::Area, value) => area::words(value),
+        (Kind::Array, value) => array::words(field, value),
         (Kind::Stars, _) => field.stars_text(value, messages),
         (Kind::Range, Value::Array(ends)) => ends.iter().map(plain).collect::<Vec<_>>().join(" – "),
         (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),

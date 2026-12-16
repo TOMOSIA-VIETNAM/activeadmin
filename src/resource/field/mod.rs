@@ -4,6 +4,7 @@
 mod accept;
 mod alias;
 pub(crate) mod area;
+pub(crate) mod array;
 mod avatar;
 mod bar;
 mod checkbox_group;
@@ -156,6 +157,8 @@ pub enum Kind {
     Location,
     /// A GeoJSON polygon or multipolygon.
     Area,
+    /// A table made from an array of JSON records.
+    Array,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -273,6 +276,8 @@ pub struct Field {
     pub(crate) static_map_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) area_tiles: Option<area::Tiles>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) array: Option<array::ArrayTable>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -422,6 +427,7 @@ impl Field {
             coordinates_in: None,
             static_map_url: None,
             area_tiles: None,
+            array: None,
             stars_max: None,
             align: None,
             index_class: None,
@@ -808,6 +814,7 @@ impl Field {
         self.through.is_none()
             && self.column.is_none()
             && self.coordinates_in.is_none()
+            && !(self.kind == Kind::Array && self.compute.is_some())
             && !matches!(
                 self.kind,
                 Kind::Computed

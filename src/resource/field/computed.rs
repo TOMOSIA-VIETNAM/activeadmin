@@ -74,6 +74,9 @@ impl Resource {
                 _ if field.kind == Kind::Location => field.location_at(&record),
                 // Authorization and the target lookup already resolved these ids.
                 _ if field.kind == Kind::RecordLink => record[&field.key].clone(),
+                Some(compute) if field.kind == Kind::Array => {
+                    field.present_array(compute.read(&record))
+                }
                 Some(compute) => compute.read(&record),
                 None => match &record[field.column_name()] {
                     // Not only the panel writes to the column.

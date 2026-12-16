@@ -201,6 +201,15 @@ impl Messages {
             translated.heading_html = text("heading_html", &field.heading_html)
                 .map(|html| crate::resource::rich_text::clean(&html));
         }
+        if let Some(table) = translated.array.as_mut() {
+            for column in &mut table.columns {
+                let key = format!(
+                    "resources.{}.array_columns.{}.{}",
+                    resource.name, field.key, column.key
+                );
+                column.label = self.get_or(&key, &column.label);
+            }
+        }
         translated.help = text("help", &field.help);
         translated.help_html = text("help_html", &field.help_html)
             .map(|html| crate::resource::rich_text::clean(&html));

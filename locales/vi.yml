@@ -415,6 +415,12 @@ clipboard:
   copy: "Sao chép %{field}"
   copied: Đã sao chép vào bảng tạm.
   failed: Không sao chép được vào bảng tạm.
+array:
+  count: "Số mục %{count}"
+  empty: "Chưa có mục nào"
+  page: "Trang %{page} trên %{last}"
+  edit: "Sửa mảng JSON"
+
 area:
   count: "Đa giác %{polygons} · đỉnh %{vertices}"
   map: "Bản đồ khu vực"
@@ -460,6 +466,8 @@ external_image:
   unavailable: "Không thể hiển thị %{field}."
 errors:
   hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
+  array_readonly: "%{field} được tính toán và không nhận giá trị."
+  array_rows: "%{field} cần một mảng các đối tượng JSON."
   area: "%{field} cần Polygon hoặc MultiPolygon GeoJSON hợp lệ, có vòng khép kín và tối đa 2.000 tọa độ."
   location: "%{field} cần vĩ độ từ -90 đến 90 và kinh độ từ -180 đến 180."
   record_link_readonly: "%{field} là liên kết bản ghi tính toán và không nhận giá trị."

@@ -1,3 +1,4 @@
+import { arrayWords } from '../../fields/values/array';
 import { areaWords } from '../../fields/values/area';
 import { enabledKeys } from '../../fields/values/booleanGroup';
 import { starsText } from '../../fields/widgets/Stars';
@@ -55,6 +56,7 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
 
 export function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (field.kind === 'array') return arrayWords(field, value) || '—';
   if (field.kind === 'area') return areaWords(value) || '—';
   if (field.kind === 'stars') return starsText(field, value);
   if (field.kind === 'range') return rangeText(value) || '—';

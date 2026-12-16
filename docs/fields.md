@@ -240,6 +240,27 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Arrays
+
+```rust
+Field::array("line_items", |order| order["items"].clone())
+    .array_columns(&[("sku", "SKU"), ("quantity", "Quantity")])
+    .array_page_size(10)
+```
+
+A computed array returns JSON objects from a record and is read-only.
+Use `Field::array_column("line_items")` for an editable JSON column. The
+form accepts a JSON array of objects and previews it as a table.
+
+The list shows the number of entries and Show and Edit display a paged
+table. Tables show every object key by default. Use `array_columns` to
+choose the displayed columns and their order. For computed arrays, that
+also limits which keys the panel returns. Translate a column label with
+`resources.<resource>.array_columns.<field>.<column>`.
+
+CSV and history present entries using their column labels. History records
+stored array changes alongside other field changes.
+
 ### Areas
 
 ```rust
