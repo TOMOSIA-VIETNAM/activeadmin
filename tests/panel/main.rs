@@ -61,6 +61,7 @@ mod options;
 mod overrides;
 mod pages;
 mod prefill;
+mod previews;
 mod progress;
 mod public_page;
 mod radio;

@@ -1,0 +1,74 @@
+use crate::{Field, Kind, Resource};
+
+impl Field {
+    /// A list control that opens a record's preview. Mark the values to
+    /// include with [`Field::show_on_preview`].
+    pub fn preview() -> Self {
+        Self::new("preview", Kind::Preview)
+            .label("")
+            .readonly()
+            .hide_on_show()
+            .hide_on_form()
+    }
+
+    /// Include this value in the record's preview. Other views keep their
+    /// own visibility settings.
+    #[must_use]
+    pub fn show_on_preview(mut self) -> Self {
+        self.on_preview = true;
+        self
+    }
+
+    pub(crate) fn only_on_preview(&self) -> bool {
+        self.on_preview && !(self.on_index || self.on_show || self.on_form)
+    }
+}
+
+impl Resource {
+    pub(crate) fn check_preview(&self) -> Result<(), String> {
+        let trigger = self.fields.iter().find(|field| field.kind == Kind::Preview);
+        let has_fields = self.fields.iter().any(|field| field.on_preview);
+        if !has_fields && trigger.is_some() {
+            return Err("`preview` needs a field with `show_on_preview`".into());
+        }
+        if has_fields && trigger.is_none() {
+            return Err("`show_on_preview` needs a `Field::preview()` control".into());
+        }
+        for field in &self.fields {
+            if field.on_preview
+                && (matches!(field.kind, Kind::Preview | Kind::Password) || field.virtual_input)
+            {
+                return Err(format!("field `{}` can't use `show_on_preview`", field.key));
+            }
+        }
+        if let Some(field) = trigger {
+            if self.title.as_deref() == Some(field.key.as_str())
+                || self.sort.iter().any(|(key, _)| key == &field.key)
+            {
+                return Err("`preview` cannot be the title or default sort column".into());
+            }
+            if !field.on_index
+                || field.on_show
+                || field.on_form
+                || !field.readonly
+                || field.sortable
+                || field.searchable
+                || field.required
+                || field.default.is_some()
+                || field.component.is_some()
+                || field.hide_if_blank
+            {
+                return Err("`preview` is a list control and has no value to configure".into());
+            }
+        }
+        if self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .any(|field| field.on_preview || field.kind == Kind::Preview)
+        {
+            return Err("a preview belongs to a resource, outside its action form fields".into());
+        }
+        Ok(())
+    }
+}

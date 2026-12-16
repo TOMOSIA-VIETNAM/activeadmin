@@ -31,6 +31,7 @@ export const shows: Record<Kind, Show | undefined> = {
   color,
   belongs_to: belongsTo,
   computed: undefined,
+  preview: undefined,
   date,
   time,
   tags,

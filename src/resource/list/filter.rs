@@ -56,6 +56,7 @@ fn how(kind: Kind) -> Option<How> {
         Kind::Tags | Kind::MultiSelect => Some(How::Tag),
         Kind::Stamp => Some(How::Present),
         Kind::Computed
+        | Kind::Preview
         | Kind::Aggregate
         | Kind::Password
         | Kind::Json

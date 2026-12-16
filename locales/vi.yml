@@ -217,7 +217,14 @@ values:
   true_label: Có
   item_count: "%{count} mục"
   false_label: Không
+preview:
+  label: Xem nhanh
+  open: "Xem nhanh bản ghi #%{id}"
+  loading: Đang tải bản xem nhanh…
+  empty: Không có trường nào để xem nhanh.
+  failed: Không tải được bản xem nhanh.
 errors:
+  preview_readonly: Không thể nhập giá trị cho nút xem nhanh
   custom_style_empty: "Tệp CSS trống"
   custom_style_invalid: "CSS không hợp lệ: %{reason}"
   action_result: "Action đã chạy, nhưng không dùng được kết quả nó gửi về."

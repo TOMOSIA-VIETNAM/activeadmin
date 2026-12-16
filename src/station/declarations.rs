@@ -268,6 +268,7 @@ impl Resource {
         self.check_columns()?;
         self.check_list()?;
         self.check_fields()?;
+        self.check_preview()?;
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;

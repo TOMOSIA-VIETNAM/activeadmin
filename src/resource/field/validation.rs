@@ -36,6 +36,13 @@ impl Resource {
         let mut clean = Map::new();
         let mut errors = Map::new();
         for field in &self.fields {
+            if field.kind == Kind::Preview && input.contains_key(&field.key) {
+                errors.insert(
+                    field.key.clone(),
+                    messages.t("errors.preview_readonly", &[]).into(),
+                );
+                continue;
+            }
             let default = field.default.as_ref().filter(|_| write == Write::Create);
             if !field.writable() {
                 if let Some(default) = default {
@@ -382,6 +389,7 @@ impl Field {
             },
             // Computed is never submitted; lists of ids are handled above.
             Kind::Computed
+            | Kind::Preview
             | Kind::ManyToMany
             | Kind::Aggregate
             | Kind::Tags

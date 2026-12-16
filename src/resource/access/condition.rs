@@ -119,7 +119,7 @@ impl Resource {
             // A computed value is only in what's sent.
             .filter(|f| {
                 is_blank(match f.compute {
-                    Some(_) => &shown[&f.key],
+                    Some(_) => shown.get(&f.key).unwrap_or(&Value::Null),
                     None => &record[&f.key],
                 })
             })

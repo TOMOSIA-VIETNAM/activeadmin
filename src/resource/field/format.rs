@@ -109,6 +109,7 @@ impl Field {
             if matches!(
                 self.kind,
                 Kind::Password
+                    | Kind::Preview
                     | Kind::File
                     | Kind::Files
                     | Kind::RichText

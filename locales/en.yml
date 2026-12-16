@@ -217,7 +217,14 @@ values:
   true_label: "Yes"
   item_count: "%{count} items"
   false_label: "No"
+preview:
+  label: Preview
+  open: "Preview record #%{id}"
+  loading: Loading preview…
+  empty: No fields to preview.
+  failed: Couldn't load the preview.
 errors:
+  preview_readonly: The preview does not take a value
   custom_style_empty: "The stylesheet is empty"
   custom_style_invalid: "Invalid stylesheet: %{reason}"
   action_result: "The action ran, but what it sent back couldn't be used."
