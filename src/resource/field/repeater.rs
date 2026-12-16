@@ -108,6 +108,11 @@ impl Field {
                     "item field `{key}` can't be `unique`, computed or take its choices from the app"
                 ));
             }
+            if item.searchable_individually {
+                return Some(format!(
+                    "item field `{key}` cannot use `searchable_individually`"
+                ));
+            }
             if let Some(wrong) = item
                 .bad_look()
                 .map(String::from)

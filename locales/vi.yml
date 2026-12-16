@@ -68,6 +68,7 @@ list:
   refresh_failed: Không thể làm mới danh sách.
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
+  search_column: "Tìm theo %{field}"
   sort_hint: "Shift+click để sắp theo nhiều cột"
   apply_filters: "Áp dụng"
   clear_all: "Xoá tất cả"

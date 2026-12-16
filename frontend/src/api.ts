@@ -61,6 +61,7 @@ export type Field = {
   readonly: boolean;
   sortable: boolean;
   searchable: boolean;
+  searchable_individually?: boolean;
   filterable: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;

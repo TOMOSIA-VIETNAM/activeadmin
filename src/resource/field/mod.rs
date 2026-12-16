@@ -188,6 +188,8 @@ pub struct Field {
     pub(crate) look: look::Look,
     pub sortable: bool,
     pub searchable: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) searchable_individually: bool,
     pub filterable: bool,
     /// Set by [`Field::filterable_many`].
     pub filter_many: bool,
@@ -289,6 +291,7 @@ impl Field {
             look: look::Look::default(),
             sortable: false,
             searchable: false,
+            searchable_individually: false,
             filterable: false,
             filter_many: false,
             filter_default: None,
@@ -497,6 +500,14 @@ impl Field {
     #[must_use]
     pub fn filter_default(mut self, value: &str) -> Self {
         self.filter_default = Some(value.to_string());
+        self
+    }
+
+    /// Show a search input for this list column. Its query is independent
+    /// of the resource's shared search input.
+    #[must_use]
+    pub fn searchable_individually(mut self) -> Self {
+        self.searchable_individually = true;
         self
     }
 

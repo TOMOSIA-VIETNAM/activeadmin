@@ -32,6 +32,8 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
+Lists support [search by column](docs/lists.md#search-individual-columns).
+
 `resource` reads the model in `src/models/_entities/` and writes
 `src/admin/<table>.rs`, guessing each field from its column type. Edit that file
 to change labels or options. For a `category_id` dropdown, add `category`

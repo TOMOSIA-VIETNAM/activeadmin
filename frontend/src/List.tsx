@@ -42,8 +42,16 @@ export default function List({ resource, onError, related }: Props) {
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const [search, setSearch] = useState(start.get('q') ?? '');
+  const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
+    resource.fields.filter((field) => field.searchable_individually)
+      .flatMap(({ key }) => {
+        const value = start.get(`s.${key}`)?.trim();
+        return value ? [[key, value]] : [];
+      }),
+  ));
   const [query, setQuery] = useState({
     q: start.get('q') ?? '',
+    columnSearch: columnDraft,
     page: Number(start.get('page')) || 1,
     sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
@@ -108,7 +116,7 @@ export default function List({ resource, onError, related }: Props) {
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
   const searchable = resource.fields.some((f) => f.searchable);
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
-  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(filters).some(Boolean);
+  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
   const base = href(resource.name);
   // A new related record needs the form to take the foreign key.
   const canAdd =
@@ -140,15 +148,22 @@ export default function List({ resource, onError, related }: Props) {
   // Wait for a pause in typing before searching.
   useEffect(() => {
     const timer = setTimeout(
-      () => setQuery((c) => (c.q === search ? c : { ...c, q: search, page: 1 })),
+      () => setQuery((current) => {
+        const columnSearch = Object.fromEntries(Object.entries(columnDraft)
+          .map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value));
+        if (current.q === search && changed(columnSearch, current.columnSearch).length === 0) return current;
+        return { ...current, q: search, columnSearch, page: 1 };
+      }),
       300,
     );
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, columnDraft]);
 
   /** What the list is showing, as the API's query parameters. */
   const params = () => {
-    const all = new URLSearchParams({ ...query, page: String(query.page) });
+    const { columnSearch, ...list } = query;
+    const all = new URLSearchParams({ ...list, page: String(list.page) });
+    for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
     for (const [key, value] of Object.entries(filters)) {
       if (!value) continue;
       const [column, end] = key.split('.');
@@ -169,6 +184,7 @@ export default function List({ resource, onError, related }: Props) {
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
+    for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
@@ -252,7 +268,7 @@ export default function List({ resource, onError, related }: Props) {
     listing.current++;
     setPicked([]);
     setFound(undefined);
-  }, [query.q, filters, scope, trashed]);
+  }, [query.q, query.columnSearch, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const order = query.sort ? readOrder(query.sort) : resource.sort;
@@ -324,9 +340,10 @@ export default function List({ resource, onError, related }: Props) {
 
   const clearFilters = () => {
     setSearch('');
+    setColumnDraft({});
     setFilters({});
     setScope(usualScope(trashed));
-    setQuery((c) => ({ ...c, q: '', page: 1 }));
+    setQuery((c) => ({ ...c, q: '', columnSearch: {}, page: 1 }));
   };
 
   const toggle = (row: Row, event: ChangeEvent<HTMLInputElement>) => {
@@ -511,6 +528,8 @@ export default function List({ resource, onError, related }: Props) {
           } : undefined}
           onForget={forget}
           onRemove={remove}
+          columnSearch={columnDraft}
+          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           onSaved={() => setVersion((v) => v + 1)}
           empty={(
             <div className="px-4 py-12 text-center text-slate-500">
