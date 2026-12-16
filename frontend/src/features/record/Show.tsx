@@ -12,6 +12,7 @@ import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
 import History from './History';
 import { recordMessage, t } from '../../lib/i18n';
+import { holdDelete } from '../list/holdDelete';
 import { recordFailure } from './recordFailure';
 import List from '../list/List';
 import RelatedPanel from './RelatedPanel';
@@ -74,10 +75,17 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       label: t('actions.delete'),
       text: t(question, { id }),
       danger: true,
-      onYes: () =>
+      onYes: () => {
+        const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');
+        // The message goes where Undo is, until the time to undo is up.
+        if (resource.undo_seconds) {
+          holdDelete(resource, [id], message, onError);
+          return go(back);
+        }
         request(endpoint(resource, id), 'DELETE')
-          .then(() => go(back, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
-          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
+          .then(() => go(back, message))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error)));
+      },
     });
   };
 

@@ -3,6 +3,7 @@ import useConfirm from '../../components/useConfirm';
 import { useState } from 'react';
 import { endpoint, type Id, request, type Resource, shortId } from '../../api/api';
 import { t } from '../../lib/i18n';
+import { holdDelete } from './holdDelete';
 
 type Props = {
   resource: Resource;
@@ -22,6 +23,11 @@ export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
   const { dialog, ask } = useConfirm();
 
   const run = () => {
+    // The message goes where Undo is, until the time to undo is up.
+    if (resource.undo_seconds) {
+      holdDelete(resource, ids, t('bulk.deleted', { count: ids.length }), onError);
+      return onDone('');
+    }
     setRunning(true);
     request<Result>(`${endpoint(resource)}/bulk-delete`, 'POST', { ids })
       .then(({ deleted, failed }) => {

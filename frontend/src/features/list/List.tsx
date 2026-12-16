@@ -9,6 +9,9 @@ import Rows from './Rows';
 import { useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
+import { withoutHeld } from './held';
+import { holdDelete } from './holdDelete';
+import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
 import { ApiError, download, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
@@ -39,7 +42,11 @@ type Props = {
 const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:shadow-lg';
 
 export default function List({ resource, onError, related, headingInPanel }: Props) {
-  const [data, setData] = useState<Page>();
+  const [loaded, setData] = useState<Page>();
+  // Rows deleted but still to be taken back aren't shown, nor counted.
+  const held = useHeld();
+  const hidden = useMemo(() => hiddenIds(held, resource.name), [held, resource.name]);
+  const data = useMemo(() => withoutHeld(loaded, hidden), [loaded, hidden]);
   const [loading, setLoading] = useState(true);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
@@ -86,6 +93,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     return asked === null || (asked === '' && resource.without_all) ? usualScope(trashed) : asked;
   });
   const [version, setVersion] = useState(0);
+  // A held delete went through (or failed): load what is really there.
+  const settled = useSettled();
+  const settledSeen = useRef(settled);
+  useEffect(() => {
+    if (settled === settledSeen.current) return;
+    settledSeen.current = settled;
+    setVersion((v) => v + 1);
+  }, [settled]);
   // The chosen rows, from whichever pages they were chosen on.
   const [picked, setPicked] = useState<Row[]>([]);
   /** The row clicked last, where a Shift+click starts from. */
@@ -385,10 +400,17 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       label: t('actions.delete'),
       text: t(question, { id: row.id }),
       danger: true,
-      onYes: () =>
+      onYes: () => {
+        const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');
+        // The message goes where Undo is, until the time to undo is up.
+        if (resource.undo_seconds) {
+          holdDelete(resource, [row.id], message, onError);
+          return forget(row);
+        }
         request(endpoint(resource, row.id), 'DELETE')
-          .then(() => forget(row, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
-          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
+          .then(() => forget(row, message))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error)));
+      },
     });
   };
 

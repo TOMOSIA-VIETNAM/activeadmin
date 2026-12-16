@@ -130,6 +130,29 @@ restores, and `DELETE .../{id}?forever=1` deletes for good.
 
 Queries you write yourself, such as dashboard cards, still see everything.
 
+## Undo a delete
+
+Hold a delete back for a few seconds, with a message that has an **Undo**
+button:
+
+```rust
+products::resource().undoable_delete()        // 8 seconds
+products::resource().undoable_delete_for(20)  // 1 to 60
+```
+
+Deleting from a list, from a record's page, and in bulk then sends nothing at
+once: the rows are hidden (and not counted), and the message offers Undo. If
+the user takes it, the rows are back and nothing was sent. If they don't, the
+usual delete is sent when the time is up, also with a [trash](#trash) (deleting
+forever from the trash isn't held). Closing the tab or leaving the panel before
+that goes ahead with it, and so does leaving the page the delete was made on.
+
+The request is the ordinary one, so who may delete, the hooks, `destroy_with`
+and the [history](#history) are all as for any delete. What they refuse reaches
+the user when the time is up, not when they asked. The API doesn't wait: a
+`DELETE` there deletes at once. `mount` refuses a wait of less than 1 or more
+than 60 seconds.
+
 ## History
 
 See who changed what, and when:

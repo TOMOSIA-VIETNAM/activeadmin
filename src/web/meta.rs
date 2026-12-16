@@ -230,6 +230,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "callouts": callout::visible(&r.callouts, &state.ctx, &admin.pid).await,
             "history": state.station.history.is_some(),
             "trash": r.trash.is_some(),
+            "undo_seconds": r.undo_seconds,
             "can": {
                 "create": create,
                 "update": update,

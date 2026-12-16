@@ -314,7 +314,10 @@ impl Resource {
 
     /// Each column a field names is there, and the table has what a record needs.
     fn check_columns(&self) -> Result<(), String> {
-        let wrong = self.bad_lock().or_else(|| self.bad_trash());
+        let wrong = self
+            .bad_lock()
+            .or_else(|| self.bad_trash())
+            .or_else(|| self.bad_undo());
         if let Some(wrong) = wrong
             .or_else(|| self.bad_bulk())
             .or_else(|| self.bad_inline())
