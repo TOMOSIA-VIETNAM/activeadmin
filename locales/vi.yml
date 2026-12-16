@@ -48,6 +48,9 @@ bulk:
   failed: "%{count} mục không lưu được: %{reasons}"
 dashboard:
   no_cards: Không có thẻ nào để hiển thị.
+  chart_data: Xem dữ liệu biểu đồ
+  chart_category: Danh mục
+  chart_value: Giá trị
   empty_card: Không tìm thấy bản ghi.
   open_record: "Mở bản ghi #%{id}"
   "yes": Có

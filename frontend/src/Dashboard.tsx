@@ -1,8 +1,10 @@
 import PageTitle from './components/PageTitle';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type Resource, request } from './api';
 import { RecordList, RecordTable } from './dashboard/RecordCards';
 import { locale, t } from './i18n';
+
+const ChartCard = lazy(() => import('./dashboard/ChartCard'));
 
 const format = (value: unknown) => (typeof value === 'number' ? value.toLocaleString(locale()) : String(value ?? '—'));
 
@@ -35,6 +37,7 @@ function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Res
     <div className={`grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 ${hasTallCard ? 'sm:auto-rows-[minmax(3rem,auto)]' : ''}`}>
       {cards.map((card) => {
         const { data, label, size } = card;
+        const chart = data && 'chart' in data ? data : undefined;
         const cols = size?.cols ?? (data && !('value' in data) ? 2 : 1);
         const rows = size?.rows ?? 1;
         const style = {
@@ -47,9 +50,9 @@ function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Res
             key={card.key}
             aria-label={label}
             style={style}
-            className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''}`}
+            className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''} ${chart ? 'dashboard-chart' : ''}`}
           >
-            {card.display_header !== false && <Heading className="text-sm font-medium text-slate-500">{label}</Heading>}
+            {card.display_header !== false && <Heading className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
             {card.error && <p role="alert" className="mt-2 text-sm text-red-600">{card.error}</p>}
             {data && 'value' in data && (
               <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{format(data.value)}</p>
@@ -57,6 +60,11 @@ function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Res
             {data && 'bars' in data && <Bars bars={data.bars} />}
             {data && 'table' in data && <RecordTable label={label} table={data.table} />}
             {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
+            {chart && (
+              <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
+                <ChartCard chart={chart.chart} empty={chart.empty} label={label} />
+              </Suspense>
+            )}
           </section>
         );
       })}

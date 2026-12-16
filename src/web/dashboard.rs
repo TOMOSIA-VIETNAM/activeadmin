@@ -72,6 +72,10 @@ async fn load(
     let density = card.density.unwrap_or_default();
     match &card.source {
         Source::Metric(load) => load(state.ctx.clone()).await.map(|data| json!(data)),
+        Source::Chart(load) => {
+            let chart = load(state.ctx.clone()).await?;
+            Ok(json!({ "chart": chart, "empty": empty() }))
+        }
         Source::Table(declared) => {
             let headers: Vec<_> = declared
                 .headers

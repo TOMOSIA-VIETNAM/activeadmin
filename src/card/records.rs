@@ -106,7 +106,7 @@ impl Card {
         self
     }
 
-    /// What a table or list card says when it has no rows.
+    /// What a chart, table or list card says when it has no data.
     #[must_use]
     pub fn empty_message(mut self, text: &str) -> Self {
         self.empty_message = Some(text.to_string());
@@ -174,8 +174,19 @@ impl Card {
                     }
                 }
             }
+            Source::Chart(_) => {
+                if self.key.trim().is_empty()
+                    || self.key.contains('.')
+                    || self.label.trim().is_empty()
+                {
+                    return Err("a chart needs a key without dots and a label".into());
+                }
+                if self.density.is_some() {
+                    return Err("only a table or list card uses `density`".into());
+                }
+            }
             Source::Metric(_) if self.density.is_some() || self.empty_message.is_some() => {
-                return Err("only a table or list card uses `density` or `empty_message`".into());
+                return Err("this card does not use `density` or `empty_message`".into());
             }
             Source::Metric(_) => {}
         }
