@@ -22,11 +22,14 @@ type Props = {
 export default function Heading({ resource, related, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      {related ? (
-        <h2 className="text-lg font-semibold">{resource.label}</h2>
-      ) : (
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
-      )}
+      <div className="min-w-0">
+        {related ? (
+          <h2 className="text-lg font-semibold">{resource.label}</h2>
+        ) : (
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
+        )}
+        {resource.description && <p className="mt-1 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
+      </div>
       <div className="flex flex-wrap gap-2">
         {!related && resource.trash && (
           <button

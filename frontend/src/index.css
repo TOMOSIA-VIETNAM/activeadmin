@@ -83,6 +83,14 @@ body {
   }
 }
 
+table[data-density="tight"] > tbody > .list-row > td {
+  padding-block: 0;
+}
+
+table[data-density="relaxed"] > tbody > .list-row > td {
+  padding-block: 0.75rem;
+}
+
 /* Formatted text, shown and while being edited. */
 .rich-text,
 .trix-content {
