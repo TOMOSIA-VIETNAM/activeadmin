@@ -398,6 +398,10 @@ editor:
   undo: Hoàn tác
   redo: Làm lại
   urlPlaceholder: Nhập địa chỉ liên kết…
+clipboard:
+  copy: "Sao chép %{field}"
+  copied: Đã sao chép vào bảng tạm.
+  failed: Không sao chép được vào bảng tạm.
 values:
   true_label: Có
   item_count: "%{count} mục"

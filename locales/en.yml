@@ -398,6 +398,10 @@ editor:
   undo: Undo
   redo: Redo
   urlPlaceholder: Enter a URL…
+clipboard:
+  copy: "Copy %{field}"
+  copied: Copied to clipboard.
+  failed: Could not copy to clipboard.
 values:
   true_label: "Yes"
   item_count: "%{count} items"

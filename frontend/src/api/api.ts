@@ -81,6 +81,7 @@ export type Field = {
   summaries?: Summary[];
   summarizable?: boolean;
   link_to_record?: boolean;
+  copyable?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   /** Each user may hide this column of the list. */
   toggleable?: boolean;

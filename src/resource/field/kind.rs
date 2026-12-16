@@ -8,6 +8,42 @@
 use super::Kind;
 
 impl Kind {
+    /// Renders a single text value that can be copied from the page.
+    pub(crate) fn can_be_copied(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Number
+            | Kind::Money
+            | Kind::BelongsTo
+            | Kind::Select
+            | Kind::Datetime
+            | Kind::Color
+            | Kind::Date
+            | Kind::Time
+            | Kind::Email
+            | Kind::Status
+            | Kind::Range
+            | Kind::Aggregate => true,
+            Kind::Boolean
+            | Kind::Stamp
+            | Kind::Computed
+            | Kind::Preview
+            | Kind::Tags
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::MultiSelect
+            | Kind::RichText
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::KeyValue
+            | Kind::Repeater => false,
+        }
+    }
+
     /// A length or a pattern can be asked of it: text a person writes.
     pub(crate) fn takes_text_rules(self) -> bool {
         match self {

@@ -37,6 +37,7 @@ mod column_distribution;
 mod column_search;
 mod conditions;
 mod conflicts;
+mod copyable;
 mod counts;
 mod csp;
 mod date_hierarchy;

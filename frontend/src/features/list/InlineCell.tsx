@@ -124,7 +124,7 @@ export default function InlineCell({ resource, field, row, onSaved, onError, as:
       <Cell data-row-control className={`${className} group cursor-pointer ${card ? 'min-w-0' : 'max-w-xs px-3 py-1.5'}`} onClick={click}>
         <div className={`flex items-center gap-2 ${!card && (field.kind === 'number' || field.kind === 'money') ? 'flex-row-reverse' : ''}`}>
           <span className={`min-w-0 ${card ? 'wrap-anywhere' : 'truncate'}`}>
-            <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
+            <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} copy={card ? 'detail' : 'table'} />
           </span>
           {/* The way in from the keyboard. */}
           <button
