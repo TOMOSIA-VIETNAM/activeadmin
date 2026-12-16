@@ -103,5 +103,6 @@ mod through;
 mod time;
 mod trash;
 mod undoable_delete;
+mod user_columns;
 mod validations;
 mod virtual_inputs;

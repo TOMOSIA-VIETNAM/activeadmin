@@ -17,6 +17,7 @@ import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from '../lib/i18n';
 import Callouts from '../components/Callouts';
 import { setDisplay } from '../lib/display';
+import { setColumnsOwner } from '../features/list/chosenColumns';
 import { setNoticeTimeout } from '../lib/noticeTimeout';
 import { recall, remember } from '../lib/stored';
 import List from '../features/list/List';
@@ -104,6 +105,7 @@ export default function App() {
       .then((loaded) => {
         setNoticeTimeout(loaded.notice_timeout);
         setDisplay(loaded.display);
+        setColumnsOwner(loaded.user);
         setMeta(loaded);
       })
       .catch((e) => {

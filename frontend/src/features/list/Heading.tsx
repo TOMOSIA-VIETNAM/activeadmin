@@ -2,6 +2,7 @@ import { type NoticeContent, type Resource } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import EditorLink from '../../components/EditorLink';
+import type { ReactNode } from 'react';
 import { t } from '../../lib/i18n';
 
 type Props = {
@@ -17,13 +18,15 @@ type Props = {
   newPage: string;
   onTrash: (shown: boolean) => void;
   onExport: () => void;
+  /** The menu to choose the columns, if the user may. */
+  columnsMenu?: ReactNode;
   /** Told when an action that doesn't need rows has run. */
   onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
+export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, onDone, onError }: Props) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       {!headingInPanel && (
@@ -52,6 +55,7 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
             {t('list.trash')}
           </button>
         )}
+        {columnsMenu}
         {!related && resource.exportable && (
           <button type="button" className="btn" onClick={onExport}>
             <Icon name="download" />

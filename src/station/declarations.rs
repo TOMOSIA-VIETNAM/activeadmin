@@ -476,7 +476,8 @@ impl Resource {
             .or_else(|| self.bad_trash())
             .or_else(|| self.bad_undo())
             .or_else(|| self.bad_export())
-            .or_else(|| self.bad_singleton().map(String::from));
+            .or_else(|| self.bad_singleton().map(String::from))
+            .or_else(|| self.bad_user_columns());
         if let Some(wrong) = wrong
             .or_else(|| self.bad_bulk())
             .or_else(|| self.bad_inline())

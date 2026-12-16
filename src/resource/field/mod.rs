@@ -220,6 +220,12 @@ pub struct Field {
     pub(crate) link_to_record: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
+    /// Set by [`Field::toggleable`]: each user may hide the column.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) toggleable: bool,
+    /// Set by [`Field::hidden_by_default`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) hidden_by_default: bool,
     pub on_show: bool,
     pub on_form: bool,
     /// Set by [`Field::inline_editable`].
@@ -328,6 +334,8 @@ impl Field {
             on_preview: false,
             link_to_record: false,
             visible_from: None,
+            toggleable: false,
+            hidden_by_default: false,
             on_show: true,
             on_form: true,
             inline_editable: false,
