@@ -1,3 +1,4 @@
+import { starsInput } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
 import { boolean, multiSelect, select, stamp, tags } from './choices';
 import { file, files } from './files';
@@ -45,4 +46,5 @@ export const takes: Record<Kind, Take> = {
   repeater,
   aggregate: text,
   range,
+  stars: starsInput,
 };

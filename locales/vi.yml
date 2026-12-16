@@ -426,7 +426,12 @@ preview:
   loading: Đang tải bản xem nhanh…
   empty: Không có trường nào để xem nhanh.
   failed: Không tải được bản xem nhanh.
+stars:
+  rating: "%{value} trên %{max} sao"
+  clear: Xóa đánh giá
+  unrated: Chưa đánh giá
 errors:
+  invalid_stars: "%{field} phải là số sao nguyên trong giới hạn cho phép."
   preview_readonly: Không thể nhập giá trị cho nút xem nhanh
   custom_style_empty: "Tệp CSS trống"
   custom_style_invalid: "CSS không hợp lệ: %{reason}"

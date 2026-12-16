@@ -69,6 +69,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Files
         | Kind::RichText
         | Kind::Range
+        | Kind::Stars
         | Kind::Color => None,
     }
 }

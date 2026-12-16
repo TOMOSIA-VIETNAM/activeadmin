@@ -154,6 +154,9 @@ impl Field {
     pub fn max(mut self, highest: impl Into<f64>) -> Self {
         let highest = highest.into();
         self.constraints.max = Some(highest);
+        if self.kind == Kind::Stars {
+            self.stars_max = Some(highest);
+        }
         if let Some(slider) = &mut self.look.slider {
             slider.max = highest;
         }
@@ -222,6 +225,12 @@ impl Field {
     /// What's wrong with the rules declared on this field, if anything.
     pub(crate) fn bad_constraint(&self) -> Option<String> {
         let rules = &self.constraints;
+        if let Some(wrong) = self.bad_stars() {
+            return Some(wrong.into());
+        }
+        if self.kind == Kind::Stars && (rules.min.is_some() || rules.step.is_some()) {
+            return Some("`stars` uses whole ratings and only takes a `max`".into());
+        }
         if !self.kind.takes_text_rules()
             && (rules.min_len.is_some() || rules.max_len.is_some() || rules.pattern.is_some())
         {
@@ -232,7 +241,7 @@ impl Field {
         }
         if !matches!(
             self.kind,
-            Kind::Number | Kind::Money | Kind::Repeater | Kind::Range
+            Kind::Number | Kind::Money | Kind::Repeater | Kind::Range | Kind::Stars
         ) && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
             return Some(

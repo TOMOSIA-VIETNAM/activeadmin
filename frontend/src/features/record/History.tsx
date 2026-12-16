@@ -1,3 +1,4 @@
+import { starsText } from '../../fields/widgets/Stars';
 import { currencyOf, placesOf, showMoney } from '../../fields/values/money';
 import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from '../../api/api';
@@ -52,6 +53,7 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
 
 export function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (field.kind === 'stars') return starsText(field, value);
   if (field.kind === 'range') return rangeText(value) || '—';
   if (field.translations?.length && typeof value === 'object' && !Array.isArray(value)) {
     const texts = Object.entries(translationsOf(value)).filter(([, text]) => text !== '');

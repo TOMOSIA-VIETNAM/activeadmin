@@ -192,7 +192,7 @@ impl Resource {
                             text: f.written_amount(value, row).unwrap_or_else(|| {
                                 words(f, value, &row["_labels"][&f.key], messages, display)
                             }),
-                            is_text: !value.is_number(),
+                            is_text: f.kind == Kind::Stars || !value.is_number(),
                         }
                     })
                     .collect()
@@ -290,6 +290,7 @@ fn words(
             .map(plain)
             .collect::<Vec<_>>()
             .join("; "),
+        (Kind::Stars, _) => field.stars_text(value, messages),
         (Kind::Range, Value::Array(ends)) => ends.iter().map(plain).collect::<Vec<_>>().join(" – "),
         (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),
         (Kind::MultiSelect, Value::Array(chosen)) => chosen

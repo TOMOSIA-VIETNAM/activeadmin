@@ -32,6 +32,7 @@ mod rules;
 mod slider;
 mod source;
 mod stamp;
+mod stars;
 mod status;
 mod tags;
 mod tally;
@@ -122,6 +123,8 @@ pub enum Kind {
     Status,
     /// [`Field::slider_range`].
     Range,
+    /// A whole-star rating.
+    Stars,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -227,6 +230,8 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) align: Option<Align>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -368,6 +373,7 @@ impl Field {
             filter_default: None,
             filter_when: None,
             on_index: true,
+            stars_max: None,
             align: None,
             index_class: None,
             index_data: std::collections::BTreeMap::new(),

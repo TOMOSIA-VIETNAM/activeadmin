@@ -1,3 +1,4 @@
+import { starsValue } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
 import { aggregate, money, number, range } from './numbers';
 import { boolean, multiSelect, select, stamp, status, tags } from './choices';
@@ -48,4 +49,5 @@ export const shows: Record<Kind, Show | undefined> = {
   aggregate,
   status,
   range,
+  stars: starsValue,
 };
