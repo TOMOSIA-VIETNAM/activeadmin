@@ -561,8 +561,14 @@ impl Station {
         self.check_page_sizes()?;
         self.check_declarations()?;
         let editor_links = self.editor_links(&ctx.environment)?;
+        let repos: Vec<_> = self
+            .resources
+            .iter()
+            .map(|r| (r.name.clone(), r.repo.clone()))
+            .collect();
         for resource in &mut self.resources {
             resource.place_currencies();
+            resource.place_through(&repos);
             if let Some(rows) = self.per_page {
                 resource.usual_page_size = rows;
             }

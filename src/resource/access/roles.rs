@@ -136,6 +136,7 @@ impl Roles {
             search: None,
             sort: vec![("id".to_string(), false)],
             totals: Vec::new(),
+            search_also: Vec::new(),
             filters: Vec::new(),
             scope: None,
             rows: Rows::All,

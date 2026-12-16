@@ -225,7 +225,7 @@ impl Resource {
             (How::Range, Some(end @ ("from" | "to"))) => {
                 let upper = end == "to";
                 let bound = match field.kind {
-                    Kind::Number | Kind::Money => self.number(&field.key, text)?,
+                    Kind::Number | Kind::Money => self.number(field, text)?,
                     Kind::Date => json!(is_date(text).then_some(text)?),
                     Kind::Time => json!(time_bound(text, upper)?),
                     _ => json!(instant(text, upper)?),
@@ -367,8 +367,9 @@ impl Resource {
     }
 
     /// A number the column can be compared with.
-    fn number(&self, column: &str, text: &str) -> Option<serde_json::Value> {
-        if let Some((min, max)) = self.repo.integer_range(column) {
+    fn number(&self, field: &Field, text: &str) -> Option<serde_json::Value> {
+        let (repo, column) = field.held_in(&self.repo);
+        if let Some((min, max)) = repo.integer_range(column) {
             let n: i128 = text.parse().ok()?;
             return (min..=max)
                 .contains(&n)

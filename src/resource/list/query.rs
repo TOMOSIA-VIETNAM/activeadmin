@@ -22,13 +22,19 @@ impl Resource {
         let searchable: Vec<String> = self
             .fields
             .iter()
-            .filter(|f| f.searchable)
+            .filter(|f| f.searchable && f.through.is_none())
             .map(|f| f.key.clone())
             .collect();
+        // What another record holds is searched by those who ask the database.
+        let searching = !searchable.is_empty()
+            || self
+                .fields
+                .iter()
+                .any(|f| f.searchable && f.through.is_some());
         let search = params
             .get("q")
             .map(|q| q.trim())
-            .filter(|q| !q.is_empty() && !searchable.is_empty())
+            .filter(|q| !q.is_empty() && searching)
             .map(|q| (q.to_string(), searchable));
 
         let sort = self.asked_sort(params);
@@ -44,6 +50,7 @@ impl Resource {
             search,
             sort,
             totals: Vec::new(),
+            search_also: Vec::new(),
             filters: Vec::new(),
             scope: None,
             // Whoever runs the query says what the user may reach.

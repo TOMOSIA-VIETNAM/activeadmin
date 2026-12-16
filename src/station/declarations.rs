@@ -303,12 +303,29 @@ impl Station {
                     "must be an ordinary kind, not one that links or computes".to_string(),
                 );
             }
-            if field.sortable || field.searchable || field.filterable || field.inline_editable {
+            if field.inline_editable {
                 return wrong(
-                    "can't be sorted, searched, filtered or edited in the list: \
-                     its value isn't in this table"
-                        .to_string(),
+                    "can't be edited in the list: change it on the record's page".to_string(),
                 );
+            }
+            // Ordering, searching, filtering and saving need a column of the
+            // other table, not something the other resource works out.
+            let plain = linked.is_some_and(|l| {
+                l.fields
+                    .iter()
+                    .find(|f| f.key == through.column)
+                    .is_some_and(|f| f.stored() && f.through.is_none())
+            });
+            let asks = field.sortable
+                || field.searchable
+                || field.filterable
+                || field.searchable_individually;
+            if asks && !plain {
+                return wrong(format!(
+                    "can't be sorted, searched or filtered: `{}` isn't a column of the table \
+                     of `{}`",
+                    through.column, target.resource
+                ));
             }
             if let Some(linked) = linked.filter(|_| !field.readonly) {
                 // An edit changes two records at once, in one transaction.
@@ -319,12 +336,7 @@ impl Station {
                         resource.name, linked.name
                     ));
                 }
-                let stored = linked
-                    .fields
-                    .iter()
-                    .find(|f| f.key == through.column)
-                    .is_some_and(|f| f.stored() && f.through.is_none());
-                if !stored {
+                if !plain {
                     return wrong(format!(
                         "can't be edited here: `{}` of `{}` isn't a column of its own \
                          table; make it `readonly`",
@@ -511,7 +523,7 @@ impl Resource {
             let figure = self
                 .fields
                 .iter()
-                .any(|f| &f.key == column && f.tally.is_some() && f.sortable);
+                .any(|f| &f.key == column && (f.tally.is_some() || f.through.is_some()) && f.sortable);
             if !figure && self.repo.nullable(column).is_none() {
                 return Err(format!("can't sort by `{column}`, there's no such column"));
             }
@@ -546,7 +558,9 @@ impl Resource {
     fn check_fields(&self) -> Result<(), String> {
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually
-                && (!field.on_index || !field.stored() || !field.kind.can_be_searched())
+                && (!field.on_index
+                    || !(field.stored() || field.through.is_some())
+                    || !field.kind.can_be_searched())
         }) {
             return Err(format!(
                 "field `{}`: `searchable_individually` needs a searchable database column shown in the list",
