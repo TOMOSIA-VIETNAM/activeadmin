@@ -141,14 +141,22 @@ impl Field {
     /// A number no smaller than this.
     #[must_use]
     pub fn min(mut self, lowest: impl Into<f64>) -> Self {
-        self.constraints.min = Some(lowest.into());
+        let lowest = lowest.into();
+        self.constraints.min = Some(lowest);
+        if let Some(slider) = &mut self.look.slider {
+            slider.min = lowest;
+        }
         self
     }
 
     /// A number no larger than this.
     #[must_use]
     pub fn max(mut self, highest: impl Into<f64>) -> Self {
-        self.constraints.max = Some(highest.into());
+        let highest = highest.into();
+        self.constraints.max = Some(highest);
+        if let Some(slider) = &mut self.look.slider {
+            slider.max = highest;
+        }
         self
     }
 
@@ -165,6 +173,9 @@ impl Field {
         // A bar's slider has to move by it.
         if let Some(bar) = &mut self.look.bar {
             bar.step = Some(size);
+        }
+        if let Some(slider) = &mut self.look.slider {
+            slider.step = Some(size);
         }
         self
     }
@@ -219,8 +230,10 @@ impl Field {
         if self.kind == Kind::Repeater && rules.step.is_some() {
             return Some("a `repeater` has no `step`".into());
         }
-        if !matches!(self.kind, Kind::Number | Kind::Money | Kind::Repeater)
-            && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
+        if !matches!(
+            self.kind,
+            Kind::Number | Kind::Money | Kind::Repeater | Kind::Range
+        ) && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
             return Some(
                 "only a number or money can have a `min`, `max` or `step` (a repeater, \

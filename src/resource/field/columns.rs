@@ -34,6 +34,11 @@ impl Resource {
             if field.kind == Kind::Files && field.sortable {
                 return Some(format!("field `{key}`: files can't be `sortable`"));
             }
+            if field.kind == Kind::Range && (field.sortable || field.filterable) {
+                return Some(format!(
+                    "field `{key}`: a range can't be `sortable` or `filterable`"
+                ));
+            }
             if let Some(wrong) = field.bad_items() {
                 return Some(format!("field `{key}`: {wrong}"));
             }

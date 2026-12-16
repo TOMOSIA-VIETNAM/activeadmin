@@ -280,6 +280,12 @@ impl Field {
         let value = self.coerce(value, nullable)?;
         let value = fits(value, range)?;
         if !value.is_null() && value != "" {
+            // Each end of a range is a number of its own.
+            if self.kind == Kind::Range {
+                for end in value.as_array().into_iter().flatten() {
+                    self.constraints.check(end)?;
+                }
+            }
             self.constraints.check(&value)?;
             self.rules.check(&value)?;
         }
@@ -332,6 +338,9 @@ impl Field {
         }
         if self.kind == Kind::Tags {
             return self.coerce_tags(value, nullable);
+        }
+        if self.kind == Kind::Range {
+            return self.coerce_range(value, nullable);
         }
         if self.kind == Kind::MultiSelect {
             return self.coerce_choices(value, nullable);
@@ -396,7 +405,7 @@ impl Field {
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.
-            Kind::Repeater | Kind::Stamp => None,
+            Kind::Repeater | Kind::Stamp | Kind::Range => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

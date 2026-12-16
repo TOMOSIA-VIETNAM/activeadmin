@@ -7,6 +7,7 @@ import ColorInput from '../widgets/ColorInput';
 import MoneyInput from '../widgets/MoneyInput';
 import PasswordInput from '../widgets/PasswordInput';
 import ProgressInput from '../widgets/ProgressInput';
+import { RangeInput, SliderInput } from '../widgets/SliderInput';
 import { boxOf, type Take } from './types';
 
 // The editors are bigger than the rest of the panel: fetch them only when needed.
@@ -43,8 +44,14 @@ export const password: Take = ({ field, value, onChange }) => (
   <PasswordInput {...boxOf(field)} revealable={field.revealable} value={textOf(value)} onChange={(e) => onChange(e.target.value)} />
 );
 
+export const range: Take = ({ field, value, onChange }) => (
+  <RangeInput id={field.key} label={field.label} slider={field.slider!} value={value} onChange={onChange} box={boxOf(field)} />
+);
+
 export const number: Take = ({ field, value, onChange }) =>
-  field.bar ? (
+  field.slider ? (
+    <SliderInput id={field.key} label={field.label} slider={field.slider} value={value} onChange={onChange} box={boxOf(field)} />
+  ) : field.bar ? (
     <ProgressInput id={field.key} label={field.label} bar={field.bar} value={value} onChange={onChange} box={boxOf(field)} />
   ) : (
     <input {...boxOf(field)} inputMode="decimal" value={textOf(value)} onChange={(e) => onChange(e.target.value)} />

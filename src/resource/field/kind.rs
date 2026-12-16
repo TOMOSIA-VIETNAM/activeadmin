@@ -39,7 +39,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Color
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Range => false,
         }
     }
 
@@ -74,7 +75,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Range => false,
         }
     }
 
@@ -109,7 +111,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Color
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Range => false,
         }
     }
 
@@ -145,7 +148,8 @@ impl Kind {
             | Kind::Stamp
             | Kind::Color
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Range => false,
         }
     }
 
@@ -158,6 +162,7 @@ impl Kind {
             | Kind::KeyValue
             | Kind::Repeater
             | Kind::Stamp
+            | Kind::Range
             | Kind::Preview => false,
             Kind::Text
             | Kind::Textarea
@@ -188,7 +193,7 @@ impl Kind {
     /// Its column holds JSON, whatever the value looks like to the user.
     pub(crate) fn is_stored_as_json(self) -> bool {
         match self {
-            Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater => true,
+            Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater | Kind::Range => true,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -249,7 +254,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview
-            | Kind::Status => false,
+            | Kind::Status
+            | Kind::Range => false,
         }
     }
 }

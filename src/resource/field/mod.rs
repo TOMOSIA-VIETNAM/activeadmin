@@ -24,6 +24,7 @@ mod radio;
 pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
+mod slider;
 mod source;
 mod stamp;
 mod status;
@@ -113,6 +114,8 @@ pub enum Kind {
     Aggregate,
     /// [`Field::status`].
     Status,
+    /// [`Field::slider_range`].
+    Range,
 }
 
 #[derive(Clone, Debug, Serialize)]
