@@ -198,6 +198,8 @@ export type Resource = {
   singleton?: boolean;
   /** Lists may be saved under a name here; `share` says whether this user may share them. */
   views?: { share: boolean };
+  /** The date field a list can be narrowed by, year then month then day. */
+  date_hierarchy?: string;
   /** Versions of a record are kept, to compare and go back to. */
   versions?: boolean;
   /** Records are drafts until published: the status column, and whether this user may publish. */

@@ -33,3 +33,11 @@ test('leaves out a tab, page size or trash they do not have', () => {
 test('leaves out anything it does not know', () => {
   assert.equal(usableQuery('cards=1&x=1&page=4', resource), '');
 });
+
+test('keeps a date only where the list has a date bar', () => {
+  const dated = { ...resource, date_hierarchy: 'created_at' };
+  assert.equal(usableQuery('date=2026-03', dated), 'date=2026-03');
+  assert.equal(usableQuery('date=2026-03-15&q=a', dated), 'date=2026-03-15&q=a');
+  assert.equal(usableQuery('date=last-week', dated), '');
+  assert.equal(usableQuery('date=2026-03', resource), '');
+});

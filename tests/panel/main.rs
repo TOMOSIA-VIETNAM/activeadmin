@@ -38,6 +38,7 @@ mod conditions;
 mod conflicts;
 mod counts;
 mod csp;
+mod date_hierarchy;
 mod datetime;
 mod deferred_filters;
 mod depends;

@@ -11,6 +11,7 @@ mod discreet;
 mod error;
 mod export;
 mod files;
+mod hierarchy;
 mod history;
 mod jobs;
 mod locale;
@@ -128,6 +129,7 @@ pub(crate) fn router(
             post(files::upload).layer(DefaultBodyLimit::max(biggest)),
         )
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
+        .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route("/resources/{name}/{id}/restore", post(records::restore))
         .route("/resources/{name}/{id}/versions", get(versions::list))

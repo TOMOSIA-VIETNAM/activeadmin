@@ -24,6 +24,7 @@ import { recordFailure } from '../record/recordFailure';
 import { readList, writeList } from './listUrl';
 import Notice from '../../components/Notice';
 import Scopes from './Scopes';
+import DateHierarchy from './DateHierarchy';
 import TrashButtons from './TrashButtons';
 import { href } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
@@ -72,6 +73,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  // The year, month or day a list with a date bar is narrowed to.
+  const [date, setDate] = useState(() => (resource.date_hierarchy ? (start.get('date') ?? '') : ''));
   // What the filters are set to before being touched; the trash shows everything.
   const usualFilters = (inTrash: boolean): Values => {
     if (inTrash) return {};
@@ -224,6 +227,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     }
     if (scope) all.set('scope', scope);
     if (trashed) all.set('trashed', '1');
+    if (date) all.set('date', date);
     return all;
   };
 
@@ -238,13 +242,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
+    if (date) kept.set('date', date);
     for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
     return kept;
   };
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, scope, trashed]);
+  }, [query, filters, scope, trashed, date]);
 
   useEffect(() => {
     let stale = false;
@@ -315,14 +320,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, scope, trashed, version, interval, related?.url]);
+  }, [query, filters, scope, trashed, date, version, interval, related?.url]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
     listing.current++;
     setPicked([]);
     setFound(undefined);
-  }, [query.q, query.columnSearch, filters, scope, trashed]);
+  }, [query.q, query.columnSearch, filters, scope, trashed, date]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const order = query.sort ? readOrder(query.sort) : resource.sort;
@@ -375,6 +380,19 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const clearAppliedFilters = () => {
     setFilters({});
     setQuery((c) => ({ ...c, page: 1 }));
+  };
+
+  const showDate = (next: string) => {
+    if (next === date) return;
+    setDate(next);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+
+  /** What narrows the list apart from the date, for the date bar to offer what is left. */
+  const apartFromDate = () => {
+    const rest = params();
+    for (const key of ['page', 'per_page', 'sort', 'date']) rest.delete(key);
+    return rest.toString();
   };
 
   const showScope = (key: string) => {
@@ -585,6 +603,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           </div>
         )}
         </div>
+        {resource.date_hierarchy && !related && (
+          <DateHierarchy resource={resource} date={date} others={apartFromDate()} version={version} onPick={showDate} onError={onError} />
+        )}
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
         {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
         <Rows

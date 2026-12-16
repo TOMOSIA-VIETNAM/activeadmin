@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use sea_orm::Value;
 use serde_json::{json, Map};
 
+use crate::resource::list::hierarchy::Span;
 use crate::resource::list::FilterWhen;
 use crate::resource::{
     field::{is_date, time_bound},
@@ -80,7 +81,7 @@ impl Field {
 
 /// One end of a time range: a UTC time such as `2026-01-31T17:00:00Z`, or a
 /// whole day, taken as UTC.
-fn instant(text: &str, upper: bool) -> Option<String> {
+pub(super) fn instant(text: &str, upper: bool) -> Option<String> {
     if is_date(text) {
         let time = if upper { "23:59:59.999999" } else { "00:00:00" };
         return Some(format!("{text}T{time}Z"));
@@ -110,6 +111,25 @@ impl Resource {
         let mut filters = Vec::new();
         let mut errors = Map::new();
         for (name, text) in params {
+            if name == "date" {
+                let text = text.trim();
+                if text.is_empty() {
+                    continue;
+                }
+                let bounds = self
+                    .date_hierarchy
+                    .as_ref()
+                    .zip(Span::parse(text))
+                    .and_then(|(key, span)| Some((key, self.hierarchy_bounds(span)?)));
+                if let Some((key, (from, to))) = bounds {
+                    filters.push((key.clone(), repo::Filter::From(from)));
+                    filters.push((key.clone(), repo::Filter::To(to)));
+                } else {
+                    let message = messages.t("errors.invalid", &[("field", "date")]);
+                    errors.insert("date".to_string(), message.into());
+                }
+                continue;
+            }
             if let Some(key) = name.strip_prefix("s.") {
                 let text = text.trim();
                 if !text.is_empty() {
