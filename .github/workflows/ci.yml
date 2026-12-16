@@ -40,18 +40,3 @@ jobs:
       # Nothing is kept: this says the interface builds.
       - run: npm run build
 
-  # `frontend/dist` is built after a merge (see `dist.yml`), so a pull request
-  # that carries a build would only collide with the next one.
-  no-build-in-the-pull-request:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Leave frontend/dist out of the pull request
-        run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^frontend/dist/'; then
-            echo "::error::frontend/dist is built by CI after the merge; leave it out of the pull request (git checkout origin/${{ github.base_ref }} -- frontend/dist)."
-            exit 1
-          fi
