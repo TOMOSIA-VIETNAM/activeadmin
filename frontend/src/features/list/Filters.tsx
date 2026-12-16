@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from '../../api/api';
+import { isShown, waitsOf } from './filtering';
 import { type Option } from '../../fields/widgets/Combobox';
 import { t } from '../../lib/i18n';
 import { placesOf } from '../../fields/values/money';
@@ -153,9 +154,11 @@ function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<Dro
 }
 
 export default function Filters({ resource, fields, values, onChange, onError }: Props) {
+  // A filter that waits on another one that isn't set is left out.
+  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
   return (
     <>
-      {fields.map((f) =>
+      {fields.filter((f) => isShown(waits, f.key, values)).map((f) =>
         isRange(f) ? (
           <Range key={f.key} field={f} values={values} onChange={onChange} />
         ) : (
@@ -169,7 +172,7 @@ export default function Filters({ resource, fields, values, onChange, onError }:
           />
         ),
       )}
-      {resource.filters.map((f) => (
+      {resource.filters.filter((f) => isShown(waits, f.key, values)).map((f) => (
         <Custom key={f.key} filter={f} value={values[f.key] ?? ''} onChange={(value) => onChange(f.key, value)} />
       ))}
     </>

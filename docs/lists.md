@@ -241,12 +241,34 @@ CustomFilter::select_from(
 
 The choices are read when the panel loads, for each user, and a request may only
 use what was offered to that user. Since they aren't known at boot, such a
-filter can't have a `.default(..)`, and `mount` refuses one. Choices can't be
-asked of a filter for several (`multi_select`) yet.
+filter can't have a `.default(..)`, and `mount` refuses one.
+`CustomFilter::multi_select_from` is the same for several: your condition gets
+every choice that is ticked, each of them offered to that user.
 
 `.visible_if(|ctx, pid| async move { .. })` shows a filter, any kind, only to
 users your check says yes to. For the others it doesn't exist: it isn't listed,
 and a request that uses it is refused, in the list as in a CSV export.
+
+### A filter that waits for another
+
+```rust
+products::resource()
+    .field(Field::select("status", &[("draft", "Draft"), ("refunded", "Refunded")]).filterable())
+    .filter(
+        CustomFilter::text("reason", "Refund reason", reason)
+            .shown_when("status", &["refunded"]),
+    )
+```
+
+`.shown_when(key, &[values])` shows the filter only while the filter `key` holds
+one of `values`; with several picked, one of them is enough. Otherwise it isn't
+drawn, what it was set to is left out of the request (and comes back if the
+other one is set again), and a request to the API that sets it anyway is
+refused. A column's filter does the same with
+`Field::filter_shown_when(key, &[values])`. `key` may be a column's filter or one
+of your own. `mount` refuses a key that isn't a filter of the resource, a range
+(which has no single value), a blank value, and two filters that wait on each
+other.
 
 A dropdown only ever passes one of its choices. Typed text is whatever the user
 wrote: give it to the database as a value, as above, never as part of raw SQL.

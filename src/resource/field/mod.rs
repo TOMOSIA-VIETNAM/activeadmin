@@ -198,6 +198,9 @@ pub struct Field {
     pub filter_many: bool,
     /// Set by [`Field::filter_default`].
     pub filter_default: Option<String>,
+    /// Set by [`Field::filter_shown_when`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
     pub on_index: bool,
     #[serde(skip)]
     pub(crate) on_preview: bool,
@@ -300,6 +303,7 @@ impl Field {
             filterable: false,
             filter_many: false,
             filter_default: None,
+            filter_when: None,
             on_index: true,
             on_preview: false,
             link_to_record: false,
@@ -496,6 +500,18 @@ impl Field {
     pub fn filterable_many(mut self) -> Self {
         self.filterable = true;
         self.filter_many = true;
+        self
+    }
+
+    /// Show this field's filter only while another filter, a column's or a
+    /// [`CustomFilter`](crate::CustomFilter), is set to one of `values`. As for
+    /// [`CustomFilter::shown_when`](crate::CustomFilter::shown_when): otherwise
+    /// it isn't drawn, its value is forgotten, and a request that sets it is
+    /// refused. Implies [`filterable`](Field::filterable).
+    #[must_use]
+    pub fn filter_shown_when(mut self, key: &str, values: &[&str]) -> Self {
+        self.filterable = true;
+        self.filter_when = Some(crate::resource::list::FilterWhen::new(key, values));
         self
     }
 

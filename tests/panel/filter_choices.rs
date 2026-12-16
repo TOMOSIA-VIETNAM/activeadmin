@@ -150,3 +150,188 @@ async fn refuses_a_default_for_choices_not_known_at_boot() {
     let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
     assert!(error.contains("select_from"), "{error}");
 }
+
+#[tokio::test]
+async fn several_choices_the_app_works_out_are_checked_against_the_user() {
+    let depots = CustomFilter::multi_select_from(
+        "at",
+        "Depot",
+        |choosing| {
+            let mut depots = vec!["north"];
+            if choosing.user_pid == "boss" {
+                depots.push("head");
+            }
+            async move {
+                depots
+                    .into_iter()
+                    .map(|d| (d.to_string(), d.to_string()))
+                    .collect()
+            }
+        },
+        |picked| {
+            picked.iter().fold(Condition::any(), |any, depot| {
+                any.add(parcels::Column::Depot.eq(*depot))
+            })
+        },
+    );
+    let app = app_with(vec![depots]).await;
+
+    let (_, meta) = get(&app, "boss", "/admin/api/meta").await;
+    assert_eq!(meta["resources"][0]["filters"][0]["many"], true);
+    for (user, url, expected) in [
+        ("boss", "f.at=head", vec!["B"]),
+        ("boss", "f.at=north,head", vec!["B", "A"]),
+        ("ann", "f.at=north", vec!["A"]),
+    ] {
+        let (status, list) = get(&app, user, &format!("{PARCELS}?{url}")).await;
+        assert_eq!(status, StatusCode::OK, "{user} {url}: {list}");
+        assert_eq!(names(&list), expected, "{user} {url}");
+    }
+    // One that wasn't offered to them spoils the lot.
+    for url in ["f.at=north,head", "f.at=head", "f.at=north,"] {
+        let (status, body) = get(&app, "ann", &format!("{PARCELS}?{url}")).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{url}: {body}");
+    }
+}
+
+fn kind() -> CustomFilter {
+    CustomFilter::multi_select("kind", "Kind", &[("a", "Kind A"), ("b", "Kind B")], |_| {
+        Condition::all()
+    })
+}
+
+fn starts() -> CustomFilter {
+    CustomFilter::text("starts", "Starts with", |text| {
+        Condition::all().add(parcels::Column::Name.starts_with(text))
+    })
+}
+
+#[tokio::test]
+async fn a_filter_waits_for_another_to_hold_a_value() {
+    let waiting = starts().shown_when("kind", &["a"]);
+    let app = app_with(vec![kind(), waiting]).await;
+
+    let (_, meta) = get(&app, "boss", "/admin/api/meta").await;
+    let filters = &meta["resources"][0]["filters"];
+    assert_eq!(
+        filters[1]["when"],
+        json!({ "key": "kind", "values": ["a"] })
+    );
+    assert_eq!(filters[0]["when"], Value::Null);
+
+    for (query, status, expected) in [
+        ("f.starts=A&f.kind=a", StatusCode::OK, vec!["A"]),
+        // Any one of those picked will do.
+        ("f.starts=A&f.kind=b,a", StatusCode::OK, vec!["A"]),
+        (
+            "f.starts=A&f.kind=b",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            vec![],
+        ),
+        ("f.starts=A", StatusCode::UNPROCESSABLE_ENTITY, vec![]),
+        // Blank is not set, so there is nothing to refuse.
+        ("f.starts=", StatusCode::OK, vec!["B", "A"]),
+    ] {
+        let (got, list) = get(&app, "boss", &format!("{PARCELS}?{query}")).await;
+        assert_eq!(got, status, "{query}: {list}");
+        if status == StatusCode::OK {
+            assert_eq!(names(&list), expected, "{query}");
+        } else {
+            assert!(list["errors"]["starts"].is_string(), "{list}");
+        }
+    }
+    let (status, _) = get(&app, "boss", &format!("{PARCELS}/export?f.starts=A")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn a_column_filter_may_wait_on_a_filter_of_your_own() {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(parcels::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "Parcels")
+        .field(Field::text("name"))
+        .field(Field::text("depot").filter_shown_when("kind", &["a"]))
+        .filter(kind());
+    let station = Station::new("Test")
+        .resource(resource)
+        .authorize(|_, _| async { true });
+    let app = App {
+        router: station.mount(Router::new(), &ctx).unwrap(),
+    };
+    app.boss_creates(PARCELS, json!({ "name": "A", "depot": "north" }))
+        .await;
+
+    let (_, meta) = get(&app, "boss", "/admin/api/meta").await;
+    let fields = &meta["resources"][0]["fields"];
+    assert_eq!(
+        fields[1]["filter_when"],
+        json!({ "key": "kind", "values": ["a"] })
+    );
+    assert_eq!(fields[1]["filterable"], true);
+    for (query, status) in [
+        ("f.depot=nor&f.kind=a", StatusCode::OK),
+        ("f.depot=nor", StatusCode::UNPROCESSABLE_ENTITY),
+        ("f.depot=nor&f.kind=b", StatusCode::UNPROCESSABLE_ENTITY),
+    ] {
+        let (got, body) = get(&app, "boss", &format!("{PARCELS}?{query}")).await;
+        assert_eq!(got, status, "{query}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn refuses_a_wait_that_cannot_be_met() {
+    let ctx = context().await;
+    let ranged = || Field::number("id").filterable();
+    let build = |fields: Vec<Field>, filters: Vec<CustomFilter>| {
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "Parcels")
+            .field(Field::text("name"));
+        let resource = fields.into_iter().fold(resource, Resource::field);
+        let resource = filters.into_iter().fold(resource, Resource::filter);
+        Station::new("Test").resource(resource)
+    };
+    let cases: Vec<(&str, Station)> = vec![
+        (
+            "no such filter",
+            build(vec![], vec![starts().shown_when("nope", &["a"])]),
+        ),
+        (
+            "itself",
+            build(vec![], vec![starts().shown_when("starts", &["a"])]),
+        ),
+        (
+            "no value",
+            build(vec![], vec![kind(), starts().shown_when("kind", &[])]),
+        ),
+        (
+            "blank value",
+            build(vec![], vec![kind(), starts().shown_when("kind", &[""])]),
+        ),
+        (
+            "not filterable",
+            build(vec![], vec![starts().shown_when("name", &["a"])]),
+        ),
+        (
+            "a range",
+            build(vec![ranged()], vec![starts().shown_when("id", &["1"])]),
+        ),
+        (
+            "a circle",
+            build(
+                vec![],
+                vec![
+                    kind().shown_when("starts", &["A"]),
+                    starts().shown_when("kind", &["a"]),
+                ],
+            ),
+        ),
+    ];
+    for (what, station) in cases {
+        let error = station.mount(Router::new(), &ctx);
+        assert!(error.is_err(), "{what} should be refused");
+        assert!(
+            error.unwrap_err().to_string().contains("shown_when"),
+            "{what}"
+        );
+    }
+}

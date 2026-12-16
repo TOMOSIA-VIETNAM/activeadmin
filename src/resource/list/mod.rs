@@ -13,6 +13,7 @@ mod query;
 mod scope;
 
 pub use custom_filter::CustomFilter;
+pub(crate) use custom_filter::FilterWhen;
 pub use layout::{Breakpoint, RowControls};
 pub(crate) use paging::{MAX_PER_PAGE, MAX_SORT, PAGE_SIZES, PER_PAGE};
 pub(super) use scope::Scope;
