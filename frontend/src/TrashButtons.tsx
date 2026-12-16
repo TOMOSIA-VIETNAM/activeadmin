@@ -3,7 +3,8 @@ import Icon from './components/Icon';
 import Tip from './components/Tip';
 import useConfirm from './components/useConfirm';
 import { endpoint, type Id, request, type Resource, shortId } from './api';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 
 type Props = {
   resource: Resource;
@@ -12,7 +13,7 @@ type Props = {
   /** What this user may do with them. */
   can: { restore?: boolean; delete: boolean };
   /** Called when done, whether or not every record could be. */
-  onDone: (gone: boolean) => void;
+  onDone: (gone: boolean, message?: string) => void;
   onError: (e: unknown) => void;
   /** Drawings only, for a table's row. */
   icons?: boolean;
@@ -35,6 +36,10 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
       ).catch((e) => (failed ??= e));
     }
     setRunning(false);
+    if (ids.length === 1) {
+      if (failed) return onError(gone ? recordFailure(resource.name, 'delete_failed', failed) : failed);
+      return onDone(gone, gone ? recordMessage(resource.name, 'deleted') : undefined);
+    }
     onDone(gone);
     if (failed) onError(failed);
   };

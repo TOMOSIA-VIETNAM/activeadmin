@@ -7,6 +7,7 @@ mod auth;
 mod breadcrumbs;
 mod bulk;
 mod dashboard;
+mod discreet;
 mod error;
 mod export;
 mod files;
