@@ -193,6 +193,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "without_all": r.without_all,
             "filters": filters,
             "defer_filters": r.defer_filters,
+            "refresh_every_ms": r.refresh_every.map(|interval| interval.as_millis() as u64),
             "exportable": r.exportable,
             "sort": r
                 .starting_sort()

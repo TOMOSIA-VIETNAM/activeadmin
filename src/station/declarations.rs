@@ -268,6 +268,12 @@ impl Resource {
         self.check_callouts()?;
         self.check_empty_state()?;
         self.check_deferred_filters()?;
+        if self
+            .refresh_every
+            .is_some_and(|interval| !(1..=i32::MAX as u128).contains(&interval.as_millis()))
+        {
+            return Err("`refresh_every` must be between 1 and 2147483647 milliseconds".into());
+        }
         self.check_filters()
     }
 

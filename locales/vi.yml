@@ -64,6 +64,8 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  auto_refresh: Đang bật tự làm mới
+  refresh_failed: Không thể làm mới danh sách.
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
   sort_hint: "Shift+click để sắp theo nhiều cột"
