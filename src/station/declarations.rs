@@ -28,6 +28,11 @@ impl Station {
         self.check_roles()?;
         let mut names = HashSet::new();
         for resource in &self.resources {
+            if self.status_page.is_some() && resource.name == "status" {
+                return Err(Error::Message(
+                    "admin resource `status` conflicts with `Station::status_page`".into(),
+                ));
+            }
             if RESERVED.contains(&resource.name.as_str()) {
                 return Err(Error::Message(format!(
                     "admin resource `{}` has a name the panel serves itself",

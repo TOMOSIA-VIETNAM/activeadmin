@@ -9,6 +9,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
 - Breadcrumbs for records, related records and custom pages
+- [Configuration status for maintainers](docs/customization.md#configuration-status)
 - Dashboard metrics with period comparisons, line, area, column, stacked, pie and
   donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
   [recent actions](docs/customization.md#my-recent-actions), [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)

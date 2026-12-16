@@ -249,6 +249,30 @@ for dashboard cards. Translate the resource card title under
 The page APIs include cards when requested with `cards=1`. Index returns
 `cards` and Show returns `_cards`.
 
+## Configuration status
+
+Turn on the optional status page for maintainers with a rule that checks the
+signed-in user's PID. The viewer must also be allowed into the panel by
+`Station::authorize`.
+
+```rust
+Station::new("Shop").status_page(|ctx, pid| async move {
+    is_developer(&ctx, &pid).await
+})
+```
+
+Allowed viewers can open **Configuration status** from the menu or visit
+`/admin/status`. It lists the Stationmaster crate version, the Loco storage
+configuration category, history setup, and configuration warnings. Resource
+links follow resource read rules and omit resources whose row rule returns
+`Rows::None`. The page reads configuration metadata only. Its response includes the storage
+category without configuration values. The storage category reflects
+Loco configuration. Apps that replace the storage driver at runtime should
+verify that override in their host app.
+
+If enabled, the page owns the `status` path. Mount rejects a resource called
+`status` when that would collide.
+
 ## Your own pages
 
 For a report or a tool that isn't a table, add a page. Your server code loads

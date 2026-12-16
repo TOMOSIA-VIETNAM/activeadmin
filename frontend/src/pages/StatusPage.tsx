@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { ApiError, request } from '../api/api';
+import { href } from '../app/route';
+import Crumbs from '../components/Crumbs';
+import PageTitle from '../components/PageTitle';
+import { t } from '../lib/i18n';
+import ErrorPage, { NotFoundPage } from './ErrorPage';
+
+type Configuration = {
+  version: string;
+  resources: { key: string; label: string }[];
+  storage: 'default' | 'local' | 'external';
+  history: boolean;
+  warnings: string[];
+};
+
+export default function StatusPage({ onError }: { onError: (error: unknown) => void }) {
+  const [snapshot, setSnapshot] = useState<Configuration>();
+  const [error, setError] = useState<Error>();
+
+  useEffect(() => {
+    let active = true;
+    request<Configuration>('/admin/api/status')
+      .then((data) => { if (active) setSnapshot(data); })
+      .catch((error: Error) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) onError(error);
+        else setError(error);
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (error instanceof ApiError && error.status === 404) return <NotFoundPage />;
+  if (error) return (
+    <ErrorPage title={t('errors.load_failed')} message={error.message}>
+      <a href={href()} className="btn">{t('actions.home')}</a>
+    </ErrorPage>
+  );
+
+  const title = t('configuration.title');
+  return (
+    <>
+      <Crumbs current={title} />
+      <PageTitle text={title} />
+      <h1 className="mb-4 text-xl font-semibold">{title}</h1>
+      {!snapshot ? <p role="status">{t('app.loading')}</p> : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="card p-4">
+            <h2 className="mb-2 font-semibold">{t('configuration.runtime')}</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-slate-600">{t('configuration.version')}</dt><dd>{snapshot.version}</dd>
+              <dt className="text-slate-600">{t('configuration.storage')}</dt><dd>{t(`configuration.storage_${snapshot.storage}`)}</dd>
+              <dt className="text-slate-600">{t('configuration.history')}</dt>
+              <dd>{t(snapshot.history ? 'configuration.configured' : 'configuration.unconfigured')}</dd>
+            </dl>
+          </section>
+          <section className="card p-4">
+            <h2 className="mb-2 font-semibold">{t('configuration.resources')}</h2>
+            {snapshot.resources.length ? (
+              <ul className="space-y-1 text-sm">
+                {snapshot.resources.map(({key, label}) => (
+                  <li key={key}><a className="text-brand-700 hover:underline" href={href(key)}>{label}</a></li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-slate-600">{t('app.no_resources')}</p>}
+          </section>
+          {!!snapshot.warnings.length && (
+            <section className="rounded-md border border-amber-200 bg-amber-50 p-4 text-amber-900 lg:col-span-2">
+              <h2 className="mb-2 font-semibold">{t('configuration.warnings')}</h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {snapshot.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

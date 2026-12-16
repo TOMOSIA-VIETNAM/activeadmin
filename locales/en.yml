@@ -152,6 +152,21 @@ bulk:
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
+configuration:
+  title: "Configuration status"
+  runtime: "Runtime configuration"
+  version: "Stationmaster version"
+  storage: "Storage configuration"
+  storage_default: "Loco default"
+  storage_local: "Local filesystem"
+  storage_external: "External provider"
+  history: "Record history"
+  configured: "Configured"
+  unconfigured: "Not configured"
+  resources: "Readable resources"
+  warnings: "Configuration warnings"
+  storage_default_warning: "Upload fields are visible and Loco is using its default storage configuration. Check how the app provides storage."
+  history_warning: "Record history is not configured."
 dashboard:
   refresh_card: "Refresh"
   refresh_labeled: "Refresh %{label}"
