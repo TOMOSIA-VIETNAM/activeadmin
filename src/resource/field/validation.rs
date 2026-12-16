@@ -453,6 +453,7 @@ impl Field {
                     .ok_or("errors.country_code")
             }
             Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
+            Kind::Area => return super::area::checked(value).ok_or("errors.area"),
             Kind::Location => {
                 return super::location::Point::read(value)
                     .map(|point| Value::String(point.text()))

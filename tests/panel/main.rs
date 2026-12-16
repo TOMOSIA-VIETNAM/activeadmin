@@ -18,6 +18,7 @@ mod action_dialog;
 mod action_results;
 mod action_visibility;
 mod actions;
+mod area;
 mod asset_cache;
 mod avatar;
 mod background_actions;
