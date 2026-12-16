@@ -70,6 +70,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::RichText
         | Kind::Range
         | Kind::Stars
+        | Kind::ExternalImage
         | Kind::Color => None,
     }
 }

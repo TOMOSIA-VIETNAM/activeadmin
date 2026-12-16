@@ -420,6 +420,7 @@ impl Field {
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             Kind::Color => Self::as_color(value),
+            Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.

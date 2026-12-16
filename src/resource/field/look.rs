@@ -50,6 +50,8 @@ pub(crate) struct Look {
     /// Set by [`Field::slider`] and [`Field::slider_range`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) slider: Option<Slider>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) image_size: Option<super::external_image::ImageSize>,
 }
 
 impl Field {

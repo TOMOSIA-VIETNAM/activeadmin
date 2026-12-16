@@ -430,7 +430,10 @@ stars:
   rating: "%{value} trên %{max} sao"
   clear: Xóa đánh giá
   unrated: Chưa đánh giá
+external_image:
+  unavailable: "Không thể hiển thị %{field}."
 errors:
+  image_url: "%{field} phải là URL HTTP hoặc HTTPS tuyệt đối và không chứa thông tin đăng nhập."
   invalid_stars: "%{field} phải là số sao nguyên trong giới hạn cho phép."
   preview_readonly: Không thể nhập giá trị cho nút xem nhanh
   custom_style_empty: "Tệp CSS trống"
