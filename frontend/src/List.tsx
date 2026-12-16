@@ -15,7 +15,8 @@ import { download, endpoint, type List as Page, request, type Resource, type Row
 import Callouts from './Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from './datetime';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import { readList, writeList } from './listUrl';
 import Notice from './Notice';
 import Scopes from './Scopes';
@@ -83,7 +84,8 @@ export default function List({ resource, onError, related }: Props) {
   const [found, setFound] = useState<number>();
   // Goes up when the list changes what it lists, which drops the picks.
   const listing = useRef(0);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState({ message: '', revision: 0 });
+  const say = (message: string) => setNotice(({ revision }) => ({ message, revision: revision + 1 }));
   const [unfolded, setUnfolded] = useState(false);
   const filterPanelId = useId();
 
@@ -271,7 +273,7 @@ export default function List({ resource, onError, related }: Props) {
     if (resource.default_scope) setScope(usualScope(shown));
     // Filters left alone follow along; ones the user set stay.
     if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
-    setNotice('');
+    say('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
   };
@@ -291,14 +293,14 @@ export default function List({ resource, onError, related }: Props) {
   };
 
   const done = (message: string) => {
-    setNotice(message);
+    say(message);
     setPicked([]);
     setVersion((v) => v + 1);
   };
 
   /** After one row is deleted or restored, the other picks stay. */
-  const forget = (row: Row) => {
-    setNotice('');
+  const forget = (row: Row, message = '') => {
+    say(message);
     setPicked((chosen) => pick(chosen, [row], false));
     setVersion((v) => v + 1);
   };
@@ -313,8 +315,8 @@ export default function List({ resource, onError, related }: Props) {
       danger: true,
       onYes: () =>
         request(endpoint(resource, row.id), 'DELETE')
-          .then(() => forget(row))
-          .catch(onError),
+          .then(() => forget(row, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
     });
   };
 
@@ -346,13 +348,13 @@ export default function List({ resource, onError, related }: Props) {
         onTrash={showTrash}
         onExport={exportCsv}
         onDone={(message) => {
-          setNotice(message);
+          say(message);
           setVersion((v) => v + 1);
         }}
         onError={onError}
       />
 
-      <Notice message={notice} />
+      <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 
       <div className="card">
@@ -431,7 +433,7 @@ export default function List({ resource, onError, related }: Props) {
             {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: MAX_PICKED })}</span>}
             <fieldset disabled={tooMany} className="contents">
               {trashed ? (
-                <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
+                <TrashButtons resource={resource} ids={selected} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
               ) : (
                 <>
                   {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}

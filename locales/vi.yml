@@ -227,3 +227,12 @@ errors:
   page_failed: Không tải được trang này
   bad_selection: Hãy chọn từ 1 đến 500 mục
   too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"
+
+record_messages:
+  created: Đã tạo bản ghi.
+  updated: Đã lưu thay đổi.
+  deleted: Đã xoá bản ghi.
+  trashed: Đã chuyển bản ghi vào thùng rác.
+  create_failed: Không thể tạo bản ghi.
+  update_failed: Không thể lưu thay đổi.
+  delete_failed: Không thể xoá bản ghi.

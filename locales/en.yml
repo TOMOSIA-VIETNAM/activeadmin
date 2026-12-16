@@ -227,3 +227,12 @@ errors:
   page_failed: Couldn't load this page
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
+
+record_messages:
+  created: Record created.
+  updated: Changes saved.
+  deleted: Record deleted.
+  trashed: Record moved to the trash.
+  create_failed: Could not create the record.
+  update_failed: Could not save the changes.
+  delete_failed: Could not delete the record.
