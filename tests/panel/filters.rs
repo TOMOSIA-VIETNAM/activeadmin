@@ -510,3 +510,52 @@ async fn refuses_a_filter_without_a_key_of_its_own() {
         assert!(station.mount(Router::new(), &ctx).is_err());
     }
 }
+
+#[tokio::test]
+async fn a_belongs_to_filter_may_take_several_records() {
+    let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name"))
+        .field(Field::number("price"))
+        .field(Field::select("status", &[("draft", "Draft")]))
+        .field(Field::belongs_to("category_id", "categories", "name").filterable_many());
+    let app = app_with(resource).await;
+    let mut ids = Vec::new();
+    for name in ["Mice", "Keys", "Pads"] {
+        let (_, category) = app.post(CATEGORIES, json!({ "name": name })).await;
+        ids.push(category["id"].to_string());
+    }
+    for (name, category) in [("A", &ids[0]), ("B", &ids[1]), ("C", &ids[2])] {
+        let body = json!({
+            "name": name, "price": 1, "status": "draft",
+            "category_id": category.parse::<u64>().unwrap(),
+        });
+        let (status, row) = app.post(PRODUCTS, body).await;
+        assert_eq!(status, StatusCode::CREATED, "{row}");
+    }
+    for (query, expected) in [
+        (ids[0].clone(), vec!["A"]),
+        (format!("{},{}", ids[0], ids[2]), vec!["C", "A"]),
+        (ids.join(","), vec!["C", "B", "A"]),
+    ] {
+        let (status, list) = app.get(&format!("{PRODUCTS}?f.category_id={query}")).await;
+        assert_eq!(status, StatusCode::OK, "{query}: {list}");
+        assert_eq!(names(&list), expected, "{query}");
+    }
+    // One that isn't an id spoils the lot.
+    for query in [format!("{},abc", ids[0]), format!("{},", ids[0])] {
+        let (status, body) = app.get(&format!("{PRODUCTS}?f.category_id={query}")).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{query}: {body}");
+    }
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(meta["resources"][0]["fields"][3]["filter_many"], true);
+}
+
+#[tokio::test]
+async fn several_choices_need_a_select_or_a_belongs_to() {
+    let ctx = context().await;
+    let station = Station::new("Test").resource(
+        Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
+            .field(Field::text("name").filterable_many()),
+    );
+    assert!(station.mount(Router::new(), &ctx).is_err());
+}

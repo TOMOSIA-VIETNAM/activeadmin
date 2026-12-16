@@ -166,10 +166,10 @@ impl Resource {
 
     fn column_filter(&self, field: &Field, end: Option<&str>, text: &str) -> Option<repo::Filter> {
         match (how(field.kind)?, end) {
-            // The id has to be of the kind the column holds.
+            // Each id has to be of the kind the column holds.
             (How::Equals(_), None)
                 if field.kind == Kind::BelongsTo
-                    && text.parse::<Id>().ok()?.is_uuid() != self.repo.is_uuid(&field.key) =>
+                    && !self.ids_fit(&field.key, text, field.filter_many) =>
             {
                 None
             }
@@ -202,14 +202,28 @@ impl Resource {
         }
     }
 
+    /// Whether `text` is an id of the kind the column holds, or with `many`,
+    /// ids separated by commas, each of them.
+    fn ids_fit(&self, column: &str, text: &str, many: bool) -> bool {
+        let fits = |one: &str| {
+            one.parse::<Id>()
+                .is_ok_and(|id| id.is_uuid() == self.repo.is_uuid(column))
+        };
+        if many {
+            text.split(',').all(fits)
+        } else {
+            fits(text)
+        }
+    }
+
     /// Why the filters' settings make no sense, if they don't.
     pub(crate) fn wrong_filters(&self) -> Option<String> {
         let comma = |choices: &[Choice]| choices.iter().any(|c| c.value.contains(','));
         for field in &self.fields {
             let key = &field.key;
-            if field.filter_many && field.kind != Kind::Select {
+            if field.filter_many && !matches!(field.kind, Kind::Select | Kind::BelongsTo) {
                 return Some(format!(
-                    "field `{key}`: only a `select` can be `filterable_many`"
+                    "field `{key}`: only a `select` or a `belongs_to` can be `filterable_many`"
                 ));
             }
             if field.filter_many && comma(&field.options) {

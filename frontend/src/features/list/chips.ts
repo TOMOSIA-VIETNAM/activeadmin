@@ -12,7 +12,7 @@ export type Chip = {
   /** What it is set to, if known without asking the server. */
   text?: string;
   /** A record the filter names, which only the server can word. */
-  relation?: { field: string; id: string };
+  relation?: { field: string; ids: string[] };
 };
 
 export type Words = { yes: string; no: string; from: string; to: string; locale: string };
@@ -56,7 +56,7 @@ export function chipsOf(fields: Field[], custom: CustomFilter[], values: Values,
     const value = values[field.key];
     if (!value) continue;
     const chip = { id: field.key, label: field.label, keys: [field.key] };
-    chips.push(field.kind === 'belongs_to' ? { ...chip, relation: { field: field.key, id: value } } : { ...chip, text: textOf(field, value, words) });
+    chips.push(field.kind === 'belongs_to' ? { ...chip, relation: { field: field.key, ids: field.filter_many ? value.split(',') : [value] } } : { ...chip, text: textOf(field, value, words) });
   }
   for (const filter of custom) {
     const value = values[filter.key];

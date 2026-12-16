@@ -6,6 +6,7 @@ import { placesOf } from '../../fields/values/money';
 import MoneyInput from '../../fields/widgets/MoneyInput';
 import MultiSelect from '../../fields/widgets/MultiSelect';
 import OptionSelect from '../../fields/widgets/OptionSelect';
+import RecordMultiSelect from '../../fields/widgets/RecordMultiSelect';
 import RecordSelect from '../../fields/widgets/RecordSelect';
 
 
@@ -67,18 +68,14 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
 
 function Filter({ resource, field, value, onChange, onError }: FilterProps) {
   if (field.kind === 'belongs_to') {
+    const url = `${endpoint(resource)}/options/${field.key}?any=1`;
+    if (field.filter_many) {
+      return <RecordMultiSelect id={`filter-${field.key}`} url={url} value={value} onChange={onChange} none={t('list.all')} label={field.label} onError={onError} />;
+    }
     return (
       <div className="flex items-center gap-2 text-sm text-slate-500">
         <span aria-hidden>{field.label}</span>
-        <RecordSelect
-          url={`${endpoint(resource)}/options/${field.key}?any=1`}
-          value={value}
-          onChange={onChange}
-          none={t('list.all')}
-          className="input w-auto"
-          label={field.label}
-          onError={onError}
-        />
+        <RecordSelect url={url} value={value} onChange={onChange} none={t('list.all')} className="input w-auto" label={field.label} onError={onError} />
       </div>
     );
   }

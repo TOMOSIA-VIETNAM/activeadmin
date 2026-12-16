@@ -189,7 +189,10 @@ Field::select("status", &[("draft", "Draft"), ("published", "Published")])
 ```
 
 Several options are separated by commas, `?f.status=draft,published`, so their
-values can't hold one. A default is what the filter is set to when the list
+values can't hold one. A `belongs_to` takes `filterable_many` too: the filter
+ticks records, `?f.category_id=1,2`, and a request with one id that isn't of the
+column's kind is refused. Where there are too many records to list, the
+interface falls back to picking one by typing. A default is what the filter is set to when the list
 opens: `"draft"`, `"true"`, a related record's id, or `"draft,published"`. It
 isn't for ranges. The panel sets it, also in `has_many` lists; the API gives
 every row unless asked, and the trash opens unfiltered. A link from a
