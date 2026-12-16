@@ -23,6 +23,7 @@ actions:
   export: Export CSV
   restore: Restore
   delete_forever: Delete forever
+  public_page: View public page
 app:
   menu: Menu
   account: Account
@@ -64,6 +65,10 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  density:
+    tight: "Compact rows"
+    normal: "Standard row spacing"
+    relaxed: "Spacious rows"
   auto_refresh: Automatic refresh is on
   refresh_failed: Could not refresh this list.
   sort_by: Sort by
@@ -132,6 +137,8 @@ form:
   show_password: "Show"
   hide_password: "Hide"
   replace_file: "Replace file"
+  save_and_create_another: Save and create another
+  created_continue: Record saved. You can create another.
   new_title: "New record"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…

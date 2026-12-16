@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Field, Resource, Station};
+use stationmaster::{Card, CardDensity, Density, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories_resource, context, names, products, products_resource, App, PRODUCTS,
@@ -197,6 +197,56 @@ async fn a_countless_list_says_only_whether_more_follows() {
         assert_eq!(list["total"], json!(null));
         assert_eq!(list["total_pages"], json!(null));
     }
+}
+
+#[tokio::test]
+async fn station_density_reaches_resource_tables_and_dashboard_cards() {
+    let ctx = context().await;
+    let station = || {
+        Station::new("Test")
+            .resource(categories_resource().has_many("products", "category_id"))
+            .resource(products_resource())
+            .card(Card::list("recent", "Recent", "products", &["name"], 5))
+            .card(
+                Card::table("table", "Overview", &[("name", "Name")], |_| async {
+                    Ok(vec![])
+                })
+                .density(CardDensity::Normal),
+            )
+            .authorize(|_, _| async { true })
+    };
+    for (station, expected) in [
+        (station(), "normal"),
+        (station().density(Density::Tight), "tight"),
+        (station().density("relaxed"), "relaxed"),
+    ] {
+        let app = App {
+            router: station.mount(Router::new(), &ctx).unwrap(),
+        };
+        let (status, meta) = app.get("/admin/api/meta").await;
+        assert_eq!(status, StatusCode::OK);
+        let resources = meta["resources"].as_array().unwrap();
+        assert_eq!(resources.len(), 2);
+        assert!(resources
+            .iter()
+            .all(|resource| resource["density"] == expected));
+
+        let (status, dashboard) = app.get("/admin/api/dashboard").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(dashboard["cards"][0]["data"]["list"]["density"], expected);
+        assert_eq!(dashboard["cards"][1]["data"]["table"]["density"], "normal");
+    }
+}
+
+#[tokio::test]
+async fn mount_refuses_an_unknown_row_density() {
+    let refused = Station::new("Test")
+        .density("compressed")
+        .mount(Router::new(), &context().await)
+        .expect_err("mounted")
+        .to_string();
+    assert!(refused.contains("`density`"), "{refused}");
+    assert!(refused.contains("compressed"), "{refused}");
 }
 
 #[tokio::test]

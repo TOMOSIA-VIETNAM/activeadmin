@@ -76,6 +76,14 @@ body {
   @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
+table[data-density="tight"] > tbody > .list-row > td {
+  padding-block: 0;
+}
+
+table[data-density="relaxed"] > tbody > .list-row > td {
+  padding-block: 0.75rem;
+}
+
 /* Formatted text, shown and while being edited. */
 .rich-text,
 .trix-content {

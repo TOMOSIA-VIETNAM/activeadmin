@@ -23,6 +23,7 @@ actions:
   sign_out: Đăng xuất
   previous: Trước
   next: Sau
+  public_page: Xem trang công khai
 app:
   menu: Menu
   account: Tài khoản
@@ -64,6 +65,10 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  density:
+    tight: "Hàng gọn"
+    normal: "Khoảng cách hàng tiêu chuẩn"
+    relaxed: "Hàng thoáng"
   auto_refresh: Đang bật tự làm mới
   refresh_failed: Không thể làm mới danh sách.
   sort_by: Sắp xếp theo
@@ -133,6 +138,8 @@ form:
   show_password: "Hiện"
   hide_password: "Ẩn"
   replace_file: "Đổi file khác"
+  save_and_create_another: Lưu và tạo tiếp
+  created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
   new_title: "Thêm mới"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…
