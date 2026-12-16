@@ -27,6 +27,7 @@ mod counts;
 mod datetime;
 mod deferred_filters;
 mod depends;
+mod discreet;
 mod display;
 mod duplicate;
 mod empty_state;

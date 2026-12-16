@@ -41,6 +41,9 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 ## Documentation
 
+[Record heading details](docs/resources.md#record-heading-details) can show IDs,
+timestamps and links on record pages.
+
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |

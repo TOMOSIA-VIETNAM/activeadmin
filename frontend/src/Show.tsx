@@ -1,5 +1,6 @@
 import PageTitle from './components/PageTitle';
 import Icon from './components/Icon';
+import DiscreetInformation from './DiscreetInformation';
 import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
@@ -104,6 +105,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           <PageTitle text={heading} />
           <h1 className="text-xl font-semibold">{heading}</h1>
         </div>
+        <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
           {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
           {/* Apart from the rest, so it isn't hit on the way to them. */}

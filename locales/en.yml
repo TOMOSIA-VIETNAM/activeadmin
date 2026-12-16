@@ -159,6 +159,12 @@ conflict:
   field: Changed by someone else
   reload: Load their version
   overwrite: Save mine over it
+discreet:
+  id: ID
+  timestamps: Timestamps
+  created_at: Created at
+  updated_at: Updated at
+
 history:
   title: History
   empty: No changes recorded yet.
