@@ -8,9 +8,11 @@ import type { Order } from '../sort';
 import ColumnHeads, { SortButton } from './ColumnHeads';
 import { cardColumns, columnVisibility } from './layout';
 import RowActions from './RowActions';
+import { withTrail } from '../relatedTrail';
 
 type Props = {
   resource: Resource;
+  trail?: string[];
   columns: Field[];
   rows?: Row[];
   cards: boolean;
@@ -51,10 +53,10 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
+  resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
 }: Props) {
   const base = href(resource.name);
-  const rowUrl = (row: Row) => `${base}/${row.id}`;
+  const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
   const describeLink = (row: Row) => t('list.open_record', { id: row.id });
   const hasFieldLink = columns.some((field) => field.link_to_record);
   const recordLink = (row: Row) => (
@@ -73,7 +75,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, bin, onForget, onRemove, onError }} card={cards} />
+    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onError }} card={cards} />
   );
   const value = (field: Field, row: Row) => {
     const legacyLink = !cards && !hasFieldLink && field === columns[0] &&

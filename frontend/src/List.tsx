@@ -24,12 +24,13 @@ import { href } from './route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { appliedCount, changed, type Values } from './filtering';
 import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
+import { withTrail } from './relatedTrail';
 
 type Props = {
   resource: Resource;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
-  related?: { url: string; key: string; from: string; id: string };
+  related?: { url: string; key: string; from: string; id: string; trail: string[] };
 };
 
 /** Where the bar for picked rows goes on a narrow screen. */
@@ -98,7 +99,7 @@ export default function List({ resource, onError, related }: Props) {
     resource.can.create &&
     (!related || resource.fields.some((f) => f.key === related.key && f.on_form && !f.readonly));
   const newPage = related
-    ? `${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`
+    ? withTrail(`${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`, related.trail)
     : `${base}/new`;
   // What can be done with what's in the trash.
   const bin = { restore: resource.can.update, delete: resource.can.delete };
@@ -447,6 +448,7 @@ export default function List({ resource, onError, related }: Props) {
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
         <Rows
           {...{ resource, columns, cards, marked, bin, onError }}
+          trail={related?.trail}
           rows={data?.rows}
           onSort={sortBy}
           selection={selectable ? {

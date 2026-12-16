@@ -1,5 +1,7 @@
 language:
   name: Tiếng Việt
+breadcrumb:
+  navigation: Đường dẫn điều hướng
 actions:
   previous_record: "Bản ghi trước (K)"
   next_record: "Bản ghi sau (J)"
@@ -47,6 +49,12 @@ bulk:
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
 dashboard:
+  no_cards: Không có thẻ nào để hiển thị.
+  metric_comparison: "%{change} so với kỳ trước"
+  metric_comparison_unavailable: "Không thể tính phần trăm thay đổi"
+  chart_data: Xem dữ liệu biểu đồ
+  chart_category: Danh mục
+  chart_value: Giá trị
   empty_card: Không tìm thấy bản ghi.
   open_record: "Mở bản ghi #%{id}"
   "yes": Có
@@ -103,7 +111,13 @@ list:
 callout:
   dismiss: "Đóng"
 
+section_nav:
+  title: Mục lục trang này
 form:
+  confirm_save: Xác nhận lưu
+  confirm_create: Tạo bản ghi này?
+  confirm_update: Lưu thay đổi cho bản ghi này?
+  confirm_overwrite: Ghi đè các thay đổi mới hơn bằng thay đổi của bạn?
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"

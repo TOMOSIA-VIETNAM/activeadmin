@@ -1,4 +1,5 @@
 import Icon from './components/Icon';
+import Crumbs, { BreadcrumbStart } from './components/Crumbs';
 import Mark from './components/Mark';
 import Tip from './components/Tip';
 import { useEffect, useState } from 'react';
@@ -108,20 +109,21 @@ export default function App() {
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
 
   const page = () => {
-    if (at.page === 'dashboard') return <Dashboard resources={meta.resources} onError={onError} />;
+    if (at.page === 'dashboard') return <><Crumbs current={t('app.dashboard')} /><Dashboard resources={meta.resources} onError={onError} /></>;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;
     }
-    if (at.page === 'empty') return <p>{t('app.no_resources')}</p>;
+    if (at.page === 'empty') return <><Crumbs current={t('actions.home')} /><p>{t('app.no_resources')}</p></>;
     if (at.page === 'not_found' || !resource) return <NotFoundPage />;
     // `key` gives each page fresh state when the URL changes.
     const key = `${resource.name}/${visit}`;
     const props = { key, resource, onError };
-    if (at.page === 'new') return <Form {...props} start={new URLSearchParams(path.query)} />;
-    if (at.page === 'edit') return <Form {...props} id={at.id} />;
-    if (at.page === 'show') return <Show {...props} resources={meta.resources} id={at.id} />;
-    return <List {...props} />;
+    const recordProps = { resources: meta.resources, query: path.query };
+    if (at.page === 'new') return <Form {...props} {...recordProps} start={new URLSearchParams(path.query)} />;
+    if (at.page === 'edit') return <Form {...props} {...recordProps} id={at.id} />;
+    if (at.page === 'show') return <Show {...props} {...recordProps} id={at.id} />;
+    return <><Crumbs current={resource.label} /><List {...props} /></>;
   };
 
   // The menu entry for this page, if it has one.
@@ -174,7 +176,7 @@ export default function App() {
           )}
           <Notice message={said} />
           <Callouts all={meta?.callouts ?? []} scope="*" />
-          {page()}
+          <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>
       </main>
     </div>
