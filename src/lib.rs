@@ -34,7 +34,7 @@ mod web;
 mod write;
 
 pub use callout::Callout;
-pub use card::{Card, CardDensity, CardRow, ChartSeries};
+pub use card::{Card, CardDensity, CardRow, ChartSeries, MetricFormat};
 pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};
