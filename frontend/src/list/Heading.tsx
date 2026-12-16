@@ -1,6 +1,7 @@
 import { type Resource } from '../api';
 import Actions from '../Actions';
 import Icon from '../components/Icon';
+import EditorLink from '../components/EditorLink';
 import { t } from '../i18n';
 
 type Props = {
@@ -28,6 +29,7 @@ export default function Heading({ resource, related, trashed, canAdd, newPage, o
         <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
       )}
       <div className="flex flex-wrap gap-2">
+        <EditorLink url={resource.editor_url} />
         {!related && resource.trash && (
           <button
             type="button"

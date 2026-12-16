@@ -127,6 +127,8 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  /** The local source link when enabled in Loco development mode. */
+  editor_url?: string | null;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */

@@ -50,6 +50,7 @@ pub struct Resource {
     pub(crate) label: String,
     /// The column that names a record.
     pub(crate) title: Option<String>,
+    pub(crate) editor_source: Option<std::path::PathBuf>,
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
@@ -140,6 +141,7 @@ impl Resource {
             name: name.to_string(),
             label: label.to_string(),
             title: None,
+            editor_source: None,
             group: None,
             icon: None,
             fields: Vec::new(),

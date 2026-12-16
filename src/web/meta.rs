@@ -178,6 +178,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "prefill": prefill,
             "name": r.name,
             "label": messages.resource_label(r),
+            "editor_url": state.editor_links.get(&r.name),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
             "icon": r.icon,
             "in_menu": !r.hidden_from_menu,

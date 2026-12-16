@@ -1,6 +1,7 @@
 language:
   name: English
 actions:
+  open_in_editor: Open in editor
   previous_record: "Previous record (K)"
   next_record: "Next record (J)"
   home: "Go to the first page"

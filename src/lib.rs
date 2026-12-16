@@ -22,6 +22,7 @@
 mod callout;
 mod card;
 mod display;
+mod editor;
 mod history;
 mod i18n;
 mod id;
@@ -34,6 +35,7 @@ mod write;
 
 pub use callout::Callout;
 pub use card::{Card, CardDensity, CardRow, ChartSeries};
+pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{

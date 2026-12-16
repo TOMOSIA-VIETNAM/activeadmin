@@ -31,6 +31,7 @@ const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) editor: Option<crate::Editor>,
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
@@ -63,6 +64,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            editor: None,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
@@ -362,6 +364,7 @@ impl Station {
     pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
         self.check_page_sizes()?;
         self.check_declarations()?;
+        let editor_links = self.editor_links(&ctx.environment)?;
         for resource in &mut self.resources {
             resource.place_currencies();
             if let Some(rows) = self.per_page {
@@ -375,7 +378,7 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
-        Ok(router.merge(web::router(ctx.clone(), self)))
+        Ok(router.merge(web::router(ctx.clone(), self, editor_links)))
     }
 
     fn check_page_sizes(&self) -> Result<()> {

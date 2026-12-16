@@ -17,7 +17,7 @@ mod records;
 mod search;
 mod totals;
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use axum::{
     extract::{DefaultBodyLimit, FromRef},
@@ -34,6 +34,7 @@ use crate::{resource::MAX_BYTES, Station};
 struct StationState {
     ctx: AppContext,
     station: Arc<Station>,
+    editor_links: Arc<HashMap<String, String>>,
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -43,7 +44,11 @@ impl FromRef<StationState> for AppContext {
     }
 }
 
-pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
+pub(crate) fn router(
+    ctx: AppContext,
+    station: Station,
+    editor_links: HashMap<String, String>,
+) -> Router {
     // Room for the biggest file any field takes; each upload is then held to
     // its own field's limit.
     let biggest = station
@@ -56,6 +61,7 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
     let state = StationState {
         ctx,
         station: Arc::new(station),
+        editor_links: Arc::new(editor_links),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))

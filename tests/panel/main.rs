@@ -27,6 +27,7 @@ mod deferred_filters;
 mod depends;
 mod display;
 mod duplicate;
+mod editor_links;
 mod empty_state;
 mod export;
 mod field_rules;
