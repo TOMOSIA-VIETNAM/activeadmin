@@ -11,6 +11,9 @@ use super::{
 };
 use crate::Id;
 
+/// Most records one background run may cover.
+pub(crate) const MOST_RECORDS_IN_BACKGROUND: usize = 10_000;
+
 type Outcome = Result<ActionResult, String>;
 type Handler = dyn Fn(ActionContext) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync;
 
@@ -110,6 +113,10 @@ pub struct CustomAction {
     pub(crate) view: Option<View>,
     /// Set by [`CustomAction::standalone`].
     pub(crate) standalone: bool,
+    /// Set by [`CustomAction::in_background`].
+    pub(crate) background: bool,
+    /// Set by [`CustomAction::chunk`].
+    pub(crate) chunk: Option<usize>,
     handler: Arc<Handler>,
 }
 
@@ -197,6 +204,8 @@ impl CustomAction {
             when: None,
             view: None,
             standalone: false,
+            background: false,
+            chunk: None,
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
     }
@@ -218,6 +227,55 @@ impl CustomAction {
     pub fn standalone(mut self) -> Self {
         self.standalone = true;
         self
+    }
+
+    /// Queue it instead of running it while the user waits: the panel answers
+    /// "Queued" at once and shows how far it has got, where it can be
+    /// cancelled. For many records, or a slow job, which would otherwise time
+    /// out. It may be run on up to 10,000 records at once.
+    ///
+    /// ```ignore
+    /// CustomAction::new("reindex", "Reindex", reindex).in_background()
+    /// ```
+    ///
+    /// It runs in this process, not in a queue that outlives it: a restart
+    /// ends the jobs that are running, and what it already did stays done. The
+    /// users' rights are checked when they press the button. What `run` hands
+    /// over besides the message, a file or a page to open, has nobody to be
+    /// handed to, and is dropped. See [`chunk`](CustomAction::chunk).
+    #[must_use]
+    pub fn in_background(mut self) -> Self {
+        self.background = true;
+        self
+    }
+
+    /// [`in_background`](CustomAction::in_background), with `size` records at a
+    /// time: `run` is called once for each batch, in order, with `ids` the
+    /// batch. A batch that fails is written down, with its reason, and the
+    /// next one goes ahead; cancelling stops after the batch that is running.
+    /// Without it, all the records are one batch.
+    ///
+    /// ```ignore
+    /// CustomAction::new("reindex", "Reindex", reindex).chunk(500)
+    /// ```
+    #[must_use]
+    pub fn chunk(mut self, size: usize) -> Self {
+        self.background = true;
+        self.chunk = Some(size);
+        self
+    }
+
+    /// Why this can't be run in the background as set up, if it can't.
+    pub(crate) fn wrong_background(&self) -> Option<String> {
+        match self.chunk {
+            Some(size) if !(1..=MOST_RECORDS_IN_BACKGROUND).contains(&size) => Some(format!(
+                "has a `chunk` of {size}: it takes 1 to {MOST_RECORDS_IN_BACKGROUND}"
+            )),
+            Some(_) if self.standalone => {
+                Some("is `standalone`, which has no records to cut into batches".to_string())
+            }
+            _ => None,
+        }
     }
 
     /// Ask for a value before running. Any field kind but `belongs_to` and

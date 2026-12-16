@@ -563,7 +563,12 @@ impl Resource {
             ));
         }
         for action in &self.actions {
-            if let Some(wrong) = action.wrong_dialog().or_else(|| action.wrong_standalone()) {
+            if let Some(wrong) = action
+                .wrong_dialog()
+                .map(str::to_string)
+                .or_else(|| action.wrong_standalone().map(str::to_string))
+                .or_else(|| action.wrong_background())
+            {
                 return Err(format!("action `{}` {wrong}", action.key));
             }
             if let Some((field, wrong)) = action

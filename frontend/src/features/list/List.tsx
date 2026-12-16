@@ -28,7 +28,8 @@ import TrashButtons from './TrashButtons';
 import { href } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
-import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
+import { useJobsSettled } from '../../lib/jobs';
+import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { withTrail } from '../record/relatedTrail';
 
 type Props = {
@@ -94,6 +95,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     return asked === null || (asked === '' && resource.without_all) ? usualScope(trashed) : asked;
   });
   const [version, setVersion] = useState(0);
+  // A job that stopped has likely changed what's listed.
+  const jobsSettled = useJobsSettled();
+  const seenSettled = useRef(jobsSettled);
+  useEffect(() => {
+    if (seenSettled.current === jobsSettled) return;
+    seenSettled.current = jobsSettled;
+    setVersion((v) => v + 1);
+  }, [jobsSettled]);
   // A held delete went through (or failed): load what is really there.
   const settled = useSettled();
   const settledSeen = useRef(settled);
@@ -101,7 +110,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     if (settled === settledSeen.current) return;
     settledSeen.current = settled;
     setVersion((v) => v + 1);
-  }, [settled]);
+  }, [jobsSettled]);
   // The chosen rows, from whichever pages they were chosen on.
   const [picked, setPicked] = useState<Row[]>([]);
   /** The row clicked last, where a Shift+click starts from. */
@@ -157,7 +166,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const runnable = judged.length > 0 ? judged.flatMap((r) => r._can!.actions) : undefined;
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
   // The trash is worked through one record at a time, so it has no limit.
-  const tooMany = !trashed && picked.length > MAX_PICKED;
+  // Only actions that run in the background take more than `MAX_PICKED`.
+  const reach = !trashed && resource.actions.some((a) => a.background && !a.standalone) ? MAX_PICKED_IN_BACKGROUND : MAX_PICKED;
+  const tooMany = !trashed && picked.length > reach;
+  const many = !trashed && picked.length > MAX_PICKED;
   // With the whole page picked, the rest may be wanted too.
   // Uncounted lists only say how many match once they've all been asked for.
   const matching = data?.total ?? found;
@@ -314,12 +326,12 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     everyRow((page) => {
       asked.set('page', String(page));
       return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
-    })
+    }, reach)
       // Unless what's listed changed meanwhile.
       .then((all) => {
         if (from !== listing.current) return;
         setFound(all.length);
-        if (all.length <= MAX_PICKED) setPicked(all);
+        if (all.length <= reach) setPicked(all);
       })
       .catch(onError)
       .finally(() => setGathering(false));
@@ -515,11 +527,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           <div className={`${barPosition} ${docked ? PHONE_DOCK : toolbar ? 'max-sm:hidden sm:invisible' : ''} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
             <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
             {offerAll &&
-              (matching !== undefined && matching > MAX_PICKED ? (
+              (matching !== undefined && matching > reach ? (
                 <span className="text-slate-500">
                   {data.total === null
-                    ? t('list.too_many_matching', { max: MAX_PICKED })
-                    : t('list.too_many_to_select', { count: matching, max: MAX_PICKED })}
+                    ? t('list.too_many_matching', { max: reach })
+                    : t('list.too_many_to_select', { count: matching, max: reach })}
                 </span>
               ) : (
                 <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" disabled={gathering} onClick={pickAll}>
@@ -531,15 +543,15 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                 {t('list.clear_selection')}
               </button>
             )}
-            {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: MAX_PICKED })}</span>}
+            {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: reach })}</span>}
             <fieldset disabled={tooMany} className="contents">
               {trashed ? (
                 <TrashButtons resource={resource} ids={selected} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
               ) : (
                 <>
-                  {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                  <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={runnable} rows={judged} onDone={done} onError={onError} />
-                  {resource.can.delete && (
+                  {bulk && !many && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
+                  <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={many ? resource.actions.filter((a) => a.background).map((a) => a.key) : runnable} rows={judged} onDone={done} onError={onError} />
+                  {resource.can.delete && !many && (
                     <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
                   )}
                 </>

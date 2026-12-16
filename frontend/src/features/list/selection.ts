@@ -5,6 +5,9 @@ import type { Id, List, Row } from '../../api/api';
 /** The most the server acts on at once: `MAX_RECORDS` in `web/actions.rs`. */
 export const MAX_PICKED = 500;
 
+/** The most an action that runs in the background acts on: `MOST_RECORDS_IN_BACKGROUND`. */
+export const MAX_PICKED_IN_BACKGROUND = 10_000;
+
 /** Pick or unpick `rows`, leaving the others as they are. */
 export function pick(picked: Row[], rows: Row[], on: boolean): Row[] {
   const ids = new Set<Id>(rows.map((r) => r.id));
@@ -35,12 +38,12 @@ export function refresh(picked: Row[], page: Row[]): Row[] {
 export const PAGE_SIZE = 100;
 
 /** Every row of a list, asking for one page after another. */
-export async function everyRow(page: (number: number) => Promise<List>): Promise<Row[]> {
+export async function everyRow(page: (number: number) => Promise<List>, limit = MAX_PICKED): Promise<Row[]> {
   let all: Row[] = [];
   for (let number = 1; ; number++) {
     const { rows, more } = await page(number);
     // A row added meanwhile pushes others on to the next page: pick them once.
     all = pick(all, rows, true);
-    if (!more || rows.length === 0 || all.length > MAX_PICKED) return all;
+    if (!more || rows.length === 0 || all.length > limit) return all;
   }
 }

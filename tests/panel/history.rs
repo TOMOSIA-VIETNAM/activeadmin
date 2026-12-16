@@ -139,3 +139,46 @@ async fn refuses_a_history_table_without_its_columns() {
     let station = Station::new("Test").history::<categories::Entity, categories::ActiveModel>();
     assert!(station.mount(Router::new(), &ctx).is_err());
 }
+
+#[tokio::test]
+async fn a_background_action_is_noted_for_the_records_of_the_batches_that_went_well() {
+    let action = CustomAction::new("ping", "Ping", |_, ids| async move {
+        // The batch of the first record fails.
+        if ids.iter().any(|id| id.to_string() == "1") {
+            Err("no".to_string())
+        } else {
+            Ok("pong".to_string())
+        }
+    })
+    .chunk(1);
+    let app = app_with_history(products_resource().action(action)).await;
+    let mut ids = Vec::new();
+    for name in ["A", "B"] {
+        ids.push(app.product(name, 1).await);
+    }
+    let (status, _) = app
+        .post(&format!("{PRODUCTS}/actions/ping"), json!({ "ids": ids }))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    for _ in 0..200 {
+        let jobs = app.get("/admin/api/jobs").await.1;
+        if jobs["jobs"][0]["status"] != "running" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    let actions = |id: i64| {
+        let app = &app;
+        async move {
+            let entries = app.get(&format!("{PRODUCTS}/{id}/history")).await.1;
+            entries
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["action"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(actions(ids[0]).await, ["create"]);
+    assert_eq!(actions(ids[1]).await, ["action", "create"]);
+}

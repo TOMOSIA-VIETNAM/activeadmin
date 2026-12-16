@@ -6,6 +6,7 @@ use super::StationState;
 use crate::i18n::{self, Messages};
 
 /// The language of one request.
+#[derive(Clone)]
 pub(super) struct Lang {
     pub code: String,
     pub messages: Arc<Messages>,

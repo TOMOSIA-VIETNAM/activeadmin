@@ -12,6 +12,7 @@ mod error;
 mod export;
 mod files;
 mod history;
+mod jobs;
 mod locale;
 mod meta;
 mod pages;
@@ -38,6 +39,7 @@ struct StationState {
     station: Arc<Station>,
     editor_links: Arc<HashMap<String, String>>,
     density: Density,
+    jobs: Arc<jobs::Jobs>,
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -67,6 +69,7 @@ pub(crate) fn router(
         station: Arc::new(station),
         editor_links: Arc::new(editor_links),
         density,
+        jobs: Arc::default(),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
@@ -81,6 +84,8 @@ pub(crate) fn router(
         .route("/resources/{name}/options/{field}", get(records::options))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
+        .route("/jobs", get(jobs::list))
+        .route("/jobs/{id}/cancel", post(jobs::cancel))
         .route("/resources/{name}/bulk", post(bulk::edit))
         .route("/resources/{name}/bulk-delete", post(bulk::delete))
         .route(

@@ -33,6 +33,7 @@ use crate::{
 
 pub use access::{Action, Rows};
 pub use checks::Errors;
+pub(crate) use custom_action::MOST_RECORDS_IN_BACKGROUND;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
 pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};

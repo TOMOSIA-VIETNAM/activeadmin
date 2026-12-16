@@ -101,6 +101,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 if action.destructive {
                     shown["destructive"] = true.into();
                 }
+                if action.background {
+                    shown["background"] = true.into();
+                }
                 if let Some(text) = &action.confirm_text {
                     shown["confirm_text"] = text.as_str().into();
                 }
