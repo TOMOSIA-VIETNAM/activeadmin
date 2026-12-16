@@ -1,0 +1,433 @@
+import Callouts from '../../components/Callouts';
+import PageTitle from '../../components/PageTitle';
+import DiscreetInformation from './DiscreetInformation';
+import { clearDependents } from '../../fields/values/depends';
+import { addTags } from '../../fields/values/tags';
+import Crumbs from '../../components/Crumbs';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
+import FieldError from '../../components/FieldError';
+import useConfirm from '../../components/useConfirm';
+import { componentFor } from '../../fields/Custom';
+import ErrorPage, { LoadFailed } from '../../app/ErrorPage';
+import { Input, Value } from '../../fields';
+import { recordMessage, t } from '../../lib/i18n';
+import { recordFailure } from './recordFailure';
+import { listPage } from '../list/listUrl';
+import { withoutItemErrors } from '../../fields/values/repeater';
+import FieldGrid from './FieldGrid';
+import { rowClass } from './layout';
+import Sections from './Sections';
+import { follow, go, guard, href } from '../../app/route';
+import { formTrail, withTrail } from './relatedTrail';
+import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
+
+type Props = {
+  resource: Resource;
+  resources: Resource[];
+  query: string;
+  id?: string;
+  /**
+   * For a new record: the id and resource of the page it was started from, or
+   * the record to `copy`.
+   */
+  start?: URLSearchParams;
+  onError: (e: unknown) => void;
+};
+
+const jsonText = (value: unknown) => (value === null ? '' : JSON.stringify(value, null, 2));
+
+/** A loaded record as the form edits it: JSON as text. */
+const editable = (fields: Field[], row: Row): Record<string, unknown> => ({
+  ...row,
+  ...Object.fromEntries(fields.filter((f) => f.kind === 'json').map((f) => [f.key, jsonText(row[f.key])])),
+});
+
+/** What a new record's form starts with. */
+const defaults = (fields: Field[]) =>
+  Object.fromEntries(
+    fields
+      .filter((f) => f.default !== null)
+      .map((f) => [f.key, f.kind === 'json' ? jsonText(f.default) : f.default]),
+  );
+
+/** `text` from the address as the form holds it, or nothing if it can't be. */
+function fromAddress(field: Field, text: string): unknown {
+  switch (field.kind) {
+    case 'boolean':
+    case 'stamp':
+      return text === 'true' ? true : text === 'false' ? false : undefined;
+    case 'money':
+      return /^-?\d+$/.test(text) ? text : undefined;
+    case 'number':
+      return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
+    case 'select':
+      return field.options.some((o) => o.value === text) ? text : undefined;
+    case 'multi_select': {
+      const chosen = text.split(',');
+      const known = field.options.map((o) => o.value);
+      return chosen.every((value) => known.includes(value)) ? chosen : undefined;
+    }
+    case 'tags':
+      return addTags([], text, field.only_suggestions ? field.suggestions : undefined);
+    case 'many_to_many':
+      // Ids as the server sends them, so the boxes tick.
+      return text.split(',').filter(Boolean).map((id) => (/^\d+$/.test(id) ? Number(id) : id));
+    default:
+      return text;
+  }
+}
+
+/** What a link asks a new record to start with, as far as it's allowed to. */
+const prefilled = (fields: Field[], allowed: string[], start?: URLSearchParams) =>
+  Object.fromEntries(
+    fields
+      .filter((f) => allowed.includes(f.key))
+      .flatMap((f) => {
+        const text = start?.get(`v.${f.key}`);
+        const value = text == null ? undefined : fromAddress(f, text);
+        return value === undefined ? [] : [[f.key, value]];
+      }),
+  );
+
+/** About as wide as what goes into them; the others take the whole column. */
+const SIZES: Partial<Record<Field['kind'], string>> = {
+  number: 'sm:max-w-56',
+  date: 'sm:max-w-56',
+  time: 'sm:max-w-56',
+  money: 'sm:max-w-xs',
+  datetime: 'sm:max-w-sm',
+  color: 'sm:max-w-sm',
+  password: 'sm:max-w-sm',
+  select: 'sm:max-w-sm',
+  belongs_to: 'sm:max-w-sm',
+  many_to_many: 'sm:max-w-md',
+  // As tall as a text box, so a tick sits level with its label.
+  stamp: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
+  boolean: 'flex min-h-8 pointer-coarse:min-h-10 items-center',
+};
+
+/** An app's own component, and a row of radio buttons, keep the room. */
+const sizeOf = (field: Field) =>
+  componentFor(field)?.edit || (field.kind === 'select' && field.radio) ? undefined : SIZES[field.kind];
+
+/** A value as it'd be saved, so typing something and undoing it isn't a change. */
+const same = (value: unknown) => {
+  if (value === null || value === undefined || value === false || value === '') return '';
+  // The order things were ticked in doesn't matter.
+  if (Array.isArray(value)) return value.map(String).sort().join();
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+};
+
+const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
+  Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
+
+export default function Form({ resource, resources, query, id, start, onError }: Props) {
+  const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
+  const base = href(resource.name);
+  // The relations the address fills in, and where it came from.
+  const given = fields.filter((f) => f.kind === 'belongs_to' && start?.has(f.key));
+  const from = start?.get('from');
+  const parent = from && given.length > 0 ? href(`${from}/${start!.get(given[0].key)}`) : undefined;
+  // The record a new one is being filled in from.
+  const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
+  const source = copy ?? id;
+  const expected = parent ? `${from}/${start!.get(given[0].key)}/${given[0].key}` : undefined;
+  const related = useRelatedBreadcrumbs(resource.name, source, source ? query : formTrail(query, expected), resources);
+  const back = source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name));
+  const [values, setValues] = useState<Record<string, unknown> | undefined>(
+    source
+      ? undefined
+      : {
+          ...defaults(fields),
+          ...prefilled(fields, resource.prefill, start),
+          ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])),
+        },
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Why a save was refused, when it isn't about one field.
+  const [refusal, setRefusal] = useState('');
+  const [saving, setSaving] = useState(false);
+  const { dialog, ask } = useConfirm();
+  const [uploads, setUploads] = useState(0);
+  // Files as they were loaded: sending one back unchanged isn't needed.
+  const [saved, setSaved] = useState<Row>();
+  // The heading keeps the saved title while the user edits.
+  const [title, setTitle] = useState<string>();
+  // The record as someone else saved it while this form was open.
+  const [theirs, setTheirs] = useState<Row>();
+  // Editing, not copying: the record says what doesn't apply or is locked.
+  const hidden = (id && saved?._hidden) || [];
+  const locked = (id && saved?._locked) || [];
+  const shown = fields.filter((f) => !hidden.includes(f.key));
+
+  // The form as it was opened, to tell whether leaving would lose anything.
+  const opened = useRef(values);
+  const done = useRef(false);
+  const unsaved = useRef<() => boolean>(() => false);
+  unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
+  useEffect(() => guard(() => unsaved.current()), []);
+
+  const saveButton = useRef<HTMLButtonElement>(null);
+  // ⌘S / Ctrl S saves, in place of the browser saving the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      // Not from under a dialog. A click does nothing while Save is disabled.
+      if (!e.repeat && !document.querySelector('dialog[open]')) saveButton.current?.click();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const show = (row: Row) => {
+    setSaved(row);
+    if (row._title) setTitle(titleOf(resource, id!, row));
+    opened.current = editable(fields, row);
+    setValues(opened.current);
+  };
+
+  /** Start a new record with what may be copied from `row`. */
+  const fill = (row: Row) => {
+    setSaved(row);
+    setTitle(titleOf(resource, copy!, row));
+    const loaded = editable(fields, row);
+    const copied = fields.filter((f) => resource.duplicate!.includes(f.key));
+    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) };
+    setValues(opened.current);
+  };
+
+  // Why there's no record to start from.
+  const [failed, setFailed] = useState<Error>();
+  const load = () => {
+    if (!source) return;
+    setFailed(undefined);
+    request<Row>(endpoint(resource, source))
+      .then(copy ? fill : show)
+      .catch((e: Error) => (e instanceof ApiError && e.status === 401 ? onError(e) : setFailed(e)));
+  };
+  useEffect(load, []);
+
+  const savedPage = (record: Row) => {
+    const destination = id ? resource.after_update : resource.after_create;
+    const show = `${base}/${record.id}`;
+    if (destination === 'index') return listPage(resource.name);
+    if (destination === 'edit') return `${show}/edit`;
+    if (destination && typeof destination === 'object') return destination.path;
+    if (destination === 'show') return withTrail(show, related.trail);
+    return parent ? (related.parent ?? parent) : withTrail(show, related.trail);
+  };
+
+  const nextForm = () => {
+    const query = parent && new URLSearchParams([
+      ...given.map((f) => [f.key, start!.get(f.key)!]),
+      ['from', from!],
+    ]);
+    return `${base}/new${query ? `?${query}` : ''}`;
+  };
+
+  /** Save what's in the form over `version` of the record. */
+  const save = (version?: unknown, another = false) => {
+    setSaving(true);
+    setErrors({});
+    setRefusal('');
+    setTheirs(undefined);
+    const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
+    const body = { ...values };
+    delete body._discreet;
+    if (version !== undefined) body._version = version;
+    for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
+    request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
+      .then((row) => {
+        done.current = true;
+        if (another) {
+          go(nextForm(), t('form.created_continue'), { revisit: true });
+        } else {
+          follow(savedPage(row), recordMessage(resource.name, id ? 'updated' : 'created'), { revisit: true });
+        }
+      })
+      .catch((e) => {
+        // Changed meanwhile: fetch it, to say what's different.
+        if (id && e instanceof ApiError && e.status === 409) {
+          return request<Row>(endpoint(resource, id))
+            .then(setTheirs)
+            .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
+        }
+        const failure = id ? 'update_failed' : 'create_failed';
+        if (!(e instanceof ApiError && e.status === 422)) {
+          return onError(recordFailure(resource.name, failure, e));
+        }
+        const wrong = Object.entries(e.fields);
+        setErrors(e.fields);
+        // Take them to the first thing to put right, once its tab is open.
+        const first = shown.find((f) => e.fields[f.key]);
+        if (first) {
+          setTimeout(() => {
+            const input = document.getElementById(first.key);
+            input?.scrollIntoView({ block: 'center' });
+            input?.focus({ preventScroll: true });
+          });
+        }
+        // What isn't about an input on this form is said below it.
+        const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
+        const detail = wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message;
+        setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
+      })
+      .finally(() => setSaving(false));
+  };
+
+  const confirmSave = (version?: unknown, another = false) => {
+    if (!values || saving || uploads > 0) return;
+    if (!resource.confirm_on_save) return save(version, another);
+    const overwrite = version !== undefined;
+    ask({
+      label: t('form.confirm_save'),
+      submit: t(overwrite ? 'conflict.overwrite' : 'actions.save'),
+      text: t(overwrite ? 'form.confirm_overwrite' : id ? 'form.confirm_update' : 'form.confirm_create'),
+      onYes: () => save(version, another),
+    });
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const another = !id && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another';
+    confirmSave(undefined, another);
+  };
+
+  /** The fields they changed since this form loaded the record. */
+  const changed =
+    theirs && saved ? shown.filter((f) => JSON.stringify(theirs[f.key]) !== JSON.stringify(saved[f.key])) : [];
+
+  if (failed) return <LoadFailed error={failed} list={listPage(resource.name)} onRetry={load} />;
+  // Better said now than when saving.
+  const allowed = id ? !saved || (saved._can ?? resource.can).update : resource.can.create;
+  if (!allowed) {
+    return (
+      <ErrorPage title={saved?._trashed ? t('list.in_trash') : t('errors.not_allowed')}>
+        {id && <a href={back} className="btn">{t('actions.view')}</a>}
+        <a href={listPage(resource.name)} className="btn">{t('actions.to_list')}</a>
+      </ErrorPage>
+    );
+  }
+
+  const heading = id
+    ? title
+      ? t('form.edit_record', { title })
+      : t('form.edit_title', { resource: resource.label, id })
+    : copy && title
+      ? t('form.duplicate_title', { title })
+      : t('form.new_title', { resource: resource.label });
+
+  return (
+    <>
+      <Crumbs
+        links={[
+          ...related.links,
+          { href: listPage(resource.name), label: resource.label },
+          ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
+        ]}
+        current={t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
+      />
+      <PageTitle text={heading} />
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
+        {id && <DiscreetInformation row={saved} />}
+      </div>
+      <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
+      {dialog}
+      {values && (
+        <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
+          <Sections
+            resource={resource}
+            fields={shown}
+            errors={errors}
+            render={(group, side) => (
+              <FieldGrid fields={group} side={side}>
+                {(f, stacked) => (
+                  <div className={rowClass(stacked)}>
+                    <label htmlFor={f.key} className="pt-1.5 text-sm font-medium text-slate-700">
+                      {f.label}
+                      {/* A saved password may be left blank. */}
+                      {f.required && !locked.includes(f.key) && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
+                    </label>
+                    {/* The record it's being added to is settled. */}
+                    <fieldset className="min-w-0 max-w-3xl" disabled={parent !== undefined && given.includes(f)}>
+                      {locked.includes(f.key) ? (
+                        // As it's stored, whatever kind it is: there's nothing to type into.
+                        <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
+                          <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />
+                        </div>
+                      ) : (
+                        <div className={sizeOf(f)}>
+                          <Input
+                            field={f}
+                            record={values}
+                            value={values[f.key]}
+                            onChange={(v) =>
+                              setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
+                            }
+                            choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
+                            uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
+                            savedUrl={
+                              source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
+                                ? `${endpoint(resource, source)}/files/${f.key}`
+                                : undefined
+                            }
+                            errors={errors}
+                            onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
+                            onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+                            onError={onError}
+                          />
+                        </div>
+                      )}
+                      {f.help && <p className="mt-1 text-sm text-slate-500">{f.help}</p>}
+                      <FieldError message={errors[f.key]} />
+                      {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
+                    </fieldset>
+                  </div>
+                )}
+              </FieldGrid>
+            )}
+          />
+          {theirs && (
+            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
+              <p className="mt-1">{t('conflict.title')}</p>
+              {changed.length > 0 && (
+                <p className="mt-1">{t('conflict.changed', { fields: changed.map((f) => f.label).join(', ') })}</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    show(theirs);
+                    setTheirs(undefined);
+                  }}
+                >
+                  {t('conflict.reload')}
+                </button>
+                <button type="button" className="btn" disabled={saving || uploads > 0} onClick={() => confirmSave(theirs._version)}>
+                  {t('conflict.overwrite')}
+                </button>
+              </div>
+            </div>
+          )}
+          {refusal && (
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {refusal}
+            </p>
+          )}
+          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
+            <a href={back} className="btn">{t('actions.cancel')}</a>
+            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
+            {!id && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+              {t('form.save_and_create_another')}
+            </button>}
+          </div>
+        </form>
+      )}
+    </>
+  );
+}

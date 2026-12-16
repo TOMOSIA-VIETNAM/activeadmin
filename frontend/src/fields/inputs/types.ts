@@ -1,0 +1,34 @@
+import type { ReactNode } from 'react';
+import type { Field } from '../../api/api';
+
+export type InputProps = {
+  field: Field;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  /** Where a `belongs_to` field loads its choices from. */
+  choicesUrl: string;
+  /** Where a `file` field sends its file. */
+  uploadUrl: string;
+  /** The values around it, for a field another one says something about. */
+  record?: Record<string, unknown>;
+  /** Where the file already saved in a `file` field can be fetched. */
+  savedUrl?: string;
+  /** The form's messages, for a field that has parts of its own. */
+  errors?: Record<string, string>;
+  /** Told when a field's parts are added, removed or moved. */
+  onReshape?: () => void;
+  /** Told when an upload starts and ends, so the form can wait for it. */
+  onBusy?: (busy: boolean) => void;
+  onError: (e: unknown) => void;
+};
+
+/** Draws the input of a kind. */
+export type Take = (props: InputProps) => ReactNode;
+
+/** What a plain `<input>` of a field has. */
+export const boxOf = (field: Field) => ({
+  id: field.key,
+  name: field.key,
+  className: 'input',
+  placeholder: field.placeholder ?? undefined,
+});

@@ -1,0 +1,365 @@
+import type { Display } from '../lib/display';
+import { chosenLocale } from '../lib/i18n';
+
+export type Step = { at: number; label: string };
+export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: Tone; step?: number };
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview';
+
+export type Field = {
+  /** A `rich_text` field that pictures can be put into. */
+  pictures: boolean;
+  /** What a `file` field takes: types and extensions. */
+  accept?: string[];
+  /** The biggest file a `file` field takes, in bytes, if it says. */
+  max_size?: number;
+  key: string;
+  label: string;
+  kind: Kind;
+  /** `group` is the heading a choice is listed under. */
+  options: { value: string; label: string; group?: string }[];
+  /** A `select` shown as radio buttons. */
+  radio?: boolean;
+  /** The colors the app gave its choices. */
+  tones?: Record<string, Tone>;
+  toggle?: boolean;
+  protocol?: 'mailto' | 'tel';
+  rows?: number;
+  /** What a `code` field is written in. */
+  language?: string;
+  /** The only keys a `key_value` field has. */
+  fixed_keys?: string[];
+  /** The fields of each item of a `repeater`. */
+  items?: Field[];
+  /** The item field whose value heads an item. */
+  item_title?: string;
+  /** What a `key_value` field heads its columns. */
+  key_label?: string;
+  value_label?: string;
+  /** Set on a number shown as a bar. */
+  bar?: FieldBar;
+  add_label?: string;
+  remove_label?: string;
+  /** What to show in the empty value of a fixed key. */
+  row_hints?: Record<string, string>;
+  revealable?: boolean;
+  /** A `datetime` told as how long ago. */
+  relative?: boolean;
+  /** The app works out the choices, so a form asks for them again. */
+  dynamic?: boolean;
+  /** The fields its choices follow. */
+  depends_on?: string[];
+  /** What `tags` offer while typing, and whether nothing else is taken. */
+  suggestions?: string[];
+  only_suggestions?: boolean;
+  /** The currency of `money`, or the field of the record that says it. */
+  currency?: string;
+  currency_in?: string;
+  decimals?: Record<string, number>;
+  target: { resource: string; display: string } | null;
+  required: boolean;
+  readonly: boolean;
+  sortable: boolean;
+  searchable: boolean;
+  searchable_individually?: boolean;
+  filterable: boolean;
+  /** Whether its filter takes several options, separated by commas. */
+  filter_many: boolean;
+  /** What its filter is set to when the list opens. */
+  filter_default: string | null;
+  on_index: boolean;
+  link_to_record?: boolean;
+  visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
+  on_show: boolean;
+  on_form: boolean;
+  /** Changed right in the list. */
+  inline_editable: boolean;
+  help: string | null;
+  placeholder: string | null;
+  default: unknown;
+  width?: 'full' | 'two_thirds' | 'half' | 'third';
+  /** The label goes above the field. */
+  stacked?: boolean;
+  /** Index into the resource's sections. */
+  section: number | null;
+  /** Drawn by the app's own script, registered under this name. */
+  component: string | null;
+  /** For a count or sum: what it's over, and where it leads. */
+  tally?: { resource: string; key: string; to: 'list' | 'record' | null };
+};
+
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
+
+export type HasMany = { resource: string; key: string; lazy?: boolean };
+export type CustomAction = {
+  /** Runs on no record; its button is at the top of the list. */
+  standalone?: boolean;
+  key: string;
+  label: string;
+  confirm: boolean;
+  fields: Field[];
+  /** Hard to undo, so its buttons are red. */
+  destructive?: boolean;
+  /** What has to be typed to run it. */
+  confirm_text?: string;
+  /** What running it will do. */
+  description?: string;
+  /** What the button that runs it is called, if not by its own name. */
+  confirm_label?: string;
+  wide?: boolean;
+  closes_on_backdrop?: boolean;
+  /** The one page it has a button on; both if not given. */
+  view?: 'index' | 'show';
+};
+/** A filter the app wrote. Without choices, the user types the value. */
+export type CustomFilter = {
+  key: string;
+  label: string;
+  choices: { value: string; label: string }[] | null;
+  /** Whether several of them may be picked. */
+  many: boolean;
+  default: string | null;
+};
+/** A box of words above a page. */
+export type Callout = {
+  id: string;
+  tone: Tone;
+  text: string;
+  link: { label: string; url: string } | null;
+  dismissible: boolean;
+  /** Only for the records it holds for, which say so in `_callouts`. */
+  on_record: boolean;
+};
+export type Resource = {
+  /** The local source link when enabled in Loco development mode. */
+  editor_url?: string | null;
+  description?: string | null;
+  click_row_to_view?: boolean;
+  callouts: Callout[];
+  /** What an empty list says, in place of the usual words. */
+  /** Filters apply on pressing Apply, not at each change. */
+  defer_filters: boolean;
+  refresh_every_ms?: number | null;
+  empty_state: { title: string; text: string | null } | null;
+  /** Whether the menu lists it. */
+  in_menu: boolean;
+  name: string;
+  label: string;
+  /** The menu heading it sits under. */
+  group: string | null;
+  icon: string | null;
+  fields: Field[];
+  confirm_on_save?: boolean;
+  /** Which fields go on each card on a phone, in display order. */
+  mobile_card?: string[] | null;
+  row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
+  row_actions?: string[];
+  /** Panels and tabs that group the fields. */
+  sections: { label: string; tab: boolean; side: boolean }[];
+  section_nav?: boolean;
+  has_many: HasMany[];
+  after_create?: SaveDestination | null;
+  after_update?: SaveDestination | null;
+  scopes: { key: string; label: string }[];
+  /** The tab the list opens on, if not "All". */
+  default_scope: string | null;
+  without_all: boolean;
+  filters: CustomFilter[];
+  /** Whether the list can be downloaded as CSV. */
+  exportable: boolean;
+  /** The order the list starts in. */
+  sort: { key: string; descending: boolean }[];
+  per_page: number;
+  density?: Density;
+  page_sizes: number[];
+  /** Whether records show who changed them. */
+  history: boolean;
+  /** Whether deleting moves records to a trash. */
+  trash: boolean;
+  /** The fields this user may change on many records at once. */
+  bulk: string[];
+  /** The fields a copy of a record starts with; `null` if it can't be copied. */
+  duplicate: string[] | null;
+  /** The fields a link may fill on a new record. */
+  prefill: string[];
+  /** The custom actions this user may run. */
+  actions: CustomAction[];
+  /** What the signed-in user may do besides reading. */
+  can: { create: boolean; update: boolean; delete: boolean };
+};
+/** A page of the app's own. */
+export type BreadcrumbLink = { label: string; href: string };
+export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
+export type Bar = { label: string; value: number };
+export type Density = 'tight' | 'normal' | 'relaxed';
+type RecordCard = { empty: string; density: Density };
+export type CardCell = string | number | boolean | null;
+export type TableCard = RecordCard & {
+  resource: string | null;
+  headers: string[];
+  rows: { cells: CardCell[]; record: Id | null }[];
+};
+export type ListCard = RecordCard & { resource: string; fields: string[]; rows: Row[] };
+export type MetricDisplay = {
+  prefix: string | null;
+  suffix: string | null;
+  format: { style: 'compact' } | { style: 'decimal'; digits: number } | null;
+  trend: { change: number | null } | null;
+};
+export type Chart = {
+  kind: 'line' | 'area' | 'column' | 'stacked' | 'pie' | 'donut';
+  labels: string[];
+  series: { label: string; values: (number | null)[] }[];
+};
+export type Card = {
+  key: string;
+  label: string;
+  divider?: string;
+  size?: { cols: number; rows: number };
+  display_header?: boolean;
+  error?: string;
+  data?:
+    | { value: unknown; display?: MetricDisplay }
+    | { bars: Bar[] }
+    | { table: TableCard }
+    | { list: ListCard }
+    | { chart: Chart; empty: string };
+};
+export type DiscreetItem =
+  | { kind: 'id' }
+  | { kind: 'timestamps'; values: { key: 'created_at' | 'updated_at'; value: string }[] }
+  | { kind: 'link'; key: string; label: string; url: string; icon: string | null };
+
+/** A record's primary key: a number, or a UUID as text. */
+export type Id = number | string;
+export type Row = {
+  _public_url?: string;
+  id: Id;
+  /** A name per foreign key; a list of them for a many-to-many. */
+  _labels?: Record<string, string | string[]>;
+  /** Values as the app words them, by field. */
+  _formatted?: Record<string, string>;
+  /** What to call the record, if its resource names a column for that. */
+  _title?: unknown;
+  /** Which version this is, if its resource notices edit conflicts. */
+  _version?: unknown;
+  _discreet?: DiscreetItem[];
+  /** The callouts that hold for this record. */
+  _callouts?: string[];
+  /** What the user may do with this record, if that differs between records. */
+  _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[] };
+  /** Fields that can't be changed on this record. */
+  _locked?: string[];
+  /** Fields that don't apply to this record. */
+  _hidden?: string[];
+  /** Fields left off its page for having no value. */
+  _blank?: string[];
+  /** Set on a record that's in the trash. */
+  _trashed?: boolean;
+} & Record<string, unknown>;
+export type Choice = { id: Id; label: string; group?: string };
+export type List = {
+  rows: Row[];
+  /** `null`, as is `total_pages`, on a list that isn't counted. */
+  total: number | null;
+  page: number;
+  total_pages: number | null;
+  /** Whether there is a next page. */
+  more: boolean;
+  /** Rows per tab, by scope; "All" is under ''. */
+  scope_counts?: Record<string, number>;
+};
+
+const TOKEN = 'stationmaster_token';
+export const session = {
+  get: () => localStorage.getItem(TOKEN),
+  set: (token: string) => localStorage.setItem(TOKEN, token),
+  clear: () => localStorage.removeItem(TOKEN),
+};
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Messages per field, for validation failures. */
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+/** `fetch` as the signed-in user, throwing an [`ApiError`] on failure. */
+async function send(url: string, init: RequestInit, type: string): Promise<Response> {
+  const token = session.get();
+  const chosen = chosenLocale();
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': type,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(chosen ? { 'X-Locale': chosen } : {}),
+    },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(data?.message ?? `HTTP ${res.status}`, res.status, data?.errors);
+  }
+  return res;
+}
+
+export async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
+  const init = { method, body: body === undefined ? undefined : JSON.stringify(body) };
+  const res = await send(url, init, 'application/json');
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** Store a file, returning the path to save in the record. */
+export async function upload(url: string, file: File): Promise<string> {
+  const target = `${url}?${new URLSearchParams({ filename: file.name })}`;
+  const res = await send(target, { method: 'POST', body: file }, 'application/octet-stream');
+  return (await res.json()).path;
+}
+
+export const blobOf = async (url: string) => (await send(url, {}, 'application/json')).blob();
+
+/** Save a file to the user's computer. */
+function save(blob: Blob, filename: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/** Save what's at `url`. A plain link couldn't send the token. */
+export async function download(url: string, filename: string) {
+  save(await blobOf(url), filename);
+}
+
+/** What a custom action sends back. */
+export type ActionDone = {
+  message: string;
+  /** A page to open next. */
+  redirect?: string;
+  /** A file to save, in base64. */
+  download?: { name: string; data: string };
+};
+
+/** Save a file sent inside a reply. */
+export function saveSent({ name, data }: NonNullable<ActionDone['download']>) {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  save(new Blob([bytes], { type: 'application/octet-stream' }), name);
+}
+
+export const fileName = (path: string) => path.split('/').pop() ?? path;
+
+/** An id short enough to read: a UUID's first part says which record it is. */
+export const shortId = (id: Id) => (typeof id === 'string' && id.length === 36 ? id.slice(0, 8) : String(id));
+
+/** The record's title, else `Products #12`. */
+export const titleOf = (resource: Resource, id: Id, row?: Row) =>
+  row?._title ? String(row._title) : `${resource.label} #${shortId(id)}`;
+
+export const endpoint = (resource: Resource, id?: Id) =>
+  `/admin/api/resources/${resource.name}${id === undefined ? '' : `/${id}`}`;

@@ -43,3 +43,8 @@
   last commit on main touching `frontend/` has its build after it.
 - Logic in the UI that can be kept apart from React has tests beside it, run
   with `npm test` in `frontend` (Node 22.18 or newer).
+- `frontend/src` is laid out by what code is for: `app/` (shell, routing, menus,
+  login), `api/` (server calls), `features/` (`list`, `record`, `actions`,
+  `dashboard`), `fields/` (`inputs`, `shown`, `widgets` and `values` for the
+  logic of each kind), `components/` (shared UI) and `lib/` (shared helpers:
+  dates, i18n, icons, markdown). A test sits next to the file it covers.

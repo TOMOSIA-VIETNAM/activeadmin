@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
-import App from './App';
+import App from './app/App';
 import './index.css';
-import { watchLinks } from './route';
+import { watchLinks } from './app/route';
 
 // Before the first render, which reads the address.
 watchLinks();

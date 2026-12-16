@@ -1,4 +1,4 @@
-import { type IconName, iconKind, PATHS } from '../icons';
+import { type IconName, iconKind, PATHS } from '../lib/icons';
 
 /** A small line drawing, in the colour of the text beside it. */
 export default function Icon({ name }: { name: IconName }) {
