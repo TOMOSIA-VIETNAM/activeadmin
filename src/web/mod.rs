@@ -20,6 +20,7 @@ mod pages;
 mod records;
 mod roles;
 mod search;
+mod through;
 mod totals;
 
 use std::{collections::HashMap, sync::Arc};

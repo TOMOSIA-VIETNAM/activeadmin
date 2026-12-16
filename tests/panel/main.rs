@@ -90,6 +90,7 @@ mod sorting;
 mod stamp;
 mod standalone_actions;
 mod tags;
+mod through;
 mod time;
 mod trash;
 mod undoable_delete;

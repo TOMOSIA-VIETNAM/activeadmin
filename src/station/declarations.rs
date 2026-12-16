@@ -260,6 +260,51 @@ impl Station {
             }
         }
         for field in &resource.fields {
+            let Some(through) = &field.through else {
+                continue;
+            };
+            let wrong = |why: String| Err(format!("`{}` {why}", field.key));
+            let followed = resource
+                .fields
+                .iter()
+                .find(|f| f.key == through.key && f.kind == Kind::BelongsTo);
+            let Some(target) = followed.and_then(|f| f.target.as_ref()) else {
+                return wrong(format!(
+                    "goes through `{}`, which isn't a `belongs_to` field of this resource",
+                    through.key
+                ));
+            };
+            let linked = relations::find(&self.resources, &target.resource);
+            if !linked.is_some_and(|l| l.fields.iter().any(|f| f.key == through.column)) {
+                return wrong(format!(
+                    "needs resource `{}` to declare a field `{}`",
+                    target.resource, through.column
+                ));
+            }
+            if resource.repo.nullable(&field.key).is_some() {
+                return wrong(
+                    "has the name of a column of this table, which it would hide".to_string(),
+                );
+            }
+            if field.target.is_some()
+                || field.link.is_some()
+                || field.compute.is_some()
+                || field.tally.is_some()
+                || field.holds_files()
+            {
+                return wrong(
+                    "must be an ordinary kind, not one that links or computes".to_string(),
+                );
+            }
+            if field.sortable || field.searchable || field.filterable || field.inline_editable {
+                return wrong(
+                    "can't be sorted, searched, filtered or edited: \
+                     its value isn't in this table"
+                        .to_string(),
+                );
+            }
+        }
+        for field in &resource.fields {
             let Some(tally) = &field.tally else {
                 continue;
             };

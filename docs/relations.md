@@ -81,6 +81,32 @@ otherwise to the record's page if `has_many` lists them there.
 `sum` takes integer and float columns, not decimals. Many-to-many links aren't
 counted, and a resource counting its own table can't sort by the figure.
 
+## Show a column of the linked record
+
+Show a column of the record a `belongs_to` field points at, as if it were one
+of this resource's own:
+
+```rust
+books::resource()
+    .field(Field::belongs_to("author_id", "authors", "name"))
+    .field(Field::text("author_bio").through("author_id", "bio"))
+    .field(Field::number("author_age").through("author_id", "age"))
+```
+
+`through` takes the `belongs_to` field to follow and the column to show. The
+field's own name is only what it's called here, so it can't be a column of this
+table. Its kind says how the value is shown, as for any column; give it one
+that suits the column, such as `Field::number` for an integer.
+
+A page takes one query for each such field, not one per row. It's read-only,
+and can't be sorted, searched or filtered, because the value isn't in this
+table. The other resource has to declare the column, and the user needs to be
+allowed to read it and see that column. The rows they can reach there apply
+too: a record outside them shows nothing, as does one in the trash. A user who
+may not read the other resource doesn't get the field.
+
+Editing the value from here isn't supported: change it on the other resource.
+
 ## Many-to-many
 
 Tie a record to any number of others through a join table, such as one made by
