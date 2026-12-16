@@ -10,7 +10,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, locale::Lang, totals, StationState};
+use super::{auth::Admin, error::Error, locale::Lang, through, totals, StationState};
 use crate::{
     resource::{
         relations::{self, Wanted},
@@ -128,6 +128,7 @@ async fn page_of(
     relations::load_links(&state.ctx.db, resource, &mut rows).await?;
     add_labels(admin, state, resource, &mut rows).await?;
     totals::add(admin, state, resource, &mut rows).await?;
+    through::add(admin, state, resource, &mut rows).await?;
     let mut rows: Vec<_> = rows
         .into_iter()
         .map(|row| present(resource, row, View::Index))
@@ -279,6 +280,7 @@ pub(super) async fn show(
     relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
     add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     totals::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
+    through::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     let timestamps = if resource
         .discreet
         .iter()
@@ -335,6 +337,7 @@ pub(super) async fn preview(
     relations::load_links(&state.ctx.db, &preview, rows).await?;
     add_labels(&admin, &state, &preview, rows).await?;
     totals::add(&admin, &state, &preview, rows).await?;
+    through::add(&admin, &state, &preview, rows).await?;
     let hidden_targets = admin.hidden_targets(&state, &preview).await;
     let mut shown = preview.present_preview(row.clone());
     let fields = shown.as_object_mut().expect("a record is an object");
@@ -423,9 +426,11 @@ async fn saved(
     // Writing it didn't need `Read`, so don't ask for it now.
     let resource = relations::find(&state.station.resources, name).ok_or(Error::NotFound)?;
     let theirs = resource.for_user(&state.ctx, &admin.pid).await;
-    let resource = &*totals::visible(admin, state, theirs).await;
+    let theirs = totals::visible(admin, state, theirs).await;
+    let resource = &*through::visible(admin, state, theirs).await;
     add_labels(admin, state, resource, std::slice::from_mut(&mut row)).await?;
     totals::add(admin, state, resource, std::slice::from_mut(&mut row)).await?;
+    through::add(admin, state, resource, std::slice::from_mut(&mut row)).await?;
     Ok(Json(resource.present(row)))
 }
 

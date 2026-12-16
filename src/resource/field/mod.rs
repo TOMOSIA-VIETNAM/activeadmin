@@ -27,6 +27,7 @@ mod source;
 mod stamp;
 mod tags;
 mod tally;
+mod through;
 mod time;
 mod tone;
 mod upload;
@@ -39,6 +40,7 @@ pub use format::View;
 pub use layout::Width;
 pub use look::Protocol;
 pub(crate) use tally::Tally;
+pub(crate) use through::Through;
 pub(crate) use time::{time_bound, time_of_day};
 pub use tone::Tone;
 pub(crate) use upload::safe_name;
@@ -233,6 +235,9 @@ pub struct Field {
     /// Set by [`Field::count`] and [`Field::sum`].
     #[serde(skip)]
     pub(crate) tally: Option<Tally>,
+    /// Set by [`Field::through`].
+    #[serde(skip)]
+    pub(crate) through: Option<Through>,
     /// Which of the resource's panels or tabs it's in.
     pub(crate) section: Option<usize>,
     /// Set by [`Field::component`].
@@ -321,6 +326,7 @@ impl Field {
             constraints: Constraints::default(),
             link: None,
             tally: None,
+            through: None,
             section: None,
             component: None,
             pictures: false,
@@ -669,10 +675,11 @@ impl Field {
     }
 
     fn stored_kind(&self) -> bool {
-        !matches!(
-            self.kind,
-            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview
-        )
+        self.through.is_none()
+            && !matches!(
+                self.kind,
+                Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview
+            )
     }
 
     /// Whether a submitted value may be saved.
