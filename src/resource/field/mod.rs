@@ -32,6 +32,7 @@ mod tally;
 mod through;
 mod time;
 mod tone;
+mod translations;
 mod upload;
 mod validation;
 
@@ -162,6 +163,9 @@ pub struct Field {
     /// Set by [`Field::depends_on`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) depends_on: Vec<String>,
+    /// Set by [`Field::translatable`]: the languages, the first the default.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) translations: Vec<String>,
     /// Set by [`Field::color`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) tones: BTreeMap<String, Tone>,
@@ -345,6 +349,7 @@ impl Field {
             compute: None,
             hasher: None,
             virtual_input: false,
+            translations: Vec::new(),
             rules: Rules::default(),
             constraints: Constraints::default(),
             link: None,

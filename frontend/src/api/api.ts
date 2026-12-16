@@ -52,6 +52,8 @@ export type Field = {
   dynamic?: boolean;
   /** The fields its choices follow. */
   depends_on?: string[];
+  /** A translatable field's languages, the first the default. */
+  translations?: string[];
   /** What `tags` offer while typing, and whether nothing else is taken. */
   suggestions?: string[];
   only_suggestions?: boolean;

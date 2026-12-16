@@ -1,6 +1,8 @@
 import { type Field, type Row } from '../api/api';
 import Custom, { componentFor } from './Custom';
+import { locale } from '../lib/i18n';
 import { shows } from './shown';
+import { pickTranslation } from './values/translations';
 
 export { moment, textOf } from './shown';
 
@@ -15,7 +17,17 @@ type ValueProps = {
 };
 
 /** How a stored value reads in the table and on the detail page. */
-export function Value({ field, row, recordUrl, large, interactive = true }: ValueProps) {
+export function Value(given: ValueProps) {
+  const { field } = given;
+  // A text for each language reads as the reader's, as far as there is one.
+  if (field.translations?.length) {
+    const text = pickTranslation(given.row[field.key], field.translations, locale());
+    return <Single {...given} row={{ ...given.row, [field.key]: text }} />;
+  }
+  return <Single {...given} />;
+}
+
+function Single({ field, row, recordUrl, large, interactive = true }: ValueProps) {
   const value = row[field.key];
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
     const own = shows[field.kind]?.blank;
