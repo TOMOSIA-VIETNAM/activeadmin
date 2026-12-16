@@ -133,6 +133,23 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Countries
+
+```rust
+Field::country("country_code").default("VN")
+Field::country("shipping_country").display_code().include_blank(false)
+```
+
+The form searches countries and territories by localized name or their two-letter
+code. Stationmaster stores assigned ISO 3166-1 alpha-2 codes in uppercase in a
+text column. Defaults are uppercase codes. Lists and record pages use
+localized names unless you call `.display_code()`. CSV and history use names.
+
+Optional countries can be cleared unless you call `.include_blank(false)`.
+Required countries have no blank choice. The code list comes from
+[Debian iso-codes](https://salsa.debian.org/iso-codes-team/iso-codes) and names
+come from [Unicode CLDR](https://cldr.unicode.org/).
+
 ### Avatars
 
 ```rust

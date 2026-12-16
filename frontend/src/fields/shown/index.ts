@@ -53,4 +53,8 @@ export const shows: Record<Kind, Show | undefined> = {
   stars: starsValue,
   external_image: externalImageValue,
   gravatar: externalImageValue,
+  country: ({ field, value }) => {
+    const code = String(value).toUpperCase();
+    return field.country?.display_code ? code : field.options.find((option) => option.value === code)?.label ?? code;
+  },
 };

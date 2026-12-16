@@ -14,11 +14,13 @@ type Props = {
   none: string;
   className: string;
   label?: string;
+  allowBlank?: boolean;
+  matchCode?: boolean;
 };
 
 /** Picks one of a fixed list: a plain dropdown while it's short. */
 export default function OptionSelect(props: Props) {
-  const { id, value, onChange, options, none, className, label } = props;
+  const { id, value, onChange, options, none, className, label, allowBlank = true, matchCode } = props;
   const [text, setText] = useState('');
 
   if (options.length <= SCROLLABLE) {
@@ -31,7 +33,7 @@ export default function OptionSelect(props: Props) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">{none}</option>
+        <option value="" disabled={!allowBlank}>{none}</option>
         {inGroups(options).map((run) =>
           run.group === undefined ? (
             run.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
@@ -47,7 +49,7 @@ export default function OptionSelect(props: Props) {
 
   const typed = text.toLowerCase();
   // In the order the app declared them, which may mean something.
-  const matches = options.filter((o) => o.label.toLowerCase().includes(typed));
+  const matches = options.filter((o) => o.label.toLowerCase().includes(typed) || (matchCode && o.value.toLowerCase().includes(typed)));
   const chosen = options.find((o) => o.value === value)?.label ?? value;
   return <Combobox {...props} shown={chosen} text={text} onText={setText} matches={matches} />;
 }

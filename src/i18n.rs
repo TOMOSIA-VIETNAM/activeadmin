@@ -231,7 +231,12 @@ impl Messages {
             *hint = self.get_or(&path, hint);
         }
         for choice in &mut translated.options {
-            choice.label = self.option_label(resource, &field.key, &choice.value, &choice.label);
+            let default = if field.kind == crate::Kind::Country {
+                self.get_or(&format!("countries.{}", choice.value), &choice.value)
+            } else {
+                choice.label.clone()
+            };
+            choice.label = self.option_label(resource, &field.key, &choice.value, &default);
             if let Some(group) = &choice.group {
                 let path = format!(
                     "resources.{}.option_groups.{}.{group}",
@@ -239,6 +244,11 @@ impl Messages {
                 );
                 choice.group = Some(self.get_or(&path, group));
             }
+        }
+        if field.kind == crate::Kind::Country {
+            translated
+                .options
+                .sort_by_cached_key(|choice| choice.label.to_lowercase());
         }
         translated
     }

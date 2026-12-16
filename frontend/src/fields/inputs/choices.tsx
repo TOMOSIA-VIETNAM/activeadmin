@@ -37,6 +37,19 @@ export const select: Take = ({ field, value, onChange }) => {
   return <OptionSelect {...boxOf(field)} value={text} onChange={onChange} options={field.options} none={t('form.choose')} />;
 };
 
+export const country: Take = ({ field, value, onChange }) => (
+  <OptionSelect
+    {...boxOf(field)}
+    label={field.label}
+    value={String(value ?? '').toUpperCase()}
+    onChange={onChange}
+    options={field.options}
+    none={t('form.choose_country')}
+    allowBlank={field.country?.include_blank ?? !field.required}
+    matchCode
+  />
+);
+
 export const multiSelect: Take = ({ field, value, onChange }) => (
   <Checkboxes id={field.key} label={field.label} options={field.options} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
 );

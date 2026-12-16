@@ -26,6 +26,7 @@ impl Resource {
                 Kind::ExternalImage | Kind::Gravatar if !self.repo.is_text(column) => {
                     Some("a text")
                 }
+                Kind::Country if !self.repo.is_text(column) => Some("a text"),
                 Kind::Stars if !self.repo.is_numeric(column) => Some("a numeric"),
                 Kind::Money if self.repo.integer_range(column).is_none() => Some("an integer"),
                 kind if kind.is_stored_as_json() && !self.repo.is_json(column) => Some("a JSON"),

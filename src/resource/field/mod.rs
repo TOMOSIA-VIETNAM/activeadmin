@@ -12,6 +12,7 @@ mod columns;
 mod computed;
 mod constraints;
 mod copyable;
+mod country;
 mod datetime;
 mod derive;
 mod external_image;
@@ -131,6 +132,8 @@ pub enum Kind {
     ExternalImage,
     /// An avatar looked up from an email address.
     Gravatar,
+    /// An ISO 3166-1 alpha-2 country or territory.
+    Country,
 }
 
 #[derive(Clone, Debug, Serialize)]
