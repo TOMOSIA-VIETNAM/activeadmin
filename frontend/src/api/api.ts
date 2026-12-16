@@ -184,6 +184,8 @@ export type Resource = {
   filters: CustomFilter[];
   /** Whether the list can be downloaded as CSV. */
   exportable: boolean;
+  /** It has one record, opened on its form, and no list. */
+  singleton?: boolean;
   /** What an export offers, for a resource that can be exported. */
   export: { formats: ('csv' | 'json' | 'xlsx')[]; columns: { key: string; label: string }[] } | null;
   /** The order the list starts in. */

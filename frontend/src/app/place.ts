@@ -6,26 +6,28 @@ export type Place =
   | { page: 'custom'; key: string }
   | { page: 'roles' }
   | { page: 'status' }
-  | { page: 'list' | 'new'; name: string }
+  | { page: 'list' | 'new' | 'single'; name: string }
   | { page: 'show' | 'edit'; name: string; id: string }
   /** The panel has nothing to show at all. */
   | { page: 'empty' }
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean }[]; pages: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[] };
 
 const NOT_FOUND: Place = { page: 'not_found' };
 
 /** `parts` are those of the address after `/admin`. */
 export function place(parts: string[], meta: Known): Place {
+  // What a resource opens on: its list, or its one record.
+  const home = (name: string): Place => ({ page: meta.resources.find((r) => r.name === name)?.singleton ? 'single' : 'list', name });
   const [name, second, third, ...more] = parts.filter(Boolean);
   if (name === undefined) {
     // The one the app named, if this user may read it.
-    if (meta.home && meta.resources.some((r) => r.name === meta.home)) return { page: 'list', name: meta.home };
+    if (meta.home && meta.resources.some((r) => r.name === meta.home)) return home(meta.home);
     if (meta.dashboard) return { page: 'dashboard' };
     const first = meta.resources.find((r) => r.in_menu);
-    if (first) return { page: 'list', name: first.name };
+    if (first) return home(first.name);
     return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
   }
   if (name === 'status' && meta.status_page && second === undefined) return { page: 'status' };
@@ -35,7 +37,7 @@ export function place(parts: string[], meta: Known): Place {
     return known ? { page: 'custom', key: second } : NOT_FOUND;
   }
   if (more.length || !meta.resources.some((r) => r.name === name)) return NOT_FOUND;
-  if (second === undefined) return { page: 'list', name };
+  if (second === undefined) return home(name);
   if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: second };
   return third === 'edit' && second !== 'new' ? { page: 'edit', name, id: second } : NOT_FOUND;
 }

@@ -154,6 +154,29 @@ Show opens the public page in a new tab. Use same-site paths starting with
 fixed destinations. Return `None` to omit a link for an individual record.
 An invalid computed destination is omitted too.
 
+## A resource with one record
+
+For what there is one of, such as the settings of the app:
+
+```rust
+Resource::singleton::<settings::Entity, settings::ActiveModel>("settings", "Settings")
+    .field(Field::text("site_name"))
+    .icon("settings")
+```
+
+Its entry in the menu opens the form of its record, and saving goes back to
+that form. The record is made the first time the form is saved. There's no
+list, no deleting and no export, and a second record is refused with a 422
+(through the API too), whoever asks.
+
+Fields, hooks, `authorize`, `rows`, `visible_if` and the history work as on any
+resource: the history is on the record's page, and a user who may read it but
+not change it sees the record as it is. If `rows` keeps a user from the record
+there is, they're shown the form for a new one, which is refused.
+
+`mount` refuses what only a list has: `exportable`, scopes, `duplicable`, bulk
+editing and the trash.
+
 ## Menu
 
 Group resources under headings and give them an icon:

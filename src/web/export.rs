@@ -44,7 +44,7 @@ pub(super) async fn download(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Response, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
-    if !resource.exportable {
+    if !resource.exportable || resource.singleton {
         return Err(Error::NotFound);
     }
     let invalid = |field: &str| {

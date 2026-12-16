@@ -26,7 +26,7 @@ pub(super) async fn edit(
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Update).await?;
     let offered: Vec<&str> = resource.bulk_fields().collect();
-    if offered.is_empty() {
+    if offered.is_empty() || resource.singleton {
         return Err(Error::NotFound);
     }
     let ids = selection(resource, ids)?;

@@ -12,6 +12,7 @@ import Roles from '../pages/Roles';
 import Dashboard from '../features/dashboard/Dashboard';
 import { NotFoundPage } from '../pages/ErrorPage';
 import Form from '../features/record/Form';
+import Single from '../features/record/Single';
 import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from '../lib/i18n';
 import Callouts from '../components/Callouts';
@@ -142,6 +143,7 @@ export default function App() {
     const props = { resource, onError };
     const recordProps = { resources: meta.resources, query: path.query };
     if (at.page === 'new') return <Form key={key} {...props} {...recordProps} start={new URLSearchParams(path.query)} />;
+    if (at.page === 'single') return <Single key={key} {...props} {...recordProps} />;
     if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} />;
     if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} />;
     return <><Crumbs current={resource.label} /><List key={key} {...props} /></>;

@@ -93,6 +93,7 @@ pub(crate) fn router(
             "/resources/{name}",
             get(records::list).post(records::create),
         )
+        .route("/resources/{name}/single", get(records::single))
         .route("/resources/{name}/options/{field}", get(records::options))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))

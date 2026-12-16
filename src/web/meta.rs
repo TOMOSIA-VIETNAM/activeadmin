@@ -265,6 +265,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             },
         });
         metadata["export"] = json!(export);
+        metadata["singleton"] = r.singleton.into();
         if let Some(description) = messages.resource_description(r) {
             metadata["description"] = description.into();
         }
