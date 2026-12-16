@@ -6,6 +6,7 @@ import { follow } from '../../lib/jobs';
 
 type Props = {
   resource: Resource;
+  scopedColumns?: string[];
   /** What the list is showing, as the API's query parameters. */
   params: URLSearchParams;
   /** The rows ticked, which can be all that is exported. */
@@ -15,8 +16,11 @@ type Props = {
 };
 
 /** Which format, which columns, and whether only the rows ticked. */
-export default function ExportDialog({ resource, params, selected, onClose, onError }: Props) {
-  const { formats, columns } = resource.export!;
+export default function ExportDialog({ resource, scopedColumns, params, selected, onClose, onError }: Props) {
+  const { formats, columns: all } = resource.export!;
+  const columns = scopedColumns
+    ? scopedColumns.flatMap((key) => all.find((column) => column.key === key) ?? [])
+    : all;
   const [format, setFormat] = useState(formats[0]);
   const [picked, setPicked] = useState(() => new Set(columns.map((c) => c.key)));
   const [onlySelected, setOnlySelected] = useState(selected.length > 0);
@@ -53,26 +57,28 @@ export default function ExportDialog({ resource, params, selected, onClose, onEr
           ))}
         </fieldset>
       )}
-      <fieldset>
-        <legend className="mb-1 flex w-full items-center justify-between font-medium">
-          {t('export.columns')}
-          <button
-            type="button"
-            className="cursor-pointer text-sm font-normal text-brand-600 hover:underline"
-            onClick={() => setPicked(new Set(picked.size === columns.length ? [] : columns.map((c) => c.key)))}
-          >
-            {t('export.all_columns')}
-          </button>
-        </legend>
-        <div className="grid max-h-60 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto">
-          {columns.map((c) => (
-            <label key={c.key} className="flex cursor-pointer items-center gap-2">
-              <input type="checkbox" className="checkbox" checked={picked.has(c.key)} onChange={() => toggle(c.key)} />
-              {c.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {columns.length === 0 ? <p role="status">{t('list.no_scope_columns')}</p> : (
+        <fieldset>
+          <legend className="mb-1 flex w-full items-center justify-between font-medium">
+            {t('export.columns')}
+            <button
+              type="button"
+              className="cursor-pointer text-sm font-normal text-brand-600 hover:underline"
+              onClick={() => setPicked(new Set(picked.size === columns.length ? [] : columns.map((c) => c.key)))}
+            >
+              {t('export.all_columns')}
+            </button>
+          </legend>
+          <div className="grid max-h-60 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto">
+            {columns.map((c) => (
+              <label key={c.key} className="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" className="checkbox" checked={picked.has(c.key)} onChange={() => toggle(c.key)} />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {selected.length > 0 && (
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" className="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />

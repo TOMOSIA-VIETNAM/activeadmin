@@ -19,7 +19,7 @@ mod section;
 mod trash;
 mod undoable;
 
-use std::{marker::PhantomData, str::FromStr, sync::Arc};
+use std::{collections::HashMap, marker::PhantomData, str::FromStr, sync::Arc};
 
 use sea_orm::{
     ActiveModelBehavior, ActiveModelTrait, Condition, EntityTrait, IntoActiveModel, TryIntoModel,
@@ -77,6 +77,7 @@ pub struct Resource {
     pub(crate) after_create: Option<SaveDestination>,
     pub(crate) after_update: Option<SaveDestination>,
     pub(crate) scopes: Vec<list::Scope>,
+    scope_columns: HashMap<String, Vec<String>>,
     /// Filters the app wrote, besides the filterable fields.
     pub(crate) filters: Vec<CustomFilter>,
     mobile_card: Option<Vec<String>>,
@@ -187,6 +188,7 @@ impl Resource {
             after_create: None,
             after_update: None,
             scopes: Vec::new(),
+            scope_columns: HashMap::new(),
             filters: Vec::new(),
             mobile_card: None,
             row_controls: None,

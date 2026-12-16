@@ -15,6 +15,8 @@ type Props = {
   resource: Resource;
   trail?: string[];
   columns: Field[];
+  showIdentifier: boolean;
+  scoped: boolean;
   columnSearch: Record<string, string>;
   onColumnSearch: (key: string, value: string) => void;
   rows?: Row[];
@@ -58,7 +60,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch,
-  resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
+  resource, trail = [], columns, showIdentifier, scoped, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
@@ -80,7 +82,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
+    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} />
   );
   const value = (field: Field, row: Row) => {
     if (field.kind === 'preview') return <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />;
@@ -136,7 +138,8 @@ export default function Rows({
 
   if (cards) {
     if (!rows?.length) return <>{separateSearches}{rows && empty}</>;
-    const fields = cardColumns(columns, resource.mobile_card ?? []).filter((field) => field.kind !== 'preview');
+    const fields = (scoped ? columns : cardColumns(columns, resource.mobile_card ?? []))
+      .filter((field) => field.kind !== 'preview');
     const preview = columns.find((field) => field.kind === 'preview');
     const sortable = fields.filter((field) => field.sortable);
     return (
@@ -166,7 +169,7 @@ export default function Rows({
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
-                  {recordLink(row)}
+                  {showIdentifier && recordLink(row)}
                   {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
@@ -209,7 +212,7 @@ export default function Rows({
         aria-description={t(`list.density.${density}`)}
       >
         <ColumnHeads
-          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass }}
+          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass, showIdentifier }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}
@@ -219,7 +222,7 @@ export default function Rows({
             <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
               {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
-              <td className="px-3 py-1.5">{recordLink(row)}</td>
+              {showIdentifier && <td className="px-3 py-1.5">{recordLink(row)}</td>}
               {columns.map((field) => {
                 const visibility = columnVisibility(field);
                 if (canEdit(resource, field, row)) return edit(field, row, visibility);
@@ -235,7 +238,7 @@ export default function Rows({
               {!controlsLeft && controls(row)}
             </tr>
           ))}
-          {rows?.length === 0 && <tr><td colSpan={columns.length + (selection ? 3 : 2)}>{empty}</td></tr>}
+          {rows?.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)}>{empty}</td></tr>}
         </tbody>
       </table>
     </div>

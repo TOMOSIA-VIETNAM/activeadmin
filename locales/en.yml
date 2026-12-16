@@ -169,6 +169,7 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  no_scope_columns: "No columns are available for this view."
   row_controls_for: "Actions for #%{id}"
   density:
     tight: "Compact rows"

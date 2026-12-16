@@ -5,6 +5,7 @@ import { columnVisibility } from './layout';
 
 type Props = {
   columns: Field[];
+  showIdentifier: boolean;
   columnSearch: Record<string, string>;
   onColumnSearch: (key: string, value: string) => void;
   /** The columns the rows are sorted by, first to last. */
@@ -53,7 +54,7 @@ export function ColumnSearch({ field, value, onSearch }: {
 }
 
 /** The head of the table: a checkbox for the page, and a name for each column that sorts when it can. */
-export default function ColumnHeads({ columns, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch }: Props) {
+export default function ColumnHeads({ columns, showIdentifier, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch }: Props) {
   const controls = (
     <th scope="col" className={`${controlsClass} bg-slate-50 px-3 py-2`}>
       <span className="sr-only">{t('list.actions')}</span>
@@ -74,7 +75,7 @@ export default function ColumnHeads({ columns, marked, selectable, allSelected, 
             />
           </th>
         )}
-        <th className="px-3 py-2 font-medium">ID</th>
+        {showIdentifier && <th className="px-3 py-2 font-medium">ID</th>}
         {columns.map((f) => {
           const by = marked.find((o) => o.key === f.key);
           return (

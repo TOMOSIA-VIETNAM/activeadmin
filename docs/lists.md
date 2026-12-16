@@ -338,6 +338,27 @@ A link from a [count of related records](relations.md) opens "All", so that it
 shows what was counted. With `without_all` it opens the default scope, which may
 show fewer.
 
+### Columns per scope
+
+Give a tab its own ordered columns with `.scope_columns(scope, columns)`. The
+built-in `id` appears first when included. Other names must be declared Index
+fields. A misspelled scope, unknown field, duplicate column or empty declaration
+stops the panel at mount.
+
+```rust
+products::resource()
+    .scope("published", "Published", || {
+        Condition::all().add(products::Column::Status.eq("published"))
+    })
+    .scope_columns("published", &["id", "price", "name"])
+```
+
+The same columns appear on desktop, in mobile cards, and in the export picker.
+An export for the scope can choose a subset of those columns. With no column
+list, or on the All tab, the usual resource columns apply. Field read permissions
+still apply, and the Show and Edit pages keep the resource's own layout.
+The underlying row query keeps the existing search, sorting and filters.
+
 ## Leave records out
 
 To keep archived records out of the way without forbidding them:

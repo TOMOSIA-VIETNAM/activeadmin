@@ -35,7 +35,7 @@ const MOST_PICKED: usize = 500;
 ///
 /// - `format`: one of the resource's `export_formats`, the first if left out.
 /// - `columns`: the keys of the fields to hold, separated by commas, and `id`.
-///   Without it, all of them.
+///   Without it, all available columns of the selected scope or resource.
 /// - `ids`: only these rows, among those the rest of the request lets through.
 pub(super) async fn download(
     admin: Admin,
@@ -60,16 +60,36 @@ pub(super) async fn download(
             .filter(|format| resource.export_formats.contains(format))
             .ok_or_else(|| invalid("format"))?,
     };
-    let columns: Option<Vec<String>> = params
+    let requested = params
         .get("columns")
         .filter(|c| !c.is_empty())
-        .map(|c| c.split(',').map(str::to_string).collect());
-    if let Some(columns) = &columns {
-        let known = |key: &str| key == "id" || resource.exported().any(|f| f.key == key);
-        if !columns.iter().all(|key| known(key)) {
-            return Err(invalid("columns"));
-        }
+        .map(|columns| columns.split(',').collect::<Vec<_>>());
+    let available = params
+        .get("scope")
+        .and_then(|scope| resource.columns_of_scope(scope))
+        .unwrap_or_else(|| {
+            std::iter::once("id")
+                .chain(resource.exported().map(|f| f.key.as_str()))
+                .collect()
+        });
+    if available.is_empty() {
+        let message = admin.lang.messages.t("list.no_scope_columns", &[]);
+        return Err(Error::Invalid(serde_json::Map::from_iter([(
+            "columns".into(),
+            message.into(),
+        )])));
     }
+    if requested
+        .as_ref()
+        .is_some_and(|keys| keys.iter().any(|key| !available.contains(key)))
+    {
+        return Err(invalid("columns"));
+    }
+    let columns = available
+        .into_iter()
+        .filter(|key| requested.as_ref().is_none_or(|keys| keys.contains(key)))
+        .map(str::to_string)
+        .collect::<Vec<_>>();
     let ids = match params.get("ids").filter(|ids| !ids.is_empty()) {
         None => None,
         Some(picked) => {
@@ -101,7 +121,7 @@ pub(super) async fn download(
         return Err(Error::TooManyRows(MAX_ROWS));
     }
     let rows = presented(&admin, &state, resource, rows).await?;
-    let body = build(&admin, &state, resource, format, columns.as_deref(), &rows)?;
+    let body = build(&admin, &state, resource, format, &columns, &rows)?;
     let headers = [
         (header::CONTENT_TYPE, format.content_type().to_string()),
         (
@@ -166,7 +186,7 @@ fn build(
     state: &StationState,
     resource: &Resource,
     format: ExportFormat,
-    columns: Option<&[String]>,
+    columns: &[String],
     rows: &[Value],
 ) -> Result<Vec<u8>, Error> {
     let (messages, display) = (&admin.lang.messages, state.station.display());
@@ -182,7 +202,7 @@ fn build(
 /// What a queued export needs to be made again, page by page.
 struct Plan {
     format: ExportFormat,
-    columns: Option<Vec<String>>,
+    columns: Vec<String>,
     params: HashMap<String, String>,
     ids: Option<Vec<Id>>,
 }
@@ -240,7 +260,7 @@ fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> J
                 }
                 page += 1;
             }
-            let body = build(&admin, &state, &resource, format, columns.as_deref(), &rows)
+            let body = build(&admin, &state, &resource, format, &columns, &rows)
                 .map_err(|e| e.reason(&admin.lang))?;
             Ok(Some(body))
         }

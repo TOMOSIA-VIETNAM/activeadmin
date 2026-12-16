@@ -176,7 +176,7 @@ export type Resource = {
   has_many: HasMany[];
   after_create?: SaveDestination | null;
   after_update?: SaveDestination | null;
-  scopes: { key: string; label: string }[];
+  scopes: { key: string; label: string; columns?: string[] }[];
   /** The tab the list opens on, if not "All". */
   default_scope: string | null;
   without_all: boolean;
