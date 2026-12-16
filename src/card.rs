@@ -10,10 +10,11 @@ use loco_rs::app::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::Density;
 pub use metric::MetricFormat;
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
-pub use records::{CardDensity, CardRow};
+pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -49,7 +50,7 @@ pub struct Card {
     pub(crate) label: String,
     pub(crate) source: Source,
     pub(crate) link_resource: Option<String>,
-    pub(crate) density: Option<CardDensity>,
+    pub(crate) density: Option<Density>,
     pub(crate) empty_message: Option<String>,
     pub(crate) size: Option<(u8, u8)>,
     pub(crate) display_header: bool,

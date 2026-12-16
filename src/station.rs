@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Page, Resource,
+    web, Card, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -29,6 +29,29 @@ mod declarations;
 
 const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 
+/// Vertical spacing of record rows.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Density {
+    Tight,
+    #[default]
+    Normal,
+    Relaxed,
+}
+
+impl TryFrom<&str> for Density {
+    type Error = String;
+
+    fn try_from(name: &str) -> std::result::Result<Self, Self::Error> {
+        match name {
+            "tight" => Ok(Self::Tight),
+            "normal" => Ok(Self::Normal),
+            "relaxed" => Ok(Self::Relaxed),
+            _ => Err(format!("expected tight, normal or relaxed, got {name:?}")),
+        }
+    }
+}
+
 pub struct Station {
     pub(crate) title: String,
     pub(crate) click_row_to_view: bool,
@@ -36,10 +59,12 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    pub(crate) row_controls: RowControls,
     /// Set by [`Station::per_page`].
     per_page: Option<u64>,
     /// Set by [`Station::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
+    density: std::result::Result<Density, String>,
     pub(crate) cards: Vec<Card>,
     /// Each label and the index of the first card in its group.
     pub(crate) card_dividers: Vec<(usize, String)>,
@@ -47,6 +72,7 @@ pub struct Station {
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
+    pub(crate) style: Option<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     /// Set by [`Station::callout`].
@@ -71,13 +97,16 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            row_controls: RowControls::default(),
             per_page: None,
             per_page_steps: None,
+            density: Ok(Density::default()),
             cards: Vec::new(),
             card_dividers: Vec::new(),
             pages: Vec::new(),
             breadcrumbs: None,
             scripts: Vec::new(),
+            style: None,
             history: None,
             callouts: Vec::new(),
             timezone: None,
@@ -121,6 +150,14 @@ impl Station {
         self
     }
 
+    /// Set the default row control layout for resource and related tables.
+    /// [`Resource::row_controls`] overrides it.
+    #[must_use]
+    pub fn row_controls(mut self, controls: RowControls) -> Self {
+        self.row_controls = controls;
+        self
+    }
+
     /// Rows on a page of every list, from 1 to 100; 20 otherwise.
     /// [`Resource::per_page`] overrides it.
     #[must_use]
@@ -138,6 +175,19 @@ impl Station {
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
+        self
+    }
+
+    /// Set row spacing on resource tables, including related lists, and on
+    /// dashboard table and list cards. The default is [`Density::Normal`].
+    /// Use a [`Density`] or a name ("tight", "normal", "relaxed") from app
+    /// configuration. An unknown name makes [`Station::mount`] fail.
+    #[must_use]
+    pub fn density<D: TryInto<Density>>(mut self, density: D) -> Self
+    where
+        D::Error: std::fmt::Display,
+    {
+        self.density = density.try_into().map_err(|error| error.to_string());
         self
     }
 
@@ -271,6 +321,19 @@ impl Station {
         self
     }
 
+    /// Serve the app's stylesheet on every panel page, after the panel CSS.
+    /// The stylesheet is public, including on the sign-in page.
+    /// An empty or malformed stylesheet makes [`Station::mount`] fail.
+    ///
+    /// ```ignore
+    /// .style(include_str!("admin.css"))
+    /// ```
+    #[must_use]
+    pub fn style(mut self, css: &str) -> Self {
+        self.style = Some(css.to_string());
+        self
+    }
+
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
@@ -391,6 +454,11 @@ impl Station {
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
     pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+        let density = self
+            .density
+            .as_ref()
+            .copied()
+            .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
         self.check_page_sizes()?;
         self.check_declarations()?;
         for resource in &mut self.resources {
@@ -406,7 +474,28 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
-        Ok(router.merge(web::router(ctx.clone(), self)))
+        self.check_style()?;
+        Ok(router.merge(web::router(ctx.clone(), self, density)))
+    }
+
+    fn check_style(&self) -> Result<()> {
+        let Some(css) = &self.style else {
+            return Ok(());
+        };
+        let messages = &self.translations[&self.locales[0]];
+        let report = |key, args: &[(&str, &str)]| {
+            Error::Message(format!("admin station: `style`: {}", messages.t(key, args)))
+        };
+        if css.trim().is_empty() {
+            return Err(report("errors.custom_style_empty", &[]));
+        }
+        lightningcss::stylesheet::StyleSheet::parse(css, Default::default()).map_err(|error| {
+            report(
+                "errors.custom_style_invalid",
+                &[("reason", &error.to_string())],
+            )
+        })?;
+        Ok(())
     }
 
     fn check_page_sizes(&self) -> Result<()> {

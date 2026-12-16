@@ -12,7 +12,9 @@ mod hooks;
 mod list;
 mod lock;
 mod prefill;
+mod public_page;
 pub(crate) mod relations;
+mod save_destination;
 mod section;
 mod trash;
 
@@ -39,10 +41,11 @@ pub(crate) use field::{
 pub use field::{Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
-pub use list::{Breakpoint, CustomFilter};
+pub use list::{Breakpoint, CustomFilter, RowControls};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
+pub use save_destination::SaveDestination;
 
 /// One admin page over a database table, which must have an `id` column: an
 /// integer or a UUID. Several resources may share a table.
@@ -50,6 +53,8 @@ pub(crate) use relations::{HasMany, Link};
 pub struct Resource {
     pub(crate) name: String,
     pub(crate) label: String,
+    pub(crate) description: Option<String>,
+    public_page: Option<public_page::PublicPage>,
     /// The column that names a record.
     pub(crate) title: Option<String>,
     /// The menu heading it sits under.
@@ -61,10 +66,14 @@ pub struct Resource {
     pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) actions: Vec<CustomAction>,
+    pub(crate) after_create: Option<SaveDestination>,
+    pub(crate) after_update: Option<SaveDestination>,
     pub(crate) scopes: Vec<list::Scope>,
     /// Filters the app wrote, besides the filterable fields.
     pub(crate) filters: Vec<CustomFilter>,
     mobile_card: Option<Vec<String>>,
+    pub(crate) row_controls: Option<RowControls>,
+    pub(crate) row_actions: Vec<String>,
     /// Set by [`Resource::bulk_editable`].
     bulk: Vec<String>,
     /// Whether the search over every resource looks here.
@@ -147,6 +156,8 @@ impl Resource {
         Self {
             name: name.to_string(),
             label: label.to_string(),
+            description: None,
+            public_page: None,
             title: None,
             group: None,
             icon: None,
@@ -156,9 +167,13 @@ impl Resource {
             section_nav: false,
             has_many: Vec::new(),
             actions: Vec::new(),
+            after_create: None,
+            after_update: None,
             scopes: Vec::new(),
             filters: Vec::new(),
             mobile_card: None,
+            row_controls: None,
+            row_actions: Vec::new(),
             bulk: Vec::new(),
             callouts: Vec::new(),
             empty: None,
@@ -325,10 +340,22 @@ impl Resource {
     /// .has_many("products", "category_id")
     /// ```
     #[must_use]
-    pub fn has_many(mut self, resource: &str, key: &str) -> Self {
+    pub fn has_many(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, false)
+    }
+
+    /// Like [`has_many`](Self::has_many), with a panel the user opens to load
+    /// its records. The browser keeps the user's choice for this association.
+    #[must_use]
+    pub fn has_many_lazy(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, true)
+    }
+
+    fn related_list(mut self, resource: &str, key: &str, lazy: bool) -> Self {
         self.has_many.push(HasMany {
             resource: resource.to_string(),
             key: key.to_string(),
+            lazy,
         });
         self
     }

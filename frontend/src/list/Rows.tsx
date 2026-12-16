@@ -31,6 +31,7 @@ type Props = {
   onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
+  onActionDone: (message: string) => void;
   onError: (e: unknown) => void;
 };
 
@@ -56,7 +57,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch,
-  resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onError,
+  resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
@@ -78,7 +79,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onError }} card={cards} />
+    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
   );
   const value = (field: Field, row: Row) => {
     const legacyLink = !cards && !hasFieldLink && field === columns[0] &&
@@ -183,19 +184,36 @@ export default function Rows({
     );
   }
 
+  const controlsLeft = resource.row_controls?.placement === 'left';
+  const controlsClass = resource.row_controls?.floating === false
+    ? ''
+    : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
+  const hover = resource.row_controls?.on_hover ? 'row-controls-on-hover' : '';
+  const controls = (row: Row) => (
+    <td className={`${controlsClass} whitespace-nowrap bg-white px-3 py-1 group-hover/row:bg-slate-50 ${controlsLeft ? 'text-left' : 'text-right'}`}>
+      <div className={hover}>{actions(row)}</div>
+    </td>
+  );
+
+  const density = resource.density ?? 'normal';
   return (
     <div className="overflow-x-auto">
       {separateSearches}
-      <table className="w-full text-left text-sm">
+      <table
+        className="w-full text-left text-sm"
+        data-density={density}
+        aria-description={t(`list.density.${density}`)}
+      >
         <ColumnHeads
-          {...{ columns, marked, onSort, columnSearch, onColumnSearch }}
+          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}
         />
         <tbody className="divide-y divide-slate-100">
           {rows?.map((row) => (
-            <tr key={row.id} className={`group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
+            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
+              {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               <td className="px-3 py-1.5">{recordLink(row)}</td>
               {columns.map((field) => {
@@ -210,9 +228,7 @@ export default function Rows({
                   </td>
                 );
               })}
-              <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-1 text-right group-hover/row:bg-slate-50">
-                {actions(row)}
-              </td>
+              {!controlsLeft && controls(row)}
             </tr>
           ))}
           {rows?.length === 0 && <tr><td colSpan={columns.length + (selection ? 3 : 2)}>{empty}</td></tr>}

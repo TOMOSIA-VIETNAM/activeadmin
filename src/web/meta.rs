@@ -7,7 +7,7 @@ use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
 use crate::resource::{relations, Resource, Tally};
 use crate::Action;
-use crate::View;
+use crate::{SaveDestination, View};
 
 /// The panel's text. Public: the sign-in page needs it.
 pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap) -> Json<Value> {
@@ -27,6 +27,16 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
         "locales": offered,
         "messages": lang.messages.0,
     }))
+}
+
+fn save_destination(destination: &SaveDestination) -> Value {
+    match destination {
+        SaveDestination::View(View::Index) => json!("index"),
+        SaveDestination::View(View::Show) => json!("show"),
+        SaveDestination::Edit => json!("edit"),
+        SaveDestination::Path(path) => json!({ "path": path }),
+        SaveDestination::View(View::Export) => unreachable!("rejected at mount"),
+    }
 }
 
 /// The resources this user may read, their fields, and what the user may do.
@@ -73,6 +83,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             })
             .collect();
         let mut actions = Vec::new();
+        let mut row_actions = Vec::new();
         for action in &r.actions {
             if admin.may(&state, r, action.requires).await
                 && action.allows(&state.ctx, &admin.pid).await
@@ -110,6 +121,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 }
                 if let Some(view) = action.view {
                     shown["view"] = if view == View::Show { "show" } else { "index" }.into();
+                }
+                if r.row_actions.contains(&action.key) {
+                    row_actions.push(&action.key);
                 }
                 actions.push(shown);
             }
@@ -172,7 +186,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .filter(|key| create && choosable(key))
             .collect();
         let bulk: Vec<_> = r.bulk_fields().filter(|_| update).collect();
-        resources.push(json!({
+        let mut metadata = json!({
             "bulk": bulk,
             "duplicate": duplicate,
             "prefill": prefill,
@@ -185,6 +199,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "in_menu": !r.hidden_from_menu,
             "fields": fields,
             "mobile_card": r.mobile_card_fields(),
+            "row_controls": r.row_controls.unwrap_or(state.station.row_controls),
+            "row_actions": row_actions,
             "sections": sections,
             "section_nav": r.section_nav,
             "has_many": has_many,
@@ -202,7 +218,10 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .map(|(key, descending)| json!({ "key": key, "descending": descending }))
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
+            "density": state.density,
             "page_sizes": r.page_sizes(),
+            "after_create": r.after_create.as_ref().map(save_destination),
+            "after_update": r.after_update.as_ref().map(save_destination),
             "empty_state": messages
                 .empty_state(r)
                 .map(|(title, text)| json!({ "title": title, "text": text })),
@@ -214,7 +233,11 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "update": update,
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
-        }));
+        });
+        if let Some(description) = messages.resource_description(r) {
+            metadata["description"] = description.into();
+        }
+        resources.push(metadata);
     }
     let mut dashboard = false;
     for card in &state.station.cards {

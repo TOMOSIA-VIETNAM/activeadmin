@@ -9,6 +9,8 @@ mod models {
         pub(crate) use crate::support::products;
     }
 }
+#[cfg(feature = "testing")]
+mod testing;
 
 mod access;
 mod action_confirmation;
@@ -52,6 +54,7 @@ mod inline;
 mod interface;
 mod key_value;
 mod layout;
+mod lazy_associations;
 mod list_where;
 mod lists;
 mod many_files;
@@ -65,6 +68,7 @@ mod overrides;
 mod pages;
 mod prefill;
 mod progress;
+mod public_page;
 mod radio;
 mod record_links;
 mod record_rules;
@@ -73,6 +77,7 @@ mod relations;
 mod repeater;
 mod rich_text;
 mod rows;
+mod save_destination;
 mod search;
 mod select_from;
 mod sorting;
