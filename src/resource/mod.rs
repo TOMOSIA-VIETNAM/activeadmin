@@ -5,6 +5,7 @@ mod changes;
 mod checks;
 mod custom_action;
 mod depends;
+pub(crate) mod discreet;
 mod duplicate;
 mod field;
 mod hooks;
@@ -32,6 +33,7 @@ pub use access::{Action, Rows};
 pub use checks::Errors;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
 pub(crate) use depends::Choices;
+pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     key_value, picture, repeater, rich_text, safe_name, validate_input, Tally, Write, MAX_BYTES,
 };
@@ -56,8 +58,10 @@ pub struct Resource {
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
+    pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
     pub(crate) sections: Vec<section::Section>,
+    pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) scopes: Vec<list::Scope>,
@@ -82,6 +86,8 @@ pub struct Resource {
     pub(crate) exportable: bool,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
+    /// Set by [`Resource::confirm_on_save`].
+    pub(crate) confirm_on_save: bool,
     /// Set by [`Resource::duplicate_except`].
     not_copied: Vec<String>,
     /// Set by [`Resource::prefillable`].
@@ -97,6 +103,8 @@ pub struct Resource {
     pub(crate) countless: bool,
     /// Set by [`Resource::defer_filters`].
     pub(crate) defer_filters: bool,
+    /// Set by [`Resource::refresh_every`].
+    pub(crate) refresh_every: Option<std::time::Duration>,
     /// Set by [`Resource::empty_state`]: a title and perhaps a description.
     pub(crate) empty: Option<(String, Option<String>)>,
     /// Set by [`Resource::callout`].
@@ -147,8 +155,10 @@ impl Resource {
             title: None,
             group: None,
             icon: None,
+            discreet: Vec::new(),
             fields: Vec::new(),
             sections: Vec::new(),
+            section_nav: false,
             has_many: Vec::new(),
             actions: Vec::new(),
             scopes: Vec::new(),
@@ -158,6 +168,7 @@ impl Resource {
             callouts: Vec::new(),
             empty: None,
             defer_filters: false,
+            refresh_every: None,
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
@@ -166,6 +177,7 @@ impl Resource {
             count_scopes: false,
             exportable: false,
             duplicable: false,
+            confirm_on_save: false,
             not_copied: Vec::new(),
             prefilled: Vec::new(),
             sort: Vec::new(),
@@ -187,6 +199,13 @@ impl Resource {
             after_delete: None,
             repo: Arc::new(SeaRepo::<E, A>(PhantomData)),
         }
+    }
+
+    /// Ask for confirmation before sending a create or update from the form.
+    #[must_use]
+    pub fn confirm_on_save(mut self) -> Self {
+        self.confirm_on_save = true;
+        self
     }
 
     /// Call each record by this column on its pages, instead of `#12`.
@@ -240,6 +259,14 @@ impl Resource {
     #[must_use]
     pub fn defer_filters(mut self) -> Self {
         self.defer_filters = true;
+        self
+    }
+
+    /// Refresh open lists in the background after this interval, keeping the
+    /// current query and selected rows. The interval must fit a browser timer.
+    #[must_use]
+    pub fn refresh_every(mut self, interval: std::time::Duration) -> Self {
+        self.refresh_every = Some(interval);
         self
     }
 

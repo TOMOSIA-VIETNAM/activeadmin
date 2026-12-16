@@ -107,6 +107,22 @@ impl Resource {
         let mut filters = Vec::new();
         let mut errors = Map::new();
         for (name, text) in params {
+            if let Some(key) = name.strip_prefix("s.") {
+                let text = text.trim();
+                if !text.is_empty() {
+                    if self
+                        .fields
+                        .iter()
+                        .any(|field| field.key == key && field.searchable_individually)
+                    {
+                        filters.push((key.to_string(), repo::Filter::Contains(text.to_string())));
+                    } else {
+                        let message = messages.t("errors.invalid", &[("field", key)]);
+                        errors.insert(name.to_string(), message.into());
+                    }
+                }
+                continue;
+            }
             let Some(rest) = name.strip_prefix(PREFIX) else {
                 continue;
             };

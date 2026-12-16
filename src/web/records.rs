@@ -272,7 +272,18 @@ pub(super) async fn show(
     relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
     add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     totals::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
+    let timestamps = if resource
+        .discreet
+        .iter()
+        .any(|item| matches!(item, crate::Discreet::Timestamps))
+    {
+        let declared = relations::find(&state.station.resources, &name).ok_or(Error::NotFound)?;
+        super::discreet::timestamps(declared, resource, &row)
+    } else {
+        Vec::new()
+    };
     let mut row = present(resource, row, View::Show);
+    super::discreet::attach(resource, &timestamps, &mut row, &admin.lang.messages);
     if let Some(can) = can {
         row["_can"] = can;
     }
