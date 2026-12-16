@@ -46,7 +46,7 @@ pub(crate) use field::{
 pub use field::{Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
-pub use list::{Breakpoint, CustomFilter, ExportFormat, RowControls};
+pub use list::{Breakpoint, CustomFilter, ExportFormat, RowControls, Summary};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};

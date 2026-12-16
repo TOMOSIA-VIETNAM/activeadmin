@@ -190,6 +190,14 @@ search:
   open: Search
   placeholder: Search everything…
   more: "More in %{resource}…"
+list_summary:
+  page: "This page"
+  all: "All matching records"
+  sum: "Sum"
+  avg: "Average"
+  count: "Count"
+  min: "Minimum"
+  max: "Maximum"
 list:
   no_scope_columns: "No columns are available for this view."
   row_controls_for: "Actions for #%{id}"

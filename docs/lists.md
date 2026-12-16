@@ -308,6 +308,31 @@ CSV export uses the same search. Related lists apply column search within
 their parent record. Mount rejects individual search for fields that cannot
 be searched as database columns or are omitted from the list.
 
+## Column summaries
+
+Use `.summary(...)` to show figures for the current page and all matching rows.
+
+```rust
+use stationmaster::{Field, Summary};
+
+Field::number("price")
+    .summary(Summary::Sum)
+    .summary(Summary::Avg)
+    .summary(Summary::Count)
+    .summary(Summary::Min)
+    .summary(Summary::Max)
+```
+
+Calculations run in SQL using the list's search, filters, scope and row rules.
+Count counts non-null stored values, and the other measures require a stored
+number field. An empty result has count zero and no numeric figure. Field
+read permissions and the current scope's columns apply. Columns with
+record-dependent visibility cannot declare summaries. The all-records
+figures still query every matching row on a countless list.
+
+The list API includes figures when requested with `summaries=1`. Each field
+and measure has a `page` and an `all` value.
+
 ## Scopes
 
 Tabs above a list, each showing the rows that match a condition:

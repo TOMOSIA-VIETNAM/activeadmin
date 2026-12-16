@@ -92,6 +92,9 @@ impl Field {
                     item.kind
                 ));
             }
+            if !item.summaries.is_empty() {
+                return Some(format!("item field `{key}` cannot declare list summaries"));
+            }
             if item.link_to_record {
                 return Some(format!(
                     "item field `{key}` is not a list column for `link_to_record`"
