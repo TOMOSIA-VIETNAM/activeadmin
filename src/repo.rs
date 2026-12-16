@@ -29,6 +29,9 @@ pub(crate) struct Query {
     pub filters: Vec<(String, Filter)>,
     /// A further condition every row must meet.
     pub scope: Option<Condition>,
+    /// Also a match for the text searched, though no column of the table holds
+    /// it, such as one of another record.
+    pub search_also: Vec<Condition>,
     /// What the user may reach at all.
     pub rows: Rows,
 }
@@ -98,6 +101,24 @@ pub(crate) trait Repo: Send + Sync {
     ) -> Result<SelectStatement, DbErr>;
     /// For a timestamp column, whether it keeps a time zone; else `None`.
     fn time_zoned(&self, column: &str) -> Option<bool>;
+    /// `column` of the row among `rows` that `key` of a row of `table` points
+    /// at, as a subquery for each row of `table`: to order it by.
+    fn column_of(
+        &self,
+        column: &str,
+        key: &str,
+        table: &str,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr>;
+    /// The ids of the rows among `rows` whose `column` passes `filter`, as a
+    /// subquery: to find the rows of another table that point at them.
+    fn ids_where(
+        &self,
+        backend: DatabaseBackend,
+        column: &str,
+        filter: &Filter,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr>;
     /// How many rows `query` asks for, over all its pages.
     async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr>;
     /// Up to `limit` of the rows `query` asks for, in its order, from
@@ -392,6 +413,37 @@ where
     })
 }
 
+/// `select` with the rows whose column `name` doesn't pass `filter` left out.
+fn narrowed<E, A>(
+    select: Select<E>,
+    backend: DatabaseBackend,
+    name: &str,
+    filter: &Filter,
+) -> Result<Select<E>, DbErr>
+where
+    E: EntityTrait,
+    E::Column: FromStr,
+    E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+    A: ActiveModelTrait<Entity = E> + ActiveModelBehavior + TryIntoModel<E::Model> + Send + 'static,
+{
+    Ok(match filter {
+        Filter::Matches(condition) => select.filter(condition.clone()),
+        Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
+        Filter::Present(true) => select.filter(column::<E>(name)?.is_not_null()),
+        Filter::Present(false) => select.filter(column::<E>(name)?.is_null()),
+        Filter::In(values) => select.filter(column::<E>(name)?.is_in(values.clone())),
+        Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
+        Filter::From(bound) => {
+            let column = column::<E>(name)?;
+            select.filter(compare::<E, A>(backend, column, bound, false)?)
+        }
+        Filter::To(bound) => {
+            let column = column::<E>(name)?;
+            select.filter(compare::<E, A>(backend, column, bound, true)?)
+        }
+    })
+}
+
 /// The rows `query` asks for, in no particular order.
 fn filtered<E, A>(backend: DatabaseBackend, query: &Query) -> Result<Select<E>, DbErr>
 where
@@ -402,22 +454,7 @@ where
 {
     let mut select = within(E::find(), &query.rows);
     for (name, filter) in &query.filters {
-        select = match filter {
-            Filter::Matches(condition) => select.filter(condition.clone()),
-            Filter::Equals(value) => select.filter(column::<E>(name)?.eq(value.clone())),
-            Filter::Present(true) => select.filter(column::<E>(name)?.is_not_null()),
-            Filter::Present(false) => select.filter(column::<E>(name)?.is_null()),
-            Filter::In(values) => select.filter(column::<E>(name)?.is_in(values.clone())),
-            Filter::Contains(text) => select.filter(holds(backend, column::<E>(name)?, text)),
-            Filter::From(bound) => {
-                let column = column::<E>(name)?;
-                select.filter(compare::<E, A>(backend, column, bound, false)?)
-            }
-            Filter::To(bound) => {
-                let column = column::<E>(name)?;
-                select.filter(compare::<E, A>(backend, column, bound, true)?)
-            }
-        };
+        select = narrowed::<E, A>(select, backend, name, filter)?;
     }
     if let Some(scope) = &query.scope {
         select = select.filter(scope.clone());
@@ -426,6 +463,9 @@ where
         let mut any = Condition::any();
         for name in columns {
             any = any.add(holds(backend, column::<E>(name)?, text));
+        }
+        for also in &query.search_also {
+            any = any.add(also.clone());
         }
         select = select.filter(any);
     }
@@ -568,6 +608,38 @@ where
                 Expr::col(pointing.as_column_ref()).equals((Alias::new(table), Alias::new("id"))),
             )
             .into_query())
+    }
+
+    fn column_of(
+        &self,
+        name: &str,
+        key: &str,
+        table: &str,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        Ok(within(E::find(), rows)
+            .select_only()
+            .column(column::<E>(name)?)
+            .filter(
+                Expr::col(column::<E>("id")?.as_column_ref())
+                    .equals((Alias::new(table), Alias::new(key))),
+            )
+            .into_query())
+    }
+
+    fn ids_where(
+        &self,
+        backend: DatabaseBackend,
+        name: &str,
+        filter: &Filter,
+        rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        Ok(
+            narrowed::<E, A>(within(E::find(), rows), backend, name, filter)?
+                .select_only()
+                .column(column::<E>("id")?)
+                .into_query(),
+        )
     }
 
     async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr> {

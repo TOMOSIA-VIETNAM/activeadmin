@@ -42,13 +42,15 @@ async fn within(
         return Ok(None);
     }
     // Only the columns this user sees are searched.
-    let resource = &*resource.for_user(&state.ctx, &admin.pid).await;
+    let theirs = resource.for_user(&state.ctx, &admin.pid).await;
+    let resource = &*admin.actor(state).with_through(theirs).await;
     if !resource.fields.iter().any(|f| f.searchable) {
         return Ok(None);
     }
     let reach = admin.rows(state, resource).await;
     let params = HashMap::from([("q".to_string(), text.to_string())]);
-    let query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
+    let mut query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
+    admin.actor(state).through_query(resource, &mut query).await?;
     // One over, to say there are more without counting them.
     let repo = &resource.repo;
     let mut rows = repo.rows(&state.ctx.db, &query, 0, SHOWN + 1).await?;

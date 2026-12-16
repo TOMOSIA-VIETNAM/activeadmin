@@ -80,6 +80,7 @@ pub(crate) async fn of(
         search: None,
         sort: vec![("id".to_string(), true)],
         totals: Vec::new(),
+        search_also: Vec::new(),
         filters: vec![
             ("subject_table".to_string(), Filter::Equals(table.into())),
             ("subject_id".to_string(), Filter::Equals(id)),

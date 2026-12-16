@@ -7,13 +7,17 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
-use sea_orm::DbErr;
+use sea_orm::{
+    sea_query::{Alias, Expr, ExprTrait},
+    Condition, DbErr,
+};
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
 use crate::{
+    repo::{Filter, Query},
     resource::{relations, Through},
-    Action, Field, Id, Resource,
+    Action, Field, Id, Resource, Rows,
 };
 
 /// What a save asks to change on the record a `through` field follows.
@@ -110,6 +114,86 @@ impl Actor<'_> {
             for row in rows.iter_mut() {
                 let value = Id::from_json(&row[&through.key]).and_then(|id| found.get(&id));
                 row[&field.key] = value.cloned().unwrap_or(Value::Null);
+            }
+        }
+        Ok(())
+    }
+
+    /// The other resource a `through` field follows, and the rows of it that
+    /// count for this user: those they may reach, not in the trash.
+    async fn reached<'r>(
+        &self,
+        resource: &'r Resource,
+        key: &str,
+    ) -> Option<(&'r Through, &Resource, Rows)> {
+        let through = resource
+            .fields
+            .iter()
+            .find(|f| f.key == key)?
+            .through
+            .as_ref()?;
+        let linked = self.followed(resource, through)?;
+        let reach = self.rows(linked).await;
+        let among = linked.listed(linked.live(&reach));
+        Some((through, linked, among))
+    }
+
+    /// Make `query` ask the database for what other records hold, where it
+    /// names a `through` field: to order by, to filter by and to search in.
+    ///
+    /// Each is a test on the table of the record followed, with the rows this
+    /// user may reach, so a record they can't reach is as good as blank. A
+    /// resource without any such field is left as it is.
+    ///
+    /// `resource` is as [`Actor::with_through`] leaves it, so that nothing is
+    /// asked of a column they may not see.
+    pub(crate) async fn through_query(
+        &self,
+        resource: &Resource,
+        query: &mut Query,
+    ) -> Result<(), DbErr> {
+        if resource.fields.iter().all(|f| f.through.is_none()) {
+            return Ok(());
+        }
+        let backend = self.ctx.db.get_database_backend();
+        let table = resource.repo.table();
+        // The rows pointing at one of the records that pass `filter`.
+        let pointing = |through: &Through, ids| {
+            let key = (Alias::new(&table), Alias::new(&through.key));
+            Condition::all().add(Expr::col(key).in_subquery(ids))
+        };
+        for (name, _) in query.sort.clone() {
+            if let Some((through, linked, among)) = self.reached(resource, &name).await {
+                let order = linked
+                    .repo
+                    .column_of(&through.column, &through.key, &table, &among)?;
+                query.totals.push((name, order));
+            }
+        }
+        for (name, filter) in std::mem::take(&mut query.filters) {
+            let Some((through, linked, among)) = self.reached(resource, &name).await else {
+                query.filters.push((name, filter));
+                continue;
+            };
+            let ids = linked
+                .repo
+                .ids_where(backend, &through.column, &filter, &among)?;
+            query
+                .filters
+                .push((name, Filter::Matches(pointing(through, ids))));
+        }
+        if let Some((text, _)) = &query.search {
+            let searched = resource.fields.iter().filter(|f| f.searchable);
+            for field in searched.filter(|f| f.through.is_some()) {
+                let Some((through, linked, among)) = self.reached(resource, &field.key).await
+                else {
+                    continue;
+                };
+                let contains = Filter::Contains(text.clone());
+                let ids = linked
+                    .repo
+                    .ids_where(backend, &through.column, &contains, &among)?;
+                query.search_also.push(pointing(through, ids));
             }
         }
         Ok(())

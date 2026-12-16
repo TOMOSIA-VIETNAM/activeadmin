@@ -104,6 +104,7 @@ async fn page_of(
     mut query: crate::repo::Query,
 ) -> Result<Json<Value>, Error> {
     query.totals = totals::orders(admin, state, resource, &query.sort).await?;
+    admin.actor(state).through_query(resource, &mut query).await?;
     let counts = if resource.count_scopes {
         Some(scope_counts(state, resource, &mut query).await?)
     } else {

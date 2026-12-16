@@ -298,12 +298,12 @@ async fn refuses_what_cannot_be_followed() {
             "hide",
         ),
         (
-            plain().field(Field::text("x").through("shelf_id", "name").sortable()),
-            "can't be sorted",
-        ),
-        (
-            plain().field(Field::text("x").through("shelf_id", "name").searchable()),
-            "can't be sorted",
+            plain().field(
+                Field::text("x")
+                    .through("shelf_id", "name")
+                    .inline_editable(),
+            ),
+            "can't be edited in the list",
         ),
         (
             plain()
@@ -606,6 +606,21 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
         .expect_err("mounted")
         .to_string();
     assert!(refused.contains("isn't a column"), "{refused}");
+    for ask in [
+        Field::boolean("x").through("shelf_id", "tall").sortable(),
+        Field::boolean("x").through("shelf_id", "tall").filterable(),
+    ] {
+        let refused = Station::new("Test")
+            .resource(shelves.clone())
+            .resource(books(ask.readonly()))
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(
+            refused.contains("can't be sorted, searched or filtered"),
+            "{refused}"
+        );
+    }
     // To look at, it may be anything the other resource shows.
     let _mounted = Station::new("Test")
         .resource(shelves)
@@ -614,4 +629,129 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
         ))
         .mount(Router::new(), &ctx)
         .unwrap();
+}
+
+/// Books whose shelf can be ordered by, searched and filtered on.
+fn books_to_find() -> Resource {
+    Resource::new::<books::Entity, books::ActiveModel>("books", "Books")
+        .field(Field::text("title").searchable().sortable())
+        .field(Field::belongs_to("shelf_id", "shelves", "name"))
+        .field(
+            Field::text("shelf_name")
+                .through("shelf_id", "name")
+                .readonly()
+                .sortable()
+                .searchable()
+                .searchable_individually()
+                .filterable(),
+        )
+        .field(
+            Field::number("floor")
+                .through("shelf_id", "floor")
+                .readonly()
+                .sortable()
+                .filterable(),
+        )
+}
+
+/// The titles on a page of the list, in its order.
+async fn titles(app: &App, query: &str) -> Vec<String> {
+    let (status, list) = app.get(&format!("{BOOKS}{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    list["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["title"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn orders_by_a_column_of_the_linked_record() {
+    let app = mounted(shelves(), books_to_find()).await;
+    filled(&app).await;
+    // Equal values keep the order of the direction asked for.
+    assert_eq!(titles(&app, "?sort=shelf_name").await, ["x", "y", "z"]);
+    assert_eq!(titles(&app, "?sort=-shelf_name").await, ["z", "y", "x"]);
+    assert_eq!(titles(&app, "?sort=-floor").await, ["z", "y", "x"]);
+    assert_eq!(titles(&app, "?sort=floor").await, ["x", "y", "z"]);
+}
+
+#[tokio::test]
+async fn filters_by_a_column_of_the_linked_record() {
+    let app = mounted(shelves(), books_to_find()).await;
+    filled(&app).await;
+    assert_eq!(titles(&app, "?f.shelf_name=map").await, ["z"]);
+    assert_eq!(titles(&app, "?f.floor.from=2").await, ["z"]);
+    assert_eq!(titles(&app, "?f.floor.to=1").await, ["y", "x"]);
+    assert_eq!(titles(&app, "?s.shelf_name=fic").await, ["y", "x"]);
+    // Together with a filter of the book's own, and with ordering.
+    assert_eq!(
+        titles(&app, "?f.shelf_name=fic&q=y&sort=-floor").await,
+        ["y"]
+    );
+    // The count follows.
+    let (_, list) = app.get(&format!("{BOOKS}?f.floor.from=2")).await;
+    assert_eq!(list["total"], 1, "{list}");
+}
+
+#[tokio::test]
+async fn searches_a_column_of_the_linked_record() {
+    let app = mounted(shelves(), books_to_find()).await;
+    filled(&app).await;
+    // What's typed is looked for in the title and the shelf's name alike.
+    assert_eq!(titles(&app, "?q=fic").await, ["y", "x"]);
+    assert_eq!(titles(&app, "?q=maps").await, ["z"]);
+    assert_eq!(titles(&app, "?q=x").await, ["x"]);
+    assert!(titles(&app, "?q=nothing").await.is_empty());
+}
+
+#[tokio::test]
+async fn asks_only_of_records_the_user_may_reach() {
+    let narrowed = Arc::new(AtomicBool::new(false));
+    let flag = narrowed.clone();
+    let app = mounted(
+        shelves().rows(move |_, _| {
+            let narrow = flag.load(Ordering::SeqCst);
+            async move {
+                if narrow {
+                    Rows::Where(Condition::all().add(shelves::Column::Floor.gt(1)))
+                } else {
+                    Rows::All
+                }
+            }
+        }),
+        books_to_find(),
+    )
+    .await;
+    filled(&app).await;
+    narrowed.store(true, Ordering::SeqCst);
+
+    // A shelf out of reach is as good as none: nothing to find, or sort by.
+    assert!(titles(&app, "?f.shelf_name=fic").await.is_empty());
+    assert!(titles(&app, "?q=fic").await.is_empty());
+    assert_eq!(titles(&app, "?q=maps").await, ["z"]);
+    assert_eq!(titles(&app, "?sort=-floor").await[0], "z");
+}
+
+#[tokio::test]
+async fn cannot_ask_for_what_the_user_may_not_see() {
+    let hidden = Arc::new(AtomicBool::new(false));
+    let flag = hidden.clone();
+    let secret = Resource::new::<shelves::Entity, shelves::ActiveModel>("shelves", "Shelves")
+        .field(Field::text("name").visible_if(move |_, _| {
+            let seen = !flag.load(Ordering::SeqCst);
+            async move { seen }
+        }))
+        .field(Field::number("floor"));
+    let app = mounted(secret, books_to_find()).await;
+    filled(&app).await;
+    hidden.store(true, Ordering::SeqCst);
+
+    let (status, body) = app.get(&format!("{BOOKS}?f.shelf_name=fic")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    // Searching doesn't reach what it can't see.
+    assert!(titles(&app, "?q=fic").await.is_empty());
+    // Nor does the sort, which is let go.
+    assert_eq!(titles(&app, "?sort=-shelf_name").await.len(), 3);
 }

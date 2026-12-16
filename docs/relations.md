@@ -103,8 +103,21 @@ give it one that suits the column, such as `Field::number` for an integer. Add
 other resource has to declare the column, and the user needs to be allowed to
 read it and see that column. The rows they can reach there apply too: a record
 outside them shows nothing, as does one in the trash. A user who may not read
-the other resource doesn't get the field. It can't be sorted, searched or
-filtered, because the value isn't in this table.
+the other resource doesn't get the field.
+
+**Sorting, searching and filtering.** Add `sortable()`, `searchable()` or
+`filterable()` as on any field, and they work on the other record's column:
+
+```rust
+Field::text("author_name").through("author_id", "name").sortable().searchable().filterable()
+```
+
+The filter is the one the column's kind has, such as a range for a number. The
+list orders by a subquery on the foreign key, and finds rows by what the other
+table holds, so index `author_id` on a large table. They only see the records
+the user may reach there: one outside them is blank to the list, and sorts,
+searches and filters as such. All of these need a plain column of the other
+table, not a field the other resource works out; `mount` refuses the rest.
 
 **Writing.** Saving changes the other record the way its own resource would: the
 user needs to be allowed to update it (without that, the field is shown but

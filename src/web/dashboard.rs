@@ -151,10 +151,12 @@ async fn list_rows(
     resource: &Resource,
 ) -> Result<(Vec<String>, Vec<Value>), Error> {
     let theirs = resource.for_user(&state.ctx, &admin.pid).await;
+    let theirs = admin.actor(state).with_through(theirs).await;
     let mut resource = totals::visible(admin, state, theirs).await.into_owned();
     let reach = admin.rows(state, &resource).await;
     let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), reach)?;
     query.totals = totals::orders(admin, state, &resource, &query.sort).await?;
+    admin.actor(state).through_query(&resource, &mut query).await?;
     let mut rows = resource
         .repo
         .rows(&state.ctx.db, &query, 0, list.limit)
