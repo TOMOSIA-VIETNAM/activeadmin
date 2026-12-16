@@ -183,7 +183,7 @@ impl Card {
                     if !resource.fields.iter().any(|f| {
                         &f.key == key
                             && f.on_index
-                            && !matches!(f.kind, Kind::Password | Kind::Preview)
+                            && !matches!(f.kind, Kind::Password | Kind::Preview | Kind::Heading)
                     }) {
                         return Err(format!(
                             "field `{key}` is not an index field of `{}`",

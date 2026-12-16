@@ -47,6 +47,31 @@ export function cardColumns(columns: Field[], keys: string[]): Field[] {
   return keys.flatMap((key) => byKey.get(key) ?? []);
 }
 
+export function columnHeadings(fields: Field[]) {
+  const headings = new Map<string, Field>();
+  let heading: Field | undefined;
+  for (const field of fields) {
+    if (field.kind === 'heading') heading = field.on_index ? field : undefined;
+    else if (field.on_index && heading) headings.set(field.key, heading);
+  }
+  return headings;
+}
+
+export function groupedColumns(columns: Field[], headings: Map<string, Field>, responsive = false) {
+  const groups: { heading?: Field; fields: Field[] }[] = [];
+  for (const field of columns) {
+    const heading = headings.get(field.key);
+    const previous = groups.at(-1);
+    if (previous && previous.heading === heading &&
+        (!responsive || previous.fields[0].visible_from === field.visible_from)) {
+      previous.fields.push(field);
+    } else {
+      groups.push({ heading, fields: [field] });
+    }
+  }
+  return groups;
+}
+
 const wide = () => window.matchMedia('(min-width: 40rem)');
 
 function subscribe(onChange: () => void) {

@@ -36,6 +36,16 @@ impl Resource {
         let mut clean = Map::new();
         let mut errors = Map::new();
         for field in &self.fields {
+            if field.kind == Kind::Heading && input.contains_key(&field.key) {
+                let label = messages.field_label(self, field);
+                errors.insert(
+                    field.key.clone(),
+                    messages
+                        .t("errors.heading_readonly", &[("field", &label)])
+                        .into(),
+                );
+                continue;
+            }
             if field.kind == Kind::Preview && input.contains_key(&field.key) {
                 errors.insert(
                     field.key.clone(),
@@ -446,7 +456,8 @@ impl Field {
             | Kind::Files
             | Kind::MultiSelect
             | Kind::BooleanGroup
-            | Kind::CheckboxList => None,
+            | Kind::CheckboxList
+            | Kind::Heading => None,
             Kind::Money => match value {
                 Value::Number(n) => n.as_i64().map(Value::from),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from),

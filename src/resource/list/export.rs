@@ -119,7 +119,8 @@ impl Resource {
     /// record's page, but never a password or a preview.
     pub(crate) fn exported(&self) -> impl Iterator<Item = &Field> {
         self.fields.iter().filter(|f| {
-            (f.on_index || f.on_show) && !matches!(f.kind, Kind::Password | Kind::Preview)
+            (f.on_index || f.on_show)
+                && !matches!(f.kind, Kind::Password | Kind::Preview | Kind::Heading)
         })
     }
 

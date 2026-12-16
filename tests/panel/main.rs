@@ -66,6 +66,7 @@ mod filters;
 mod for_column;
 mod format;
 mod grouped_choices;
+mod heading;
 mod history;
 mod hooks;
 mod inline;

@@ -165,7 +165,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
   // Editing, not copying: the record says what doesn't apply or is locked.
   const hidden = (id && saved?._hidden) || [];
   const locked = (id && saved?._locked) || [];
-  const shown = fields.filter((f) => !hidden.includes(f.key));
+  const shown = resource.fields.filter((f) =>
+    (fields.includes(f) || (f.kind === 'heading' && f.on_form)) && !hidden.includes(f.key),
+  );
 
   // The form as it was opened, to tell whether leaving would lose anything.
   const opened = useRef(values);

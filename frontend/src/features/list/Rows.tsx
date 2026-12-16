@@ -5,13 +5,14 @@ import type { ListSummaries } from '../../api/api';
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
+import { HeadingText } from '../../fields/widgets/HeadingText';
 import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
 import InlineCell from './InlineCell';
 import { go, href } from '../../app/route';
 import type { Order } from './sort';
 import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
-import { cardColumns, columnClass, columnData, hiddenColumnSearch } from './layout';
+import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
 import { withTrail } from '../record/relatedTrail';
@@ -69,6 +70,7 @@ export default function Rows({
   columnSearch, onColumnSearch, onDistribution,
   resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
+  const headings = columnHeadings(resource.fields);
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
   const describeLink = (row: Row) => t('list.open_record', { id: row.id });
@@ -203,16 +205,25 @@ export default function Rows({
                 </div>
                 {actions(row)}
               </div>
-              <dl className="divide-y divide-slate-100 text-sm">
-                {fields.filter((field) => !row._hidden?.includes(field.key)).map((field) => (
-                  <div key={field.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 py-2 wrap-anywhere">
-                    <dt className="text-slate-500"><FieldCaption field={field} /></dt>
-                    <dd className="min-w-0" data-row-control={field.component ? true : undefined}>
-                      {canEdit(resource, field, row) ? edit(field, row) : value(field, row)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              {groupedColumns(fields.filter((field) => !row._hidden?.includes(field.key)), headings).map((group) => (
+                <div key={group.fields[0].key}>
+                  {group.heading && (
+                    <div role="heading" aria-level={2} className="border-b border-slate-100 py-2 text-sm font-semibold text-slate-700">
+                      <HeadingText field={group.heading} />
+                    </div>
+                  )}
+                  <dl className="divide-y divide-slate-100 text-sm">
+                    {group.fields.map((field) => (
+                      <div key={field.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 py-2 wrap-anywhere">
+                        <dt className="text-slate-500"><FieldCaption field={field} /></dt>
+                        <dd className="min-w-0" data-row-control={field.component ? true : undefined}>
+                          {canEdit(resource, field, row) ? edit(field, row) : value(field, row)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
             </li>
           ))}
         </ul>
@@ -242,7 +253,7 @@ export default function Rows({
         aria-description={t(`list.density.${density}`)}
       >
         <ColumnHeads
-          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass, showIdentifier, onDistribution }}
+          {...{ columns, headings, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass, showIdentifier, onDistribution }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}

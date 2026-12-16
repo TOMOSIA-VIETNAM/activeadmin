@@ -7,6 +7,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
   with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
   and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [column alignment](docs/lists.md#column-alignment-and-attributes) and [columns per scope](docs/lists.md#columns-per-scope)
 - [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages
+- [Field headings](docs/fields.md#field-headings) organize forms, record details, and list columns
 - [Checkbox groups and lists](docs/fields.md#checkbox-groups-and-lists) for JSON values
 - [Country fields](docs/fields.md#countries) with localized names and ISO codes
 - [Avatars and Gravatar](docs/fields.md#avatars) from image URLs or email addresses
