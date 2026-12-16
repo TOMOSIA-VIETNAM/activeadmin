@@ -240,6 +240,20 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Computed record links
+
+```rust
+Field::record_link("owner", "users", |row| row["owner_id"].clone())
+    .open_in_new_tab()
+```
+
+The function receives the stored row. Return the target id or JSON null.
+The target resource supplies the title. An unavailable record leaves the
+field blank. Links appear on the list, Show page and edit form.
+
+The field is read-only. CSV uses the title, and history tracks changes to
+the underlying stored fields. The link opens in the same tab by default.
+
 ### Hidden inputs
 
 `Field::hidden("user_id").default(42)` adds a hidden input to the New and

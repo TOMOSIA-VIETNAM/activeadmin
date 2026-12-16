@@ -416,6 +416,7 @@ clipboard:
   copied: Đã sao chép vào bảng tạm.
   failed: Không sao chép được vào bảng tạm.
 values:
+  opens_new_tab: "Mở trong thẻ mới"
   true_label: Có
   item_count: "%{count} mục"
   false_label: Không
@@ -438,6 +439,7 @@ external_image:
   unavailable: "Không thể hiển thị %{field}."
 errors:
   hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
+  record_link_readonly: "%{field} là liên kết bản ghi tính toán và không nhận giá trị."
   heading_readonly: "%{field} là tiêu đề và không nhận giá trị."
   checkbox_choice: "%{field} có lựa chọn không hợp lệ."
   country_code: "%{field} phải là mã quốc gia gồm hai chữ cái hợp lệ."

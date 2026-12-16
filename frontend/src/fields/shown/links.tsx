@@ -1,5 +1,6 @@
 import type { Id } from '../../api/api';
 import { shortId } from '../../api/api';
+import { t } from '../../lib/i18n';
 import { href } from '../../app/route';
 import type { Show } from './types';
 
@@ -11,6 +12,22 @@ export const belongsTo: Show = ({ field, row, value, interactive }) => {
   const name = row._labels?.[field.key] ?? `#${value}`;
   if (!interactive) return <>{name}</>;
   return <a href={href(`${field.target.resource}/${value}`)} className={link}>{name}</a>;
+};
+
+export const recordLink: Show = ({ field, row, value, interactive }) => {
+  const name = row._labels?.[field.key] ?? `#${value}`;
+  if (!interactive || !field.target) return <>{name}</>;
+  return (
+    <a
+      href={href(`${field.target.resource}/${encodeURIComponent(String(value))}`)}
+      className={link}
+      target={field.open_in_new_tab ? '_blank' : undefined}
+      rel={field.open_in_new_tab ? 'noopener noreferrer' : undefined}
+      aria-description={field.open_in_new_tab ? t('values.opens_new_tab') : undefined}
+    >
+      {name}
+    </a>
+  );
 };
 
 export const manyToMany: Show = ({ field, row, value, interactive }) => {

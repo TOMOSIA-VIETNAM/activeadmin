@@ -34,6 +34,7 @@ export const takes: Record<Kind, Take> = {
   preview: () => null,
   heading: () => null,
   hidden: () => null,
+  record_link: () => null,
   date: typed,
   time,
   tags,

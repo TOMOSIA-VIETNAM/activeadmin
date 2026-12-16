@@ -166,7 +166,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const hidden = (id && saved?._hidden) || [];
   const locked = (id && saved?._locked) || [];
   const shown = resource.fields.filter((f) =>
-    f.kind !== 'hidden' && (fields.includes(f) || (f.kind === 'heading' && f.on_form)) && !hidden.includes(f.key),
+    f.kind !== 'hidden' && (fields.includes(f) || (f.on_form && (f.kind === 'heading' || (f.kind === 'record_link' && !!id)))) && !hidden.includes(f.key),
   );
   const hiddenInputs = fields.filter((f) =>
     f.kind === 'hidden' && !hidden.includes(f.key) && !locked.includes(f.key),
@@ -252,6 +252,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
     const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
     delete body._discreet;
+    for (const field of resource.fields) {
+      if (field.kind === 'record_link') delete body[field.key];
+    }
     if (version !== undefined) body._version = version;
     if (publish !== undefined) body._publish = publish;
     for (const f of fields.filter((f) => unchanged(f) || f.derivation || locked.includes(f.key))) delete body[f.key];
@@ -381,7 +384,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
                   <div className={rowClass(stacked)}>
                     <div className="pt-1.5 text-sm font-medium text-slate-700">
                       {/* A saved password may be left blank. */}
-                      <FieldCaption field={f} htmlFor={f.key} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
+                      <FieldCaption field={f} htmlFor={f.kind === 'record_link' ? undefined : f.key} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
                     </div>
                     {/* The record it's being added to is settled. */}
                     <fieldset
@@ -389,7 +392,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
                       disabled={parent !== undefined && given.includes(f)}
                       data-field-autofocus={f.autofocus && !locked.includes(f.key) ? true : undefined}
                     >
-                      {locked.includes(f.key) ? (
+                      {f.kind === 'record_link' && saved ? (
+                        <Value field={f} row={saved} recordUrl={endpoint(resource, id)} large />
+                      ) : locked.includes(f.key) ? (
                         // As it's stored, whatever kind it is: there's nothing to type into.
                         <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
                           <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />

@@ -730,7 +730,10 @@ pub(super) async fn options(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let owner = &*admin.resource(&state, &name, Action::Read).await?;
-    let declared = owner.fields.iter().find(|f| f.key == field);
+    let declared = owner
+        .fields
+        .iter()
+        .find(|f| f.key == field && f.kind != crate::Kind::RecordLink);
     // The app's own choices, read afresh.
     if let Some(declared) = declared.filter(|f| f.source.is_some()) {
         let row = match &asked.record {
