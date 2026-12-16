@@ -39,6 +39,7 @@ actions:
   save: Lưu
   cancel: Huỷ
   delete: Xoá
+  undo: Hoàn tác
   edit: Sửa
   duplicate: Nhân bản
   view: Xem

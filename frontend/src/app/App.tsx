@@ -19,6 +19,7 @@ import List from '../features/list/List';
 import Login from '../pages/Login';
 import Menu from './Menu';
 import Notice from '../components/Notice';
+import UndoToasts from '../components/UndoToasts';
 import { place } from './place';
 import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from '../features/record/Show';
@@ -175,6 +176,7 @@ export default function App() {
             </p>
           )}
           <Notice key={visit} message={said} />
+          <UndoToasts />
           <Callouts all={meta?.callouts ?? []} scope="*" />
           <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>

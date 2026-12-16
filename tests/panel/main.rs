@@ -88,6 +88,7 @@ mod stamp;
 mod standalone_actions;
 mod tags;
 mod time;
+mod undoable_delete;
 mod trash;
 mod validations;
 mod virtual_inputs;

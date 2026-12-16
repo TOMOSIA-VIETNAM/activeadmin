@@ -17,6 +17,7 @@ pub(crate) mod relations;
 mod save_destination;
 mod section;
 mod trash;
+mod undoable;
 
 use std::{marker::PhantomData, str::FromStr, sync::Arc};
 
@@ -120,6 +121,8 @@ pub struct Resource {
     pub(crate) lock: Option<String>,
     /// Set by [`Resource::soft_delete`]: the column that marks deleted records.
     pub(crate) trash: Option<String>,
+    /// Set by [`Resource::undoable_delete`]: how many seconds to wait.
+    pub(crate) undo_seconds: Option<u64>,
     /// `None` allows everything.
     rule: Option<access::Rule>,
     /// Set by [`Resource::authorize_record`].
@@ -199,6 +202,7 @@ impl Resource {
             countless: false,
             lock: None,
             trash: None,
+            undo_seconds: None,
             rule: None,
             record_rule: None,
             row_rule: None,

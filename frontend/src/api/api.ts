@@ -181,6 +181,8 @@ export type Resource = {
   history: boolean;
   /** Whether deleting moves records to a trash. */
   trash: boolean;
+  /** Seconds a delete can be undone for, or null if it can't. */
+  undo_seconds: number | null;
   /** The fields this user may change on many records at once. */
   bulk: string[];
   /** The fields a copy of a record starts with; `null` if it can't be copied. */
@@ -313,8 +315,9 @@ async function send(url: string, init: RequestInit, type: string): Promise<Respo
   return res;
 }
 
-export async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
-  const init = { method, body: body === undefined ? undefined : JSON.stringify(body) };
+/** `keepalive`: let the request finish though the page is closing. */
+export async function request<T>(url: string, method = 'GET', body?: unknown, { keepalive = false } = {}): Promise<T> {
+  const init = { method, body: body === undefined ? undefined : JSON.stringify(body), keepalive };
   const res = await send(url, init, 'application/json');
   return res.status === 204 ? (undefined as T) : res.json();
 }

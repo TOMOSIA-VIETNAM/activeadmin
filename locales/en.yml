@@ -36,6 +36,7 @@ actions:
   save: Save
   cancel: Cancel
   delete: Delete
+  undo: Undo
   edit: Edit
   duplicate: Duplicate
   view: View
