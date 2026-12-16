@@ -49,6 +49,9 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  chart_data: View chart data
+  chart_category: Category
+  chart_value: Value
   empty_card: No records found.
   open_record: "Open record #%{id}"
   "yes": "Yes"

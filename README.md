@@ -8,8 +8,8 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
 - Breadcrumbs for records, related records and custom pages
-- Dashboard metrics, charts, tables and lists, plus custom pages and field
-  components, in any language
+- Dashboard metrics, line, area, column, stacked, pie and donut charts, tables
+  and lists, plus custom pages and field components, in any language
 
 ## Quick start
 
