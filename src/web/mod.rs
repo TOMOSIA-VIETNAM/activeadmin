@@ -106,6 +106,7 @@ pub(crate) fn router(ctx: AppContext, station: Station, density: Density) -> Rou
         // Every page of the panel has its own address, and is the same page.
         .route("/admin/{*path}", get(assets::ui))
         .route("/admin/custom.js", get(assets::custom))
+        .route("/admin/custom.css", get(assets::style))
         .route_layer(CompressionLayer::new());
     Router::new()
         .nest("/admin/api", api)

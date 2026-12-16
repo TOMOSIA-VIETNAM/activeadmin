@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Page, Resource,
+    web, Card, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -59,6 +59,7 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    pub(crate) row_controls: RowControls,
     /// Set by [`Station::per_page`].
     per_page: Option<u64>,
     /// Set by [`Station::per_page_steps`].
@@ -71,6 +72,7 @@ pub struct Station {
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
+    pub(crate) style: Option<String>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     /// Set by [`Station::callout`].
@@ -95,6 +97,7 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            row_controls: RowControls::default(),
             per_page: None,
             per_page_steps: None,
             density: Ok(Density::default()),
@@ -103,6 +106,7 @@ impl Station {
             pages: Vec::new(),
             breadcrumbs: None,
             scripts: Vec::new(),
+            style: None,
             history: None,
             callouts: Vec::new(),
             timezone: None,
@@ -143,6 +147,14 @@ impl Station {
         if !locales.is_empty() {
             self.locales = locales.iter().map(ToString::to_string).collect();
         }
+        self
+    }
+
+    /// Set the default row control layout for resource and related tables.
+    /// [`Resource::row_controls`] overrides it.
+    #[must_use]
+    pub fn row_controls(mut self, controls: RowControls) -> Self {
+        self.row_controls = controls;
         self
     }
 
@@ -309,6 +321,19 @@ impl Station {
         self
     }
 
+    /// Serve the app's stylesheet on every panel page, after the panel CSS.
+    /// The stylesheet is public, including on the sign-in page.
+    /// An empty or malformed stylesheet makes [`Station::mount`] fail.
+    ///
+    /// ```ignore
+    /// .style(include_str!("admin.css"))
+    /// ```
+    #[must_use]
+    pub fn style(mut self, css: &str) -> Self {
+        self.style = Some(css.to_string());
+        self
+    }
+
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
@@ -449,7 +474,28 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
+        self.check_style()?;
         Ok(router.merge(web::router(ctx.clone(), self, density)))
+    }
+
+    fn check_style(&self) -> Result<()> {
+        let Some(css) = &self.style else {
+            return Ok(());
+        };
+        let messages = &self.translations[&self.locales[0]];
+        let report = |key, args: &[(&str, &str)]| {
+            Error::Message(format!("admin station: `style`: {}", messages.t(key, args)))
+        };
+        if css.trim().is_empty() {
+            return Err(report("errors.custom_style_empty", &[]));
+        }
+        lightningcss::stylesheet::StyleSheet::parse(css, Default::default()).map_err(|error| {
+            report(
+                "errors.custom_style_invalid",
+                &[("reason", &error.to_string())],
+            )
+        })?;
+        Ok(())
     }
 
     fn check_page_sizes(&self) -> Result<()> {
