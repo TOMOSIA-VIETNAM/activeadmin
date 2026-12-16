@@ -14,7 +14,7 @@ type Props = {
   /** What may be done to a row in the trash. */
   bin: { restore: boolean; delete: boolean };
   /** Told when a row in the trash was restored or deleted for good. */
-  onForget: (row: Row) => void;
+  onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onError: (e: unknown) => void;
   card?: boolean;
@@ -36,7 +36,7 @@ export default function RowActions({ resource, row, base, trail, bin, onForget, 
         resource={resource}
         ids={[row.id]}
         can={row._can ?? bin}
-        onDone={() => onForget(row)}
+        onDone={(_, message) => onForget(row, message)}
         onError={onError}
       />
     </span>

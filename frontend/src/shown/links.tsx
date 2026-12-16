@@ -5,24 +5,22 @@ import type { Show } from './types';
 
 const link = 'text-brand-600 hover:underline';
 
-export const belongsTo: Show = ({ field, row, value }) => {
+export const belongsTo: Show = ({ field, row, value, interactive }) => {
   // No target: the user may not see what this points to.
   if (!field.target) return <>#{String(value)}</>;
-  return (
-    <a href={href(`${field.target.resource}/${value}`)} className={link}>
-      {row._labels?.[field.key] ?? `#${value}`}
-    </a>
-  );
+  const name = row._labels?.[field.key] ?? `#${value}`;
+  if (!interactive) return <>{name}</>;
+  return <a href={href(`${field.target.resource}/${value}`)} className={link}>{name}</a>;
 };
 
-export const manyToMany: Show = ({ field, row, value }) => {
+export const manyToMany: Show = ({ field, row, value, interactive }) => {
   const names = row._labels?.[field.key];
   return (
     <span className="flex flex-wrap gap-1">
       {(value as Id[]).map((id, i) => {
         const chip = 'rounded-full bg-slate-100 px-2 py-0.5 text-xs';
         const name = Array.isArray(names) ? names[i] : `#${shortId(id)}`;
-        return field.target ? (
+        return field.target && interactive ? (
           <a key={id} href={href(`${field.target.resource}/${id}`)} className={`${chip} ${link}`}>
             {name}
           </a>
@@ -34,9 +32,8 @@ export const manyToMany: Show = ({ field, row, value }) => {
   );
 };
 
-export const email: Show = ({ value }) => (
-  <a href={`mailto:${value}`} className={link}>{String(value)}</a>
-);
+export const email: Show = ({ value, interactive }) =>
+  interactive ? <a href={`mailto:${value}`} className={link}>{String(value)}</a> : <>{String(value)}</>;
 
-export const text: Show = ({ field, value }) =>
-  field.protocol ? <a href={`${field.protocol}:${value}`} className={link}>{String(value)}</a> : <>{String(value)}</>;
+export const text: Show = ({ field, value, interactive }) =>
+  field.protocol && interactive ? <a href={`${field.protocol}:${value}`} className={link}>{String(value)}</a> : <>{String(value)}</>;

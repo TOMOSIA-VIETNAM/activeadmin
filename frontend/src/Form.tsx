@@ -1,5 +1,6 @@
 import Callouts from './Callouts';
 import PageTitle from './components/PageTitle';
+import DiscreetInformation from './DiscreetInformation';
 import { clearDependents } from './depends';
 import { addTags } from './tags';
 import Crumbs from './components/Crumbs';
@@ -10,7 +11,8 @@ import useConfirm from './components/useConfirm';
 import { componentFor } from './Custom';
 import ErrorPage, { LoadFailed } from './ErrorPage';
 import { Input, Value } from './fields';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import { listPage } from './listUrl';
 import { withoutItemErrors } from './repeater';
 import FieldGrid from './FieldGrid';
@@ -215,20 +217,26 @@ export default function Form({ resource, resources, query, id, start, onError }:
     setTheirs(undefined);
     const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
+    delete body._discreet;
     if (version !== undefined) body._version = version;
     for (const f of fields.filter((f) => unchanged(f) || locked.includes(f.key))) delete body[f.key];
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
         // Back to the record it was added to, where it's now listed.
-        go(parent ? (related.parent ?? parent) : withTrail(`${base}/${row.id}`, related.trail));
+        go(parent ? (related.parent ?? parent) : withTrail(`${base}/${row.id}`, related.trail), recordMessage(resource.name, id ? 'updated' : 'created'));
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
         if (id && e instanceof ApiError && e.status === 409) {
-          return request<Row>(endpoint(resource, id)).then(setTheirs).catch(onError);
+          return request<Row>(endpoint(resource, id))
+            .then(setTheirs)
+            .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
         }
-        if (!(e instanceof ApiError && e.status === 422)) return onError(e);
+        const failure = id ? 'update_failed' : 'create_failed';
+        if (!(e instanceof ApiError && e.status === 422)) {
+          return onError(recordFailure(resource.name, failure, e));
+        }
         const wrong = Object.entries(e.fields);
         setErrors(e.fields);
         // Take them to the first thing to put right, once its tab is open.
@@ -242,7 +250,8 @@ export default function Form({ resource, resources, query, id, start, onError }:
         }
         // What isn't about an input on this form is said below it.
         const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
-        setRefusal(wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message);
+        const detail = wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message;
+        setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
       })
       .finally(() => setSaving(false));
   };
@@ -299,7 +308,10 @@ export default function Form({ resource, resources, query, id, start, onError }:
         current={t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
       />
       <PageTitle text={heading} />
-      <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
+        {id && <DiscreetInformation row={saved} />}
+      </div>
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {dialog}
       {values && (
@@ -358,7 +370,8 @@ export default function Form({ resource, resources, query, id, start, onError }:
           />
           {theirs && (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <p className="font-medium">{t('conflict.title')}</p>
+              <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
+              <p className="mt-1">{t('conflict.title')}</p>
               {changed.length > 0 && (
                 <p className="mt-1">{t('conflict.changed', { fields: changed.map((f) => f.label).join(', ') })}</p>
               )}
