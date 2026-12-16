@@ -190,7 +190,7 @@ fn is_integer(ty: &str) -> bool {
 }
 
 /// `created_at` -> `Created at`
-fn humanize(name: &str) -> String {
+pub(crate) fn humanize(name: &str) -> String {
     let spaced = name.replace('_', " ");
     let mut chars = spaced.chars();
     chars.next().map_or_else(String::new, |first| {

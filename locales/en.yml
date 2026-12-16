@@ -1,3 +1,20 @@
+cli_scaffold:
+  usage: |
+    cargo stationmaster action <name> --resource <module>
+    cargo stationmaster filter <name> --resource <module>
+    cargo stationmaster scope <name> --resource <module>
+    cargo stationmaster card <name>
+    cargo stationmaster dashboard <name>
+    cargo stationmaster page <name>
+  invalid_name: "Use a lowercase name starting with a letter and containing only ASCII letters, digits and underscores."
+  install_first: "Run `cargo stationmaster install` first."
+  missing_resource: "Resource module %{file} is missing. Generate it or add it first."
+  exists: "%{file} already exists."
+  created: "Created %{file}."
+  module: "Add the module declaration to src/admin/mod.rs:"
+  register_builder: "Add this to the builder chain in %{file}:"
+  register_resource: "Bind your builder to `resource` in %{file}, then return:"
+  register_station: "Bind your builder to `station` in %{file}, then return:"
 testing:
   jwt_config: "Set up Loco JWT authentication in the test configuration"
   jwt_sign: "Could not sign a test token with the configured Loco JWT secret"

@@ -45,6 +45,10 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
 
+Use `cargo stationmaster action publish --resource products` to scaffold
+an action. The CLI also generates filters, scopes, cards, dashboard groups
+and pages. See [CLI generators](docs/generators.md) for registration examples.
+
 ## Documentation
 
 [Record heading details](docs/resources.md#record-heading-details) can show IDs,
