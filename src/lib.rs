@@ -19,6 +19,7 @@
 //! Sign-in uses the app's `POST /api/auth/login`. Until [`Station::authorize`]
 //! is set, nobody is let in.
 
+mod breadcrumb;
 mod callout;
 mod card;
 mod display;
@@ -32,8 +33,9 @@ mod station;
 mod web;
 mod write;
 
+pub use breadcrumb::Breadcrumb;
 pub use callout::Callout;
-pub use card::{Card, CardDensity, CardRow};
+pub use card::{Card, CardDensity, CardRow, ChartSeries, MetricFormat};
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{

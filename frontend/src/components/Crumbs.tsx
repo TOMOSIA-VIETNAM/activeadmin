@@ -1,9 +1,24 @@
-/** The way back up: the resource's list, above the heading. */
-export default function Crumbs({ href, label }: { href: string; label: string }) {
+import { createContext, useContext } from 'react';
+import type { BreadcrumbLink } from '../api';
+import { t } from '../i18n';
+import { href } from '../route';
+
+export const BreadcrumbStart = createContext<BreadcrumbLink[] | null>(null);
+
+/** An ordered list of links followed by the current page. */
+export default function Crumbs({ links = [], current }: { links?: BreadcrumbLink[]; current: string }) {
+  const start = useContext(BreadcrumbStart) ?? [{ label: t('actions.home'), href: href() }];
   return (
-    <nav className="mb-0.5 text-sm">
-      <a href={href} className="text-slate-500 hover:text-brand-600 hover:underline">{label}</a>
-      <span aria-hidden="true" className="ml-1.5 text-slate-300">/</span>
+    <nav aria-label={t('breadcrumb.navigation')} className="mb-1 text-sm">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">
+        {[...start, ...links].map((crumb, i) => (
+          <li className="flex min-w-0 items-center gap-2" key={i}>
+            <a href={crumb.href} className="text-slate-600 hover:text-brand-600 hover:underline">{crumb.label}</a>
+            <span aria-hidden="true" className="text-slate-400">›</span>
+          </li>
+        ))}
+        <li aria-current="page" className="text-slate-700">{current}</li>
+      </ol>
     </nav>
   );
 }

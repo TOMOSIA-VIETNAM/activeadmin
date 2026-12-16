@@ -8,9 +8,11 @@ import type { Order } from '../sort';
 import ColumnHeads, { SortButton } from './ColumnHeads';
 import { cardColumns, columnVisibility } from './layout';
 import RowActions from './RowActions';
+import { withTrail } from '../relatedTrail';
 
 type Props = {
   resource: Resource;
+  trail?: string[];
   columns: Field[];
   rows?: Row[];
   cards: boolean;
@@ -43,11 +45,11 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  resource, columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
+  resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
   const recordLink = (row: Row) => (
-    <a href={`${base}/${row.id}`} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>
+    <a href={withTrail(`${base}/${row.id}`, trail)} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>
       #{shortId(row.id)}
     </a>
   );
@@ -62,7 +64,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
+    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
   );
   const value = (field: Field, row: Row) => <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />;
   const edit = (field: Field, row: Row, className?: string) => (
@@ -157,7 +159,7 @@ export default function Rows({
                 return (
                   <td key={field.key} className={`${visibility} max-w-xs truncate px-3 py-1.5 ${align} ${nowrap}`}>
                     {field === columns[0] && field.kind === 'text' && !field.component ? (
-                      <a href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
+                      <a href={withTrail(`${base}/${row.id}`, trail)} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
                         {value(field, row)}
                       </a>
                     ) : value(field, row)}
