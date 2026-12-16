@@ -5,7 +5,7 @@ import type { Kind } from '../../api/api';
 import { aggregate, money, number, range } from './numbers';
 import { boolean, multiSelect, select, stamp, status, tags } from './choices';
 import { date, datetime, time } from './times';
-import { belongsTo, email, manyToMany, text } from './links';
+import { belongsTo, email, manyToMany, recordLink, text } from './links';
 import { file, files } from './files';
 import { code, color, json, markdown, richText, textarea } from './writing';
 import { keyValue, repeater } from './structured';
@@ -39,6 +39,7 @@ export const shows: Record<Kind, Show | undefined> = {
   preview: undefined,
   heading: undefined,
   hidden: undefined,
+  record_link: recordLink,
   date,
   time,
   tags,

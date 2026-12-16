@@ -95,6 +95,7 @@ mod progress;
 mod public_page;
 mod radio;
 mod reactive_fields;
+mod record_link_field;
 mod record_links;
 mod record_rules;
 mod records;

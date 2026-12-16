@@ -32,6 +32,7 @@ mod password;
 pub(crate) mod picture;
 mod preview;
 mod radio;
+mod record_link;
 pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
@@ -146,6 +147,8 @@ pub enum Kind {
     Heading,
     /// A scalar value submitted by a hidden form input.
     Hidden,
+    /// A link to a computed target record.
+    RecordLink,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -255,6 +258,8 @@ pub struct Field {
     pub(crate) heading_html: Option<String>,
     #[serde(skip)]
     pub(crate) hidden_value: Option<hidden::HiddenValue>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) open_in_new_tab: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -400,6 +405,7 @@ impl Field {
             on_index: true,
             heading_html: None,
             hidden_value: None,
+            open_in_new_tab: false,
             stars_max: None,
             align: None,
             index_class: None,
@@ -787,7 +793,12 @@ impl Field {
             && self.column.is_none()
             && !matches!(
                 self.kind,
-                Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview | Kind::Heading
+                Kind::Computed
+                    | Kind::ManyToMany
+                    | Kind::Aggregate
+                    | Kind::Preview
+                    | Kind::Heading
+                    | Kind::RecordLink
             )
     }
 

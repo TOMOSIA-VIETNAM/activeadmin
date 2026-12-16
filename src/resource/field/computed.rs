@@ -13,6 +13,12 @@ type Compute = dyn Fn(&Value) -> Value + Send + Sync;
 #[derive(Clone)]
 pub(crate) struct Computer(Arc<Compute>);
 
+impl Computer {
+    pub(crate) fn read(&self, record: &Value) -> Value {
+        (self.0)(record)
+    }
+}
+
 impl fmt::Debug for Computer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Computer")
@@ -65,7 +71,9 @@ impl Resource {
         };
         for field in self.fields.iter().filter(kept) {
             let value = match &field.compute {
-                Some(Computer(compute)) => compute(&record),
+                // Authorization and the target lookup already resolved these ids.
+                _ if field.kind == Kind::RecordLink => record[&field.key].clone(),
+                Some(compute) => compute.read(&record),
                 None => match &record[field.column_name()] {
                     // Not only the panel writes to the column.
                     Value::String(html) if field.kind == Kind::RichText => {

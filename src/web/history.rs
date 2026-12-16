@@ -17,7 +17,7 @@ use crate::{
 /// History includes visible fields and changes to hidden inputs. Password
 /// changes appear with their values redacted.
 fn listed(field: &Field) -> bool {
-    field.kind != Kind::Heading
+    !matches!(field.kind, Kind::Heading | Kind::RecordLink)
         && (field.on_show || matches!(field.kind, Kind::Password | Kind::Hidden))
 }
 

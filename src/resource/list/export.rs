@@ -193,7 +193,8 @@ impl Resource {
                             text: f.written_amount(value, row).unwrap_or_else(|| {
                                 words(f, value, &row["_labels"][&f.key], messages, display)
                             }),
-                            is_text: f.kind == Kind::Stars || !value.is_number(),
+                            is_text: matches!(f.kind, Kind::Stars | Kind::RecordLink)
+                                || !value.is_number(),
                         }
                     })
                     .collect()
@@ -282,7 +283,7 @@ fn words(
     };
     match (field.kind, value) {
         (_, Value::Null) => String::new(),
-        (Kind::BelongsTo, _) if !label.is_null() => plain(label),
+        (Kind::BelongsTo | Kind::RecordLink, _) if !label.is_null() => plain(label),
         // Without labels, the ids themselves.
         (Kind::ManyToMany, Value::Array(ids)) => label
             .as_array()

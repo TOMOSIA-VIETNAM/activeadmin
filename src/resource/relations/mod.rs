@@ -14,7 +14,7 @@ use sea_orm::{Condition, DatabaseConnection, DatabaseTransaction, DbErr};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
-use crate::resource::{Field, Resource, Rows, Target};
+use crate::resource::{Field, Kind, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
 
 /// Choices offered at once. With more records than this, the interface asks
@@ -161,6 +161,12 @@ pub(crate) async fn add_labels(
         let reach = reachable(targets, &target.resource);
         let unlimited = matches!(reach, Rows::All);
         let hidden = hidden.contains(target.resource.as_str());
+        if field.kind == Kind::RecordLink {
+            if let Some(other) = find(resources, &target.resource).filter(|_| !hidden) {
+                label_record_links(db, field, other, reach, rows).await?;
+            }
+            continue;
+        }
         if hidden && (unlimited || field.link.is_none()) {
             continue;
         }
@@ -205,6 +211,52 @@ pub(crate) async fn add_labels(
             if let Some(named) = named {
                 row["_labels"][&field.key] = named;
             }
+        }
+    }
+    Ok(())
+}
+
+/// Resolve a computed link only when its target is readable and still active.
+async fn label_record_links(
+    db: &DatabaseConnection,
+    field: &Field,
+    target: &Resource,
+    reach: &Rows,
+    rows: &mut [Value],
+) -> Result<(), DbErr> {
+    let Some(compute) = &field.compute else {
+        return Ok(());
+    };
+    let ids: Vec<_> = rows
+        .iter()
+        .map(|row| Id::from_json(&compute.read(row)).filter(|id| target.takes(*id)))
+        .collect();
+    let wanted: HashSet<_> = ids.iter().flatten().copied().collect();
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    let count = wanted.len() as u64;
+    let found = target
+        .repo
+        .pick(db, Some(wanted.into_iter().collect()), count, reach)
+        .await?;
+    let named: HashMap<_, _> = found
+        .iter()
+        .filter(|row| !target.trashed(row))
+        .filter_map(|row| {
+            let id = id_of(row)?;
+            let title = target.title.as_ref().and_then(|column| match &row[column] {
+                Value::String(text) if !text.trim().is_empty() => Some(text.clone()),
+                Value::Number(n) => Some(n.to_string()),
+                _ => None,
+            });
+            Some((id, title.unwrap_or_else(|| format!("#{id}"))))
+        })
+        .collect();
+    for (row, id) in rows.iter_mut().zip(ids) {
+        if let Some((id, title)) = id.and_then(|id| named.get_key_value(&id)) {
+            row[&field.key] = (*id).into();
+            row["_labels"][&field.key] = title.clone().into();
         }
     }
     Ok(())

@@ -416,6 +416,7 @@ clipboard:
   copied: Copied to clipboard.
   failed: Could not copy to clipboard.
 values:
+  opens_new_tab: "Opens in a new tab"
   true_label: "Yes"
   item_count: "%{count} items"
   false_label: "No"
@@ -438,6 +439,7 @@ external_image:
   unavailable: "Could not display %{field}."
 errors:
   hidden_value: "%{field} has an invalid hidden value."
+  record_link_readonly: "%{field} is a computed record link and does not accept a value."
   heading_readonly: "%{field} is a heading and does not accept a value."
   checkbox_choice: "%{field} contains an invalid checkbox choice."
   country_code: "%{field} must be an assigned two-letter country code."
