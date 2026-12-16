@@ -425,13 +425,31 @@ one stops `mount`.
 ## Export
 
 ```rust
-products::resource().exportable()
+use stationmaster::ExportFormat::{Csv, Json, Xlsx};
+
+products::resource().exportable()                         // CSV
+products::resource().export_formats(&[Csv, Xlsx, Json])   // the first is the usual one
 ```
 
-The list gets an **Export CSV** button for anyone who may read it. It downloads
-every row matching the current search, filters and scope, in the current order,
-up to 10,000. Foreign keys and choices are written by name, and passwords are
-left out.
+The list gets an **Export** button for anyone who may read it. It opens a box
+to pick the format (if there is a choice), the columns, and, when rows are
+ticked, whether to export only those. It downloads every row matching the
+current search, filters and scope, in the current order, up to 10,000.
+
+- **CSV** and **XLSX** have what the list shows, in words: foreign keys and
+  choices by name, dates as the panel writes them. Numbers in an XLSX are
+  numbers, and text that looks like a formula is text.
+- **JSON** is a list of objects keyed by field, with the stored values (a
+  `belongs_to` is its id), for other programs.
+- Passwords and previews are left out of all of them.
+
+The same is available from the API, on
+`.../resources/{name}/export`, with the list's own parameters and `format` (one
+the resource offers), `columns` (keys separated by commas, and `id`) and `ids`
+(up to 500, within what the rest of the request lets through). A request that
+names a format the resource doesn't offer, a column that isn't there, or ids
+that aren't ids is refused. `mount` refuses `export_formats` with none, or one
+twice.
 
 ## When a list is empty
 

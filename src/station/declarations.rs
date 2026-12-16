@@ -317,7 +317,8 @@ impl Resource {
         let wrong = self
             .bad_lock()
             .or_else(|| self.bad_trash())
-            .or_else(|| self.bad_undo());
+            .or_else(|| self.bad_undo())
+            .or_else(|| self.bad_export());
         if let Some(wrong) = wrong
             .or_else(|| self.bad_bulk())
             .or_else(|| self.bad_inline())

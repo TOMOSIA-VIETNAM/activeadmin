@@ -33,7 +33,7 @@ actions:
   to_list: "Về danh sách"
   retry: "Thử lại"
   new: Thêm mới
-  export: Xuất CSV
+  export: Xuất
   restore: Khôi phục
   delete_forever: Xoá vĩnh viễn
   save: Lưu
@@ -67,6 +67,13 @@ login:
   password: Mật khẩu
   failed: Email hoặc mật khẩu không đúng
   expired: Phiên đăng nhập đã hết hạn
+export:
+  title: Xuất dữ liệu
+  format: Định dạng
+  columns: Cột
+  all_columns: Tất cả các cột
+  only_selected: "Chỉ %{count} dòng đã chọn"
+  download: Tải về
 bulk:
   deleted: "Đã xoá %{count}."
   not_deleted: "%{count} mục không xoá được: %{reasons}"

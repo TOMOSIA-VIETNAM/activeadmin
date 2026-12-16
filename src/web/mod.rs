@@ -79,7 +79,7 @@ pub(crate) fn router(
             get(records::list).post(records::create),
         )
         .route("/resources/{name}/options/{field}", get(records::options))
-        .route("/resources/{name}/export", get(export::csv))
+        .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/resources/{name}/bulk", post(bulk::edit))
         .route("/resources/{name}/bulk-delete", post(bulk::delete))
