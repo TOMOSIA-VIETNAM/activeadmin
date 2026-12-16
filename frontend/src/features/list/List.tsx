@@ -9,12 +9,13 @@ import Rows from './Rows';
 import { useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
+import ExportDialog from './ExportDialog';
 import { withoutHeld } from './held';
 import { holdDelete } from './holdDelete';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { ApiError, download, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
+import { ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from '../../lib/datetime';
@@ -414,9 +415,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     });
   };
 
-  const exportCsv = () => {
-    download(`${endpoint(resource)}/export?${params()}`, `${resource.name}.csv`).catch(onError);
-  };
+  const [exporting, setExporting] = useState(false);
 
   const hasFilters = filterable.length > 0 || resource.filters.length > 0;
   const toolbar = searchable || hasFilters;
@@ -432,6 +431,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
+      {exporting && <ExportDialog resource={resource} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
       {!related && <PageTitle text={resource.label} />}
       <Heading
         resource={resource}
@@ -443,7 +443,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         canAdd={canAdd}
         newPage={newPage}
         onTrash={showTrash}
-        onExport={exportCsv}
+        onExport={() => setExporting(true)}
         onDone={refreshAfterAction}
         onError={onError}
       />

@@ -187,6 +187,15 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .filter(|key| create && choosable(key))
             .collect();
         let bulk: Vec<_> = r.bulk_fields().filter(|_| update).collect();
+        let export = r.exportable.then(|| {
+            let columns: Vec<_> = std::iter::once(json!({ "key": "id", "label": "ID" }))
+                .chain(
+                    r.exported()
+                        .map(|f| json!({ "key": f.key, "label": messages.field_label(r, f) })),
+                )
+                .collect();
+            json!({ "formats": r.export_formats, "columns": columns })
+        });
         let mut metadata = json!({
             "bulk": bulk,
             "duplicate": duplicate,
@@ -237,6 +246,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        metadata["export"] = json!(export);
         if let Some(description) = messages.resource_description(r) {
             metadata["description"] = description.into();
         }

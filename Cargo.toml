@@ -35,6 +35,7 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 chrono-tz = "0.10"
 tower = { version = "0.5", features = ["util"], optional = true }
 url = "2"
+rust_xlsxwriter = { version = "0.106.0", default-features = false, features = ["zlib"] }
 
 [dev-dependencies]
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core"] }

@@ -84,3 +84,207 @@ async fn refuses_to_export_only_part_of_a_list() {
     let (status, body) = page(&app, &format!("{CATEGORIES}/export")).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
 }
+
+/// Three products, A to C, priced 1 to 3, and their ids.
+async fn three(resource: stationmaster::Resource) -> (App, Vec<i64>) {
+    let app = app_with(resource).await;
+    let mut ids = Vec::new();
+    for (name, price) in [("A", 1), ("B", 2), ("C", 3)] {
+        ids.push(app.product(name, price).await);
+    }
+    (app, ids)
+}
+
+fn lines(text: &str) -> Vec<String> {
+    text.trim_start_matches('\u{feff}')
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+#[tokio::test]
+async fn the_columns_are_the_ones_asked_for() {
+    let (app, ids) = three(products_resource().exportable()).await;
+    let (status, text) = csv(&app, "?columns=id,price&sort=name").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        lines(&text),
+        [
+            "ID,Price".to_string(),
+            format!("{},1", ids[0]),
+            format!("{},2", ids[1]),
+            format!("{},3", ids[2]),
+        ]
+    );
+    // In the order the list has them, and the id is optional.
+    let text = csv(&app, "?columns=price,name&sort=name").await.1;
+    assert_eq!(lines(&text)[..2], ["Name,Price", "A,1"]);
+    // Not a column of the export: a password, a typo, nothing at all.
+    for columns in ["nope", "name,nope", "name,", ","] {
+        let (status, body) = csv(&app, &format!("?columns={columns}")).await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{columns}: {body}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn only_the_rows_asked_for_are_exported() {
+    let (app, ids) = three(products_resource().exportable()).await;
+    let picked = format!("{},{}", ids[2], ids[0]);
+    let text = csv(&app, &format!("?columns=name&ids={picked}&sort=name"))
+        .await
+        .1;
+    assert_eq!(lines(&text), ["Name", "A", "C"]);
+    // Within what the rest of the request lets through.
+    let text = csv(&app, &format!("?columns=name&ids={picked}&q=C"))
+        .await
+        .1;
+    assert_eq!(lines(&text), ["Name", "C"]);
+    // Ids that aren't ids, or none, or too many.
+    let many = (1..=501)
+        .map(|n| n.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    for ids in [
+        "abc".to_string(),
+        format!("{},x", ids[0]),
+        String::new(),
+        many,
+    ] {
+        let (status, body) = csv(&app, &format!("?ids={ids}")).await;
+        // An empty `ids` is no selection at all, as the list sends it.
+        let expected = if ids.is_empty() {
+            StatusCode::OK
+        } else {
+            StatusCode::UNPROCESSABLE_ENTITY
+        };
+        assert_eq!(status, expected, "{ids}: {body}");
+    }
+    // An id that isn't there is just not found.
+    let text = csv(&app, "?columns=name&ids=9999").await.1;
+    assert_eq!(lines(&text), ["Name"]);
+}
+
+#[tokio::test]
+async fn a_list_comes_in_the_formats_the_resource_offers() {
+    use stationmaster::ExportFormat::{Csv, Json, Xlsx};
+    let (app, ids) = three(products_resource().export_formats(&[Json, Xlsx])).await;
+    // The first is the usual one.
+    let (status, headers, body) = app
+        .raw(
+            "GET",
+            &format!("{PRODUCTS}/export?sort=name&columns=id,name,price"),
+            "admin",
+            Vec::new(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "application/json");
+    assert_eq!(
+        headers["content-disposition"],
+        "attachment; filename=\"products.json\""
+    );
+    let rows: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(rows[0], json!({ "id": ids[0], "name": "A", "price": 1 }));
+    assert_eq!(rows.as_array().unwrap().len(), 3);
+
+    let (status, headers, body) = app
+        .raw(
+            "GET",
+            &format!("{PRODUCTS}/export?format=xlsx"),
+            "admin",
+            Vec::new(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        headers["content-type"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    assert_eq!(
+        headers["content-disposition"],
+        "attachment; filename=\"products.xlsx\""
+    );
+    // A workbook is a zip.
+    assert_eq!(&body[..4], b"PK\x03\x04");
+
+    // Not one it offers, or none such.
+    for format in ["csv", "pdf", "XLSX"] {
+        let (status, _, _) = app
+            .raw(
+                "GET",
+                &format!("{PRODUCTS}/export?format={format}"),
+                "admin",
+                Vec::new(),
+            )
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{format}");
+    }
+    // A plain `exportable` is CSV alone.
+    let app = app_with(products_resource().exportable()).await;
+    let (status, headers, _) = app
+        .raw(
+            "GET",
+            &format!("{PRODUCTS}/export?format=json"),
+            "admin",
+            Vec::new(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (_, headers2, _) = app
+        .raw("GET", &format!("{PRODUCTS}/export"), "admin", Vec::new())
+        .await;
+    assert_eq!(headers2["content-type"], "text/csv; charset=utf-8");
+    let _ = (headers, Csv);
+}
+
+#[tokio::test]
+async fn the_panel_is_told_the_formats_and_columns() {
+    use stationmaster::ExportFormat::{Csv, Xlsx};
+    let app = app_with(products_resource().export_formats(&[Csv, Xlsx])).await;
+    let meta = app.get("/admin/api/meta").await.1;
+    let products = meta["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["name"] == "products")
+        .unwrap();
+    assert_eq!(products["export"]["formats"], json!(["csv", "xlsx"]));
+    let columns = products["export"]["columns"].as_array().unwrap();
+    assert_eq!(columns[0], json!({ "key": "id", "label": "ID" }));
+    assert!(
+        columns
+            .iter()
+            .any(|c| c["key"] == "price" && c["label"] == "Price"),
+        "{columns:?}"
+    );
+    // Nothing for a resource that can't be exported.
+    let app = app_with(products_resource()).await;
+    let meta = app.get("/admin/api/meta").await.1;
+    let products = meta["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["name"] == "products")
+        .unwrap();
+    assert_eq!(products["export"], json!(null));
+}
+
+#[tokio::test]
+async fn refuses_formats_that_make_no_sense() {
+    use stationmaster::ExportFormat::{Csv, Json};
+    let ctx = context().await;
+    for formats in [vec![], vec![Csv, Json, Csv]] {
+        let error = Station::new("Test")
+            .resource(products_resource().export_formats(&formats))
+            .resource(categories_resource())
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("export_formats"), "{error}");
+    }
+}

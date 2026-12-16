@@ -45,7 +45,7 @@ actions:
   sign_out: Sign out
   previous: Previous
   next: Next
-  export: Export CSV
+  export: Export
   restore: Restore
   delete_forever: Delete forever
   public_page: View public page
@@ -67,6 +67,13 @@ login:
   password: Password
   failed: Wrong email or password
   expired: Your session has expired
+export:
+  title: Export
+  format: Format
+  columns: Columns
+  all_columns: All columns
+  only_selected: "Only the %{count} selected rows"
+  download: Download
 bulk:
   deleted: "Deleted %{count}."
   not_deleted: "%{count} couldn't be deleted: %{reasons}"

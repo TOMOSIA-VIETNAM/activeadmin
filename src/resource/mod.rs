@@ -42,7 +42,7 @@ pub(crate) use field::{
 pub use field::{Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width};
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
-pub use list::{Breakpoint, CustomFilter, RowControls};
+pub use list::{Breakpoint, CustomFilter, ExportFormat, RowControls};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::Choosing;
 pub(crate) use relations::{HasMany, Link};
@@ -92,6 +92,8 @@ pub struct Resource {
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
     pub(crate) exportable: bool,
+    /// Set by [`Resource::export_formats`]; the first is the usual one.
+    pub(crate) export_formats: Vec<ExportFormat>,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
     /// Set by [`Resource::confirm_on_save`].
@@ -191,6 +193,7 @@ impl Resource {
             without_all: false,
             count_scopes: false,
             exportable: false,
+            export_formats: vec![ExportFormat::Csv],
             duplicable: false,
             confirm_on_save: false,
             not_copied: Vec::new(),

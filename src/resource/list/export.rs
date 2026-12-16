@@ -6,6 +6,60 @@ use crate::display::Display;
 use crate::i18n::Messages;
 use crate::resource::{key_value, repeater, rich_text, Field, Kind, Resource};
 
+/// A file format a list can be downloaded in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    /// Text a spreadsheet opens, with what the list shows in words.
+    Csv,
+    /// A list of objects with the stored values, for other programs.
+    Json,
+    /// A workbook of one sheet, with numbers as numbers.
+    Xlsx,
+}
+
+impl ExportFormat {
+    /// What it is called in an address: `?format=xlsx`.
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Csv => "csv",
+            Self::Json => "json",
+            Self::Xlsx => "xlsx",
+        }
+    }
+
+    pub(crate) fn from_key(key: &str) -> Option<Self> {
+        [Self::Csv, Self::Json, Self::Xlsx]
+            .into_iter()
+            .find(|format| format.key() == key)
+    }
+
+    pub(crate) fn extension(self) -> &'static str {
+        self.key()
+    }
+
+    pub(crate) fn content_type(self) -> &'static str {
+        match self {
+            Self::Csv => "text/csv; charset=utf-8",
+            Self::Json => "application/json",
+            Self::Xlsx => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }
+    }
+}
+
+/// One cell of an export.
+pub(crate) struct Cell {
+    pub(crate) text: String,
+    /// Whether it's words, not a number.
+    pub(crate) is_text: bool,
+}
+
+/// What an export holds, as it is written in the formats made of rows of cells.
+pub(crate) struct Table {
+    pub(crate) head: Vec<String>,
+    pub(crate) rows: Vec<Vec<Cell>>,
+}
+
 impl Resource {
     /// Let those who may read the list download it as CSV.
     #[must_use]
@@ -14,41 +68,168 @@ impl Resource {
         self
     }
 
-    /// `rows`, as the panel shows them, written as CSV: the id, then every
-    /// field shown in the list or on a record's page, in words where the
-    /// stored value is a key.
-    pub(crate) fn csv(&self, rows: &[Value], messages: &Messages, display: &Display) -> String {
-        let fields: Vec<Field> = self
-            .fields
+    /// Let those who may read the list download it in these `formats`, the
+    /// first being what a plain download is. Implies
+    /// [`exportable`](Resource::exportable).
+    ///
+    /// ```ignore
+    /// products::resource().export_formats(&[ExportFormat::Csv, ExportFormat::Xlsx])
+    /// ```
+    ///
+    /// The person downloading chooses the columns, and can download only the
+    /// rows they ticked. `Json` has the stored values (a `belongs_to` is its
+    /// id), keyed by the field's key; `Csv` and `Xlsx` have the words the list
+    /// shows. A list of more than 10,000 rows is refused.
+    #[must_use]
+    pub fn export_formats(mut self, formats: &[ExportFormat]) -> Self {
+        self.exportable = true;
+        self.export_formats = formats.to_vec();
+        self
+    }
+
+    /// What's wrong with the export's formats, if anything.
+    pub(crate) fn bad_export(&self) -> Option<String> {
+        let formats = &self.export_formats;
+        if formats.is_empty() {
+            return Some("`export_formats` needs at least one format".to_string());
+        }
+        let twice = formats
             .iter()
-            .filter(|f| {
-                (f.on_index || f.on_show) && !matches!(f.kind, Kind::Password | Kind::Preview)
-            })
+            .enumerate()
+            .find(|(at, format)| formats[..*at].contains(format));
+        twice.map(|(_, format)| format!("`export_formats` names `{}` twice", format.key()))
+    }
+
+    /// The fields an export holds, in order: those shown in the list or on a
+    /// record's page, but never a password or a preview.
+    pub(crate) fn exported(&self) -> impl Iterator<Item = &Field> {
+        self.fields.iter().filter(|f| {
+            (f.on_index || f.on_show) && !matches!(f.kind, Kind::Password | Kind::Preview)
+        })
+    }
+
+    /// `rows`, as the panel shows them, as a table: the id, then each field
+    /// of [`exported`](Resource::exported) that `columns` names (all of them
+    /// if `None`), in words where the stored value is a key.
+    pub(crate) fn table(
+        &self,
+        rows: &[Value],
+        messages: &Messages,
+        display: &Display,
+        columns: Option<&[String]>,
+    ) -> Table {
+        let wanted = |key: &str| columns.is_none_or(|all| all.iter().any(|c| c == key));
+        let fields: Vec<Field> = self
+            .exported()
+            .filter(|f| wanted(&f.key))
             .map(|f| messages.field(self, f))
             .collect();
+        let with_id = wanted("id");
+        let mut head = Vec::new();
+        if with_id {
+            head.push("ID".to_string());
+        }
+        head.extend(fields.iter().map(|f| f.label.clone()));
+        let rows = rows
+            .iter()
+            .map(|row| {
+                let id = with_id.then(|| Cell {
+                    text: row["id"].to_string().trim_matches('"').to_string(),
+                    is_text: !row["id"].is_number(),
+                });
+                let values = fields.iter().map(|f| {
+                    let value = &row[&f.key];
+                    // The app's own words are text, whatever the value was.
+                    if let Some(text) = row["_formatted"][&f.key].as_str() {
+                        return Cell {
+                            text: text.to_string(),
+                            is_text: true,
+                        };
+                    }
+                    Cell {
+                        text: f.written_amount(value, row).unwrap_or_else(|| {
+                            words(f, value, &row["_labels"][&f.key], messages, display)
+                        }),
+                        is_text: !value.is_number(),
+                    }
+                });
+                id.into_iter().chain(values).collect()
+            })
+            .collect();
+        Table { head, rows }
+    }
+
+    /// `rows` as CSV.
+    pub(crate) fn csv(
+        &self,
+        rows: &[Value],
+        messages: &Messages,
+        display: &Display,
+        columns: Option<&[String]>,
+    ) -> String {
+        let table = self.table(rows, messages, display, columns);
         // The mark tells Excel the file is UTF-8.
         let mut csv = String::from("\u{feff}");
-        let header =
-            std::iter::once("ID".to_string()).chain(fields.iter().map(|f| cell(&f.label, true)));
-        push_line(&mut csv, header);
-        for row in rows {
-            let id = std::iter::once(row["id"].to_string());
-            let values = fields.iter().map(|f| {
-                let value = &row[&f.key];
-                // The app's own words are text, whatever the value was.
-                if let Some(text) = row["_formatted"][&f.key].as_str() {
-                    return cell(text, true);
-                }
-                cell(
-                    &f.written_amount(value, row).unwrap_or_else(|| {
-                        words(f, value, &row["_labels"][&f.key], messages, display)
-                    }),
-                    !value.is_number(),
-                )
-            });
-            push_line(&mut csv, id.chain(values));
+        push_line(&mut csv, table.head.iter().map(|label| cell(label, true)));
+        for row in &table.rows {
+            push_line(&mut csv, row.iter().map(|c| cell(&c.text, c.is_text)));
         }
         csv
+    }
+
+    /// `rows` as a JSON list of objects: the id, then the stored value of each
+    /// field `columns` names.
+    pub(crate) fn json(&self, rows: &[Value], columns: Option<&[String]>) -> String {
+        let wanted = |key: &str| columns.is_none_or(|all| all.iter().any(|c| c == key));
+        let keys: Vec<&str> = self
+            .exported()
+            .map(|f| f.key.as_str())
+            .filter(|key| wanted(key))
+            .collect();
+        let rows: Vec<Value> = rows
+            .iter()
+            .map(|row| {
+                let mut object = serde_json::Map::new();
+                if wanted("id") {
+                    object.insert("id".to_string(), row["id"].clone());
+                }
+                for key in &keys {
+                    object.insert((*key).to_string(), row[*key].clone());
+                }
+                Value::Object(object)
+            })
+            .collect();
+        Value::Array(rows).to_string()
+    }
+
+    /// `rows` as a workbook of one sheet: a heading row, then a row for each.
+    pub(crate) fn xlsx(
+        &self,
+        rows: &[Value],
+        messages: &Messages,
+        display: &Display,
+        columns: Option<&[String]>,
+    ) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError> {
+        use rust_xlsxwriter::{Format, Workbook};
+        let table = self.table(rows, messages, display, columns);
+        let mut book = Workbook::new();
+        let sheet = book.add_worksheet();
+        let bold = Format::new().set_bold();
+        for (column, label) in (0u16..).zip(&table.head) {
+            sheet.write_string_with_format(0, column, label, &bold)?;
+        }
+        for (row, cells) in (1u32..).zip(&table.rows) {
+            for (column, cell) in (0u16..).zip(cells) {
+                // Written as text, so that text which looks like a formula isn't one.
+                match cell.text.parse::<f64>() {
+                    Ok(number) if !cell.is_text && number.is_finite() => {
+                        sheet.write_number(row, column, number)?
+                    }
+                    _ => sheet.write_string(row, column, &cell.text)?,
+                };
+            }
+        }
+        book.save_to_buffer()
     }
 }
 

@@ -172,6 +172,8 @@ export type Resource = {
   filters: CustomFilter[];
   /** Whether the list can be downloaded as CSV. */
   exportable: boolean;
+  /** What an export offers, for a resource that can be exported. */
+  export: { formats: ('csv' | 'json' | 'xlsx')[]; columns: { key: string; label: string }[] } | null;
   /** The order the list starts in. */
   sort: { key: string; descending: boolean }[];
   per_page: number;
