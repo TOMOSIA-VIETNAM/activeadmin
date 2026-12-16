@@ -59,6 +59,7 @@ mod pages;
 mod prefill;
 mod progress;
 mod radio;
+mod record_links;
 mod record_rules;
 mod records;
 mod relations;

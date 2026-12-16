@@ -67,6 +67,7 @@ export type Field = {
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   on_show: boolean;
   on_form: boolean;
@@ -127,6 +128,7 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  click_row_to_view?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */

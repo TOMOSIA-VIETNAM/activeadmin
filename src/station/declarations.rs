@@ -400,6 +400,21 @@ impl Resource {
     /// Each field suits its column and its own settings.
     fn check_fields(&self) -> Result<(), String> {
         let asked = self.actions.iter().flat_map(|a| &a.fields);
+        if let Some(field) = self.fields.iter().find(|field| {
+            field.link_to_record
+                && (!field.on_index || field.inline_editable || field.component.is_some())
+        }) {
+            return Err(format!(
+                "field `{}`: `link_to_record` needs a list column without inline editing or a custom component",
+                field.key
+            ));
+        }
+        if let Some(field) = asked.clone().find(|field| field.link_to_record) {
+            return Err(format!(
+                "action field `{}` is not a list column for `link_to_record`",
+                field.key
+            ));
+        }
         if let Some((field, wrong)) = self
             .fields
             .iter()

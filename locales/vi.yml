@@ -89,6 +89,7 @@ list:
   edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả
+  open_record: "Mở bản ghi #%{id}"
   select_row: "Chọn mục #%{id}"
   confirm_standalone: "%{action}: bạn chắc chứ?"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
