@@ -288,3 +288,60 @@ async fn refuses_formats_that_make_no_sense() {
         assert!(error.contains("export_formats"), "{error}");
     }
 }
+
+#[tokio::test]
+async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() {
+    let ctx = context().await;
+    let router = Station::new("Test")
+        .resource(categories_resource().export_in_background())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    ctx.db
+        .execute_unprepared(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10001) \
+             INSERT INTO categories (name) SELECT 'c' || i FROM n",
+        )
+        .await
+        .unwrap();
+    // Two picked rows are still answered with its file.
+    let (status, body) = page(&app, &format!("{CATEGORIES}/export?ids=1,2")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let (status, reply) = app.get(&format!("{CATEGORIES}/export")).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{reply}");
+    assert_eq!(reply["queued"], true);
+    assert_eq!(reply["job"]["label"], "Export Categories");
+    let id = reply["job"]["id"].as_str().unwrap().to_string();
+
+    let mut job = reply["job"].clone();
+    for _ in 0..400 {
+        job = app.get("/admin/api/jobs").await.1["jobs"][0].clone();
+        if job["status"] != "running" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    assert_eq!(job["status"], "done", "{job}");
+    assert_eq!(job["done"], 10_001);
+    assert_eq!(job["file"]["name"], "categories.csv");
+    assert!(job["file"]["expires_at"].is_u64());
+
+    let file = format!("/admin/api/jobs/{id}/file");
+    let (status, headers, bytes) = app.raw("GET", &file, "admin", Vec::new()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(headers["content-disposition"]
+        .to_str()
+        .unwrap()
+        .contains("categories.csv"));
+    let text = String::from_utf8(bytes).unwrap();
+    assert_eq!(text.trim_start_matches('\u{feff}').lines().count(), 10_002);
+    // Only the one who asked may fetch it.
+    let (status, _, _) = app.raw("GET", &file, "someone", Vec::new()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _, _) = app
+        .raw("GET", "/admin/api/jobs/nope/file", "admin", Vec::new())
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

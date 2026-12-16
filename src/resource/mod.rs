@@ -95,6 +95,8 @@ pub struct Resource {
     pub(crate) exportable: bool,
     /// Set by [`Resource::export_formats`]; the first is the usual one.
     pub(crate) export_formats: Vec<ExportFormat>,
+    /// Set by [`Resource::export_in_background`].
+    pub(crate) export_background: bool,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
     /// Set by [`Resource::confirm_on_save`].
@@ -195,6 +197,7 @@ impl Resource {
             count_scopes: false,
             exportable: false,
             export_formats: vec![ExportFormat::Csv],
+            export_background: false,
             duplicable: false,
             confirm_on_save: false,
             not_copied: Vec::new(),

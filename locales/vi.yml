@@ -74,6 +74,7 @@ export:
   all_columns: Tất cả các cột
   only_selected: "Chỉ %{count} dòng đã chọn"
   download: Tải về
+  job: "Xuất %{name}"
 jobs:
   queued: "Đã xếp hàng: %{label}."
   title: Đang chạy nền
@@ -86,6 +87,9 @@ jobs:
   cancelled: "Đã huỷ: %{label}."
   batch_failed: "Lô %{batch} (%{count}): %{message}"
   dismiss: Ẩn
+  failed: "Lỗi: %{label}."
+  download: Tải về
+  expires: "Tải được đến %{time}"
 bulk:
   deleted: "Đã xoá %{count}."
   not_deleted: "%{count} mục không xoá được: %{reasons}"

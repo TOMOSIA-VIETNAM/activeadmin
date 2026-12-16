@@ -178,7 +178,7 @@ export default function App() {
           )}
           <Notice key={visit} message={said} />
           <UndoToasts />
-          <JobsPanel />
+          <JobsPanel onError={onError} />
           <Callouts all={meta?.callouts ?? []} scope="*" />
           <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { download, endpoint, type Id, type Resource } from '../../api/api';
+import { downloadOrQueue, endpoint, type Id, type Resource } from '../../api/api';
 import Dialog from '../../components/Dialog';
 import { t } from '../../lib/i18n';
+import { follow } from '../../lib/jobs';
 
 type Props = {
   resource: Resource;
@@ -34,7 +35,9 @@ export default function ExportDialog({ resource, params, selected, onClose, onEr
     if (picked.size < columns.length) asked.set('columns', columns.filter((c) => picked.has(c.key)).map((c) => c.key).join(','));
     if (onlySelected) asked.set('ids', selected.join(','));
     onClose();
-    download(`${endpoint(resource)}/export?${asked}`, `${resource.name}.${format}`).catch(onError);
+    downloadOrQueue(`${endpoint(resource)}/export?${asked}`, `${resource.name}.${format}`)
+      .then((job) => job && follow(job))
+      .catch(onError);
   };
 
   return (

@@ -87,6 +87,21 @@ impl Resource {
         self
     }
 
+    /// Let an export of more than 10,000 rows, which is otherwise refused, be
+    /// made in the background, up to 200,000 rows. The user is told it is queued
+    /// and sees its progress where the jobs of
+    /// [`in_background`](crate::CustomAction::in_background) are; when it is
+    /// ready, a **Download** button fetches the file, for an hour. The file
+    /// is kept in the server's temporary folder, so it is not for a setup with
+    /// several servers. Rows are limited by [`rows`](Resource::rows) as for any
+    /// export. Implies [`exportable`](Resource::exportable).
+    #[must_use]
+    pub fn export_in_background(mut self) -> Self {
+        self.exportable = true;
+        self.export_background = true;
+        self
+    }
+
     /// What's wrong with the export's formats, if anything.
     pub(crate) fn bad_export(&self) -> Option<String> {
         let formats = &self.export_formats;

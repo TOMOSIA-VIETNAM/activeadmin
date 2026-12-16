@@ -36,6 +36,8 @@ pub(super) enum Status {
     /// All the batches have been tried.
     Done,
     Cancelled,
+    /// Nothing came of it: see `failures`.
+    Failed,
 }
 
 /// A batch that failed, and why.
@@ -69,11 +71,23 @@ pub(super) struct Job {
     /// Seconds since 1970.
     pub started_at: u64,
     pub finished_at: Option<u64>,
+    /// A file it made, to fetch until it expires.
+    pub file: Option<Stored>,
+}
+
+/// A file a job made, as the panel shows it.
+#[derive(Clone, Debug, Serialize)]
+pub(super) struct Stored {
+    pub name: String,
+    /// Seconds since 1970.
+    pub expires_at: u64,
 }
 
 struct Entry {
     job: Job,
     cancel: Arc<AtomicBool>,
+    /// Where its file is kept.
+    path: Option<std::path::PathBuf>,
 }
 
 /// The jobs of this process.
@@ -109,6 +123,7 @@ impl Jobs {
         all.push(Entry {
             job,
             cancel: cancel.clone(),
+            path: None,
         });
         cancel
     }
@@ -186,6 +201,7 @@ pub(super) fn start(
         message: None,
         started_at: now(),
         finished_at: None,
+        file: None,
     };
     let (id, jobs) = (job.id.clone(), state.jobs.clone());
     let cancel = jobs.add(job.clone());
@@ -276,4 +292,153 @@ pub(super) async fn cancel(
     } else {
         Err(Error::NotFound)
     }
+}
+
+/// What a job that makes a file tells the panel and is told by it.
+pub(super) struct Progress {
+    jobs: Arc<Jobs>,
+    id: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Progress {
+    pub(super) fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn set_total(&self, total: usize) {
+        self.jobs.change(&self.id, |job| job.total = total);
+    }
+
+    pub(super) fn add_done(&self, count: usize) {
+        self.jobs.change(&self.id, |job| job.done += count);
+    }
+}
+
+/// Where the files are kept: nothing else is in it.
+fn dir() -> std::path::PathBuf {
+    std::env::temp_dir().join("stationmaster-exports")
+}
+
+/// Run `make`, which builds the bytes of a file called `name` (`None` if it
+/// was cancelled), and keep the file for an hour.
+pub(super) fn start_file<F, Fut>(
+    state: StationState,
+    admin: Admin,
+    resource: Resource,
+    action: &str,
+    label: String,
+    name: String,
+    make: F,
+) -> Job
+where
+    F: FnOnce(Progress) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = Result<Option<Vec<u8>>, String>> + Send + 'static,
+{
+    let job = Job {
+        id: uuid::Uuid::new_v4().to_string(),
+        pid: admin.pid.clone(),
+        resource: resource.name.clone(),
+        action: action.to_string(),
+        label,
+        status: Status::Running,
+        total: 0,
+        done: 0,
+        failed: 0,
+        failures: Vec::new(),
+        message: None,
+        started_at: now(),
+        finished_at: None,
+        file: None,
+    };
+    let (id, jobs) = (job.id.clone(), state.jobs.clone());
+    let cancel = jobs.add(job.clone());
+    let progress = Progress {
+        jobs: jobs.clone(),
+        id: id.clone(),
+        cancel,
+    };
+    tokio::spawn(async move {
+        // In a task of its own, so that a panic ends the job rather than leave it running.
+        let made = tokio::spawn(make(progress)).await;
+        let stored = match made {
+            Ok(Ok(Some(bytes))) => {
+                let path = dir().join(&id);
+                let written = async {
+                    tokio::fs::create_dir_all(dir()).await?;
+                    tokio::fs::write(&path, bytes).await
+                };
+                written.await.map(|()| path).map_err(|e| e.to_string())
+            }
+            Ok(Ok(None)) => {
+                jobs.change(&id, |job| {
+                    job.status = Status::Cancelled;
+                    job.finished_at = Some(now());
+                });
+                return;
+            }
+            Ok(Err(message)) => Err(message),
+            Err(_) => Err("stopped unexpectedly".to_string()),
+        };
+        match stored {
+            Ok(path) => {
+                let expires_at = now() + KEEP.as_secs();
+                {
+                    let mut all = jobs.all();
+                    if let Some(entry) = all.iter_mut().find(|e| e.job.id == id) {
+                        entry.path = Some(path.clone());
+                        entry.job.file = Some(Stored { name, expires_at });
+                        entry.job.status = Status::Done;
+                        entry.job.finished_at = Some(now());
+                    }
+                }
+                tokio::time::sleep(KEEP).await;
+                let _ = tokio::fs::remove_file(&path).await;
+                jobs.change(&id, |job| job.file = None);
+            }
+            Err(message) => {
+                tracing::error!("admin job `{id}`: {message}");
+                jobs.change(&id, |job| {
+                    job.failures.push(Failure {
+                        batch: 1,
+                        count: job.total,
+                        message,
+                    });
+                    job.status = Status::Failed;
+                    job.finished_at = Some(now());
+                });
+            }
+        }
+    });
+    job
+}
+
+/// `GET`: the file a job of this user's made, until it expires.
+pub(super) async fn file(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(id): Path<String>,
+) -> Result<impl axum::response::IntoResponse, Error> {
+    let found = state.jobs.all().iter().find_map(|e| {
+        let stored = e.job.file.as_ref()?;
+        if e.job.id != id || e.job.pid != admin.pid {
+            return None;
+        }
+        Some((e.path.clone()?, stored.name.clone()))
+    });
+    let (path, name) = found.ok_or(Error::NotFound)?;
+    let bytes = tokio::fs::read(&path).await.map_err(|_| Error::NotFound)?;
+    Ok((
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "application/octet-stream".to_string(),
+            ),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}\""),
+            ),
+        ],
+        bytes,
+    ))
 }
