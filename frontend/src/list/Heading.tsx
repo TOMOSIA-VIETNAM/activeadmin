@@ -1,6 +1,7 @@
 import { type Resource } from '../api';
 import Actions from '../Actions';
 import Icon from '../components/Icon';
+import EditorLink from '../components/EditorLink';
 import { t } from '../i18n';
 
 type Props = {
@@ -39,6 +40,7 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
         {reload && <button type="button" className="btn" onClick={reload} disabled={loading}>
           {t('related_panel.reload', { resource: resource.label })}
         </button>}
+        <EditorLink url={resource.editor_url} />
         {!related && resource.trash && (
           <button
             type="button"

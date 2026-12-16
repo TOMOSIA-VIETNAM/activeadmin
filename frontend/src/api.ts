@@ -131,6 +131,8 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  /** The local source link when enabled in Loco development mode. */
+  editor_url?: string | null;
   description?: string | null;
   click_row_to_view?: boolean;
   callouts: Callout[];

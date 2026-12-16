@@ -54,6 +54,7 @@ impl TryFrom<&str> for Density {
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) editor: Option<crate::Editor>,
     pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
@@ -93,6 +94,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            editor: None,
             click_row_to_view: false,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
@@ -461,6 +463,7 @@ impl Station {
             .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
         self.check_page_sizes()?;
         self.check_declarations()?;
+        let editor_links = self.editor_links(&ctx.environment)?;
         for resource in &mut self.resources {
             resource.place_currencies();
             if let Some(rows) = self.per_page {
@@ -475,7 +478,7 @@ impl Station {
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
         self.check_style()?;
-        Ok(router.merge(web::router(ctx.clone(), self, density)))
+        Ok(router.merge(web::router(ctx.clone(), self, density, editor_links)))
     }
 
     fn check_style(&self) -> Result<()> {

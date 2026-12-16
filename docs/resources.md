@@ -1,5 +1,20 @@
 # Resources
 
+## Open the resource in your editor
+
+Use `Station::editor(Editor::VsCode)` or `Station::editor(Editor::Cursor)`
+to add an **Open in editor** link to resource lists and record pages. The
+app must use a debug build and run in Loco's `development` environment.
+
+The link looks for `src/admin/<resource>.rs` relative to the app's working
+directory. For a different layout, use `.editor_source("src/admin/shop/orders.rs")`
+on the resource. In development, an explicit file must exist under the
+app directory at mount. A resource without a conventional or explicit file
+has no link.
+
+Open the panel in a browser on the machine with the editor and source
+checkout. The browser hands the local file path to the registered editor.
+
 ## Record titles
 
 Pages call a record `Products #12` unless you name a column for it:

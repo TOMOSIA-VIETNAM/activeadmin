@@ -57,6 +57,7 @@ pub struct Resource {
     public_page: Option<public_page::PublicPage>,
     /// The column that names a record.
     pub(crate) title: Option<String>,
+    pub(crate) editor_source: Option<std::path::PathBuf>,
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
@@ -159,6 +160,7 @@ impl Resource {
             description: None,
             public_page: None,
             title: None,
+            editor_source: None,
             group: None,
             icon: None,
             discreet: Vec::new(),

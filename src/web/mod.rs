@@ -19,7 +19,7 @@ mod records;
 mod search;
 mod totals;
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use axum::{
     extract::{DefaultBodyLimit, FromRef},
@@ -36,6 +36,7 @@ use crate::{resource::MAX_BYTES, Density, Station};
 struct StationState {
     ctx: AppContext,
     station: Arc<Station>,
+    editor_links: Arc<HashMap<String, String>>,
     density: Density,
 }
 
@@ -46,7 +47,12 @@ impl FromRef<StationState> for AppContext {
     }
 }
 
-pub(crate) fn router(ctx: AppContext, station: Station, density: Density) -> Router {
+pub(crate) fn router(
+    ctx: AppContext,
+    station: Station,
+    density: Density,
+    editor_links: HashMap<String, String>,
+) -> Router {
     // Room for the biggest file any field takes; each upload is then held to
     // its own field's limit.
     let biggest = station
@@ -59,6 +65,7 @@ pub(crate) fn router(ctx: AppContext, station: Station, density: Density) -> Rou
     let state = StationState {
         ctx,
         station: Arc::new(station),
+        editor_links: Arc::new(editor_links),
         density,
     };
     let api = Router::new()

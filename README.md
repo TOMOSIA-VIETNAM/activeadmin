@@ -57,7 +57,7 @@ timestamps and links on record pages.
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
-| [Resources](docs/resources.md) | Titles, order, layout, section navigation and the menu. |
+| [Resources](docs/resources.md) | Titles, order, layout, section navigation, the menu and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |

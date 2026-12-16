@@ -26,6 +26,7 @@ language:
 breadcrumb:
   navigation: Đường dẫn điều hướng
 actions:
+  open_in_editor: Mở trong trình soạn thảo
   previous_record: "Bản ghi trước (K)"
   next_record: "Bản ghi sau (J)"
   home: "Về trang đầu"
