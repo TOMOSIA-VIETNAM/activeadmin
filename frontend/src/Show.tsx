@@ -124,6 +124,12 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             <Icon name="back" />
             {t('actions.back')}
           </a>
+          {row?._public_url && (
+            <a href={row._public_url} target="_blank" rel="noopener noreferrer" className="btn">
+              <Icon name="globe" />
+              {t('actions.public_page')}
+            </a>
+          )}
           {row?._trashed ? (
             <TrashButtons
               resource={resource}
@@ -152,6 +158,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           )}
         </div>
       </div>
+      {resource.description && <p className="mb-3 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
       {dialog}
       <Notice message={notice} />
       <Callouts all={resource.callouts} scope={resource.name} holding={row?._callouts} />

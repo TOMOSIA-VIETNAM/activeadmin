@@ -36,13 +36,15 @@ mod write;
 
 pub use breadcrumb::Breadcrumb;
 pub use callout::Callout;
-pub use card::{Card, CardDensity, CardRow, ChartSeries, MetricFormat};
+pub use card::{Card, CardRow, ChartSeries, MetricFormat};
 pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};
+pub use resource::SaveDestination;
 pub use resource::{
     Action, ActionContext, ActionResult, Breakpoint, Choice, Choosing, CustomAction, CustomFilter,
     Deletion, Discreet, DiscreetLink, Errors, Field, Kind, Language, Protocol, Resource, Rows,
     Saved, Saving, Target, Tone, View, Width,
 };
-pub use station::Station;
+pub use station::Density as CardDensity;
+pub use station::{Density, Station};
