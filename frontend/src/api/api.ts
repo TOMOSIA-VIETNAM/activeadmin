@@ -87,6 +87,8 @@ export type Field = {
   /** Drawn by the app's own script, registered under this name. */
   component: string | null;
   /** For a count or sum: what it's over, and where it leads. */
+  /** A column of the record this `belongs_to` field points at: it's saved there, so a new record has nothing to set. */
+  through?: { key: string; column: string };
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 

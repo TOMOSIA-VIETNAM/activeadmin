@@ -10,7 +10,8 @@ impl Resource {
     pub(crate) fn changes(&self, before: &Value, after: &Value) -> Map<String, Value> {
         self.fields
             .iter()
-            .filter(|f| f.writable() && !f.virtual_input && before[&f.key] != after[&f.key])
+            .filter(|f| f.writable() && !f.virtual_input && f.through.is_none())
+            .filter(|f| before[&f.key] != after[&f.key])
             .map(|f| {
                 let change = if f.kind == Kind::Password {
                     Value::Null

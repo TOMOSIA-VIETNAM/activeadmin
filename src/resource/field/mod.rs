@@ -236,7 +236,7 @@ pub struct Field {
     #[serde(skip)]
     pub(crate) tally: Option<Tally>,
     /// Set by [`Field::through`].
-    #[serde(skip)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) through: Option<Through>,
     /// Which of the resource's panels or tabs it's in.
     pub(crate) section: Option<usize>,

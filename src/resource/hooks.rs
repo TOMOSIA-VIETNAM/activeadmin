@@ -257,6 +257,11 @@ impl Resource {
         Some(destroy(deletion(ctx, user_pid, record)).await)
     }
 
+    /// Whether the app writes records itself, instead of the panel.
+    pub(crate) fn saves_itself(&self) -> bool {
+        self.save_with.is_some()
+    }
+
     /// Write a record with the app's own code, if it brought any.
     pub(crate) async fn saved_by_app(
         &self,

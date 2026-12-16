@@ -4,17 +4,41 @@ use std::{borrow::Cow, collections::HashMap};
 
 use serde_json::{Map, Value};
 
-use super::{Actor, Failure};
+use super::{
+    through::{drop_through, Edit},
+    Actor, Failure,
+};
 use crate::{
     repo::Written,
     resource::{relations, Choices, Link, Write},
-    Action, Field, Id, Resource,
+    Action, Field, Id, Resource, Rows,
 };
+use sea_orm::TransactionTrait;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Link, Vec<Id>)>;
 
-impl Actor<'_> {
+/// An edit that's been checked and is ready to be written.
+struct Planned<'a> {
+    /// As the user sees it.
+    resource: Cow<'a, Resource>,
+    whole: &'a Resource,
+    id: Id,
+    /// As stored, with the values it follows from other records.
+    before: Value,
+    /// The columns to write.
+    input: Map<String, Value>,
+    /// What was typed into inputs that aren't columns.
+    inputs: Map<String, Value>,
+    links: Links<'a>,
+    reach: Rows,
+    /// A column, and what it must still hold.
+    expected: Option<(String, Value)>,
+    /// What to change on other records, to be planned next.
+    edits: Vec<Edit>,
+}
+
+impl<'a> Actor<'a> {
     /// Create a record of the resource called `name`, and return it as stored.
     pub(crate) async fn create(
         &self,
@@ -26,6 +50,8 @@ impl Actor<'_> {
         let mut input = self.checked(resource, input, Write::Create, None).await?;
         let links = take_links(resource, &mut input);
         let inputs = take_virtual(resource, &mut input);
+        // What another record holds isn't for a new one to set.
+        drop_through(resource, &mut input);
         let input = resource
             .saving(self.ctx, self.pid, None, input, &inputs)
             .await
@@ -60,6 +86,11 @@ impl Actor<'_> {
     /// Edit record `id`, replacing it or patching it as `write` says, and
     /// return it as stored. A `_version` in the input is the version the user
     /// was looking at.
+    ///
+    /// Values for fields that follow another record (`Field::through`) are
+    /// saved on that record, which is checked and recorded as if it were edited
+    /// on its own. All the rows are written in one transaction, so either every
+    /// one is saved or none is.
     pub(crate) async fn update(
         &self,
         name: &str,
@@ -67,15 +98,51 @@ impl Actor<'_> {
         input: &Map<String, Value>,
         write: Write,
     ) -> Result<Value, Failure> {
-        let resource = &*self.resource(name, Action::Update).await?;
+        let mut plan = self.plan_update(name, id, input, write).await?;
+        let edits = std::mem::take(&mut plan.edits);
+        if edits.is_empty() {
+            let row = self.write_one(&plan).await?;
+            return self.finish_update(plan, row).await;
+        }
+        let mut plans = Vec::new();
+        for edit in &edits {
+            let linked = Box::pin(self.plan_update(
+                &edit.resource,
+                &edit.id.to_string(),
+                &edit.values,
+                Write::Patch,
+            ))
+            .await
+            .map_err(|failure| self.through_failure(&plan.resource, edit, failure))?;
+            plans.push(linked);
+        }
+        plans.push(plan);
+        let rows = self.write_together(&plans, &edits).await?;
+        let mut saved = None;
+        for (plan, row) in plans.into_iter().zip(rows) {
+            saved = Some(self.finish_update(plan, row).await?);
+        }
+        saved.ok_or(Failure::NotFound)
+    }
+
+    /// Check an edit of record `id` and work out what to write, without
+    /// writing anything.
+    async fn plan_update(
+        &self,
+        name: &str,
+        id: &str,
+        sent: &Map<String, Value>,
+        write: Write,
+    ) -> Result<Planned<'a>, Failure> {
+        let base = self.resource(name, Action::Update).await?;
         // History and clean-up cover every field: a hook may write one the
         // user can't.
-        let whole = self.whole(resource)?;
-        let id = resource.id(id).ok_or(Failure::NotFound)?;
-        let reach = self.rows(resource).await;
+        let whole = self.whole(&base)?;
+        let id = base.id(id).ok_or(Failure::NotFound)?;
+        let reach = self.rows(&base).await;
         // What the record held before: to note what changed, and to clear out
         // files it lets go of.
-        let mut before = resource
+        let mut before = base
             .repo
             .find(&self.ctx.db, id, &reach)
             .await?
@@ -84,28 +151,37 @@ impl Actor<'_> {
         if whole.trashed(&before) {
             return Err(Failure::RecordNotAllowed);
         }
-        self.check_record(resource, Action::Update, &before).await?;
+        self.check_record(&base, Action::Update, &before).await?;
         relations::load_links(&self.ctx.db, whole, std::slice::from_mut(&mut before)).await?;
+        self.load_through(&base, std::slice::from_mut(&mut before))
+            .await?;
         let expected = whole.lock.as_deref().and_then(|column| {
-            let seen = input.get("_version").filter(|v| !v.is_null())?;
-            Some((column, seen.clone()))
+            let seen = sent.get("_version").filter(|v| !v.is_null())?;
+            Some((column.to_string(), seen.clone()))
         });
         // Said before anything else: what's wrong with the input may not be,
         // once they've seen the record as it is now.
-        if matches!(&expected, Some((column, seen)) if before[*column] != *seen) {
+        if matches!(&expected, Some((column, seen)) if before[column.as_str()] != *seen) {
             return Err(Failure::Stale);
         }
-        let (input, resource) = self.unlocked(resource, input, &before)?;
-        let resource = &*resource;
-        let mut input = self.checked(resource, &input, write, Some(&before)).await?;
-        self.unsuited_unseen(resource, whole, &input, &before)
+        let (input, narrowed) = self.unlocked(&base, sent, &before)?;
+        let narrowed = match narrowed {
+            Cow::Owned(resource) => Some(resource),
+            Cow::Borrowed(_) => None,
+        };
+        let resource = narrowed.map_or(base, Cow::Owned);
+        let mut input = self
+            .checked(&resource, &input, write, Some(&before))
             .await?;
-        let links = take_links(resource, &mut input);
-        let inputs = take_virtual(resource, &mut input);
+        self.unsuited_unseen(&resource, whole, &input, &before)
+            .await?;
+        let links = take_links(whole, &mut input);
+        let inputs = take_virtual(&resource, &mut input);
+        let edits = self.take_through(&resource, sent, &mut input, &before)?;
         let input = resource
             .saving(self.ctx, self.pid, Some(&before), input, &inputs)
             .await
-            .map_err(|e| self.refused(resource, e))?;
+            .map_err(|e| self.refused(&resource, e))?;
         self.check_unique(whole, &input, Some((id, &before)))
             .await?;
         let mut input = input;
@@ -114,38 +190,137 @@ impl Actor<'_> {
                 input.insert(column.clone(), whole.next_version(column, Some(&before)));
             }
         }
+        Ok(Planned {
+            resource,
+            whole,
+            id,
+            before,
+            input,
+            inputs,
+            links,
+            reach,
+            expected,
+            edits,
+        })
+    }
+
+    /// Write one record by itself.
+    async fn write_one(&self, plan: &Planned<'a>) -> Result<Value, Failure> {
+        let Planned {
+            resource,
+            whole,
+            id,
+            input,
+            ..
+        } = plan;
         // A patch with nothing to change just returns the record.
-        let row = if input.is_empty() {
-            resource
+        if input.is_empty() {
+            return resource
                 .repo
-                .find(&self.ctx.db, id, &reach)
+                .find(&self.ctx.db, *id, &plan.reach)
                 .await?
-                .ok_or(Failure::NotFound)?
-        } else if let Some(id) = resource
-            .saved_by_app(self.ctx, self.pid, Some(&before), &input, &inputs)
+                .ok_or(Failure::NotFound);
+        }
+        let by_app = resource
+            .saved_by_app(self.ctx, self.pid, Some(&plan.before), input, &plan.inputs)
+            .await;
+        if let Some(id) = by_app {
+            return self.written(resource, id).await;
+        }
+        let columns: Vec<String> = input.keys().cloned().collect();
+        let expected = plan
+            .expected
+            .as_ref()
+            .map(|(column, seen)| (column.as_str(), seen));
+        match resource
+            .repo
+            .update(&self.ctx.db, *id, input.clone(), &plan.reach, expected)
             .await
+            .map_err(|e| self.write_failed(whole, &columns, e))?
         {
-            self.written(resource, id).await?
-        } else {
-            let columns: Vec<String> = input.keys().cloned().collect();
-            let expected = expected.as_ref().map(|(column, seen)| (*column, seen));
-            match resource
-                .repo
-                .update(&self.ctx.db, id, input, &reach, expected)
-                .await
-                .map_err(|e| self.write_failed(whole, &columns, e))?
-            {
-                Written::Saved(row) => row,
-                Written::NotFound => return Err(Failure::NotFound),
-                Written::Outside => return Err(Failure::OutsideRows),
-                Written::Stale => return Err(Failure::Stale),
+            Written::Saved(row) => Ok(row),
+            Written::NotFound => Err(Failure::NotFound),
+            Written::Outside => Err(Failure::OutsideRows),
+            Written::Stale => Err(Failure::Stale),
+        }
+    }
+
+    /// Write several records in one transaction, and give each as stored. The
+    /// first of `plans` are the ones `edits` asked for, one each, and the last
+    /// is the record that asked.
+    async fn write_together(
+        &self,
+        plans: &[Planned<'a>],
+        edits: &[Edit],
+    ) -> Result<Vec<Value>, Failure> {
+        let asking = &plans[plans.len() - 1];
+        let transaction = self.ctx.db.begin().await?;
+        let mut rows = Vec::new();
+        for (at, plan) in plans.iter().enumerate() {
+            // What went wrong is the asking field's, when it's the other
+            // record that went wrong.
+            let blame = |failure| match edits.get(at) {
+                Some(edit) => self.through_failure(&asking.resource, edit, failure),
+                None => failure,
+            };
+            if plan.input.is_empty() {
+                rows.push(None);
+                continue;
             }
-        };
+            let columns: Vec<String> = plan.input.keys().cloned().collect();
+            let expected = plan.expected.as_ref().map(|(c, seen)| (c.as_str(), seen));
+            // Leaving early drops the transaction, which undoes what's in it.
+            let written = plan
+                .resource
+                .repo
+                .update_in(
+                    &transaction,
+                    plan.id,
+                    plan.input.clone(),
+                    &plan.reach,
+                    expected,
+                )
+                .await
+                .map_err(|e| blame(self.write_failed(plan.whole, &columns, e)))?;
+            rows.push(Some(match written {
+                Written::Saved(row) => row,
+                Written::NotFound => return Err(blame(Failure::NotFound)),
+                Written::Outside => return Err(blame(Failure::OutsideRows)),
+                Written::Stale => return Err(blame(Failure::Stale)),
+            }));
+        }
+        transaction.commit().await?;
+        let mut stored = Vec::new();
+        for (plan, row) in plans.iter().zip(rows) {
+            stored.push(match row {
+                Some(row) => row,
+                None => plan
+                    .resource
+                    .repo
+                    .find(&self.ctx.db, plan.id, &plan.reach)
+                    .await?
+                    .ok_or(Failure::NotFound)?,
+            });
+        }
+        Ok(stored)
+    }
+
+    /// What follows a saved edit: links, files let go of, history, hooks.
+    async fn finish_update(&self, plan: Planned<'a>, row: Value) -> Result<Value, Failure> {
+        let Planned {
+            resource,
+            whole,
+            id,
+            before,
+            inputs,
+            links,
+            ..
+        } = plan;
         let row = self.save_links(whole, row, links).await?;
         self.discard(whole, &before, Some(&row)).await;
         let changes = whole.changes(&before, &row);
         if !changes.is_empty() {
-            self.note(resource, id, "update", Some(changes)).await;
+            self.note(&resource, id, "update", Some(changes)).await;
         }
         resource
             .saved(self.ctx, self.pid, Some(before), &row, inputs)

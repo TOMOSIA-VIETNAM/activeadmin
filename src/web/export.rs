@@ -15,7 +15,7 @@ use super::{
     auth::Admin,
     error::Error,
     jobs::{self, Job},
-    records, through, totals, StationState,
+    records, totals, StationState,
 };
 use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
 
@@ -148,7 +148,7 @@ async fn presented(
         relations::load_links(&state.ctx.db, resource, chunk).await?;
         records::add_labels(admin, state, resource, chunk).await?;
         totals::add(admin, state, resource, chunk).await?;
-        through::add(admin, state, resource, chunk).await?;
+        admin.actor(state).load_through(resource, chunk).await?;
     }
     Ok(rows
         .into_iter()

@@ -3,7 +3,7 @@
 use axum::{extract::State, http::HeaderMap, Json};
 use serde_json::{json, Value};
 
-use super::{auth::Admin, locale::Lang, through, totals, StationState};
+use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
 use crate::resource::{relations, Resource, Tally};
 use crate::Action;
@@ -46,8 +46,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     for resource in &state.station.resources {
         if admin.may(&state, resource, Action::Read).await {
             let theirs = resource.for_user(&state.ctx, &admin.pid).await;
-            let theirs = totals::visible(&admin, &state, theirs).await;
-            readable.push(through::visible(&admin, &state, theirs).await);
+            let theirs = admin.actor(&state).with_through(theirs).await;
+            readable.push(totals::visible(&admin, &state, theirs).await);
         }
     }
 
