@@ -33,6 +33,29 @@ pub(super) fn readable(resource: &Resource, key: &str, change: &Value) -> Value 
     if is(Kind::Password) {
         return Value::Null;
     }
+    if let Some(field) = resource.fields.iter().find(|field| field.key == key) {
+        if let Value::Array(sides) = change {
+            if field.as_html {
+                return sides
+                    .iter()
+                    .map(|side| match side {
+                        Value::String(text) => {
+                            rich_text::plain_text(&rich_text::clean(text)).into()
+                        }
+                        other => other.clone(),
+                    })
+                    .collect::<Vec<Value>>()
+                    .into();
+            }
+            if field.has_value_mapping() {
+                return sides
+                    .iter()
+                    .map(|side| field.option_value(side).into_owned())
+                    .collect::<Vec<Value>>()
+                    .into();
+            }
+        }
+    }
     match change {
         // Formatted text is compared by its words. When only the formatting
         // changed, two identical lines would say nothing.

@@ -58,6 +58,7 @@ mod edit_locks;
 mod editor_links;
 mod empty_state;
 mod export;
+mod extended_options;
 mod external_image;
 mod field_hints;
 mod field_rules;

@@ -69,7 +69,10 @@ impl Display {
 
     /// A calendar day, `2026-01-31`, as the panel writes it.
     pub(crate) fn day(&self, stored: &str) -> Option<String> {
-        let format = self.date.as_deref()?;
+        Self::formatted_day(stored, self.date.as_deref()?)
+    }
+
+    pub(crate) fn formatted_day(stored: &str, format: &str) -> Option<String> {
         let day = NaiveDate::parse_from_str(stored, "%Y-%m-%d").ok()?;
         Some(write(format, &day.and_hms_opt(0, 0, 0)?))
     }

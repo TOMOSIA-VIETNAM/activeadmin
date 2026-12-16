@@ -16,7 +16,10 @@ mod computed;
 mod constraints;
 mod copyable;
 mod country;
+mod date_picker;
 mod datetime;
+mod field_options;
+pub use date_picker::DatePickerOptions;
 mod derive;
 mod external_image;
 mod format;
@@ -279,6 +282,24 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) array: Option<array::ArrayTable>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) date_picker: Option<DatePickerOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) date_format: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) select_blank: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) select_blank_label: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) select_display_value: bool,
+    #[serde(skip)]
+    pub(crate) model_enum: Option<field_options::ModelEnum>,
+    #[serde(skip)]
+    pub(crate) boolean_mapping: field_options::BooleanMapping,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) nil_as_indeterminate: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) as_html: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) align: Option<Align>,
@@ -428,6 +449,15 @@ impl Field {
             static_map_url: None,
             area_tiles: None,
             array: None,
+            date_picker: None,
+            date_format: None,
+            select_blank: None,
+            select_blank_label: None,
+            select_display_value: false,
+            model_enum: None,
+            boolean_mapping: field_options::BooleanMapping::default(),
+            nil_as_indeterminate: false,
+            as_html: false,
             stars_max: None,
             align: None,
             index_class: None,

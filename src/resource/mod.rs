@@ -50,8 +50,8 @@ pub(crate) use field::{
     Through, Write, MAX_BYTES,
 };
 pub use field::{
-    Align, CheckboxOption, Choice, Field, Kind, Language, LocationStorage, Protocol, Target, Tone,
-    View, Width,
+    Align, CheckboxOption, Choice, DatePickerOptions, Field, Kind, Language, LocationStorage,
+    Protocol, Target, Tone, View, Width,
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};

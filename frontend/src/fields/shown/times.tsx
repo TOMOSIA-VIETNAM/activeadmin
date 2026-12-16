@@ -20,6 +20,6 @@ export const datetime: Show = ({ field, value, large }) => {
   );
 };
 
-export const date: Show = ({ value }) => <>{dayText(String(value), locale())}</>;
+export const date: Show = ({ field, value }) => <>{dayText(String(value), locale(), field.date_format)}</>;
 
 export const time: Show = ({ value }) => <span className="tabular-nums">{showTime(String(value), locale())}</span>;

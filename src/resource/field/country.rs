@@ -36,9 +36,13 @@ impl Field {
         self
     }
 
-    /// Control whether a user can choose an empty country on the form.
+    /// Control whether a user can choose an empty select or country on the form.
     #[must_use]
     pub fn include_blank(mut self, include: bool) -> Self {
+        if self.kind == Kind::Select {
+            self.select_blank = Some(include);
+            return self;
+        }
         self.look
             .country
             .get_or_insert_with(Country::default)

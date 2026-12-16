@@ -7,7 +7,12 @@ import type { Show, Shown } from './types';
 
 const chip = 'rounded-full px-2 py-0.5 text-xs font-medium';
 
-export const boolean: Show = ({ value }) => <>{t(value ? 'values.true_label' : 'values.false_label')}</>;
+export const boolean: Show = Object.assign(
+  ({ value }: Shown) => <>{t(value ? 'values.true_label' : 'values.false_label')}</>,
+  { blank: (field: Shown['field']) => field.nil_as_indeterminate
+    ? <span role="img" aria-label={t('values.indeterminate')} title={t('values.indeterminate')} className="text-slate-500">⊖</span>
+    : <span className="text-slate-400">—</span> },
+);
 
 /** Ticked, with the moment it was in the tooltip; not ticked is a plain "No". */
 export const stamp: Show = Object.assign(
@@ -19,7 +24,7 @@ export const select: Show = ({ field, value }) => {
   const at = field.options.findIndex((o) => o.value === value);
   return (
     <span className={`${chip} ring-1 ring-inset ${pill(field, String(value))}`}>
-      {field.options[at]?.label ?? String(value)}
+      {field.select_display_value ? String(value) : field.options[at]?.label ?? String(value)}
     </span>
   );
 };

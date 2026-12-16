@@ -48,9 +48,8 @@ export function momentText(value: string, locale: string): string {
 }
 
 /** A calendar day, such as `2026-01-31`, as the panel writes it. */
-export function dayText(value: string, locale: string): string {
+export function dayText(value: string, locale: string, format = display().date_format): string {
   const found = /^(\d{4})-(\d\d)-(\d\d)$/.exec(value);
-  const format = display().date_format;
   if (!found) return value;
   const [year, month, day] = found.slice(1).map(Number);
   if (format) return write(format, { year, month, day, hour: 0, minute: 0, second: 0 });

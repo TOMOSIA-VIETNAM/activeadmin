@@ -113,6 +113,18 @@ export type Field = {
   autofocus?: boolean;
   autocomplete?: string;
   placeholder: string | null;
+  date_format?: string;
+  date_picker?: {
+    min_date: string | null;
+    max_date: string | null;
+    disabled_dates: string[];
+    first_day_of_week: number | null;
+  };
+  select_blank?: boolean;
+  select_blank_label?: string;
+  select_display_value?: boolean;
+  nil_as_indeterminate?: boolean;
+  as_html?: boolean;
   default: unknown;
   width?: 'full' | 'two_thirds' | 'half' | 'third';
   /** The label goes above the field. */

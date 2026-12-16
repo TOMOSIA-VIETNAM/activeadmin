@@ -34,9 +34,12 @@ export const stamp: Take = ({ field, value, onChange }) => (
 export const select: Take = ({ field, value, onChange }) => {
   const text = String(value ?? '');
   if (field.radio) {
-    return <RadioGroup label={field.label} value={text} onChange={onChange} options={field.options} none={field.required ? undefined : t('form.no_choice')} />;
+    const blank = field.select_blank ?? !field.required;
+    return <RadioGroup label={field.label} value={text} onChange={onChange} options={field.options}
+      none={blank ? field.select_blank_label ?? field.placeholder ?? t('form.no_choice') : undefined} />;
   }
-  return <OptionSelect {...boxOf(field)} value={text} onChange={onChange} options={field.options} none={t('form.choose')} />;
+  return <OptionSelect {...boxOf(field)} value={text} onChange={onChange} options={field.options}
+    allowBlank={field.select_blank} none={field.select_blank_label ?? field.placeholder ?? t('form.choose')} />;
 };
 
 export const country: Take = ({ field, value, onChange }) => (

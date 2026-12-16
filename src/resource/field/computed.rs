@@ -5,7 +5,7 @@ use std::{fmt, sync::Arc};
 
 use serde_json::{Map, Value};
 
-use crate::resource::{Field, Kind, Resource};
+use crate::resource::{rich_text, Field, Kind, Resource};
 
 type Compute = dyn Fn(&Value) -> Value + Send + Sync;
 
@@ -79,13 +79,15 @@ impl Resource {
                 }
                 Some(compute) => compute.read(&record),
                 None => match &record[field.column_name()] {
+                    Value::String(html) if field.as_html => rich_text::clean(html).into(),
+                    _ if field.as_html => Value::Null,
                     // Not only the panel writes to the column.
                     Value::String(html) if field.kind == Kind::RichText => {
                         field.clean_html(html).into()
                     }
                     // It's shown as HTML, so what can't be cleaned doesn't go.
                     _ if field.kind == Kind::RichText => Value::Null,
-                    stored => stored.clone(),
+                    stored => field.option_value(stored).into_owned(),
                 },
             };
             shown.insert(field.key.clone(), value);

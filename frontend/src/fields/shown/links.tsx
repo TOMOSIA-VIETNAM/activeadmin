@@ -53,4 +53,5 @@ export const email: Show = ({ value, interactive }) =>
   interactive ? <a href={`mailto:${value}`} className={link}>{String(value)}</a> : <>{String(value)}</>;
 
 export const text: Show = ({ field, value, interactive }) =>
+  field.as_html ? <span dangerouslySetInnerHTML={{ __html: String(value) }} /> :
   field.protocol && interactive ? <a href={`${field.protocol}:${value}`} className={link}>{String(value)}</a> : <>{String(value)}</>;

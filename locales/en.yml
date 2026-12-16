@@ -415,6 +415,12 @@ clipboard:
   copy: "Copy %{field}"
   copied: Copied to clipboard.
   failed: Could not copy to clipboard.
+calendar:
+  open: "Open calendar"
+  previous: "Previous month"
+  next: "Next month"
+  clear: "Clear date"
+
 array:
   count: "Entries %{count}"
   empty: "No entries"
@@ -443,6 +449,7 @@ location:
   open_map: "Open in OpenStreetMap"
 
 values:
+  indeterminate: "Not set"
   opens_new_tab: "Opens in a new tab"
   true_label: "Yes"
   item_count: "%{count} items"
@@ -468,6 +475,7 @@ errors:
   hidden_value: "%{field} has an invalid hidden value."
   array_readonly: "%{field} is computed and does not accept a value."
   array_rows: "%{field} needs a JSON array of objects."
+  date_picker: "%{field} falls outside the allowed calendar dates."
   area: "%{field} needs a valid GeoJSON Polygon or MultiPolygon with closed rings and up to 2,000 positions."
   location: "%{field} needs latitude from -90 to 90 and longitude from -180 to 180."
   record_link_readonly: "%{field} is a computed record link and does not accept a value."

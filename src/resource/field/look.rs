@@ -25,7 +25,7 @@ pub(crate) struct Look {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     toggle: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    protocol: Option<Protocol>,
+    pub(super) protocol: Option<Protocol>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rows: Option<u16>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
