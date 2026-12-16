@@ -26,6 +26,7 @@ impl Station {
         self.check_history()?;
         self.check_saved_views()?;
         self.check_edit_locks()?;
+        self.check_versions()?;
         self.check_mfa()?;
         self.check_roles()?;
         let mut names = HashSet::new();
@@ -259,6 +260,49 @@ impl Station {
         if let Some((column, needs)) = wrong {
             return Err(Error::Message(format!(
                 "admin locks: `{column}` needs {needs} column"
+            )));
+        }
+        Ok(())
+    }
+
+    fn check_versions(&self) -> Result<()> {
+        for resource in &self.resources {
+            let Some(most) = resource.versions else {
+                continue;
+            };
+            if self.versions.is_none() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `versions` needs `Station::versions`",
+                    resource.name
+                )));
+            }
+            if !(1..=crate::versions::MOST).contains(&most) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `versions` keeps from 1 to {} per record",
+                    resource.name,
+                    crate::versions::MOST
+                )));
+            }
+        }
+        let Some(versions) = &self.versions else {
+            return Ok(());
+        };
+        if let Some(column) = std::iter::once("id")
+            .chain(crate::versions::COLUMNS)
+            .find(|c| versions.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!(
+                "admin versions: no column `{column}`"
+            )));
+        }
+        let wrong = ["resource", "record_id", "user_pid"]
+            .into_iter()
+            .find(|c| !versions.is_text(c))
+            .map(|c| (c, "a text"))
+            .or_else(|| (!versions.is_json("snapshot")).then_some(("snapshot", "a JSON")));
+        if let Some((column, needs)) = wrong {
+            return Err(Error::Message(format!(
+                "admin versions: `{column}` needs {needs} column"
             )));
         }
         Ok(())

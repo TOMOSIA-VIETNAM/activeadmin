@@ -511,7 +511,7 @@ pub(super) async fn modify(
 }
 
 /// A record just written, as the user may see it.
-async fn saved(
+pub(super) async fn saved(
     admin: &Admin,
     state: &StationState,
     name: &str,

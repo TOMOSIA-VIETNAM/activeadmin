@@ -12,6 +12,7 @@ import useConfirm from '../../components/useConfirm';
 import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
 import History from './History';
+import Versions from './Versions';
 import { recordMessage, t } from '../../lib/i18n';
 import { holdDelete } from '../list/holdDelete';
 import { recordFailure } from './recordFailure';
@@ -214,6 +215,17 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             </RelatedPanel>
           </section>
         ))}
+      {row && resource.versions && (
+        <Versions
+          resource={resource}
+          record={row}
+          id={id}
+          version={row}
+          canRestore={row._can?.update ?? resource.can.update}
+          onRestored={() => done(t('versions.restored'))}
+          onError={onError}
+        />
+      )}
       {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}
     </>
   );

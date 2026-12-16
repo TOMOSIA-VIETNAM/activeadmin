@@ -266,6 +266,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         });
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
+        if r.versions.is_some() && state.station.versions.is_some() {
+            metadata["versions"] = true.into();
+        }
         if let Some((status, _)) = &r.drafts {
             let may = match &r.publisher {
                 Some(gate) => gate.passes(&state.ctx, &admin.pid).await,
