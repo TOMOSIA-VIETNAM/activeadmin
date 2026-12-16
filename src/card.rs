@@ -1,7 +1,7 @@
 //! The dashboard's cards: numbers, charts and records.
 
-mod metric;
 mod chart;
+mod metric;
 mod records;
 
 use std::{future::Future, pin::Pin, sync::Arc};
@@ -11,9 +11,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::Density;
-pub use metric::MetricFormat;
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
+pub use metric::MetricFormat;
 pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
 

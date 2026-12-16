@@ -89,6 +89,7 @@ pub struct ActionContext {
 pub struct CustomAction {
     pub(crate) key: String,
     pub(crate) label: String,
+    pub(crate) icon: Option<String>,
     pub(crate) confirm: bool,
     /// Set by [`CustomAction::destructive`].
     pub(crate) destructive: bool,
@@ -191,6 +192,7 @@ impl CustomAction {
         Self {
             key: key.to_string(),
             label: label.to_string(),
+            icon: None,
             confirm: false,
             destructive: false,
             confirm_text: None,
@@ -208,6 +210,13 @@ impl CustomAction {
             chunk: None,
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
+    }
+
+    /// Show a panel icon name or an emoji beside the label.
+    #[must_use]
+    pub fn icon(mut self, icon: &str) -> Self {
+        self.icon = Some(icon.to_string());
+        self
     }
 
     /// Run on no record in particular, as an import or a sync does: the button
@@ -446,6 +455,13 @@ impl Resource {
     #[must_use]
     pub fn action(mut self, action: CustomAction) -> Self {
         self.actions.push(action);
+        self
+    }
+
+    /// Start a new action group. Declare at least one action on either side.
+    #[must_use]
+    pub fn action_divider(mut self) -> Self {
+        self.action_dividers.push(self.actions.len());
         self
     }
 }

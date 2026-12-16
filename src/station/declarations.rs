@@ -601,6 +601,15 @@ impl Resource {
 
     /// The actions, and the fields they ask for.
     fn check_actions(&self) -> Result<(), String> {
+        if self.action_dividers.first() == Some(&0)
+            || self.action_dividers.last() == Some(&self.actions.len())
+            || self
+                .action_dividers
+                .windows(2)
+                .any(|pair| pair[0] == pair[1])
+        {
+            return Err("`action_divider` must separate two groups of actions".into());
+        }
         if let Some(action) = self.actions.iter().find(|a| a.view == Some(View::Export)) {
             return Err(format!(
                 "action `{}` has no place in an export; give \
@@ -620,6 +629,13 @@ impl Resource {
             ));
         }
         for action in &self.actions {
+            if action
+                .icon
+                .as_ref()
+                .is_some_and(|icon| icon.trim().is_empty() || icon.chars().any(char::is_control))
+            {
+                return Err(format!("action `{}` needs a nonblank `icon`", action.key));
+            }
             if let Some(wrong) = action
                 .wrong_dialog()
                 .map(str::to_string)

@@ -32,6 +32,64 @@ fn publishable() -> Resource {
 }
 
 #[tokio::test]
+async fn action_groups_keep_their_boundaries_after_permission_filtering() {
+    let action = |key| CustomAction::new(key, key, |_, _| async { Ok(String::new()) });
+    let app = app_with(
+        products_resource()
+            .action(action("first").icon("📤"))
+            .action_divider()
+            .action(action("private").allowed_if(|_, pid| async move { pid == "admin" }))
+            .action_divider()
+            .action(action("last").icon("box")),
+    )
+    .await;
+    let (_, meta) = app.staff("GET", "/admin/api/meta", None).await;
+    let actions = &meta["resources"][0]["actions"];
+    assert_eq!(actions.as_array().unwrap().len(), 2);
+    assert_eq!(actions[0]["key"], "first");
+    assert_eq!(actions[0]["icon"], "📤");
+    assert!(actions[0].get("group").is_none());
+    assert_eq!(actions[1]["group"], 2);
+    assert_eq!(actions[1]["icon"], "box");
+}
+
+#[tokio::test]
+async fn mount_rejects_action_dividers_without_groups_and_blank_icons() {
+    let ctx = context().await;
+    let action = |key| CustomAction::new(key, key, |_, _| async { Ok(String::new()) });
+    for (resource, message) in [
+        (
+            products_resource().action_divider().action(action("first")),
+            "action_divider",
+        ),
+        (
+            products_resource().action(action("first")).action_divider(),
+            "action_divider",
+        ),
+        (
+            products_resource()
+                .action(action("first"))
+                .action_divider()
+                .action_divider()
+                .action(action("second")),
+            "action_divider",
+        ),
+        (
+            products_resource().action(action("first").icon(" ")),
+            "icon",
+        ),
+    ] {
+        let error = Station::new("Test")
+            .resource(categories_resource())
+            .resource(resource)
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[tokio::test]
 async fn an_action_runs_on_the_chosen_records_only() {
     let app = app_with(publishable()).await;
     let first = app.product("A", 1).await;

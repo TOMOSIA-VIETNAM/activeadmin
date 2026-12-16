@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { type ToggleEvent, useId, useRef, useState } from 'react';
 import ActionForm from './ActionForm';
 import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type Row, saveSent } from '../../api/api';
 import { follow as open } from '../../app/route';
 import { follow } from '../../lib/jobs';
+import Icon, { MenuIcon } from '../../components/Icon';
+import { t } from '../../lib/i18n';
 
 type Props = {
   resource: Resource;
@@ -26,10 +28,22 @@ type Props = {
 export const actionsOn = (resource: Resource, view: Props['view']) =>
   resource.actions.filter((a) => !a.standalone && (!a.view || a.view === view));
 
-/** One button per custom action. Those that ask for input open a form. */
+function ActionLabel({ action }: { action: CustomAction }) {
+  return (
+    <>
+      {action.icon && <span aria-hidden="true" className="shrink-0"><MenuIcon icon={action.icon} /></span>}
+      {action.label}
+    </>
+  );
+}
+
+/** A single action is a button. Multiple actions share a popup. */
 export default function Actions({ resource, ids = [], standalone, confirm, view, only, rows, onDone, onError }: Props) {
   const [running, setRunning] = useState(false);
   const [asking, setAsking] = useState<CustomAction>();
+  const menuId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
 
   /** Rejects if the run fails, so a form can show what was wrong. */
   const run = (action: CustomAction, input: Record<string, unknown>, confirmation = '') => {
@@ -54,20 +68,77 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
     ? resource.actions.filter((a) => a.standalone)
     : actionsOn(resource, view).filter((a) => !only || only.includes(a.key));
   const nothing = !standalone && ids.length === 0;
+  const disabled = running || nothing;
+  const first = offered[0];
+
+  const choose = (action: CustomAction) => {
+    if (confirm || action.confirm || action.fields.length > 0) setAsking(action);
+    else run(action, {}).catch(onError);
+  };
+
+  const place = (event: ToggleEvent<HTMLDivElement>) => {
+    const at = trigger.current?.getBoundingClientRect();
+    if (!at || event.newState !== 'open') return;
+    const panel = event.currentTarget;
+    const gap = 6;
+    panel.style.maxHeight = '';
+    const below = window.innerHeight - at.bottom;
+    const above = below < panel.offsetHeight + gap && at.top > below;
+    panel.style.maxHeight = `${Math.max(0, (above ? at.top : below) - gap * 2)}px`;
+    panel.style.top = `${above ? at.top - panel.offsetHeight - gap : at.bottom + gap}px`;
+    panel.style.left = `${Math.max(gap, Math.min(at.left, window.innerWidth - panel.offsetWidth - gap))}px`;
+    panel.querySelector('button')?.focus();
+  };
 
   return (
     <>
-      {offered.map((a) => (
+      {offered.length === 1 && (
         <button
-          key={a.key}
           type="button"
-          className={a.destructive ? 'btn-danger' : 'btn'}
-          disabled={running || nothing}
-          onClick={() => (confirm || a.confirm || a.fields.length > 0 ? setAsking(a) : run(a, {}).catch(onError))}
+          className={first.destructive ? 'btn-danger' : 'btn'}
+          disabled={disabled}
+          onClick={() => choose(first)}
         >
-          {a.label}
+          <ActionLabel action={first} />
         </button>
-      ))}
+      )}
+      {offered.length > 1 && (
+        <>
+          <button ref={trigger} type="button" popoverTarget={menuId} className="btn" disabled={disabled}>
+            {t('actions.menu')}
+            <Icon name="chevrons" />
+          </button>
+          <div
+            ref={popup}
+            id={menuId}
+            popover="auto"
+            onToggle={place}
+            role="group"
+            aria-label={t('actions.menu')}
+            className="popup fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md p-1"
+          >
+            {offered.map((action, at) => (
+              <div key={action.key}>
+                {at > 0 && (offered[at - 1].group ?? 0) !== (action.group ?? 0) && (
+                  <hr className="my-1 border-slate-200" />
+                )}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  className={`menu-item flex items-center gap-2 ${action.destructive ? 'text-red-700' : ''}`}
+                  onClick={() => {
+                    popup.current?.hidePopover();
+                    trigger.current?.focus();
+                    choose(action);
+                  }}
+                >
+                  <ActionLabel action={action} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       {asking && !nothing && (
         <ActionForm
           key={asking.key}
