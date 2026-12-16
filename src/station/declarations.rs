@@ -700,6 +700,7 @@ impl Resource {
         self.check_copyable()?;
         self.check_field_hints()?;
         self.check_null_values()?;
+        self.check_derivations()?;
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually
                 && (!field.on_index

@@ -11,6 +11,7 @@ mod computed;
 mod constraints;
 mod copyable;
 mod datetime;
+mod derive;
 mod format;
 mod hints;
 pub(crate) mod key_value;
@@ -169,6 +170,8 @@ pub struct Field {
     /// Set by [`Field::depends_on`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) depends_on: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) derivation: Option<derive::Derivation>,
     /// Set by [`Field::translatable`]: the languages, the first the default.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) translations: Vec<String>,
@@ -334,6 +337,7 @@ impl Field {
             radio: false,
             source: None,
             depends_on: Vec::new(),
+            derivation: None,
             tones: BTreeMap::new(),
             states: BTreeMap::new(),
             suggestions: Vec::new(),

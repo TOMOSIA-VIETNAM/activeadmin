@@ -315,6 +315,9 @@ section_nav:
   title: On this page
 form:
   field_tip: "About %{field}"
+  derived_from: "Generated from %{field}."
+  deriving: Generating preview…
+  derive_failed: Could not preview the generated value.
   null_value_help: Leave this field blank to clear its value.
   null_values_help: "Leave this field blank or enter %{values} to clear its value."
   confirm_save: Confirm save

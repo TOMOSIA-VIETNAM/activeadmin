@@ -315,6 +315,9 @@ section_nav:
   title: Mục lục trang này
 form:
   field_tip: "Về trường %{field}"
+  derived_from: "Tự tạo từ trường %{field}."
+  deriving: Đang tạo bản xem trước…
+  derive_failed: Không xem trước được giá trị tự tạo.
   null_value_help: Để trống trường này để xóa giá trị.
   null_values_help: "Để trống hoặc nhập %{values} để xóa giá trị của trường này."
   confirm_save: Xác nhận lưu

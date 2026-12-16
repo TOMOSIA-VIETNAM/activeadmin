@@ -40,6 +40,15 @@ impl Field {
         self.depends_on = fields.iter().map(ToString::to_string).collect();
         self
     }
+
+    /// Refresh the choices when this other form field changes.
+    #[must_use]
+    pub fn react_on(mut self, field: &str) -> Self {
+        if !self.depends_on.iter().any(|key| key == field) {
+            self.depends_on.push(field.to_string());
+        }
+        self
+    }
 }
 
 fn is_blank(value: &Value) -> bool {
