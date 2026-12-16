@@ -44,5 +44,9 @@ test('words a checkbox, a pick of several, and a custom filter', () => {
 test('leaves a related record to be named by the server', () => {
   const [chip] = chipsOf([category], [], { category_id: '7' }, words);
   assert.equal(chip.text, undefined);
-  assert.deepEqual(chip.relation, { field: 'category_id', id: '7' });
+  assert.deepEqual(chip.relation, { field: 'category_id', ids: ['7'] });
+  // Several records, one name each.
+  const several = field({ key: 'category_id', label: 'Category', kind: 'belongs_to', filter_many: true });
+  const [many] = chipsOf([several], [], { category_id: '7,9' }, words);
+  assert.deepEqual(many.relation, { field: 'category_id', ids: ['7', '9'] });
 });

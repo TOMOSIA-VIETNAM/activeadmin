@@ -16,8 +16,8 @@ type Props = {
 
 /** A record's name, asked of the server. */
 function Related({ resource, relation, onError }: { resource: Resource; relation: NonNullable<Chip['relation']>; onError: Props['onError'] }) {
-  const name = useNamed(`${endpoint(resource)}/options/${relation.field}?any=1`, [relation.id], [], onError);
-  return <>{name(relation.id)}</>;
+  const name = useNamed(`${endpoint(resource)}/options/${relation.field}?any=1`, relation.ids, [], onError);
+  return <>{relation.ids.map(name).join(', ')}</>;
 }
 
 /** Each filter that is applied as a chip that takes it away, and a way to take them all away. */

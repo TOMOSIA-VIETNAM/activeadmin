@@ -489,9 +489,9 @@ impl Field {
         self
     }
 
-    /// Let the list be narrowed to any of several options of a `select`:
-    /// `f.status=draft,published`. Implies [`filterable`](Field::filterable).
-    /// An option's value can't hold a `,`.
+    /// Let the list be narrowed to any of several options of a `select`, or
+    /// records of a `belongs_to`: `f.status=draft,published`, `f.category_id=1,2`.
+    /// Implies [`filterable`](Field::filterable). An option's value can't hold a `,`.
     #[must_use]
     pub fn filterable_many(mut self) -> Self {
         self.filterable = true;
