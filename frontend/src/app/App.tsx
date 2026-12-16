@@ -118,12 +118,12 @@ export default function App() {
     if (at.page === 'not_found' || !resource) return <NotFoundPage />;
     // `key` gives each page fresh state when the URL changes.
     const key = `${resource.name}/${visit}`;
-    const props = { key, resource, onError };
+    const props = { resource, onError };
     const recordProps = { resources: meta.resources, query: path.query };
-    if (at.page === 'new') return <Form {...props} {...recordProps} start={new URLSearchParams(path.query)} />;
-    if (at.page === 'edit') return <Form {...props} {...recordProps} id={at.id} />;
-    if (at.page === 'show') return <Show {...props} {...recordProps} id={at.id} />;
-    return <><Crumbs current={resource.label} /><List {...props} /></>;
+    if (at.page === 'new') return <Form key={key} {...props} {...recordProps} start={new URLSearchParams(path.query)} />;
+    if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} />;
+    if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} />;
+    return <><Crumbs current={resource.label} /><List key={key} {...props} /></>;
   };
 
   // The menu entry for this page, if it has one.
