@@ -88,6 +88,8 @@ export type Field = {
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
+
 export type HasMany = { resource: string; key: string };
 export type CustomAction = {
   /** Runs on no record; its button is at the top of the list. */
@@ -129,6 +131,7 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  description?: string | null;
   click_row_to_view?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
@@ -151,6 +154,8 @@ export type Resource = {
   sections: { label: string; tab: boolean; side: boolean }[];
   section_nav?: boolean;
   has_many: HasMany[];
+  after_create?: SaveDestination | null;
+  after_update?: SaveDestination | null;
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */
   default_scope: string | null;
@@ -161,6 +166,7 @@ export type Resource = {
   /** The order the list starts in. */
   sort: { key: string; descending: boolean }[];
   per_page: number;
+  density?: Density;
   page_sizes: number[];
   /** Whether records show who changed them. */
   history: boolean;
@@ -182,7 +188,8 @@ export type BreadcrumbLink = { label: string; href: string };
 export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
 export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
 export type Bar = { label: string; value: number };
-type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };
+export type Density = 'tight' | 'normal' | 'relaxed';
+type RecordCard = { empty: string; density: Density };
 export type CardCell = string | number | boolean | null;
 export type TableCard = RecordCard & {
   resource: string | null;
@@ -223,6 +230,7 @@ export type DiscreetItem =
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
+  _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */
   _labels?: Record<string, string | string[]>;

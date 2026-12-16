@@ -41,6 +41,8 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
 
+Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
+
 ## Documentation
 
 [Record heading details](docs/resources.md#record-heading-details) can show IDs,
@@ -53,13 +55,16 @@ timestamps and links on record pages.
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
+| [Lists and search](docs/lists.md) | Search, filters, scopes, [row density](docs/lists.md#row-density), mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components and [custom styles](docs/customization.md#custom-styles). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
+
+The [form guide](docs/forms.md#after-saving) covers save destinations and
+creating records one after another.
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
