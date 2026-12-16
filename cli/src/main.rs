@@ -14,6 +14,7 @@ Run inside a Loco app:
 
   cargo stationmaster install           add the panel to the app
   cargo stationmaster resource <name>   manage a table, e.g. `resource product`
+  cargo stationmaster resource --all    manage every table, with its relations
   cargo stationmaster history           keep track of who changed what
 ";
 
@@ -31,7 +32,14 @@ fn main() -> ExitCode {
 
     let result = project::Project::find().and_then(|project| match args.as_slice() {
         ["install"] => install::run(&project),
-        ["resource", name] => resource::run(&project, name),
+        ["resource", "--all"] => resource::run_all(&project, false),
+        ["resource", "--all", "--force"] | ["resource", "--force", "--all"] => {
+            resource::run_all(&project, true)
+        }
+        ["resource", name, "--force"] | ["resource", "--force", name] => {
+            resource::run(&project, name, true)
+        }
+        ["resource", name] => resource::run(&project, name, false),
         ["history"] => history::run(&project),
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)

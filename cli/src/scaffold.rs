@@ -135,6 +135,24 @@ fn messages(locale: &str) -> HashMap<String, String> {
         .cli_scaffold
 }
 
+/// The messages of the generators, in the language of the user.
+pub struct Words(HashMap<String, String>);
+
+impl Words {
+    pub fn current() -> Self {
+        Self(current_messages())
+    }
+
+    /// The message `key`, with `%{name}` replaced.
+    pub fn t(&self, key: &str, values: &[(&str, &str)]) -> String {
+        let mut text = self.0.get(key).cloned().unwrap_or_else(|| key.to_string());
+        for (name, value) in values {
+            text = text.replace(&format!("%{{{name}}}"), value);
+        }
+        text
+    }
+}
+
 fn current_messages() -> HashMap<String, String> {
     let locale = std::env::var("STATIONMASTER_LOCALE")
         .or_else(|_| std::env::var("LANG"))
