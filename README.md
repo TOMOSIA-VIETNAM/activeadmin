@@ -38,6 +38,11 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 ## Documentation
 
+For coding agents, use the [API map](llms.txt) and the
+[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
+Copy the skill folder into your agent's skills directory to use it in a
+Loco app. Keep its `assets/` folder with the instructions.
+
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |

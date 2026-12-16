@@ -329,6 +329,30 @@ mod tests {
     }
 
     #[test]
+    fn resource_skill_catalogs_cover_the_same_example() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("skills/stationmaster-resource/assets/locales");
+        let en = Messages::load("en", &dir).unwrap();
+        let vi = Messages::load("vi", &dir).unwrap();
+        assert!(en.0.keys().eq(vi.0.keys()));
+        for (key, english, vietnamese) in [
+            ("label", "Products", "Sản phẩm"),
+            ("fields.name", "Name", "Tên"),
+            (
+                "actions.count_selected",
+                "Count selected",
+                "Đếm mục đã chọn",
+            ),
+            ("filters.exact_name", "Exact name", "Tên chính xác"),
+            ("options.status.draft", "Draft", "Bản nháp"),
+        ] {
+            let key = format!("resources.products.{key}");
+            assert_eq!(en.t(&key, &[]), english);
+            assert_eq!(vi.t(&key, &[]), vietnamese);
+        }
+    }
+
+    #[test]
     fn picks_choice_then_browser_then_default() {
         let offered = ["vi".to_string(), "en".to_string()];
         assert_eq!(pick(&offered, Some("en"), Some("vi")), "en");
