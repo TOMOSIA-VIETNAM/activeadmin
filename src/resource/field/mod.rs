@@ -12,6 +12,7 @@ mod constraints;
 mod copyable;
 mod datetime;
 mod format;
+mod hints;
 pub(crate) mod key_value;
 mod kind;
 mod layout;
@@ -244,6 +245,16 @@ pub struct Field {
     pub inline_editable: bool,
     /// A hint under the input.
     pub help: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) help_html: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tooltip: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) label_help: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) autofocus: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) autocomplete: Option<String>,
     /// Greyed-out text in an empty input.
     pub placeholder: Option<String>,
     /// The value a new record starts with.
@@ -354,6 +365,11 @@ impl Field {
             on_form: true,
             inline_editable: false,
             help: None,
+            help_html: None,
+            tooltip: None,
+            label_help: None,
+            autofocus: false,
+            autocomplete: None,
             placeholder: None,
             default: None,
             compute: None,
@@ -633,6 +649,7 @@ impl Field {
     #[must_use]
     pub fn help(mut self, text: &str) -> Self {
         self.help = Some(text.to_string());
+        self.help_html = None;
         self
     }
 

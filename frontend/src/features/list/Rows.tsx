@@ -5,6 +5,7 @@ import type { ListSummaries } from '../../api/api';
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
+import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
 import InlineCell from './InlineCell';
 import { go, href } from '../../app/route';
@@ -205,7 +206,7 @@ export default function Rows({
               <dl className="divide-y divide-slate-100 text-sm">
                 {fields.filter((field) => !row._hidden?.includes(field.key)).map((field) => (
                   <div key={field.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 py-2 wrap-anywhere">
-                    <dt className="text-slate-500">{field.label}</dt>
+                    <dt className="text-slate-500"><FieldCaption field={field} /></dt>
                     <dd className="min-w-0" data-row-control={field.component ? true : undefined}>
                       {canEdit(resource, field, row) ? edit(field, row) : value(field, row)}
                     </dd>

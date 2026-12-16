@@ -34,6 +34,7 @@ export const PATHS = {
   // For the panel's own buttons.
   chevrons: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   check: 'M5 12l5 5 9-10',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 11v6M12 7h.01',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
   plus: 'M12 5v14M5 12h14',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',

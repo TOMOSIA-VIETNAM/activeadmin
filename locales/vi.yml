@@ -314,6 +314,7 @@ callout:
 section_nav:
   title: Mục lục trang này
 form:
+  field_tip: "Về trường %{field}"
   confirm_save: Xác nhận lưu
   confirm_create: Tạo bản ghi này?
   confirm_update: Lưu thay đổi cho bản ghi này?

@@ -3,6 +3,7 @@ import { t } from '../../lib/i18n';
 import type { Order } from './sort';
 import { columnVisibility } from './layout';
 import { DistributionButton } from './Distribution';
+import { FieldCaption, LabelHelp, LabelTip } from '../../fields/widgets/FieldHints';
 
 type Props = {
   columns: Field[];
@@ -87,11 +88,13 @@ export default function ColumnHeads({ columns, showIdentifier, marked, selectabl
               aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
             >
               {f.sortable ? (
-                <SortButton field={f} marked={marked} onSort={onSort} hint className="cursor-pointer select-none hover:text-slate-900" />
-              ) : (
-                f.label
-              )}
+                <>
+                  <SortButton field={f} marked={marked} onSort={onSort} hint className="cursor-pointer select-none hover:text-slate-900" />
+                  <LabelTip field={f} />
+                </>
+              ) : <FieldCaption field={f} showHelp={false} />}
               {f.summarizable && onDistribution && <DistributionButton field={f} onOpen={onDistribution} />}
+              <LabelHelp field={f} />
               {f.searchable_individually && (
                 <div className="mt-1">
                   <ColumnSearch field={f} value={columnSearch[f.key]} onSearch={onColumnSearch} />

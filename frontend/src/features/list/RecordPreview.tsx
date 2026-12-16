@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, type Field, type Id, request, type Row, shortId } from '../../api/api';
 import Icon from '../../components/Icon';
 import { Value } from '../../fields';
+import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
 
 type Preview = { fields: Field[]; row: Row };
@@ -122,7 +123,7 @@ export default function RecordPreview({ id, recordUrl, onError }: {
             <dl className="space-y-2">
               {preview.fields.map((field) => (
                 <div key={field.key}>
-                  <dt className="font-medium text-slate-600">{field.label}</dt>
+                  <dt className="font-medium text-slate-600"><FieldCaption field={field} /></dt>
                   <dd><Value field={field} row={preview.row} recordUrl={recordUrl} large /></dd>
                 </div>
               ))}

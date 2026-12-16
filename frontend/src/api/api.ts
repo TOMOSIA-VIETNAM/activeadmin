@@ -92,6 +92,11 @@ export type Field = {
   /** Changed right in the list. */
   inline_editable: boolean;
   help: string | null;
+  help_html?: string;
+  tooltip?: string;
+  label_help?: string;
+  autofocus?: boolean;
+  autocomplete?: string;
   placeholder: string | null;
   default: unknown;
   width?: 'full' | 'two_thirds' | 'half' | 'third';

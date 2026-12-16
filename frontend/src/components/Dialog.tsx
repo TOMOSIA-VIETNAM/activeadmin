@@ -12,18 +12,22 @@ type Props = {
   /** A click outside closes it. */
   closesOnBackdrop?: boolean;
   onSubmit?: () => void;
+  onOpen?: (dialog: HTMLDialogElement) => void;
   onCancel: () => void;
   children: ReactNode;
 };
 
 /** A modal form, open for as long as it's shown. */
-export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onCancel, children }: Props) {
+export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onOpen, onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      onOpen?.(dialog.current);
+    }
     // Once it's gone, the keyboard is back on the button that opened it.
     return () => void setTimeout(() => !document.querySelector('dialog[open]') && opener?.focus());
   }, []);

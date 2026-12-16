@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ApiError, type CustomAction } from '../../api/api';
 import Dialog from '../../components/Dialog';
 import FieldError from '../../components/FieldError';
+import { FieldCaption, FieldHelp } from '../../fields/widgets/FieldHints';
+import { focusField } from '../../fields/values/autofocus';
 import { Input } from '../../fields';
 import { t } from '../../lib/i18n';
 
@@ -47,6 +49,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
       wide={action.wide}
       closesOnBackdrop={action.closes_on_backdrop}
       onSubmit={submit}
+      onOpen={focusField}
       onCancel={onCancel}
     >
       {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
@@ -54,11 +57,10 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
         <p>{t(action.standalone ? 'list.confirm_standalone' : 'list.confirm_action', { action: action.label, count })}</p>
       )}
       {action.fields.map((f) => (
-        <div key={f.key}>
-          <label htmlFor={f.key} className="mb-1 block font-medium text-slate-700">
-            {f.label}
-            {f.required && <span className="text-red-500"> *</span>}
-          </label>
+        <div key={f.key} data-field-autofocus={f.autofocus || undefined}>
+          <div className="mb-1 font-medium text-slate-700">
+            <FieldCaption field={f} htmlFor={f.key} required={f.required} />
+          </div>
           <Input
             field={f}
             record={values}
@@ -68,7 +70,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
             uploadUrl=""
             onError={onError}
           />
-          {f.help && <p className="mt-1 text-slate-500">{f.help}</p>}
+          <FieldHelp field={f} />
           <FieldError message={errors[f.key]} />
         </div>
       ))}

@@ -92,6 +92,12 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.autofocus {
+                return Some(format!("item field `{key}` cannot use `autofocus`"));
+            }
+            if let Some(wrong) = item.bad_hints(true, true) {
+                return Some(format!("item field `{key}`: {wrong}"));
+            }
             if item.copyable {
                 return Some(format!("item field `{key}` cannot be `copyable`"));
             }

@@ -31,4 +31,5 @@ export const boxOf = (field: Field) => ({
   name: field.key,
   className: 'input',
   placeholder: field.placeholder ?? undefined,
+  autoComplete: field.autocomplete,
 });
