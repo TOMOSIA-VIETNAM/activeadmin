@@ -90,7 +90,7 @@ export type Field = {
 
 type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
 
-export type HasMany = { resource: string; key: string };
+export type HasMany = { resource: string; key: string; lazy?: boolean };
 export type CustomAction = {
   /** Runs on no record; its button is at the top of the list. */
   standalone?: boolean;

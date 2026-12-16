@@ -116,6 +116,10 @@ list:
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
   trash: Trash
   in_trash: This record is in the trash.
+related_panel:
+  load: Load
+  collapse: Collapse
+  reload: "Reload %{resource}"
 callout:
   dismiss: "Dismiss"
 

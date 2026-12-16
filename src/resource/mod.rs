@@ -336,10 +336,22 @@ impl Resource {
     /// .has_many("products", "category_id")
     /// ```
     #[must_use]
-    pub fn has_many(mut self, resource: &str, key: &str) -> Self {
+    pub fn has_many(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, false)
+    }
+
+    /// Like [`has_many`](Self::has_many), with a panel the user opens to load
+    /// its records. The browser keeps the user's choice for this association.
+    #[must_use]
+    pub fn has_many_lazy(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, true)
+    }
+
+    fn related_list(mut self, resource: &str, key: &str, lazy: bool) -> Self {
         self.has_many.push(HasMany {
             resource: resource.to_string(),
             key: key.to_string(),
+            lazy,
         });
         self
     }

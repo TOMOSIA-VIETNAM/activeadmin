@@ -116,6 +116,10 @@ list:
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
+related_panel:
+  load: Tải
+  collapse: Thu gọn
+  reload: "Tải lại %{resource}"
 callout:
   dismiss: "Đóng"
 
