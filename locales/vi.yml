@@ -1,3 +1,9 @@
+testing:
+  jwt_config: "Hãy thiết lập xác thực JWT của Loco trong cấu hình kiểm thử"
+  jwt_sign: "Không thể ký token kiểm thử bằng khóa bí mật JWT của Loco"
+  path: "Hãy nhập tên tài nguyên hoặc thao tác"
+  request: "Không thể tạo yêu cầu kiểm thử: %{reason}"
+  response: "Không thể đọc phản hồi kiểm thử: %{reason}"
 language:
   name: Tiếng Việt
 breadcrumb:

@@ -1,3 +1,9 @@
+testing:
+  jwt_config: "Set up Loco JWT authentication in the test configuration"
+  jwt_sign: "Could not sign a test token with the configured Loco JWT secret"
+  path: "Supply a resource or action name"
+  request: "Could not build the test request: %{reason}"
+  response: "Could not read the test response: %{reason}"
 language:
   name: English
 breadcrumb:
