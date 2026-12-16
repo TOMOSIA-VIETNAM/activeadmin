@@ -264,11 +264,18 @@ impl Resource {
         self.check_actions()?;
         self.check_keys()?;
         self.check_layout()?;
+        self.check_discreet()?;
         self.check_list_layout()?;
         self.check_callouts()?;
         self.check_empty_state()?;
         self.check_save_destinations()?;
         self.check_deferred_filters()?;
+        if self
+            .refresh_every
+            .is_some_and(|interval| !(1..=i32::MAX as u128).contains(&interval.as_millis()))
+        {
+            return Err("`refresh_every` must be between 1 and 2147483647 milliseconds".into());
+        }
         self.check_filters()
     }
 
@@ -393,7 +400,42 @@ impl Resource {
 
     /// Each field suits its column and its own settings.
     fn check_fields(&self) -> Result<(), String> {
+        if let Some(field) = self.fields.iter().find(|field| {
+            field.searchable_individually
+                && (!field.on_index || !field.stored() || !field.kind.can_be_searched())
+        }) {
+            return Err(format!(
+                "field `{}`: `searchable_individually` needs a searchable database column shown in the list",
+                field.key
+            ));
+        }
+        if let Some(field) = self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .find(|field| field.searchable_individually)
+        {
+            return Err(format!(
+                "action field `{}` cannot use `searchable_individually`",
+                field.key
+            ));
+        }
         let asked = self.actions.iter().flat_map(|a| &a.fields);
+        if let Some(field) = self.fields.iter().find(|field| {
+            field.link_to_record
+                && (!field.on_index || field.inline_editable || field.component.is_some())
+        }) {
+            return Err(format!(
+                "field `{}`: `link_to_record` needs a list column without inline editing or a custom component",
+                field.key
+            ));
+        }
+        if let Some(field) = asked.clone().find(|field| field.link_to_record) {
+            return Err(format!(
+                "action field `{}` is not a list column for `link_to_record`",
+                field.key
+            ));
+        }
         if let Some((field, wrong)) = self
             .fields
             .iter()
