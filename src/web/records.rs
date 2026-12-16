@@ -170,6 +170,7 @@ async fn page_of(
     for (row, can) in rows.iter_mut().zip(allowed) {
         row["_can"] = can;
     }
+    super::locks::mark(admin, state, resource, &mut rows).await?;
     let mut body = json!({
         "rows": rows,
         "total": total,

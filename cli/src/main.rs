@@ -1,6 +1,7 @@
 mod entity;
 mod history;
 mod install;
+mod locks;
 mod project;
 mod resource;
 mod saved_views;
@@ -18,6 +19,7 @@ Run inside a Loco app:
   cargo stationmaster resource --all    manage every table, with its relations
   cargo stationmaster history           keep track of who changed what
   cargo stationmaster saved-views       let users save lists under a name
+  cargo stationmaster locks             tell who is editing a record
 ";
 
 fn main() -> ExitCode {
@@ -44,6 +46,7 @@ fn main() -> ExitCode {
         ["resource", name] => resource::run(&project, name, false),
         ["history"] => history::run(&project),
         ["saved-views"] => saved_views::run(&project),
+        ["locks"] => locks::run(&project),
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)
         }

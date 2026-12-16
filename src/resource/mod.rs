@@ -104,6 +104,8 @@ pub struct Resource {
     pub(crate) singleton: bool,
     /// Set by [`Resource::reorderable_columns`].
     pub(crate) reorderable_columns: bool,
+    /// Set by [`Resource::lockable`]: how long a lock lasts without a sign of life.
+    pub(crate) lockable: Option<std::time::Duration>,
     /// Set by [`Resource::export_formats`]; the first is the usual one.
     pub(crate) export_formats: Vec<ExportFormat>,
     /// Set by [`Resource::export_in_background`].
@@ -212,6 +214,7 @@ impl Resource {
             exportable: false,
             singleton: false,
             reorderable_columns: false,
+            lockable: None,
             export_formats: vec![ExportFormat::Csv],
             export_background: false,
             duplicable: false,

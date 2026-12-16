@@ -1,3 +1,4 @@
+import Icon from '../../components/Icon';
 import { CardSummaries, TableSummaries } from './Summaries';
 import type { ListSummaries } from '../../api/api';
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
@@ -46,7 +47,7 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
     !field.readonly &&
     (field.kind !== 'belongs_to' || field.target !== null) &&
     !row._trashed &&
-    !row._locked?.includes(field.key) &&
+    !row._held_by?.includes(field.key) &&
     !row._hidden?.includes(field.key) &&
     (row._can ?? resource.can).update;
 }
@@ -74,6 +75,13 @@ export default function Rows({
       #{shortId(row.id)}
     </a>
   );
+  // Someone else is editing it.
+  const locked = (row: Row) =>
+    row._held_by ? (
+      <span className="ml-1 inline-flex align-middle text-slate-500" title={t('lock.locked_by', { name: row._held_by })} role="img" aria-label={t('lock.locked_by', { name: row._held_by })}>
+        <Icon name="lock" />
+      </span>
+    ) : null;
   const checkbox = (row: Row) => selection && (
     <input
       type="checkbox"
@@ -172,7 +180,7 @@ export default function Rows({
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
-                  {showIdentifier && recordLink(row)}
+                  {showIdentifier && <>{recordLink(row)}{locked(row)}</>}
                   {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
@@ -226,7 +234,7 @@ export default function Rows({
             <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
               {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
-              {showIdentifier && <td className="px-3 py-1.5">{recordLink(row)}</td>}
+              {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
               {columns.map((field) => {
                 const visibility = columnVisibility(field);
                 if (canEdit(resource, field, row)) return edit(field, row, visibility);

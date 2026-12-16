@@ -6,7 +6,7 @@ use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 use stationmaster::{Action, Station};
 
-use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
+use crate::support::{categories_resource, context, products_resource, App};
 
 mod admin_views {
     use sea_orm::entity::prelude::*;

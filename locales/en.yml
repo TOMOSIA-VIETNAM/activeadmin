@@ -212,6 +212,11 @@ views:
   delete: "Delete %{name}"
   confirm_delete: "Delete the view %{name}?"
   failed: "The view couldn't be saved"
+lock:
+  held_by: "%{name} is editing this record."
+  held: "Someone else is editing this record."
+  take_over: Take over
+  locked_by: "Being edited by %{name}"
 list:
   columns: Columns
   columns_reset: Reset columns
@@ -383,6 +388,7 @@ errors:
   load_failed: "This page couldn't be loaded"
   view_name: "Give the view a name of up to 80 characters."
   view_query: "The view is too long to keep."
+  record_held: "%{name} is editing this record. Take it over to save."
   single_exists: "There is already a record, and there can only be one."
   confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"

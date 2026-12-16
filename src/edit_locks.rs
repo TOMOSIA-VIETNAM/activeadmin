@@ -1,0 +1,200 @@
+//! Who is editing a record, kept in a table of the app's: a lock a user takes
+//! on opening the form, keeps while it stays open, and loses when it's closed
+//! or goes quiet for longer than the resource's time.
+
+use std::{collections::HashMap, time::Duration};
+
+use loco_rs::app::AppContext;
+use sea_orm::{
+    entity::prelude::{ChronoUtc, DateTimeUtc},
+    DatabaseConnection,
+};
+use serde_json::{Map, Value};
+
+use crate::{
+    history::UserName,
+    repo::{Filter, Query, Repo, Written},
+    Id, Rows,
+};
+
+/// Columns the table must have, besides `id`.
+pub(crate) const COLUMNS: [&str; 4] = ["resource", "record_id", "owner_pid", "expires_at"];
+
+/// Shortest and longest time a lock may be kept without a sign of life.
+pub(crate) const SHORTEST: Duration = Duration::from_secs(10);
+pub(crate) const LONGEST: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// How a try at taking the lock went.
+pub(crate) enum Taken {
+    /// It's theirs now, or it already was.
+    Yours,
+    /// Someone else has it, who they are by `pid`.
+    Held(String),
+}
+
+fn asking(filters: Vec<(String, Filter)>, limit: u64) -> Query {
+    Query {
+        page: 1,
+        per_page: limit,
+        search: None,
+        sort: vec![("id".to_string(), false)],
+        totals: Vec::new(),
+        search_also: Vec::new(),
+        columns: Default::default(),
+        filters,
+        scope: None,
+        rows: Rows::All,
+    }
+}
+
+fn alive(lock: &Value, now: DateTimeUtc) -> bool {
+    lock["expires_at"]
+        .as_str()
+        .and_then(|at| at.parse::<DateTimeUtc>().ok())
+        .is_some_and(|at| at > now)
+}
+
+/// Every lock row there is for the record, live or not.
+async fn rows_of(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    resource: &str,
+    record: Id,
+) -> Result<Vec<Value>, sea_orm::DbErr> {
+    let query = asking(
+        vec![
+            ("resource".into(), Filter::Equals(resource.into())),
+            (
+                "record_id".into(),
+                Filter::Equals(record.to_string().into()),
+            ),
+        ],
+        20,
+    );
+    repo.rows(db, &query, 0, 20).await
+}
+
+/// The `pid` of whoever holds the record, if anyone does.
+pub(crate) async fn holder(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    resource: &str,
+    record: Id,
+) -> Result<Option<String>, sea_orm::DbErr> {
+    let now = ChronoUtc::now();
+    Ok(rows_of(repo, db, resource, record)
+        .await?
+        .iter()
+        .find(|lock| alive(lock, now))
+        .and_then(|lock| lock["owner_pid"].as_str().map(String::from)))
+}
+
+/// Take the lock on `record` for `pid`, or keep it. Someone else's live lock
+/// is only taken with `force`.
+pub(crate) async fn take(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    resource: &str,
+    record: Id,
+    pid: &str,
+    time: Duration,
+    force: bool,
+) -> Result<Taken, sea_orm::DbErr> {
+    let now = ChronoUtc::now();
+    let rows = rows_of(repo, db, resource, record).await?;
+    let held = rows
+        .iter()
+        .find(|lock| alive(lock, now) && lock["owner_pid"] != pid);
+    if let Some(lock) = held.filter(|_| !force) {
+        let owner = lock["owner_pid"].as_str().unwrap_or_default();
+        return Ok(Taken::Held(owner.to_string()));
+    }
+    let until =
+        now + chrono::Duration::from_std(time).unwrap_or_else(|_| chrono::Duration::days(1));
+    let mut values = Map::new();
+    values.insert("owner_pid".into(), pid.into());
+    values.insert("expires_at".into(), until.to_rfc3339().into());
+    // One row per record: reuse any there is, mine, taken over or lapsed.
+    match rows.first().and_then(|lock| Id::from_json(&lock["id"])) {
+        Some(id) => {
+            if !matches!(
+                repo.update(db, id, values, &Rows::All, None).await?,
+                Written::Saved(_)
+            ) {
+                return Err(sea_orm::DbErr::Custom(
+                    "the lock couldn't be updated".into(),
+                ));
+            }
+        }
+        None => {
+            values.insert("resource".into(), resource.into());
+            values.insert("record_id".into(), record.to_string().into());
+            repo.create(db, values, &Rows::All).await?;
+        }
+    }
+    Ok(Taken::Yours)
+}
+
+/// Let go of `pid`'s lock on `record`.
+pub(crate) async fn release(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    resource: &str,
+    record: Id,
+    pid: &str,
+) -> Result<(), sea_orm::DbErr> {
+    for lock in rows_of(repo, db, resource, record).await? {
+        if lock["owner_pid"] != pid {
+            continue;
+        }
+        // Not deleted: it's reused by whoever takes the record next.
+        let mut values = Map::new();
+        values.insert("expires_at".into(), ChronoUtc::now().to_rfc3339().into());
+        if let Some(id) = Id::from_json(&lock["id"]) {
+            repo.update(db, id, values, &Rows::All, None).await?;
+        }
+    }
+    Ok(())
+}
+
+/// For each of `records` that someone has a live lock on, who has it (`pid`).
+pub(crate) async fn held_among(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    resource: &str,
+    records: &[Id],
+) -> Result<HashMap<String, String>, sea_orm::DbErr> {
+    let mut held = HashMap::new();
+    if records.is_empty() {
+        return Ok(held);
+    }
+    let ids: Vec<sea_orm::Value> = records.iter().map(|id| id.to_string().into()).collect();
+    let query = asking(
+        vec![
+            ("resource".into(), Filter::Equals(resource.into())),
+            ("record_id".into(), Filter::In(ids)),
+        ],
+        records.len() as u64 * 2,
+    );
+    let now = ChronoUtc::now();
+    for lock in repo.rows(db, &query, 0, records.len() as u64 * 2).await? {
+        if let (true, Some(record), Some(owner)) = (
+            alive(&lock, now),
+            lock["record_id"].as_str(),
+            lock["owner_pid"].as_str(),
+        ) {
+            held.insert(record.to_string(), owner.to_string());
+        }
+    }
+    Ok(held)
+}
+
+/// What to call `pid`: the app's name for them, else the `pid` itself.
+pub(crate) async fn name_of(ctx: &AppContext, user_name: Option<&UserName>, pid: &str) -> String {
+    match user_name {
+        Some(name) => name(ctx.clone(), pid.to_string())
+            .await
+            .unwrap_or_else(|| pid.to_string()),
+        None => pid.to_string(),
+    }
+}

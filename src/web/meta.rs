@@ -266,6 +266,12 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         });
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
+        if let Some(time) = r
+            .lockable
+            .filter(|_| state.station.edit_locks.is_some() && update)
+        {
+            metadata["lock_seconds"] = time.as_secs().into();
+        }
         if state.station.saved_views.is_some() {
             metadata["views"] = json!({ "share": update });
         }

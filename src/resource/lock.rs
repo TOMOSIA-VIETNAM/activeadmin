@@ -72,3 +72,28 @@ impl Resource {
         }
     }
 }
+
+impl Resource {
+    /// Keep two people from editing a record at once. Opening a record's form
+    /// takes a lock on it, kept while the form is open; whoever opens it next
+    /// is told who is editing, can't save, and may **take over**. A lock
+    /// lapses after `time` without a sign of life from the form, so a closed
+    /// laptop doesn't keep the record. Lists mark the records that are locked.
+    ///
+    /// Saving through the API is refused, too, while someone else holds a live
+    /// lock; the one who took it over is the one who can save. It needs
+    /// [`Station::locks`](crate::Station::locks). The time is from ten seconds
+    /// to a day.
+    ///
+    /// ```ignore
+    /// products::resource().lockable(std::time::Duration::from_secs(300))
+    /// ```
+    ///
+    /// This is a different thing from [`lock_version`](Resource::lock_version),
+    /// which notices a record changed under someone after they opened it.
+    #[must_use]
+    pub fn lockable(mut self, time: std::time::Duration) -> Self {
+        self.lockable = Some(time);
+        self
+    }
+}

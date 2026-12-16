@@ -80,6 +80,8 @@ pub struct Station {
     pub(crate) history: Option<Arc<dyn Repo>>,
     /// The table of lists saved under a name.
     pub(crate) saved_views: Option<Arc<dyn Repo>>,
+    /// The table of who is editing which record.
+    pub(crate) edit_locks: Option<Arc<dyn Repo>>,
     /// Set by [`Station::roles`].
     pub(crate) roles: Option<Arc<crate::resource::Roles>>,
     /// Set by [`Station::mfa`]: the table of second steps.
@@ -123,6 +125,7 @@ impl Station {
             csp: None,
             history: None,
             saved_views: None,
+            edit_locks: None,
             roles: None,
             mfa: None,
             mfa_required: false,
@@ -417,6 +420,32 @@ impl Station {
             + 'static,
     {
         self.saved_views = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Keep, in a table of the app's, who is editing which record, for the
+    /// resources that are [`lockable`](crate::Resource::lockable).
+    ///
+    /// The table needs `resource` and `record_id` (text), `owner_pid` (text)
+    /// and `expires_at` (a timestamp with a time zone);
+    /// `cargo stationmaster locks` creates it.
+    ///
+    /// ```ignore
+    /// .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
+    /// ```
+    #[must_use]
+    pub fn locks<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.edit_locks = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
         self
     }
 

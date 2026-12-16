@@ -25,6 +25,7 @@ impl Station {
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
         self.check_saved_views()?;
+        self.check_edit_locks()?;
         self.check_mfa()?;
         self.check_roles()?;
         let mut names = HashSet::new();
@@ -213,6 +214,52 @@ impl Station {
                     "admin mfa: `{column}` is not the kind of column it needs"
                 )));
             }
+        }
+        Ok(())
+    }
+
+    fn check_edit_locks(&self) -> Result<()> {
+        use crate::edit_locks::{COLUMNS, LONGEST, SHORTEST};
+        for resource in &self.resources {
+            let Some(time) = resource.lockable else {
+                continue;
+            };
+            if self.edit_locks.is_none() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `lockable` needs `Station::locks`",
+                    resource.name
+                )));
+            }
+            if !(SHORTEST..=LONGEST).contains(&time) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `lockable` takes from 10 seconds to a day",
+                    resource.name
+                )));
+            }
+        }
+        let Some(locks) = &self.edit_locks else {
+            return Ok(());
+        };
+        if let Some(column) = std::iter::once("id")
+            .chain(COLUMNS)
+            .find(|c| locks.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!("admin locks: no column `{column}`")));
+        }
+        let wrong = ["resource", "record_id", "owner_pid"]
+            .into_iter()
+            .find(|c| !locks.is_text(c))
+            .map(|c| (c, "a text"))
+            .or_else(|| {
+                locks
+                    .time_zoned("expires_at")
+                    .is_none_or(|zoned| !zoned)
+                    .then_some(("expires_at", "a timestamp with a time zone"))
+            });
+        if let Some((column, needs)) = wrong {
+            return Err(Error::Message(format!(
+                "admin locks: `{column}` needs {needs} column"
+            )));
         }
         Ok(())
     }
