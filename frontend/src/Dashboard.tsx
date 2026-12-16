@@ -1,5 +1,5 @@
 import PageTitle from './components/PageTitle';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type Resource, request } from './api';
 import { RecordList, RecordTable } from './dashboard/RecordCards';
 import { formatMetric, formatMetricChange } from './dashboard/metric';
@@ -31,6 +31,48 @@ function Bars({ bars }: { bars: Bar[] }) {
   );
 }
 
+function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Resource[]; grouped?: boolean }) {
+  const Heading = grouped ? 'h3' : 'h2';
+  const hasTallCard = cards.some(({ size }) => (size?.rows ?? 1) > 1);
+  return (
+    <div className={`grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 ${hasTallCard ? 'sm:auto-rows-[minmax(3rem,auto)]' : ''}`}>
+      {cards.map((card) => {
+        const { data, label, size } = card;
+        const chart = data && 'chart' in data ? data : undefined;
+        const cols = size?.cols ?? (data && !('value' in data) ? 2 : 1);
+        const rows = size?.rows ?? 1;
+        const style = {
+          '--card-cols': cols,
+          '--card-cols-medium': Math.min(cols, 2),
+          '--card-rows': rows,
+        } as CSSProperties;
+        return (
+          <section
+            key={card.key}
+            aria-label={label}
+            style={style}
+            className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''} ${chart ? 'dashboard-chart' : ''}`}
+          >
+            {card.display_header !== false && <Heading className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
+            {card.error && <p role="alert" className="mt-2 text-sm text-red-600">{card.error}</p>}
+            {data && 'value' in data && (
+              <Metric value={data.value} display={data.display} />
+            )}
+            {data && 'bars' in data && <Bars bars={data.bars} />}
+            {data && 'table' in data && <RecordTable label={label} table={data.table} />}
+            {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
+            {chart && (
+              <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
+                <ChartCard chart={chart.chart} empty={chart.empty} label={label} />
+              </Suspense>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Dashboard({ resources, onError }: { resources: Resource[]; onError: (e: unknown) => void }) {
   const [cards, setCards] = useState<Card[]>();
 
@@ -40,34 +82,27 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
       .catch(onError);
   }, []);
 
+  const groups: Card[][] = [[]];
+  for (const card of cards ?? []) {
+    if (card.divider) groups.push([]);
+    groups[groups.length - 1].push(card);
+  }
+
   return (
     <>
       <PageTitle text={t('app.dashboard')} />
       <h1 className="mb-3 text-xl font-semibold">{t('app.dashboard')}</h1>
       {!cards && <p className="text-slate-500">{t('app.loading')}</p>}
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards?.map((c) => {
-          const data = c.data;
-          const chart = data && 'chart' in data ? data : undefined;
-          return (
-            <section key={c.key} className={`card min-w-0 p-4 ${data && !('value' in data) ? 'sm:col-span-2' : ''} ${chart ? 'dashboard-chart' : ''}`}>
-              <h2 className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{c.label}</h2>
-              {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
-              {data && 'value' in data && (
-                <Metric value={data.value} display={data.display} />
-              )}
-              {data && 'bars' in data && <Bars bars={data.bars} />}
-              {data && 'table' in data && <RecordTable label={c.label} table={data.table} />}
-              {data && 'list' in data && <RecordList label={c.label} list={data.list} resources={resources} />}
-              {chart && (
-                <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
-                  <ChartCard chart={chart.chart} empty={chart.empty} label={c.label} />
-                </Suspense>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      {cards?.length === 0 && <p className="text-slate-500">{t('dashboard.no_cards')}</p>}
+      {groups.filter((group) => group.length > 0).map((group) => {
+        const { key, divider } = group[0];
+        return divider ? (
+          <section key={key} className="mt-5">
+            <h2 className="mb-3 border-b border-slate-200 pb-2 text-base font-semibold">{divider}</h2>
+            <CardGrid cards={group} resources={resources} grouped />
+          </section>
+        ) : <CardGrid key={key} cards={group} resources={resources} />;
+      })}
     </>
   );
 }
