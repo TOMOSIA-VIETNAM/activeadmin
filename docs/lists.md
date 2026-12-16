@@ -293,6 +293,38 @@ The filter boxes then change nothing until **Apply** (or Enter) is pressed. The
 chips show what is applied, and removing one or clearing all acts at once.
 `mount` refuses `defer_filters` on a resource that has no filters.
 
+### Narrow by year, month and day
+
+For a list of things that happened over time, add a date bar:
+
+```rust
+orders::resource().date_hierarchy("created_at")
+```
+
+`created_at` is a [`date`](fields.md) or `datetime` field of the resource. The bar
+sits above the list: **All dates**, then the years that have records. Click a
+year and it offers that year's months, then the days of a month, each with how
+many records it has. Months and days without any aren't offered, and the way back
+is in the bar (`All dates › 2026 › March`).
+
+- It goes with everything else that narrows the list: search, filters, scopes
+  and the trash. The counts are of what those leave, so a year you can't reach
+  isn't offered.
+- The choice is in the address as `?date=2026`, `?date=2026-03` or
+  `?date=2026-03-15`, so a reload or a shared link shows the same list, and
+  [saved views](#saved-views) keep it. It works over the API too, on the list
+  and on `GET /admin/api/resources/{name}/date_hierarchy`, which answers what the
+  bar offers: `{"level": "month", "items": [{"value": "2026-03", "count": 12}]}`.
+- A `datetime` is cut at midnight UTC, as its range filter is. Records with no
+  date are in no year, but still in the list when nothing is picked.
+- A `date` that isn't a year, `YYYY-MM` or `YYYY-MM-DD`, or that isn't a real
+  day, is refused with a 422, as a bad filter is, and so is `date` on a
+  resource that has no date bar.
+- The years go back at most 200 from the newest.
+
+`mount` refuses a field that doesn't exist, isn't a `date` or `datetime`, or isn't
+a column of the table itself.
+
 ## Search individual columns
 
 Add a search input below a column heading with

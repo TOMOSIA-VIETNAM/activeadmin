@@ -8,6 +8,7 @@ mod depends;
 mod drafts;
 mod versions;
 pub(crate) use drafts::{DRAFT, PUBLISHED};
+pub(crate) use list::hierarchy::{days_in, Span};
 pub(crate) mod discreet;
 mod duplicate;
 mod field;
@@ -113,6 +114,8 @@ pub struct Resource {
     pub(crate) drafts: Option<(String, String)>,
     /// Set by [`Resource::versions`]: how many versions of a record to keep.
     pub(crate) versions: Option<usize>,
+    /// Set by [`Resource::date_hierarchy`]: the date field the list drills into.
+    pub(crate) date_hierarchy: Option<String>,
     /// Set by [`Resource::publish_if`].
     pub(crate) publisher: Option<access::Gate>,
     /// Set by [`Resource::export_formats`]; the first is the usual one.
@@ -226,6 +229,7 @@ impl Resource {
             lockable: None,
             drafts: None,
             versions: None,
+            date_hierarchy: None,
             publisher: None,
             export_formats: vec![ExportFormat::Csv],
             export_background: false,

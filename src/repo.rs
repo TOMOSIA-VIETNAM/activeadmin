@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 
 use crate::{Id, Rows, Summary};
 
+#[derive(Clone)]
 pub(crate) struct Query {
     pub page: u64,
     pub per_page: u64,
@@ -57,6 +58,7 @@ pub(crate) enum Written {
 }
 
 /// What a filtered column has to satisfy.
+#[derive(Clone)]
 pub(crate) enum Filter {
     Equals(sea_orm::Value),
     /// Equal to any of these.

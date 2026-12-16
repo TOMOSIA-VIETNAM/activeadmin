@@ -5,6 +5,7 @@ mod bulk;
 mod custom_filter;
 mod export;
 mod filter;
+pub(crate) mod hierarchy;
 mod inline;
 mod layout;
 mod listed;

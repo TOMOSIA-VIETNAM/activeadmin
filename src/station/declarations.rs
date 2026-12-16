@@ -600,7 +600,8 @@ impl Resource {
             .or_else(|| self.bad_singleton().map(String::from))
             .or_else(|| self.bad_user_columns())
             .or_else(|| self.bad_drafts())
-            .or_else(|| self.bad_translatable());
+            .or_else(|| self.bad_translatable())
+            .or_else(|| self.bad_hierarchy());
         if let Some(wrong) = wrong
             .or_else(|| self.bad_bulk())
             .or_else(|| self.bad_inline())
