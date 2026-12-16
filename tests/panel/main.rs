@@ -11,6 +11,7 @@ mod action_results;
 mod action_visibility;
 mod actions;
 mod asset_cache;
+mod breadcrumbs;
 mod bulk;
 mod bulk_delete;
 mod callouts;

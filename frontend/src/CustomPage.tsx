@@ -1,4 +1,5 @@
 import PageTitle from './components/PageTitle';
+import Crumbs from './components/Crumbs';
 import { useEffect, useRef, useState } from 'react';
 import { type Page, request } from './api';
 import { t } from './i18n';
@@ -42,6 +43,7 @@ export default function CustomPage({ page, onError }: { page: Page; onError: (e:
 
   return (
     <>
+      <Crumbs links={page.breadcrumbs} current={page.label} />
       <PageTitle text={page.label} />
       <h1 className="mb-3 text-xl font-semibold">{page.label}</h1>
       {!component && <p className="text-slate-500">{t('app.page_not_drawn')}</p>}
