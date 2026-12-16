@@ -29,8 +29,32 @@ mod declarations;
 
 const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 
+/// Vertical spacing of record rows.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Density {
+    Tight,
+    #[default]
+    Normal,
+    Relaxed,
+}
+
+impl TryFrom<&str> for Density {
+    type Error = String;
+
+    fn try_from(name: &str) -> std::result::Result<Self, Self::Error> {
+        match name {
+            "tight" => Ok(Self::Tight),
+            "normal" => Ok(Self::Normal),
+            "relaxed" => Ok(Self::Relaxed),
+            _ => Err(format!("expected tight, normal or relaxed, got {name:?}")),
+        }
+    }
+}
+
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
@@ -39,8 +63,12 @@ pub struct Station {
     per_page: Option<u64>,
     /// Set by [`Station::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
+    density: std::result::Result<Density, String>,
     pub(crate) cards: Vec<Card>,
+    /// Each label and the index of the first card in its group.
+    pub(crate) card_dividers: Vec<(usize, String)>,
     pub(crate) pages: Vec<Page>,
+    pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
@@ -63,13 +91,17 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            click_row_to_view: false,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
             per_page: None,
             per_page_steps: None,
+            density: Ok(Density::default()),
             cards: Vec::new(),
+            card_dividers: Vec::new(),
             pages: Vec::new(),
+            breadcrumbs: None,
             scripts: Vec::new(),
             history: None,
             callouts: Vec::new(),
@@ -81,6 +113,14 @@ impl Station {
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
         }
+    }
+
+    /// Open a record when someone clicks a noninteractive part of its list
+    /// row or mobile card. Other controls in the row keep their own actions.
+    #[must_use]
+    pub fn click_row_to_view(mut self, enabled: bool) -> Self {
+        self.click_row_to_view = enabled;
+        self
     }
 
     /// Show the panel in one language: `en` (default) or `vi`.
@@ -123,6 +163,19 @@ impl Station {
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
         self.per_page_steps = Some(steps.to_vec());
+        self
+    }
+
+    /// Set row spacing on resource tables, including related lists, and on
+    /// dashboard table and list cards. The default is [`Density::Normal`].
+    /// Use a [`Density`] or a name ("tight", "normal", "relaxed") from app
+    /// configuration. An unknown name makes [`Station::mount`] fail.
+    #[must_use]
+    pub fn density<D: TryInto<Density>>(mut self, density: D) -> Self
+    where
+        D::Error: std::fmt::Display,
+    {
+        self.density = density.try_into().map_err(|error| error.to_string());
         self
     }
 
@@ -219,10 +272,26 @@ impl Station {
         self
     }
 
+    /// Start a named dashboard group. Add at least one card after it.
+    /// Translate the label under `card_dividers` in the app's locale catalog.
+    #[must_use]
+    pub fn card_divider(mut self, label: &str) -> Self {
+        self.card_dividers
+            .push((self.cards.len(), label.to_string()));
+        self
+    }
+
     /// Add a page of your own to the menu.
     #[must_use]
     pub fn page(mut self, page: Page) -> Self {
         self.pages.push(page);
+        self
+    }
+
+    /// Replace the initial Home breadcrumb. Pass an empty list to omit it.
+    #[must_use]
+    pub fn breadcrumbs(mut self, crumbs: impl IntoIterator<Item = crate::Breadcrumb>) -> Self {
+        self.breadcrumbs = Some(crumbs.into_iter().collect());
         self
     }
 
@@ -360,6 +429,11 @@ impl Station {
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
     pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+        let density = self
+            .density
+            .as_ref()
+            .copied()
+            .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
         self.check_page_sizes()?;
         self.check_declarations()?;
         for resource in &mut self.resources {
@@ -375,7 +449,7 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
-        Ok(router.merge(web::router(ctx.clone(), self)))
+        Ok(router.merge(web::router(ctx.clone(), self, density)))
     }
 
     fn check_page_sizes(&self) -> Result<()> {

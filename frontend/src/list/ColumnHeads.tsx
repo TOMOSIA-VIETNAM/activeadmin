@@ -5,6 +5,8 @@ import { columnVisibility } from './layout';
 
 type Props = {
   columns: Field[];
+  columnSearch: Record<string, string>;
+  onColumnSearch: (key: string, value: string) => void;
   /** The columns the rows are sorted by, first to last. */
   marked: Order[];
   /** Whether there is a column of checkboxes. */
@@ -32,8 +34,24 @@ export function SortButton({ field, marked, onSort, className, hint }: SortProps
   );
 }
 
+export function ColumnSearch({ field, value, onSearch }: {
+  field: Field;
+  value?: string;
+  onSearch: Props['onColumnSearch'];
+}) {
+  const label = t('list.search_column', { field: field.label });
+  return <input
+    type="search"
+    aria-label={label}
+    placeholder={label}
+    className="input min-w-32"
+    value={value ?? ''}
+    onChange={(event) => onSearch(field.key, event.target.value)}
+  />;
+}
+
 /** The head of the table: a checkbox for the page, and a name for each column that sorts when it can. */
-export default function ColumnHeads({ columns, marked, selectable, allSelected, onPickAll, onSort }: Props) {
+export default function ColumnHeads({ columns, marked, selectable, allSelected, onPickAll, onSort, columnSearch, onColumnSearch }: Props) {
   return (
     <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
       <tr>
@@ -61,6 +79,11 @@ export default function ColumnHeads({ columns, marked, selectable, allSelected, 
                 <SortButton field={f} marked={marked} onSort={onSort} hint className="cursor-pointer select-none hover:text-slate-900" />
               ) : (
                 f.label
+              )}
+              {f.searchable_individually && (
+                <div className="mt-1">
+                  <ColumnSearch field={f} value={columnSearch[f.key]} onSearch={onColumnSearch} />
+                </div>
               )}
             </th>
           );

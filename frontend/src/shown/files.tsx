@@ -1,16 +1,16 @@
 import Attachment from '../Attachment';
 import type { Show } from './types';
 
-export const file: Show = ({ field, value, recordUrl, large }) => (
-  <Attachment url={`${recordUrl}/files/${field.key}`} path={String(value)} large={large} />
+export const file: Show = ({ field, value, recordUrl, large, interactive }) => (
+  <Attachment url={`${recordUrl}/files/${field.key}`} path={String(value)} large={large} interactive={interactive} />
 );
 
-export const files: Show = ({ field, value, recordUrl, large }) => {
+export const files: Show = ({ field, value, recordUrl, large, interactive }) => {
   if (!Array.isArray(value)) return <>{String(value)}</>;
   return (
     <span className="flex flex-wrap items-center gap-2">
       {value.map(String).map((path) => (
-        <Attachment key={path} url={`${recordUrl}/files/${field.key}?${new URLSearchParams({ path })}`} path={path} large={large} />
+        <Attachment key={path} url={`${recordUrl}/files/${field.key}?${new URLSearchParams({ path })}`} path={path} large={large} interactive={interactive} />
       ))}
     </span>
   );

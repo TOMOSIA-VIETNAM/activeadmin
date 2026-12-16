@@ -190,6 +190,72 @@ async fn table_checks_links_and_keeps_failed_cards_independent() {
 }
 
 #[tokio::test]
+async fn dashboard_layout_starts_groups_at_the_first_visible_card() {
+    let ctx = context().await;
+    let value = |key| Card::value(key, key, |_| async { Ok(5) });
+    let app = App {
+        router: Station::new("Test")
+            .card(value("overview"))
+            .card_divider("Sales")
+            .card(value("gross").authorize(|_, pid| async move { pid == "admin" }))
+            .card(value("net").size(3, 2).display_header(false))
+            .card_divider("Internal")
+            .card(value("margin").authorize(|_, pid| async move { pid == "admin" }))
+            .card_divider("Support")
+            .card(value("tickets"))
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (status, body) = app.staff("GET", DASHBOARD, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["cards"],
+        json!([
+            { "key": "overview", "label": "overview", "data": { "value": 5 } },
+            { "key": "net", "label": "net", "divider": "Sales", "size": { "cols": 3, "rows": 2 },
+              "display_header": false, "data": { "value": 5 } },
+            { "key": "tickets", "label": "tickets", "divider": "Support", "data": { "value": 5 } }
+        ])
+    );
+    let (_, admin) = app.get(DASHBOARD).await;
+    assert_eq!(card(&admin, "gross")["divider"], "Sales");
+    assert!(card(&admin, "net").get("divider").is_none());
+    assert_eq!(card(&admin, "margin")["divider"], "Internal");
+}
+
+#[tokio::test]
+async fn refuses_empty_dividers_and_out_of_range_card_sizes_at_mount() {
+    let ctx = context().await;
+    let station = || Station::new("Test");
+    let card = || Card::value("sales", "Sales", |_| async { Ok(5) });
+    for (station, reason) in [
+        (station().card(card().size(0, 1)), "`size`"),
+        (station().card(card().size(5, 1)), "`size`"),
+        (station().card(card().size(1, 0)), "`size`"),
+        (station().card(card().size(1, 13)), "`size`"),
+        (station().card_divider(" ").card(card()), "needs a label"),
+        (
+            station().card(card()).card_divider("Sales"),
+            "needs at least one card",
+        ),
+        (
+            station()
+                .card_divider("Sales")
+                .card_divider("Returns")
+                .card(card()),
+            "needs at least one card",
+        ),
+    ] {
+        let error = station
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(error.contains(reason), "{error}");
+    }
+}
+
+#[tokio::test]
 async fn refuses_invalid_table_and_list_declarations_at_mount() {
     let ctx = context().await;
     fn table(headers: &[(&str, &str)]) -> Card {

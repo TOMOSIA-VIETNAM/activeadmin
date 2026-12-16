@@ -61,12 +61,14 @@ export type Field = {
   readonly: boolean;
   sortable: boolean;
   searchable: boolean;
+  searchable_individually?: boolean;
   filterable: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   on_show: boolean;
   on_form: boolean;
@@ -85,6 +87,8 @@ export type Field = {
   /** For a count or sum: what it's over, and where it leads. */
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
+
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
 
 export type HasMany = { resource: string; key: string };
 export type CustomAction = {
@@ -127,10 +131,13 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  description?: string | null;
+  click_row_to_view?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
   defer_filters: boolean;
+  refresh_every_ms?: number | null;
   empty_state: { title: string; text: string | null } | null;
   /** Whether the menu lists it. */
   in_menu: boolean;
@@ -140,11 +147,15 @@ export type Resource = {
   group: string | null;
   icon: string | null;
   fields: Field[];
+  confirm_on_save?: boolean;
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;
   /** Panels and tabs that group the fields. */
   sections: { label: string; tab: boolean; side: boolean }[];
+  section_nav?: boolean;
   has_many: HasMany[];
+  after_create?: SaveDestination | null;
+  after_update?: SaveDestination | null;
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */
   default_scope: string | null;
@@ -155,6 +166,7 @@ export type Resource = {
   /** The order the list starts in. */
   sort: { key: string; descending: boolean }[];
   per_page: number;
+  density?: Density;
   page_sizes: number[];
   /** Whether records show who changed them. */
   history: boolean;
@@ -172,10 +184,12 @@ export type Resource = {
   can: { create: boolean; update: boolean; delete: boolean };
 };
 /** A page of the app's own. */
-export type Page = { key: string; label: string; group: string | null; icon: string | null };
-export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean };
+export type BreadcrumbLink = { label: string; href: string };
+export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
 export type Bar = { label: string; value: number };
-type RecordCard = { empty: string; density: 'tight' | 'normal' | 'relaxed' };
+export type Density = 'tight' | 'normal' | 'relaxed';
+type RecordCard = { empty: string; density: Density };
 export type CardCell = string | number | boolean | null;
 export type TableCard = RecordCard & {
   resource: string | null;
@@ -183,6 +197,12 @@ export type TableCard = RecordCard & {
   rows: { cells: CardCell[]; record: Id | null }[];
 };
 export type ListCard = RecordCard & { resource: string; fields: string[]; rows: Row[] };
+export type MetricDisplay = {
+  prefix: string | null;
+  suffix: string | null;
+  format: { style: 'compact' } | { style: 'decimal'; digits: number } | null;
+  trend: { change: number | null } | null;
+};
 export type Chart = {
   kind: 'line' | 'area' | 'column' | 'stacked' | 'pie' | 'donut';
   labels: string[];
@@ -191,12 +211,26 @@ export type Chart = {
 export type Card = {
   key: string;
   label: string;
+  divider?: string;
+  size?: { cols: number; rows: number };
+  display_header?: boolean;
   error?: string;
-  data?: { value: unknown } | { bars: Bar[] } | { table: TableCard } | { list: ListCard } | { chart: Chart; empty: string };
+  data?:
+    | { value: unknown; display?: MetricDisplay }
+    | { bars: Bar[] }
+    | { table: TableCard }
+    | { list: ListCard }
+    | { chart: Chart; empty: string };
 };
+export type DiscreetItem =
+  | { kind: 'id' }
+  | { kind: 'timestamps'; values: { key: 'created_at' | 'updated_at'; value: string }[] }
+  | { kind: 'link'; key: string; label: string; url: string; icon: string | null };
+
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
+  _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */
   _labels?: Record<string, string | string[]>;
@@ -206,6 +240,7 @@ export type Row = {
   _title?: unknown;
   /** Which version this is, if its resource notices edit conflicts. */
   _version?: unknown;
+  _discreet?: DiscreetItem[];
   /** The callouts that hold for this record. */
   _callouts?: string[];
   /** What the user may do with this record, if that differs between records. */
