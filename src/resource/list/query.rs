@@ -23,7 +23,7 @@ impl Resource {
             .fields
             .iter()
             .filter(|f| f.searchable && f.through.is_none())
-            .map(|f| f.key.clone())
+            .map(|f| f.column_name().to_string())
             .collect();
         // What another record holds is searched by those who ask the database.
         let searching = !searchable.is_empty()
@@ -51,6 +51,11 @@ impl Resource {
             sort,
             totals: Vec::new(),
             search_also: Vec::new(),
+            columns: self
+                .fields
+                .iter()
+                .filter_map(|f| Some((f.key.clone(), f.column.clone()?)))
+                .collect(),
             filters: Vec::new(),
             scope: None,
             // Whoever runs the query says what the user may reach.

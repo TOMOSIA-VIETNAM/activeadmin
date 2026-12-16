@@ -173,6 +173,31 @@ a field that isn't a `status`.
 The panel only shows the state; something else has to move it along. Add
 `readonly` to a status only your code sets.
 
+### One column, seen two ways
+
+A column can be a `select` on the forms and a [`status`](#states) in the list,
+by giving each its own field. The second shows a column of the table under a
+key of its own:
+
+```rust
+Field::select("status", OPTIONS).hide_on_index(),
+Field::status("status_badge").for_column("status").hide_on_form()
+```
+
+The field with `for_column` only shows: it is never on a form or written to,
+it can't have a default, `unique` or be edited in the list, and what is sent
+for it is dropped, so the field of the column is the only one that saves. Its
+own label, kind and options decide how it looks. Sorting, searching, filtering
+and the CSV use the column it reads, and `sortable`, `searchable` and
+`filterable` go on it as on any field.
+
+Whoever may not see the column (`visible_if`) doesn't see it through this
+field either. `mount` refuses a column the table doesn't have, one that is
+itself read by another `for_column`, and the kinds with no column to read
+(`computed`, `belongs_to`, `many_to_many`, files, passwords and the like). The
+history names the column's own field, so it is listed only if that one is on
+the record's page.
+
 ### A color to pick
 
 ```rust

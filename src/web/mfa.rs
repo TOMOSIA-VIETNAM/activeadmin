@@ -37,6 +37,7 @@ async fn row(state: &StationState, pid: &str) -> Result<Option<Value>, Error> {
         sort: vec![("id".to_string(), false)],
         totals: Vec::new(),
         search_also: Vec::new(),
+        columns: Default::default(),
         filters: vec![("pid".to_string(), Filter::Equals(pid.into()))],
         scope: None,
         rows: Rows::All,

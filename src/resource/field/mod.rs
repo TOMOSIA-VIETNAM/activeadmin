@@ -2,6 +2,7 @@
 //! some kinds need besides.
 
 mod accept;
+mod alias;
 mod bar;
 mod code;
 mod color;
@@ -245,6 +246,9 @@ pub struct Field {
     /// Set by [`Field::through`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) through: Option<Through>,
+    /// Set by [`Field::for_column`]: the column it shows, if not its own.
+    #[serde(skip)]
+    pub(crate) column: Option<String>,
     /// Which of the resource's panels or tabs it's in.
     pub(crate) section: Option<usize>,
     /// Set by [`Field::component`].
@@ -335,6 +339,7 @@ impl Field {
             link: None,
             tally: None,
             through: None,
+            column: None,
             section: None,
             component: None,
             pictures: false,
@@ -684,6 +689,7 @@ impl Field {
 
     fn stored_kind(&self) -> bool {
         self.through.is_none()
+            && self.column.is_none()
             && !matches!(
                 self.kind,
                 Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview

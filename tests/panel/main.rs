@@ -52,6 +52,7 @@ mod fields;
 mod files;
 mod filter_choices;
 mod filters;
+mod for_column;
 mod format;
 mod grouped_choices;
 mod history;
