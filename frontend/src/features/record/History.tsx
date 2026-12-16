@@ -77,6 +77,7 @@ export function words(field: Field, value: unknown, named: Named, record: Record
       return t(value ? 'values.true_label' : 'values.false_label');
     case 'select':
     case 'status':
+    case 'country':
       return field.options.find((o) => o.value === value)?.label ?? String(value);
     case 'belongs_to':
       return named(field, value as Id);

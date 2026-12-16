@@ -18,19 +18,20 @@ type Props = {
   matches: Option[] | undefined;
   className: string;
   label?: string;
+  allowBlank?: boolean;
 };
 
 /** A box to type in, with what matches listed under it. */
 export default function Combobox(props: Props) {
-  const { id, shown, value, onChange, none, text, onText, matches, className, label } = props;
+  const { id, shown, value, onChange, none, text, onText, matches, className, label, allowBlank = true } = props;
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const list = `${id}-choices`;
 
-  const options = [{ value: '', label: none }, ...(matches ?? [])];
+  const options = allowBlank ? [{ value: '', label: none }, ...(matches ?? [])] : matches ?? [];
   // With something typed, Enter takes the first match rather than "nothing".
   const found = matches?.map((m) => m.value).join();
-  useEffect(() => setAt(text && found ? 1 : 0), [found]);
+  useEffect(() => setAt(allowBlank && text && found ? 1 : 0), [found]);
   useEffect(() => {
     document.getElementById(`${list}-${at}`)?.scrollIntoView({ block: 'nearest' });
   }, [at]);
@@ -81,7 +82,7 @@ export default function Combobox(props: Props) {
       event.preventDefault();
       if (!open) return setOpen(true);
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setAt((now) => Math.min(Math.max(now + step, 0), options.length - 1));
+      if (options.length) setAt((now) => Math.min(Math.max(now + step, 0), options.length - 1));
     } else if (event.key === 'Enter' && open) {
       // Choose, without sending the form.
       event.preventDefault();
@@ -101,7 +102,7 @@ export default function Combobox(props: Props) {
         aria-label={label}
         aria-expanded={open}
         aria-controls={list}
-        aria-activedescendant={open ? `${list}-${at}` : undefined}
+        aria-activedescendant={open && options[at] ? `${list}-${at}` : undefined}
         aria-autocomplete="list"
         autoComplete="off"
         className={`${className} pr-8`}

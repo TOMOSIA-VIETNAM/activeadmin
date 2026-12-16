@@ -229,6 +229,7 @@ impl Field {
             .bad_image()
             .or_else(|| self.bad_stars())
             .or_else(|| self.bad_avatar())
+            .or_else(|| self.bad_country())
         {
             return Some(wrong.into());
         }

@@ -19,7 +19,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::Number
             | Kind::Select
-            | Kind::Status => true,
+            | Kind::Status
+            | Kind::Country => true,
             Kind::Money
             | Kind::Boolean
             | Kind::Datetime
@@ -65,7 +66,8 @@ impl Kind {
             | Kind::Status
             | Kind::Range
             | Kind::Aggregate
-            | Kind::Stars => true,
+            | Kind::Stars
+            | Kind::Country => true,
             Kind::Boolean
             | Kind::Stamp
             | Kind::Computed
@@ -121,7 +123,8 @@ impl Kind {
             | Kind::Color
             | Kind::Preview
             | Kind::Status
-            | Kind::Range => false,
+            | Kind::Range
+            | Kind::Country => false,
         }
     }
 
@@ -160,7 +163,8 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Range
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::Country => false,
         }
     }
 
@@ -177,7 +181,8 @@ impl Kind {
             | Kind::Date
             | Kind::Time
             | Kind::BelongsTo
-            | Kind::ExternalImage => true,
+            | Kind::ExternalImage
+            | Kind::Country => true,
             Kind::Boolean
             | Kind::MultiSelect
             | Kind::Datetime
@@ -239,7 +244,8 @@ impl Kind {
             | Kind::Status
             | Kind::Range
             | Kind::Stars
-            | Kind::ExternalImage => false,
+            | Kind::ExternalImage
+            | Kind::Country => false,
         }
     }
 
@@ -279,7 +285,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Color
             | Kind::Status
-            | Kind::ExternalImage => true,
+            | Kind::ExternalImage
+            | Kind::Country => true,
         }
     }
 
@@ -314,7 +321,8 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Stars
-            | Kind::ExternalImage => false,
+            | Kind::ExternalImage
+            | Kind::Country => false,
         }
     }
 
@@ -336,7 +344,8 @@ impl Kind {
             | Kind::MultiSelect
             | Kind::Code
             | Kind::Markdown
-            | Kind::Color => true,
+            | Kind::Color
+            | Kind::Country => true,
             Kind::Money
             | Kind::BelongsTo
             | Kind::Computed

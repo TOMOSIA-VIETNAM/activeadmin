@@ -54,6 +54,8 @@ pub(crate) struct Look {
     pub(crate) image_size: Option<super::external_image::ImageSize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) avatar: Option<super::avatar::Avatar>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) country: Option<super::country::Country>,
 }
 
 impl Field {
