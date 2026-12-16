@@ -44,6 +44,7 @@ impl Station {
                 Error::Message(format!("admin resource `{}`: {wrong}", resource.name))
             };
             resource.check().map_err(found_in)?;
+            Self::check_card_set(&resource.cards, &self.resources, true).map_err(found_in)?;
             self.check_components(resource).map_err(found_in)?;
             self.check_relations(resource).map_err(found_in)?;
         }
@@ -111,16 +112,22 @@ impl Station {
                 "admin `card_divider` {label:?} {wrong}"
             )));
         }
-        let mut cards = HashSet::new();
-        if let Some(card) = self.cards.iter().find(|c| !cards.insert(&c.key)) {
-            return Err(Error::Message(format!(
-                "admin card `{}` is added twice",
-                card.key
-            )));
-        }
-        for card in &self.cards {
-            card.check(&self.resources)
-                .map_err(|reason| Error::Message(format!("admin card `{}`: {reason}", card.key)))?;
+        Self::check_card_set(&self.cards, &self.resources, false)
+            .map_err(|reason| Error::Message(format!("admin {reason}")))
+    }
+
+    fn check_card_set(
+        cards: &[crate::Card],
+        resources: &[Resource],
+        on_resource: bool,
+    ) -> std::result::Result<(), String> {
+        let mut keys = HashSet::new();
+        for card in cards {
+            if !keys.insert(&card.key) {
+                return Err(format!("card `{}` is added twice", card.key));
+            }
+            card.check(resources, on_resource)
+                .map_err(|reason| format!("card `{}`: {reason}", card.key))?;
         }
         Ok(())
     }

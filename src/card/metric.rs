@@ -8,7 +8,7 @@ use super::{Boxed, Card};
 
 type Previous = dyn Fn(AppContext) -> Boxed<Result<f64, String>> + Send + Sync;
 
-/// Locale-aware number formatting for a dashboard value card.
+/// Locale-aware number formatting for a value card.
 #[derive(Clone, Copy, Serialize)]
 #[serde(tag = "style", rename_all = "snake_case")]
 pub enum MetricFormat {
@@ -62,7 +62,10 @@ impl Card {
 }
 
 impl MetricOptions {
-    pub(super) fn check(&self) -> Result<(), String> {
+    pub(super) fn check(&self, on_resource: bool) -> Result<(), String> {
+        if on_resource && self.previous.is_some() {
+            return Err("`trend` needs a dashboard value card".into());
+        }
         if matches!(self.format, Some(MetricFormat::Decimal { digits }) if digits > 20) {
             return Err("a metric format needs 0 to 20 fractional digits".into());
         }

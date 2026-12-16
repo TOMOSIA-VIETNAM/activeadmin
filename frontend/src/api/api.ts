@@ -263,6 +263,7 @@ export type Row = {
   _discreet?: DiscreetItem[];
   /** The callouts that hold for this record. */
   _callouts?: string[];
+  _cards?: Card[];
   /** What the user may do with this record, if that differs between records. */
   _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[] };
   /** Fields that can't be changed on this record. */
@@ -285,6 +286,7 @@ export type List = {
   more: boolean;
   /** Rows per tab, by scope; "All" is under ''. */
   scope_counts?: Record<string, number>;
+  cards?: Card[];
 };
 
 const TOKEN = 'stationmaster_token';

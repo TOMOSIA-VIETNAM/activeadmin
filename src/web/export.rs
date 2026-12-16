@@ -81,7 +81,7 @@ pub(super) async fn download(
         }
     };
     let query = || query_of(&admin, &state, resource, &params, ids.as_deref());
-    let (rows, total) = resource.repo.list(&state.ctx.db, query().await?).await?;
+    let (rows, total) = resource.repo.list(&state.ctx.db, &query().await?).await?;
     if total > MAX_ROWS && resource.export_background {
         drop(rows);
         if total > MOST_IN_BACKGROUND {
@@ -220,7 +220,7 @@ fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> J
                 query.page = page;
                 let (found, total) = resource
                     .repo
-                    .list(&state.ctx.db, query)
+                    .list(&state.ctx.db, &query)
                     .await
                     .map_err(|e| Error::from(e).reason(&admin.lang))?;
                 let count = found.len();

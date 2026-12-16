@@ -1,3 +1,4 @@
+import { ResourceCards } from '../dashboard/Dashboard';
 import PageTitle from '../../components/PageTitle';
 import Icon from '../../components/Icon';
 import DiscreetInformation from './DiscreetInformation';
@@ -51,7 +52,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
 
   const load = () => {
     setFailed(undefined);
-    request<Row>(endpoint(resource, id))
+    request<Row>(`${endpoint(resource, id)}?cards=1`)
       .then(setRow)
       .catch((e: Error) => {
         const status = e instanceof ApiError ? e.status : 0;
@@ -171,6 +172,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       {dialog}
       <Notice message={notice} />
       <Callouts all={resource.callouts} scope={resource.name} holding={row?._callouts} />
+      <ResourceCards cards={row?._cards} />
       {row?._trashed && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {t('list.in_trash')}

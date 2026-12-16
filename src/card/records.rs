@@ -103,7 +103,23 @@ impl Card {
         self
     }
 
-    pub(crate) fn check(&self, resources: &[Resource]) -> Result<(), String> {
+    pub(crate) fn check(&self, resources: &[Resource], on_resource: bool) -> Result<(), String> {
+        let scoped = matches!(self.source, Source::ResourceValue(_));
+        match (on_resource, scoped) {
+            (true, false) => return Err("a resource card needs `Card::resource_value`".into()),
+            (false, true) => return Err("`Card::resource_value` belongs on a resource".into()),
+            _ => {}
+        }
+        if self.view.is_some() && (!scoped || self.view == Some(crate::View::Export)) {
+            return Err("`visible_on` is for resource cards on Index or Show".into());
+        }
+        if scoped
+            && (self.key.trim().is_empty()
+                || self.key.contains('.')
+                || self.label.trim().is_empty())
+        {
+            return Err("a resource card needs a key without dots and a label".into());
+        }
         if self
             .size
             .is_some_and(|(cols, rows)| !(1..=4).contains(&cols) || !(1..=12).contains(&rows))
@@ -111,12 +127,12 @@ impl Card {
             return Err("`size` needs 1–4 columns and 1–12 rows".into());
         }
         if let Some(options) = &self.metric {
-            if !matches!(self.source, Source::Value(_)) {
+            if !matches!(self.source, Source::Value(_) | Source::ResourceValue(_)) {
                 return Err(
                     "only a value card uses `prefix`, `suffix`, `format` or `trend`".into(),
                 );
             }
-            options.check()?;
+            options.check(on_resource)?;
         }
         let resource = self
             .resource()
@@ -186,12 +202,12 @@ impl Card {
                     return Err("only a value card uses metric options".into());
                 }
             }
-            Source::Value(_) | Source::Bars(_)
+            Source::Value(_) | Source::ResourceValue(_) | Source::Bars(_)
                 if self.density.is_some() || self.empty_message.is_some() =>
             {
                 return Err("only a table or list card uses `density` or `empty_message`".into());
             }
-            Source::Value(_) | Source::Bars(_) => {}
+            Source::Value(_) | Source::ResourceValue(_) | Source::Bars(_) => {}
         }
         Ok(())
     }

@@ -1,8 +1,9 @@
-//! The dashboard's cards: numbers, charts and records.
+//! Cards on dashboards and resource pages: numbers, charts and records.
 
 mod chart;
 mod metric;
 mod records;
+mod resource;
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
@@ -16,6 +17,7 @@ pub use chart::ChartSeries;
 pub use metric::MetricFormat;
 pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
+pub use resource::ResourceCardContext;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type ValueLoad = dyn Fn(AppContext) -> Boxed<Result<Value, String>> + Send + Sync;
@@ -25,6 +27,7 @@ type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 #[derive(Clone)]
 pub(crate) enum Source {
     Value(Arc<ValueLoad>),
+    ResourceValue(Arc<resource::ResourceLoad>),
     Bars(Arc<BarsLoad>),
     Chart(Arc<ChartLoad>),
     Table(TableCard),
@@ -37,7 +40,7 @@ pub(crate) struct Bar {
     value: f64,
 }
 
-/// One box on the dashboard.
+/// One box on a dashboard or resource page.
 ///
 /// ```ignore
 /// Station::new("My App").card(Card::value("users", "Users", |ctx| async move {
@@ -54,6 +57,7 @@ pub struct Card {
     pub(crate) empty_message: Option<String>,
     pub(crate) size: Option<(u8, u8)>,
     pub(crate) display_header: bool,
+    pub(crate) view: Option<crate::View>,
     pub(crate) metric: Option<metric::MetricOptions>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
@@ -116,12 +120,13 @@ impl Card {
             empty_message: None,
             size: None,
             display_header: true,
+            view: None,
             metric: None,
             rule: None,
         }
     }
 
-    /// Span up to four columns and twelve rows on wide dashboards.
+    /// Span up to four columns and twelve rows on wide screens.
     /// A phone uses one column and lets the card fit its contents.
     #[must_use]
     pub fn size(mut self, cols: u8, rows: u8) -> Self {

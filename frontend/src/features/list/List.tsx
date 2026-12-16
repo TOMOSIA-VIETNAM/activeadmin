@@ -30,6 +30,7 @@ import { clicked, readOrder, writeOrder } from './sort';
 import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
+import { ResourceCards } from '../dashboard/Dashboard';
 import { withTrail } from '../record/relatedTrail';
 
 type Props = {
@@ -236,7 +237,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     let timer: ReturnType<typeof setTimeout> | undefined;
     let displayedPage = data?.page;
     const asked = params();
+    if (!related) asked.set('cards', '1');
     const url = `${related?.url ?? endpoint(resource)}?${asked}`;
+    asked.delete('cards');
     const shown = address().toString();
     asked.delete('page');
     setRefreshStatus('on');
@@ -463,6 +466,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
       <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
+      {refreshStatus !== 'blocked' && <ResourceCards cards={data?.cards} />}
 
       {Boolean(interval) && (
         <p role="status" className="mb-2 text-xs text-slate-500">

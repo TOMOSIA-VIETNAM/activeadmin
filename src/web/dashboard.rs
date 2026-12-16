@@ -1,4 +1,4 @@
-//! Load the cards on the front page.
+//! Load the cards on the front page and resource pages.
 
 use std::collections::{HashMap, HashSet};
 
@@ -9,13 +9,12 @@ use super::{auth::Admin, error::Error, records, totals, StationState};
 use crate::{
     card::{ListCard, Source, TableCard},
     resource::relations,
-    Action, Card, Id, Resource, View,
+    Action, Card, Id, Resource, ResourceCardContext, View,
 };
 
 /// Every card this user may see, loaded. One that fails doesn't take the
 /// others down.
 pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Json<Value> {
-    let messages = &admin.lang.messages;
     let mut cards = Vec::new();
     let mut dividers = state.station.card_dividers.iter().peekable();
     let mut divider = None;
@@ -37,28 +36,69 @@ pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Jso
         } else {
             None
         };
-        let label = messages.card_label(&card.key, &card.label);
-        let mut shown = match load(&admin, &state, card, resource).await {
-            Ok(data) => json!({ "key": card.key, "label": label, "data": data }),
-            Err(error) => {
-                // The details may name tables or hosts: log, don't show.
-                tracing::error!(target: "loco_rs::stationmaster", card = %card.key, %error, "admin panel card failed");
-                let message = messages.t("errors.card_failed", &[]);
-                json!({ "key": card.key, "label": label, "error": message })
-            }
-        };
+        let mut shown = present(&admin, card, load(&admin, &state, card, resource).await);
         if let Some(label) = divider.take() {
-            shown["divider"] = messages.card_divider_label(label).into();
-        }
-        if let Some((cols, rows)) = card.size {
-            shown["size"] = json!({ "cols": cols, "rows": rows });
-        }
-        if !card.display_header {
-            shown["display_header"] = false.into();
+            shown["divider"] = admin.lang.messages.card_divider_label(label).into();
         }
         cards.push(shown);
     }
     Json(json!({ "cards": cards }))
+}
+
+/// The card rules are evaluated after the resource and record have been authorized.
+pub(super) async fn on_resource(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    view: View,
+    context: ResourceCardContext,
+) -> Vec<Value> {
+    let mut cards = Vec::new();
+    for card in &resource.cards {
+        if card.view.is_some_and(|only| only != view)
+            || !card.visible_to(&state.ctx, &admin.pid).await
+        {
+            continue;
+        }
+        if let Source::ResourceValue(load) = &card.source {
+            let data = metric(state, card, load(context.clone()).await).await;
+            cards.push(present(admin, card, data));
+        }
+    }
+    cards
+}
+
+fn present(admin: &Admin, card: &Card, data: Result<Value, String>) -> Value {
+    let messages = &admin.lang.messages;
+    let label = messages.card_label(&card.key, &card.label);
+    let mut shown = match data {
+        Ok(data) => json!({ "key": card.key, "label": label, "data": data }),
+        Err(error) => {
+            // The details may name tables or hosts: log, don't show.
+            tracing::error!(target: "loco_rs::stationmaster", card = %card.key, %error, "admin panel card failed");
+            let message = messages.t("errors.card_failed", &[]);
+            json!({ "key": card.key, "label": label, "error": message })
+        }
+    };
+    if let Some((cols, rows)) = card.size {
+        shown["size"] = json!({ "cols": cols, "rows": rows });
+    }
+    if !card.display_header {
+        shown["display_header"] = false.into();
+    }
+    shown
+}
+
+async fn metric(
+    state: &StationState,
+    card: &Card,
+    value: Result<Value, String>,
+) -> Result<Value, String> {
+    let value = value?;
+    match &card.metric {
+        Some(options) => options.data(state.ctx.clone(), value).await,
+        None => Ok(json!({ "value": value })),
+    }
 }
 
 async fn load(
@@ -71,13 +111,8 @@ async fn load(
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or(state.density);
     match &card.source {
-        Source::Value(load) => {
-            let value = load(state.ctx.clone()).await?;
-            match &card.metric {
-                Some(options) => options.data(state.ctx.clone(), value).await,
-                None => Ok(json!({ "value": value })),
-            }
-        }
+        Source::Value(load) => metric(state, card, load(state.ctx.clone()).await).await,
+        Source::ResourceValue(_) => Err("a resource card needs Index or Show".into()),
         Source::Bars(load) => Ok(json!({ "bars": load(state.ctx.clone()).await? })),
         Source::Chart(load) => {
             let chart = load(state.ctx.clone()).await?;
