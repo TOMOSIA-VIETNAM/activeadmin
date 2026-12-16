@@ -7,7 +7,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
   with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
   and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [columns per scope](docs/lists.md#columns-per-scope)
 - [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages
-- Forms with validations, relations, file uploads and rich text
+- Forms with validations, [field hints and autofill](docs/fields.md#field-hints-and-autofill), relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
 - Breadcrumbs for records, related records and custom pages

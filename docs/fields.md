@@ -108,6 +108,31 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Field hints and autofill
+
+```rust
+Field::email("billing_email")
+    .tooltip("Receipts are sent here.")
+    .label_help("Use an address monitored by your billing team.")
+    .help_html("<strong>Required</strong> for electronic receipts.")
+    .autocomplete("email")
+    .autofocus()
+```
+
+`.tooltip()` or `.label_tooltip()` adds an information button next to the
+label on lists, record pages and forms. It opens by mouse, keyboard or touch.
+Use `.label_help()` for text below the label. `.help()` adds plain text below
+the input, and `.help_html()` adds formatting cleaned by the rich-text
+sanitizer, including for translated help. The locale keys are
+`resources.<resource>.tooltips.<field>`, `.label_help.<field>`, and
+`.help_html.<field>`, alongside the existing `.help.<field>`.
+
+`.autofocus()` focuses the first marked, visible and enabled input when
+a record form or action dialog opens. A closed tab or locked field is skipped.
+`.autocomplete()` forwards a standard HTML autocomplete value to a built-in
+text-like input such as a text, email, password, date, textarea or plain number
+field.
+
 ### Copying a field value
 
 ```rust

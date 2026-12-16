@@ -11,6 +11,7 @@ import { type NoticeContent, ApiError, endpoint, request, type Resource, type Ro
 import useConfirm from '../../components/useConfirm';
 import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
+import { FieldCaption } from '../../fields/widgets/FieldHints';
 import History from './History';
 import Versions from './Versions';
 import { recordMessage, t } from '../../lib/i18n';
@@ -189,7 +190,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
               <FieldGrid fields={fields} side={side}>
                 {(f, stacked) => (
                   <div className={`${rowClass(stacked)} text-sm`}>
-                    <dt className="font-medium text-slate-500">{f.label}</dt>
+                    <dt className="font-medium text-slate-500"><FieldCaption field={f} /></dt>
                     <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large copy="detail" /></dd>
                   </div>
                 )}

@@ -198,6 +198,10 @@ impl Messages {
             self.0.get(&key).cloned().or_else(|| written.clone())
         };
         translated.help = text("help", &field.help);
+        translated.help_html = text("help_html", &field.help_html)
+            .map(|html| crate::resource::rich_text::clean(&html));
+        translated.tooltip = text("tooltips", &field.tooltip);
+        translated.label_help = text("label_help", &field.label_help);
         translated.placeholder = text("placeholders", &field.placeholder);
         translated.look.pairs.key_label = text("key_labels", &field.look.pairs.key_label);
         translated.look.pairs.value_label = text("value_labels", &field.look.pairs.value_label);

@@ -5,6 +5,7 @@ type Props = {
   text?: string;
   side?: 'top' | 'right';
   className?: string;
+  openOnClick?: boolean;
   children: ReactNode;
 };
 
@@ -13,23 +14,39 @@ type Props = {
  * Placed against the window, so a scrolling box can't cut it off. Screen
  * readers get the name from the button itself.
  */
-export default function Tip({ text, side = 'top', className = 'inline-flex', children }: Props) {
+export default function Tip({ text, side = 'top', className = 'inline-flex', openOnClick = false, children }: Props) {
   const [at, setAt] = useState<DOMRect>();
   const show = (e: SyntheticEvent) => setAt(e.currentTarget.getBoundingClientRect());
   const hide = () => setAt(undefined);
   return (
-    <span className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={hide}>
+    <span
+      className={className}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onClick={openOnClick ? show : hide}
+      onKeyDown={(event) => {
+        if (openOnClick && at && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          hide();
+        }
+      }}
+    >
       {children}
       {text && at && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed z-30 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white"
+          className={`pointer-events-none fixed z-30 rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white ${openOnClick ? 'w-max max-w-56 whitespace-normal break-words' : 'whitespace-nowrap'}`}
           style={
-            side === 'right'
-              ? { top: at.top + at.height / 2, left: at.right + 8, transform: 'translateY(-50%)' }
-              : at.top < 40
-                ? { top: at.bottom + 6, left: at.left + at.width / 2, transform: 'translateX(-50%)' }
-                : { top: at.top - 6, left: at.left + at.width / 2, transform: 'translate(-50%, -100%)' }
+            openOnClick
+              ? { top: at.bottom + 6, left: Math.max(8, Math.min(at.left, window.innerWidth - 232)) }
+              : side === 'right'
+                ? { top: at.top + at.height / 2, left: at.right + 8, transform: 'translateY(-50%)' }
+                : at.top < 40
+                  ? { top: at.bottom + 6, left: at.left + at.width / 2, transform: 'translateX(-50%)' }
+                  : { top: at.top - 6, left: at.left + at.width / 2, transform: 'translate(-50%, -100%)' }
           }
         >
           {text}

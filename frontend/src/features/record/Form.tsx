@@ -8,6 +8,8 @@ import { useRecordLock } from './useRecordLock';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
 import FieldError from '../../components/FieldError';
+import { FieldCaption, FieldHelp } from '../../fields/widgets/FieldHints';
+import { focusField } from '../../fields/values/autofocus';
 import useConfirm from '../../components/useConfirm';
 import { componentFor } from '../../fields/Custom';
 import ErrorPage, { LoadFailed } from '../../pages/ErrorPage';
@@ -359,7 +361,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
         </div>
       )}
       {values && (
-        <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
+        <form ref={focusField} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
             resource={resource}
             fields={shown}
@@ -368,13 +370,16 @@ export default function Form({ resource, resources, query, id, start, onError }:
               <FieldGrid fields={group} side={side}>
                 {(f, stacked) => (
                   <div className={rowClass(stacked)}>
-                    <label htmlFor={f.key} className="pt-1.5 text-sm font-medium text-slate-700">
-                      {f.label}
+                    <div className="pt-1.5 text-sm font-medium text-slate-700">
                       {/* A saved password may be left blank. */}
-                      {f.required && !locked.includes(f.key) && !(id && f.kind === 'password') && <span className="text-red-500"> *</span>}
-                    </label>
+                      <FieldCaption field={f} htmlFor={f.key} required={f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
+                    </div>
                     {/* The record it's being added to is settled. */}
-                    <fieldset className="min-w-0 max-w-3xl" disabled={parent !== undefined && given.includes(f)}>
+                    <fieldset
+                      className="min-w-0 max-w-3xl"
+                      disabled={parent !== undefined && given.includes(f)}
+                      data-field-autofocus={f.autofocus && !locked.includes(f.key) ? true : undefined}
+                    >
                       {locked.includes(f.key) ? (
                         // As it's stored, whatever kind it is: there's nothing to type into.
                         <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
@@ -403,7 +408,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
                           />
                         </div>
                       )}
-                      {f.help && <p className="mt-1 text-sm text-slate-500">{f.help}</p>}
+                      <FieldHelp field={f} />
                       <FieldError message={errors[f.key]} />
                       {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
                     </fieldset>

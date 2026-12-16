@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Field } from '../../api/api';
 import { Input } from '..';
+import { FieldCaption, FieldHelp } from './FieldHints';
 import { t } from '../../lib/i18n';
 import { blankItem, errorKey, fromItems, type Item, move, titleOf, toItems } from '../values/repeater';
 
@@ -104,10 +105,9 @@ export default function RepeaterInput({ field, value, onChange, errors = {}, onR
                 const wide = part.kind === 'textarea';
                 return (
                   <div key={part.key} className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
-                    <label htmlFor={`${field.key}.${it.id}.${part.key}`} className="mb-0.5 block text-xs font-medium text-slate-600">
-                      {part.label}
-                      {part.required && <span className="text-red-500"> *</span>}
-                    </label>
+                    <div className="mb-0.5 text-xs font-medium text-slate-600">
+                      <FieldCaption field={part} htmlFor={`${field.key}.${it.id}.${part.key}`} required={part.required} />
+                    </div>
                     <Input
                       field={{ ...part, key: `${field.key}.${it.id}.${part.key}` }}
                       record={it.data}
@@ -117,6 +117,7 @@ export default function RepeaterInput({ field, value, onChange, errors = {}, onR
                       uploadUrl=""
                       onError={onError}
                     />
+                    <FieldHelp field={part} />
                     {message && <p className="mt-0.5 text-xs text-red-600">{message}</p>}
                   </div>
                 );
