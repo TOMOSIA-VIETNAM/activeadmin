@@ -1,5 +1,6 @@
 import PageTitle from './components/PageTitle';
 import Icon from './components/Icon';
+import DiscreetInformation from './DiscreetInformation';
 import Crumbs from './components/Crumbs';
 import EditorLink from './components/EditorLink';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,8 @@ import useConfirm from './components/useConfirm';
 import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import List from './List';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
@@ -73,8 +75,8 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       danger: true,
       onYes: () =>
         request(endpoint(resource, id), 'DELETE')
-          .then(() => go(back))
-          .catch(onError),
+          .then(() => go(back, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
     });
   };
 
@@ -104,6 +106,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           <PageTitle text={heading} />
           <h1 className="text-xl font-semibold">{heading}</h1>
         </div>
+        <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
           {row && <EditorLink url={resource.editor_url} />}
           {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
@@ -126,8 +129,8 @@ export default function Show({ resource, resources, id, query, onError }: Props)
               resource={resource}
               ids={[row.id]}
               can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
-              onDone={(gone) => {
-                  if (gone) go(back);
+              onDone={(gone, message) => {
+                if (gone) go(back, message);
                 else load();
               }}
               onError={onError}

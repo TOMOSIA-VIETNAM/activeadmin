@@ -178,6 +178,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "prefill": prefill,
             "confirm_on_save": r.confirm_on_save,
             "name": r.name,
+            "click_row_to_view": state.station.click_row_to_view,
             "label": messages.resource_label(r),
             "editor_url": state.editor_links.get(&r.name),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
@@ -194,6 +195,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             "without_all": r.without_all,
             "filters": filters,
             "defer_filters": r.defer_filters,
+            "refresh_every_ms": r.refresh_every.map(|interval| interval.as_millis() as u64),
             "exportable": r.exportable,
             "sort": r
                 .starting_sort()

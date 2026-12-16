@@ -3,7 +3,8 @@
 A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
 tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 
-- Lists with search, filters, scopes, sorting, editing in place and CSV export
+- Lists with search, filters, scopes, sorting, automatic refresh, editing in place
+  and CSV export
 - Forms with validations, relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - Permissions per resource, per record, per row and per field
@@ -31,6 +32,8 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
+Lists support [search by column](docs/lists.md#search-individual-columns).
+
 `resource` reads the model in `src/models/_entities/` and writes
 `src/admin/<table>.rs`, guessing each field from its column type. Edit that file
 to change labels or options. For a `category_id` dropdown, add `category`
@@ -40,6 +43,9 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 ## Documentation
 
+[Record heading details](docs/resources.md#record-heading-details) can show IDs,
+timestamps and links on record pages.
+
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
@@ -47,13 +53,13 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, mobile cards, editing in place and export. |
+| [Lists and search](docs/lists.md) | Search, filters, scopes, mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | [Dashboard card layout](docs/customization.md#card-layout), your own pages and field components. |
-| [Languages](docs/languages.md) | Translate labels and messages. |
+| [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 

@@ -32,6 +32,7 @@ const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 pub struct Station {
     pub(crate) title: String,
     pub(crate) editor: Option<crate::Editor>,
+    pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
@@ -68,6 +69,7 @@ impl Station {
         Self {
             title: title.to_string(),
             editor: None,
+            click_row_to_view: false,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
@@ -88,6 +90,14 @@ impl Station {
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
         }
+    }
+
+    /// Open a record when someone clicks a noninteractive part of its list
+    /// row or mobile card. Other controls in the row keep their own actions.
+    #[must_use]
+    pub fn click_row_to_view(mut self, enabled: bool) -> Self {
+        self.click_row_to_view = enabled;
+        self
     }
 
     /// Show the panel in one language: `en` (default) or `vi`.

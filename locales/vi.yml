@@ -65,8 +65,11 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  auto_refresh: Đang bật tự làm mới
+  refresh_failed: Không thể làm mới danh sách.
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
+  search_column: "Tìm theo %{field}"
   sort_hint: "Shift+click để sắp theo nhiều cột"
   apply_filters: "Áp dụng"
   clear_all: "Xoá tất cả"
@@ -88,6 +91,7 @@ list:
   edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả
+  open_record: "Mở bản ghi #%{id}"
   select_row: "Chọn mục #%{id}"
   confirm_standalone: "%{action}: bạn chắc chứ?"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
@@ -158,6 +162,12 @@ conflict:
   field: Người khác vừa đổi ô này
   reload: Tải bản của họ
   overwrite: Ghi đè bằng bản của tôi
+discreet:
+  id: Mã bản ghi
+  timestamps: Thời gian
+  created_at: Tạo lúc
+  updated_at: Cập nhật lúc
+
 history:
   title: Lịch sử
   empty: Chưa ghi nhận thay đổi nào.
@@ -228,3 +238,12 @@ errors:
   page_failed: Không tải được trang này
   bad_selection: Hãy chọn từ 1 đến 500 mục
   too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"
+
+record_messages:
+  created: Đã tạo bản ghi.
+  updated: Đã lưu thay đổi.
+  deleted: Đã xoá bản ghi.
+  trashed: Đã chuyển bản ghi vào thùng rác.
+  create_failed: Không thể tạo bản ghi.
+  update_failed: Không thể lưu thay đổi.
+  delete_failed: Không thể xoá bản ghi.

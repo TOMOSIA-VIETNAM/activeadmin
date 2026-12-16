@@ -65,8 +65,11 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  auto_refresh: Automatic refresh is on
+  refresh_failed: Could not refresh this list.
   sort_by: Sort by
   select_page: Select this page
+  search_column: "Search %{field}"
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
   apply_filters: "Apply"
@@ -88,6 +91,7 @@ list:
   edit_cell: "Edit %{field} of #%{id}"
   skipped: "(Skipped %{count} this can't be done to.)"
   select_all: Select all
+  open_record: "Open record #%{id}"
   select_row: "Select item #%{id}"
   confirm_standalone: "%{action}: are you sure?"
   confirm_action: "%{action}: %{count} items. Are you sure?"
@@ -158,6 +162,12 @@ conflict:
   field: Changed by someone else
   reload: Load their version
   overwrite: Save mine over it
+discreet:
+  id: ID
+  timestamps: Timestamps
+  created_at: Created at
+  updated_at: Updated at
+
 history:
   title: History
   empty: No changes recorded yet.
@@ -228,3 +238,12 @@ errors:
   page_failed: Couldn't load this page
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
+
+record_messages:
+  created: Record created.
+  updated: Changes saved.
+  deleted: Record deleted.
+  trashed: Record moved to the trash.
+  create_failed: Could not create the record.
+  update_failed: Could not save the changes.
+  delete_failed: Could not delete the record.
