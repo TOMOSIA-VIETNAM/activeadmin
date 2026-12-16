@@ -6,6 +6,7 @@ mod alias;
 mod bar;
 mod code;
 mod color;
+mod column_look;
 mod columns;
 mod computed;
 mod constraints;
@@ -43,6 +44,7 @@ mod validation;
 
 pub(crate) use accept::MAX_BYTES;
 pub use code::Language;
+pub use column_look::Align;
 pub(crate) use datetime::utc;
 pub use format::View;
 pub use layout::Width;
@@ -225,6 +227,12 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) align: Option<Align>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) index_class: Option<String>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) index_data: std::collections::BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) summaries: Vec<crate::Summary>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -360,6 +368,9 @@ impl Field {
             filter_default: None,
             filter_when: None,
             on_index: true,
+            align: None,
+            index_class: None,
+            index_data: std::collections::BTreeMap::new(),
             summaries: Vec::new(),
             summarizable: false,
             on_preview: false,

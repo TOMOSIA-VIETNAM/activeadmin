@@ -53,9 +53,9 @@ pub use page::{Page, PageRequest};
 pub use resource::SaveDestination;
 pub use resource::Summary;
 pub use resource::{
-    Action, ActionContext, ActionResult, Breakpoint, Choice, Choosing, CustomAction, CustomFilter,
-    Deletion, Discreet, DiscreetLink, Errors, ExportFormat, Field, Kind, Language, Protocol,
-    Resource, RowControls, Rows, Saved, Saving, Target, Tone, View, Width,
+    Action, ActionContext, ActionResult, Align, Breakpoint, Choice, Choosing, CustomAction,
+    CustomFilter, Deletion, Discreet, DiscreetLink, Errors, ExportFormat, Field, Kind, Language,
+    Protocol, Resource, RowControls, Rows, Saved, Saving, Target, Tone, View, Width,
 };
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};

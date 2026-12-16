@@ -11,7 +11,7 @@ import InlineCell from './InlineCell';
 import { go, href } from '../../app/route';
 import type { Order } from './sort';
 import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
-import { cardColumns, columnVisibility, hiddenColumnSearch } from './layout';
+import { cardColumns, columnClass, columnData, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
 import { withTrail } from '../record/relatedTrail';
@@ -254,14 +254,13 @@ export default function Rows({
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
               {columns.map((field) => {
-                const visibility = columnVisibility(field);
-                if (canEdit(resource, field, row)) return edit(field, row, visibility);
-                if (row._hidden?.includes(field.key)) return <td key={field.key} className={visibility} />;
-                const align = ['number', 'money', 'aggregate'].includes(field.kind) && !field.bar ? 'text-right' : '';
+                const classes = columnClass(field);
+                if (canEdit(resource, field, row)) return edit(field, row, classes);
+                if (row._hidden?.includes(field.key)) return <td key={field.key} className={classes} {...columnData(field)} />;
                 const nowrap = ['datetime', 'date', 'time'].includes(field.kind) ? 'whitespace-nowrap' : '';
                 return (
-                  <td key={field.key} className={`${visibility} max-w-xs truncate px-3 py-1.5 ${align} ${nowrap}`} data-row-control={field.component ? true : undefined}>
-                    {value(field, row)}
+                  <td key={field.key} className={`${classes} max-w-xs truncate px-3 py-1.5 ${nowrap}`} {...columnData(field)} data-row-control={field.component ? true : undefined}>
+                    {field.align && field.bar ? <span className="inline-block max-w-full">{value(field, row)}</span> : value(field, row)}
                   </td>
                 );
               })}

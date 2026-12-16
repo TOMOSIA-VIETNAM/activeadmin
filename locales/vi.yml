@@ -241,6 +241,10 @@ lock:
   take_over: Tiếp quản
   locked_by: "%{name} đang sửa"
 list:
+  column_alignment:
+    left: Cột căn trái
+    center: Cột căn giữa
+    right: Cột căn phải
   columns: Cột
   columns_reset: Đặt lại cột
   column_up: "Chuyển %{column} lên"
