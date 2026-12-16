@@ -75,6 +75,22 @@ export:
   only_selected: "Chỉ %{count} dòng đã chọn"
   download: Tải về
   job: "Xuất %{name}"
+mfa:
+  verify_title: Xác thực hai lớp
+  verify_text: Nhập mã gồm 6 chữ số từ ứng dụng xác thực, hoặc một mã khôi phục.
+  code: Mã
+  verify: Xác nhận
+  setup_title: Cài đặt đăng nhập hai lớp
+  setup_text: Quét mã QR bằng ứng dụng xác thực, rồi nhập mã mà ứng dụng hiển thị.
+  secret: Hoặc nhập khoá này vào ứng dụng
+  turn_on: Bật
+  menu: Đăng nhập hai lớp
+  recovery_title: Lưu các mã khôi phục
+  recovery_text: Mỗi mã dùng được một lần nếu bạn mất thiết bị. Các mã sẽ không hiện lại.
+  saved: Tôi đã lưu
+  needed: Nhập mã từ ứng dụng xác thực để tiếp tục.
+  locked: Nhập sai quá nhiều lần. Hãy thử lại sau vài phút.
+  wrong: Mã không đúng.
 jobs:
   queued: "Đã xếp hàng: %{label}."
   title: Đang chạy nền

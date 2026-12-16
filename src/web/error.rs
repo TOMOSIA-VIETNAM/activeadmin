@@ -17,6 +17,11 @@ use crate::{write::Failure, Resource};
 /// words it in the request's language.
 pub(super) enum Error {
     Unauthorized,
+    /// Signed in, but the second step is to be given (`verify`) or set up
+    /// (`setup`) first.
+    Mfa(&'static str),
+    /// Too many wrong codes.
+    Locked,
     Forbidden,
     /// In the panel, but not allowed to do this to this resource.
     NotAllowed,
@@ -81,6 +86,8 @@ impl Error {
     fn status(&self) -> StatusCode {
         match self {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Mfa(_) => StatusCode::FORBIDDEN,
+            Self::Locked => StatusCode::TOO_MANY_REQUESTS,
             Self::Forbidden | Self::NotAllowed | Self::RecordNotAllowed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Invalid(_)
@@ -121,6 +128,10 @@ impl Error {
         let text = |key| lang.messages.t(key, &[]);
         let message = match self {
             Self::Unauthorized => text("errors.unauthorized"),
+            Self::Mfa(step) => {
+                return json!({ "message": text("mfa.needed"), "mfa": step });
+            }
+            Self::Locked => text("mfa.locked"),
             Self::Forbidden => text("errors.forbidden"),
             Self::NotAllowed => text("errors.not_allowed"),
             Self::RecordNotAllowed => text("errors.record_not_allowed"),

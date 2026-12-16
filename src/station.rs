@@ -78,6 +78,10 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::mfa`]: the table of second steps.
+    pub(crate) mfa: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::require_mfa`].
+    pub(crate) mfa_required: bool,
     /// Set by [`Station::callout`].
     pub(crate) callouts: Vec<crate::callout::Callout>,
     /// Set by [`Station::timezone`], [`Station::date_format`] and [`Station::date_time_format`].
@@ -113,6 +117,8 @@ impl Station {
             style: None,
             csp: None,
             history: None,
+            mfa: None,
+            mfa_required: false,
             callouts: Vec::new(),
             timezone: None,
             date_format: None,
@@ -374,6 +380,44 @@ impl Station {
             + 'static,
     {
         self.history = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Let users sign in in two steps: after their password, a code from an
+    /// authenticator app, or a recovery code. The table needs `pid` (text,
+    /// unique), `secret` (text), `enabled` (boolean), `recovery_codes` (JSON)
+    /// and `last_step` (nullable integer): see the docs for a migration.
+    /// Users turn it on for themselves from the menu at the foot of the
+    /// sidebar; see [`Station::require_mfa`] to make them.
+    ///
+    /// The second step is checked on every request to the panel, and is good
+    /// for 12 hours of one sign-in. Five wrong codes in a row lock the user out
+    /// for five minutes. The recovery codes are kept as hashes.
+    ///
+    /// ```ignore
+    /// .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
+    /// ```
+    #[must_use]
+    pub fn mfa<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.mfa = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Have everyone who uses the panel set the second step up before they
+    /// go on, and not turn it off. Needs [`Station::mfa`].
+    #[must_use]
+    pub fn require_mfa(mut self) -> Self {
+        self.mfa_required = true;
         self
     }
 
