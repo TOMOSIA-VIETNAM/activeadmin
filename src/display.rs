@@ -8,7 +8,7 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde_json::{json, Value};
 
-/// What a format may hold: the same on the screen (`frontend/src/datetime.ts`)
+/// What a format may hold: the same on the screen (`frontend/src/lib/datetime.ts`)
 /// and in the CSV, and in every language.
 const LETTERS: &str = "YymdeHMS";
 

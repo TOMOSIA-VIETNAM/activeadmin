@@ -1,0 +1,576 @@
+import { type ChangeEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import PageTitle from '../../components/PageTitle';
+import useConfirm from '../../components/useConfirm';
+import Actions, { actionsOn } from '../actions/Actions';
+import FilterChips from './FilterChips';
+import Heading from './Heading';
+import Pager from './Pager';
+import Rows from './Rows';
+import { useWideList } from './layout';
+import Icon from '../../components/Icon';
+import BulkDelete from './BulkDelete';
+import BulkEdit from './BulkEdit';
+import { remember } from './browse';
+import { ApiError, download, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
+import Callouts from '../../components/Callouts';
+import Filters from './Filters';
+import { edgeOfDay } from '../../lib/datetime';
+import { recordMessage, t } from '../../lib/i18n';
+import { recordFailure } from '../record/recordFailure';
+import { readList, writeList } from './listUrl';
+import Notice from '../../components/Notice';
+import Scopes from './Scopes';
+import TrashButtons from './TrashButtons';
+import { href } from '../../app/route';
+import { clicked, readOrder, writeOrder } from './sort';
+import { appliedCount, changed, type Values } from './filtering';
+import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
+import { withTrail } from '../record/relatedTrail';
+
+type Props = {
+  resource: Resource;
+  headingInPanel?: boolean;
+  onError: (e: unknown) => void;
+  /** Set when listing the rows that point at a record, on that record's page. */
+  related?: { url: string; key: string; from: string; id: string; trail: string[] };
+};
+
+/** Where the bar for picked rows goes on a narrow screen. */
+const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:shadow-lg';
+
+export default function List({ resource, onError, related, headingInPanel }: Props) {
+  const [data, setData] = useState<Page>();
+  const [loading, setLoading] = useState(true);
+  // A list inside a record's page leaves the address to the record.
+  const [start] = useState(() => (related ? new URLSearchParams() : readList()));
+  const [search, setSearch] = useState(start.get('q') ?? '');
+  const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
+    resource.fields.filter((field) => field.searchable_individually)
+      .flatMap(({ key }) => {
+        const value = start.get(`s.${key}`)?.trim();
+        return value ? [[key, value]] : [];
+      }),
+  ));
+  const [query, setQuery] = useState({
+    q: start.get('q') ?? '',
+    columnSearch: columnDraft,
+    page: Number(start.get('page')) || 1,
+    sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
+    per_page: start.get('per_page') ?? String(resource.per_page),
+  });
+  const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  // What the filters are set to before being touched; the trash shows everything.
+  const usualFilters = (inTrash: boolean): Values => {
+    if (inTrash) return {};
+    const fields = resource.fields
+      .filter((f) => f.filterable && f.key !== related?.key)
+      .map((f) => [f.key, f.filter_default] as const);
+    const own = resource.filters.map((f) => [f.key, f.default] as const);
+    return Object.fromEntries([...fields, ...own].filter((one): one is [string, string] => one[1] !== null));
+  };
+  const [filters, setFilters] = useState<Values>(() => ({
+    // A link from a count asks for no defaults, to show what was counted.
+    ...(start.get('defaults') === '0' ? {} : usualFilters(trashed)),
+    ...Object.fromEntries(
+      [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
+    ),
+  }));
+  // The tab a list opens on; the trash shows everything.
+  const usualScope = (inTrash: boolean) => (inTrash ? '' : (resource.default_scope ?? ''));
+  const [scope, setScope] = useState(() => {
+    const asked = start.get('scope');
+    // With no "All" tab, asking for everything gets the usual one.
+    return asked === null || (asked === '' && resource.without_all) ? usualScope(trashed) : asked;
+  });
+  const [version, setVersion] = useState(0);
+  // The chosen rows, from whichever pages they were chosen on.
+  const [picked, setPicked] = useState<Row[]>([]);
+  /** The row clicked last, where a Shift+click starts from. */
+  const anchor = useRef<Id>(undefined);
+  const selected = picked.map((r) => r.id);
+  // Whether all the matching rows are being fetched, to be picked.
+  const [gathering, setGathering] = useState(false);
+  // How many matching rows were found when last gathering them all.
+  const [found, setFound] = useState<number>();
+  // Goes up when the list changes what it lists, which drops the picks.
+  const listing = useRef(0);
+  const [notice, setNotice] = useState({ message: '', revision: 0 });
+  const say = (message: string) => setNotice(({ revision }) => ({ message, revision: revision + 1 }));
+  const [unfolded, setUnfolded] = useState(false);
+  const filterPanelId = useId();
+  const table = useRef<HTMLDivElement>(null);
+  const interval = resource.refresh_every_ms;
+  const [refreshStatus, setRefreshStatus] = useState<'on' | 'failed' | 'blocked'>('on');
+  const canRefresh = useEffectEvent(() => {
+    const focused = document.activeElement;
+    const selection = document.getSelection();
+    return !document.hidden &&
+      !!table.current?.getClientRects().length &&
+      !gathering &&
+      !document.querySelector('dialog[open]') &&
+      !table.current.querySelector('[data-inline-editing], [aria-busy="true"]') &&
+      !(focused && table.current.contains(focused) &&
+        focused.matches('input:not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable=true]')) &&
+      !(selection?.anchorNode && !selection.isCollapsed && table.current.contains(selection.anchorNode));
+  });
+
+  // The foreign key would repeat the same record on every row.
+  const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
+  const searchable = resource.fields.some((f) => f.searchable);
+  const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
+  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
+  const base = href(resource.name);
+  // A new related record needs the form to take the foreign key.
+  const canAdd =
+    !trashed &&
+    resource.can.create &&
+    (!related || resource.fields.some((f) => f.key === related.key && f.on_form && !f.readonly));
+  const newPage = related
+    ? withTrail(`${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`, related.trail)
+    : `${base}/new`;
+  // What can be done with what's in the trash.
+  const bin = { restore: resource.can.update, delete: resource.can.delete };
+  const bulk = resource.bulk.length > 0;
+  const selectable = trashed ? bin.restore || bin.delete : bulk || resource.can.delete || actionsOn(resource, 'index').length > 0;
+  const rows = data?.rows ?? [];
+  // Actions that would run on at least one of the selected rows, if rows differ.
+  const judged = picked.filter((r) => r._can);
+  const runnable = judged.length > 0 ? judged.flatMap((r) => r._can!.actions) : undefined;
+  const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  // The trash is worked through one record at a time, so it has no limit.
+  const tooMany = !trashed && picked.length > MAX_PICKED;
+  // With the whole page picked, the rest may be wanted too.
+  // Uncounted lists only say how many match once they've all been asked for.
+  const matching = data?.total ?? found;
+  const offerAll =
+    allSelected && !!data && (data.page > 1 || data.more) && (matching === undefined || picked.length < matching);
+  // Some of what's picked is out of sight.
+  const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
+
+  // Wait for a pause in typing before searching.
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setQuery((current) => {
+        const columnSearch = Object.fromEntries(Object.entries(columnDraft)
+          .map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value));
+        if (current.q === search && changed(columnSearch, current.columnSearch).length === 0) return current;
+        return { ...current, q: search, columnSearch, page: 1 };
+      }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [search, columnDraft]);
+
+  /** What the list is showing, as the API's query parameters. */
+  const params = () => {
+    const { columnSearch, ...list } = query;
+    const all = new URLSearchParams({ ...list, page: String(list.page) });
+    for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
+    for (const [key, value] of Object.entries(filters)) {
+      if (!value) continue;
+      const [column, end] = key.split('.');
+      const time = resource.fields.some((f) => f.key === column && f.kind === 'datetime');
+      // The days picked are the user's own, so send when they start and end.
+      const sent = time && end
+        ? edgeOfDay(value, end === 'to' ? 'to' : 'from')
+        : value;
+      all.set(`f.${key}`, sent);
+    }
+    if (scope) all.set('scope', scope);
+    if (trashed) all.set('trashed', '1');
+    return all;
+  };
+
+  /** The same, as the address writes it. */
+  const address = () => {
+    // Only what differs from how the list starts, to keep the address short.
+    const kept = new URLSearchParams();
+    if (query.q) kept.set('q', query.q);
+    for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
+    if (query.sort) kept.set('sort', query.sort);
+    if (query.page > 1) kept.set('page', String(query.page));
+    if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
+    if (scope !== usualScope(trashed)) kept.set('scope', scope);
+    if (trashed) kept.set('trashed', '1');
+    for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
+    return kept;
+  };
+
+  useEffect(() => {
+    if (!related) writeList(resource.name, address());
+  }, [query, filters, scope, trashed]);
+
+  useEffect(() => {
+    let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let displayedPage = data?.page;
+    const asked = params();
+    const url = `${related?.url ?? endpoint(resource)}?${asked}`;
+    const shown = address().toString();
+    asked.delete('page');
+    setRefreshStatus('on');
+
+    const load = async (background: boolean) => {
+      let denied = false;
+      try {
+        if (background && !canRefresh()) return;
+        const next = await request<Page>(url);
+        // An older response or a refresh arriving during editing can't replace the list.
+        if (stale || (background && !canRefresh())) return;
+        setRefreshStatus('on');
+        if (next.rows.length === 0 && next.page > 1) {
+          // Uncounted, the last page is unknown: step back if this one emptied.
+          const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
+          setQuery((c) => ({ ...c, page: back }));
+          return;
+        }
+        displayedPage = next.page;
+        setData(next);
+        setPicked((chosen) => refresh(chosen, next.rows));
+        // For going through these from a record's page.
+        if (!related) {
+          remember(resource.name, {
+            query: asked.toString(),
+            address: shown,
+            page: next.page,
+            perPage: Number(query.per_page),
+            total: next.total,
+            more: next.more,
+            ids: next.rows.map((r) => r.id),
+          });
+        }
+      } catch (error) {
+        if (stale) return;
+        denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
+        if (background && !denied) {
+          setRefreshStatus('failed');
+        } else {
+          if (background && denied) {
+            setRefreshStatus('blocked');
+            setData(undefined);
+            setPicked([]);
+          }
+          onError(error);
+        }
+      } finally {
+        if (!stale && headingInPanel) setLoading(false);
+        // Wait after the response so a slow request can't overlap another refresh.
+        if (!stale && !denied && interval) timer = setTimeout(() => void load(true), interval);
+      }
+    };
+
+    if (headingInPanel) setLoading(true);
+    void load(false);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query, filters, scope, trashed, version, interval, related?.url]);
+
+  // Picks last through pages and sorting, not a change of what's listed.
+  useEffect(() => {
+    listing.current++;
+    setPicked([]);
+    setFound(undefined);
+  }, [query.q, query.columnSearch, filters, scope, trashed]);
+
+  // Until a column is clicked, the list is in the resource's own order.
+  const order = query.sort ? readOrder(query.sort) : resource.sort;
+  const sortable = (key: string) => resource.fields.some((f) => f.key === key && f.sortable);
+  // Those with a heading to say so.
+  const marked = order.filter((o) => columns.some((f) => f.sortable && f.key === o.key));
+
+  const sortBy = (key: string, adding: boolean) => {
+    // The server only takes sortable columns, so build on those.
+    const next = clicked(order.filter((o) => sortable(o.key)), key, adding);
+    setQuery((c) => ({ ...c, page: 1, sort: writeOrder(next) }));
+  };
+
+  /** Pick every row the search, filters and scope match, on all pages. */
+  const pickAll = () => {
+    const asked = params();
+    asked.set('per_page', String(PAGE_SIZE));
+    const from = listing.current;
+    setGathering(true);
+    everyRow((page) => {
+      asked.set('page', String(page));
+      return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
+    })
+      // Unless what's listed changed meanwhile.
+      .then((all) => {
+        if (from !== listing.current) return;
+        setFound(all.length);
+        if (all.length <= MAX_PICKED) setPicked(all);
+      })
+      .catch(onError)
+      .finally(() => setGathering(false));
+  };
+
+  // What is being set in the filter box, which is what is applied unless they wait to be.
+  const [draft, setDraft] = useState(filters);
+  useEffect(() => setDraft(filters), [filters]);
+  const filterBy = (key: string, value: string) => {
+    if (resource.defer_filters) return setDraft((c) => ({ ...c, [key]: value }));
+    setFilters((c) => ({ ...c, [key]: value }));
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const applyFilters = () => {
+    setFilters(draft);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const removeFilters = (keys: string[]) => {
+    setFilters((c) => ({ ...c, ...Object.fromEntries(keys.map((key) => [key, ''])) }));
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const clearAppliedFilters = () => {
+    setFilters({});
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+
+  const showScope = (key: string) => {
+    setScope(key);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+
+  const showTrash = (shown: boolean) => {
+    setTrashed(shown);
+    if (resource.default_scope) setScope(usualScope(shown));
+    // Filters left alone follow along; ones the user set stay.
+    if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
+    say('');
+    setData(undefined);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setColumnDraft({});
+    setFilters({});
+    setScope(usualScope(trashed));
+    setQuery((c) => ({ ...c, q: '', columnSearch: {}, page: 1 }));
+  };
+
+  const toggle = (row: Row, event: ChangeEvent<HTMLInputElement>) => {
+    const { checked } = event.target;
+    const from = (event.nativeEvent as MouseEvent).shiftKey ? anchor.current : undefined;
+    anchor.current = row.id;
+    setPicked((chosen) => pick(chosen, span(rows, from, row.id), checked));
+  };
+
+  const refreshAfterAction = (message: string) => {
+    say(message);
+    setVersion((v) => v + 1);
+  };
+
+  const done = (message: string) => {
+    setPicked([]);
+    refreshAfterAction(message);
+  };
+
+  /** After one row is deleted or restored, the other picks stay. */
+  const forget = (row: Row, message = '') => {
+    say(message);
+    setPicked((chosen) => pick(chosen, [row], false));
+    setVersion((v) => v + 1);
+  };
+
+  const { dialog, ask } = useConfirm();
+
+  const remove = (row: Row) => {
+    const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
+    ask({
+      label: t('actions.delete'),
+      text: t(question, { id: row.id }),
+      danger: true,
+      onYes: () =>
+        request(endpoint(resource, row.id), 'DELETE')
+          .then(() => forget(row, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
+    });
+  };
+
+  const exportCsv = () => {
+    download(`${endpoint(resource)}/export?${params()}`, `${resource.name}.csv`).catch(onError);
+  };
+
+  const hasFilters = filterable.length > 0 || resource.filters.length > 0;
+  const toolbar = searchable || hasFilters;
+  // What can be done with the picked rows lies over the search and filters.
+  const covered = toolbar && selectable && selected.length > 0;
+  // On a phone the bar is docked at the foot instead, and covers nothing up here.
+  const wide = useWideList();
+  const cards = !wide && resource.mobile_card != null;
+  const docked = selected.length > 0 && (toolbar || cards);
+  const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
+  const applied = appliedCount(filters);
+
+  return (
+    <>
+      {dialog}
+      {!related && <PageTitle text={resource.label} />}
+      <Heading
+        resource={resource}
+        related={!!related}
+        headingInPanel={headingInPanel}
+        reload={headingInPanel ? () => setVersion((v) => v + 1) : undefined}
+        loading={loading}
+        trashed={trashed}
+        canAdd={canAdd}
+        newPage={newPage}
+        onTrash={showTrash}
+        onExport={exportCsv}
+        onDone={refreshAfterAction}
+        onError={onError}
+      />
+
+      {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
+      <Notice key={notice.revision} message={notice.message} />
+      {!related && <Callouts all={resource.callouts} scope={resource.name} />}
+
+      {Boolean(interval) && (
+        <p role="status" className="mb-2 text-xs text-slate-500">
+          {t(refreshStatus === 'on' ? 'list.auto_refresh' : 'list.refresh_failed')}
+        </p>
+      )}
+
+      <div ref={table} hidden={refreshStatus === 'blocked'} className="card">
+        <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />
+        <div className="grid">
+        {toolbar && (
+          <div inert={covered && wide} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
+            {searchable && (
+              <div className="relative min-w-0 flex-1 sm:w-full sm:max-w-xs sm:flex-none">
+                <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
+                  <Icon name="search" />
+                </span>
+                <input
+                  className="input pl-8"
+                  type="search"
+                  aria-label={t('list.search')}
+                  placeholder={`${t('list.search')}…`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            )}
+            {hasFilters && (
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-expanded={unfolded}
+                  aria-controls={filterPanelId}
+                  onClick={() => setUnfolded((open) => !open)}
+                >
+                  <Icon name="filter" />
+                  {t('list.filters')}
+                  {applied > 0 && (
+                    <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
+                  )}
+                </button>
+                <form
+                  id={filterPanelId}
+                  className={unfolded ? 'flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'hidden'}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (resource.defer_filters) applyFilters();
+                  }}
+                >
+                  <Filters resource={resource} fields={filterable} values={resource.defer_filters ? draft : filters} onChange={filterBy} onError={onError} />
+                  {resource.defer_filters && (
+                    <button type="submit" className="btn-primary">{t('list.apply_filters')}</button>
+                  )}
+                </form>
+              </>
+            )}
+          </div>
+        )}
+        {/* Over the toolbar, or else always there: picking a row doesn't move the table. */}
+        {selectable && (!cards || docked) && (
+          <div className={`${barPosition} ${docked ? PHONE_DOCK : toolbar ? 'max-sm:hidden sm:invisible' : ''} flex flex-wrap content-center items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm ${selected.length > 0 ? 'bg-brand-50' : 'bg-white'}`}>
+            <span className="text-slate-500">{t('list.selected', { count: selected.length })}</span>
+            {offerAll &&
+              (matching !== undefined && matching > MAX_PICKED ? (
+                <span className="text-slate-500">
+                  {data.total === null
+                    ? t('list.too_many_matching', { max: MAX_PICKED })
+                    : t('list.too_many_to_select', { count: matching, max: MAX_PICKED })}
+                </span>
+              ) : (
+                <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" disabled={gathering} onClick={pickAll}>
+                  {matching === undefined ? t('list.select_all_uncounted') : t('list.select_all_matching', { count: matching })}
+                </button>
+              ))}
+            {selected.length > 0 && (
+              <button type="button" className="cursor-pointer text-brand-600 hover:underline" onClick={() => setPicked([])}>
+                {t('list.clear_selection')}
+              </button>
+            )}
+            {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: MAX_PICKED })}</span>}
+            <fieldset disabled={tooMany} className="contents">
+              {trashed ? (
+                <TrashButtons resource={resource} ids={selected} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
+              ) : (
+                <>
+                  {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
+                  <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={runnable} rows={judged} onDone={done} onError={onError} />
+                  {resource.can.delete && (
+                    <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
+                  )}
+                </>
+              )}
+            </fieldset>
+          </div>
+        )}
+        </div>
+        <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
+        <Rows
+          {...{ resource, columns, cards, marked, bin, onError }}
+          trail={related?.trail}
+          rows={data?.rows}
+          onSort={sortBy}
+          selection={selectable ? {
+            ids: selected,
+            all: allSelected,
+            toggle,
+            togglePage: () => setPicked((chosen) => pick(chosen, rows, !allSelected)),
+          } : undefined}
+          onForget={forget}
+          onRemove={remove}
+          columnSearch={columnDraft}
+          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
+          onSaved={() => setVersion((v) => v + 1)}
+          onActionDone={refreshAfterAction}
+          empty={(
+            <div className="px-4 py-12 text-center text-slate-500">
+              {resource.empty_state && !narrowed && !trashed ? (
+                <>
+                  <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
+                  {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
+                  <div className="mt-3" />
+                </>
+              ) : (
+                <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+              )}
+              {narrowed ? (
+                <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
+              ) : (
+                canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
+              )}
+            </div>
+          )}
+        />
+        {data && (
+          <Pager
+            resource={resource}
+            data={data}
+            perPage={query.per_page}
+            onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
+            onPage={(page) => setQuery((c) => ({ ...c, page }))}
+          />
+        )}
+      </div>
+      {docked && <div className="h-32 sm:hidden" />}
+    </>
+  );
+}

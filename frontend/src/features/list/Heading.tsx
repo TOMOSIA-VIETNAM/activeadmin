@@ -1,0 +1,81 @@
+import { type Resource } from '../../api/api';
+import Actions from '../actions/Actions';
+import Icon from '../../components/Icon';
+import EditorLink from '../../components/EditorLink';
+import { t } from '../../lib/i18n';
+
+type Props = {
+  resource: Resource;
+  /** Set when listing the rows that point at a record, on that record's page. */
+  related: boolean;
+  headingInPanel?: boolean;
+  reload?: () => void;
+  loading?: boolean;
+  trashed: boolean;
+  /** Whether a new record can be added, and where. */
+  canAdd: boolean;
+  newPage: string;
+  onTrash: (shown: boolean) => void;
+  onExport: () => void;
+  /** Told when an action that doesn't need rows has run. */
+  onDone: (message: string) => void;
+  onError: (e: unknown) => void;
+};
+
+/** The title of the list and the buttons beside it. */
+export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onDone, onError }: Props) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      {!headingInPanel && (
+        <div className="min-w-0">
+          {related ? (
+            <h2 className="text-lg font-semibold">{resource.label}</h2>
+          ) : (
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
+          )}
+          {resource.description && <p className="mt-1 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
+        </div>
+      )}
+      <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ml-auto' : ''}`}>
+        {reload && <button type="button" className="btn" onClick={reload} disabled={loading}>
+          {t('related_panel.reload', { resource: resource.label })}
+        </button>}
+        <EditorLink url={resource.editor_url} />
+        {!related && resource.trash && (
+          <button
+            type="button"
+            className={trashed ? 'btn bg-slate-200' : 'btn'}
+            aria-pressed={trashed}
+            onClick={() => onTrash(!trashed)}
+          >
+            <Icon name="trash" />
+            {t('list.trash')}
+          </button>
+        )}
+        {!related && resource.exportable && (
+          <button type="button" className="btn" onClick={onExport}>
+            <Icon name="download" />
+            {t('actions.export')}
+          </button>
+        )}
+        {!related && !trashed && (
+          <Actions
+            resource={resource}
+            standalone
+            view="index"
+            // What's picked stays: the action didn't run on it.
+            onDone={onDone}
+            onError={onError}
+          />
+        )}
+        {canAdd && (
+          <a href={newPage} className="btn-primary">
+            <Icon name="plus" />
+            {t('actions.new')}
+          </a>
+        )}
+      </div>
+    </div>
+
+  );
+}

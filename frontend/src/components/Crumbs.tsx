@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
-import type { BreadcrumbLink } from '../api';
-import { t } from '../i18n';
-import { href } from '../route';
+import type { BreadcrumbLink } from '../api/api';
+import { t } from '../lib/i18n';
+import { href } from '../app/route';
 
 export const BreadcrumbStart = createContext<BreadcrumbLink[] | null>(null);
 

@@ -1,5 +1,5 @@
 import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
-import { t } from '../i18n';
+import { t } from '../lib/i18n';
 
 type Props = {
   title: string;
