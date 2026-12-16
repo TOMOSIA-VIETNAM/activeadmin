@@ -44,9 +44,25 @@ impl Resource {
     /// the computed fields. Nothing else, so undeclared columns stay private,
     /// and so do passwords.
     pub(crate) fn present(&self, record: Value) -> Value {
+        self.present_fields(record, false)
+    }
+
+    pub(crate) fn present_preview(&self, record: Value) -> Value {
+        self.present_fields(record, true)
+    }
+
+    fn present_fields(&self, record: Value, preview: bool) -> Value {
         let mut shown = Map::new();
         shown.insert("id".to_string(), record["id"].clone());
-        let kept = |f: &&Field| f.kind != Kind::Password && !f.virtual_input;
+        let kept = |f: &&Field| {
+            !matches!(f.kind, Kind::Password | Kind::Preview)
+                && !f.virtual_input
+                && if preview {
+                    f.on_preview
+                } else {
+                    !f.only_on_preview()
+                }
+        };
         for field in self.fields.iter().filter(kept) {
             let value = match &field.compute {
                 Some(Computer(compute)) => compute(&record),

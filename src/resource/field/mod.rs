@@ -18,6 +18,7 @@ mod money;
 mod multiselect;
 mod password;
 pub(crate) mod picture;
+mod preview;
 mod radio;
 pub(crate) mod repeater;
 pub(crate) mod rich_text;
@@ -78,6 +79,8 @@ pub enum Kind {
     Color,
     BelongsTo,
     Computed,
+    /// [`Field::preview`].
+    Preview,
     Date,
     /// [`Field::time`].
     Time,
@@ -194,6 +197,8 @@ pub struct Field {
     /// Set by [`Field::filter_default`].
     pub filter_default: Option<String>,
     pub on_index: bool,
+    #[serde(skip)]
+    pub(crate) on_preview: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
     pub on_show: bool,
@@ -291,6 +296,7 @@ impl Field {
             filter_many: false,
             filter_default: None,
             on_index: true,
+            on_preview: false,
             visible_from: None,
             on_show: true,
             on_form: true,
@@ -628,7 +634,7 @@ impl Field {
     fn stored_kind(&self) -> bool {
         !matches!(
             self.kind,
-            Kind::Computed | Kind::ManyToMany | Kind::Aggregate
+            Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview
         )
     }
 

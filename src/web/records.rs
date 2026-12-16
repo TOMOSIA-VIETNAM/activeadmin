@@ -16,7 +16,7 @@ use crate::{
         relations::{self, Wanted},
         Write,
     },
-    Action, Resource, Rows, View,
+    Action, Kind, Resource, Rows, View,
 };
 
 type Input = Json<Map<String, Value>>;
@@ -222,8 +222,15 @@ pub(super) fn present(resource: &Resource, mut row: Value, view: View) -> Value 
     if let Some(fields) = shown.as_object_mut() {
         resource.add_formatted(view, &row, fields);
     }
-    if let Some(labels) = labels {
-        shown["_labels"] = labels;
+    if let Some(Value::Object(mut labels)) = labels {
+        for field in resource
+            .fields
+            .iter()
+            .filter(|field| field.only_on_preview())
+        {
+            labels.remove(&field.key);
+        }
+        shown["_labels"] = labels.into();
     }
     if view == View::Show {
         let holding: Vec<String> = resource
@@ -277,6 +284,80 @@ pub(super) async fn show(
         row["_can"] = can;
     }
     Ok(Json(row))
+}
+
+pub(super) async fn preview(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    let trigger = resource
+        .fields
+        .iter()
+        .find(|field| field.kind == Kind::Preview)
+        .ok_or(Error::NotFound)?;
+    let id = resource.id(&id).ok_or(Error::NotFound)?;
+    let reach = admin.rows(&state, &resource).await;
+    let mut row = resource
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    if trigger
+        .show_when
+        .as_ref()
+        .is_some_and(|rule| !rule.holds(&row))
+    {
+        return Err(Error::NotFound);
+    }
+    let mut preview = resource.as_ref().clone();
+    preview.fields.retain(|field| {
+        field.on_preview && field.show_when.as_ref().is_none_or(|rule| rule.holds(&row))
+    });
+    let rows = std::slice::from_mut(&mut row);
+    relations::load_links(&state.ctx.db, &preview, rows).await?;
+    add_labels(&admin, &state, &preview, rows).await?;
+    totals::add(&admin, &state, &preview, rows).await?;
+    let hidden_targets = admin.hidden_targets(&state, &preview).await;
+    let mut shown = preview.present_preview(row.clone());
+    let fields = shown.as_object_mut().expect("a record is an object");
+    preview.add_formatted(View::Show, &row, fields);
+    let blank = fields.remove("_blank").unwrap_or_default();
+    let mut list = Vec::new();
+    for field in &preview.fields {
+        if blank
+            .as_array()
+            .is_some_and(|keys| keys.iter().any(|key| key == &field.key))
+        {
+            fields.remove(&field.key);
+            if let Some(formatted) = fields.get_mut("_formatted").and_then(Value::as_object_mut) {
+                formatted.remove(&field.key);
+            }
+            continue;
+        }
+        let mut visible = admin.lang.messages.field(&preview, field);
+        if let Some(target) = &visible.target {
+            if hidden_targets.contains(target.resource.as_str()) {
+                visible.target = None;
+            }
+        }
+        if let Some(currency) = visible.currency_in.take() {
+            if resource.fields.iter().any(|field| field.key == currency) {
+                visible.currency = row[&currency].as_str().map(str::to_owned);
+            }
+        }
+        list.push(visible);
+    }
+    if let Some(labels) = row.get_mut("_labels").and_then(Value::as_object_mut) {
+        labels.retain(|key, _| fields.contains_key(key));
+        fields.insert("_labels".into(), std::mem::take(labels).into());
+    }
+    fields.retain(|key, _| {
+        matches!(key.as_str(), "id" | "_labels" | "_formatted")
+            || list.iter().any(|field| &field.key == key)
+    });
+    Ok(Json(json!({ "fields": list, "row": shown })))
 }
 
 pub(super) async fn create(

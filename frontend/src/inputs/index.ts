@@ -27,6 +27,7 @@ export const takes: Record<Kind, Take> = {
   color,
   belongs_to: belongsTo,
   computed: text,
+  preview: () => null,
   date: typed,
   time,
   tags,

@@ -21,7 +21,9 @@ impl Resource {
         let fields: Vec<Field> = self
             .fields
             .iter()
-            .filter(|f| (f.on_index || f.on_show) && f.kind != Kind::Password)
+            .filter(|f| {
+                (f.on_index || f.on_show) && !matches!(f.kind, Kind::Password | Kind::Preview)
+            })
             .map(|f| messages.field(self, f))
             .collect();
         // The mark tells Excel the file is UTF-8.

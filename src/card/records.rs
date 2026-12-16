@@ -156,11 +156,11 @@ impl Card {
                     if !seen.insert(key) {
                         return Err(format!("the list names field `{key}` twice"));
                     }
-                    if !resource
-                        .fields
-                        .iter()
-                        .any(|f| &f.key == key && f.on_index && f.kind != Kind::Password)
-                    {
+                    if !resource.fields.iter().any(|f| {
+                        &f.key == key
+                            && f.on_index
+                            && !matches!(f.kind, Kind::Password | Kind::Preview)
+                    }) {
                         return Err(format!(
                             "field `{key}` is not an index field of `{}`",
                             resource.name

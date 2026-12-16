@@ -8,6 +8,7 @@ import type { Order } from '../sort';
 import ColumnHeads, { SortButton } from './ColumnHeads';
 import { cardColumns, columnVisibility } from './layout';
 import RowActions from './RowActions';
+import RecordPreview from './RecordPreview';
 
 type Props = {
   resource: Resource;
@@ -63,7 +64,9 @@ export default function Rows({
   const actions = (row: Row) => (
     <RowActions {...{ resource, row, base, bin, onForget, onRemove, onError }} card={cards} />
   );
-  const value = (field: Field, row: Row) => <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />;
+  const value = (field: Field, row: Row) => field.kind === 'preview'
+    ? <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />
+    : <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />;
   const edit = (field: Field, row: Row, className?: string) => (
     <InlineCell
       key={field.key}
@@ -74,7 +77,8 @@ export default function Rows({
 
   if (cards) {
     if (!rows?.length) return rows && empty;
-    const fields = cardColumns(columns, resource.mobile_card ?? []);
+    const fields = cardColumns(columns, resource.mobile_card ?? []).filter((field) => field.kind !== 'preview');
+    const preview = columns.find((field) => field.kind === 'preview');
     const sortable = fields.filter((field) => field.sortable);
     return (
       <>
@@ -103,6 +107,7 @@ export default function Rows({
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
                   {recordLink(row)}
+                  {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
               </div>

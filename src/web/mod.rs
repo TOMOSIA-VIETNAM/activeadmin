@@ -83,6 +83,7 @@ pub(crate) fn router(ctx: AppContext, station: Station) -> Router {
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
         )
+        .route("/resources/{name}/{id}/preview", get(records::preview))
         .route(
             "/resources/{name}/{id}",
             get(records::show)

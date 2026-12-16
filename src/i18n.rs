@@ -109,6 +109,9 @@ impl Messages {
     /// `resources.{resource}.fields.{field}`, else the label written in code.
     pub fn field_label(&self, resource: &Resource, field: &Field) -> String {
         let key = format!("resources.{}.fields.{}", resource.name, field.key);
+        if field.kind == crate::Kind::Preview && field.label.is_empty() {
+            return self.get_or(&key, &self.t("preview.label", &[]));
+        }
         self.get_or(&key, &field.label)
     }
 
