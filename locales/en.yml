@@ -23,6 +23,7 @@ actions:
   export: Export CSV
   restore: Restore
   delete_forever: Delete forever
+  public_page: View public page
 app:
   menu: Menu
   account: Account

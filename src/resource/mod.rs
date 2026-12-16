@@ -12,6 +12,7 @@ mod hooks;
 mod list;
 mod lock;
 mod prefill;
+mod public_page;
 pub(crate) mod relations;
 mod save_destination;
 mod section;
@@ -52,6 +53,8 @@ pub use save_destination::SaveDestination;
 pub struct Resource {
     pub(crate) name: String,
     pub(crate) label: String,
+    pub(crate) description: Option<String>,
+    public_page: Option<public_page::PublicPage>,
     /// The column that names a record.
     pub(crate) title: Option<String>,
     /// The menu heading it sits under.
@@ -151,6 +154,8 @@ impl Resource {
         Self {
             name: name.to_string(),
             label: label.to_string(),
+            description: None,
+            public_page: None,
             title: None,
             group: None,
             icon: None,

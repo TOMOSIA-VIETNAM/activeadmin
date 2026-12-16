@@ -182,7 +182,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .filter(|key| create && choosable(key))
             .collect();
         let bulk: Vec<_> = r.bulk_fields().filter(|_| update).collect();
-        resources.push(json!({
+        let mut metadata = json!({
             "bulk": bulk,
             "duplicate": duplicate,
             "prefill": prefill,
@@ -226,7 +226,11 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "update": update,
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
-        }));
+        });
+        if let Some(description) = messages.resource_description(r) {
+            metadata["description"] = description.into();
+        }
+        resources.push(metadata);
     }
     let mut dashboard = false;
     for card in &state.station.cards {

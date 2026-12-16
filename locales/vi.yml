@@ -23,6 +23,7 @@ actions:
   sign_out: Đăng xuất
   previous: Trước
   next: Sau
+  public_page: Xem trang công khai
 app:
   menu: Menu
   account: Tài khoản

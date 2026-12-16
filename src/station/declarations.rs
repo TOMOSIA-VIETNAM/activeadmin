@@ -267,6 +267,7 @@ impl Resource {
         self.check_discreet()?;
         self.check_list_layout()?;
         self.check_callouts()?;
+        self.check_public_page()?;
         self.check_empty_state()?;
         self.check_save_destinations()?;
         self.check_deferred_filters()?;

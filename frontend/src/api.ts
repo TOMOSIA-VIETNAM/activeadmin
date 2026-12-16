@@ -131,6 +131,7 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  description?: string | null;
   click_row_to_view?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
@@ -227,6 +228,7 @@ export type DiscreetItem =
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
+  _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */
   _labels?: Record<string, string | string[]>;
