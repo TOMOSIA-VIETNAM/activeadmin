@@ -46,6 +46,19 @@ impl Resource {
                 );
                 continue;
             }
+            if field.kind == Kind::Array
+                && field.compute.is_some()
+                && input.contains_key(&field.key)
+            {
+                let label = messages.field_label(self, field);
+                errors.insert(
+                    field.key.clone(),
+                    messages
+                        .t("errors.array_readonly", &[("field", &label)])
+                        .into(),
+                );
+                continue;
+            }
             if field.kind == Kind::RecordLink && input.contains_key(&field.key) {
                 let label = messages.field_label(self, field);
                 errors.insert(
@@ -454,6 +467,7 @@ impl Field {
             }
             Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
             Kind::Area => return super::area::checked(value).ok_or("errors.area"),
+            Kind::Array => return super::array::checked(value).ok_or("errors.array_rows"),
             Kind::Location => {
                 return super::location::Point::read(value)
                     .map(|point| Value::String(point.text()))

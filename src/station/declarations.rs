@@ -705,6 +705,7 @@ impl Resource {
         self.check_record_links()?;
         self.check_locations()?;
         self.check_areas()?;
+        self.check_arrays()?;
         self.check_hidden_inputs()?;
         self.check_column_looks()?;
         if let Some(field) = self.fields.iter().find(|field| {

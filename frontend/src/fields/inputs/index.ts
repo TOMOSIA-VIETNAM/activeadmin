@@ -1,3 +1,4 @@
+import { arrayInput } from '../widgets/Array';
 import { areaInput } from '../widgets/Area';
 import { locationInput } from '../widgets/Location';
 import { externalImageInput } from '../widgets/ExternalImage';
@@ -39,6 +40,7 @@ export const takes: Record<Kind, Take> = {
   record_link: () => null,
   location: locationInput,
   area: areaInput,
+  array: arrayInput,
   date: typed,
   time,
   tags,

@@ -1,3 +1,4 @@
+import { arrayValue } from '../widgets/Array';
 import { areaValue } from '../widgets/Area';
 import { locationValue } from '../widgets/Location';
 import { enabledKeys } from '../values/booleanGroup';
@@ -44,6 +45,7 @@ export const shows: Record<Kind, Show | undefined> = {
   record_link: recordLink,
   location: locationValue,
   area: areaValue,
+  array: arrayValue,
   date,
   time,
   tags,

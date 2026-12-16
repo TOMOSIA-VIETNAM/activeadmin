@@ -415,6 +415,12 @@ clipboard:
   copy: "Copy %{field}"
   copied: Copied to clipboard.
   failed: Could not copy to clipboard.
+array:
+  count: "Entries %{count}"
+  empty: "No entries"
+  page: "Page %{page} of %{last}"
+  edit: "Edit JSON array"
+
 area:
   count: "Polygons %{polygons} · vertices %{vertices}"
   map: "Area map"
@@ -460,6 +466,8 @@ external_image:
   unavailable: "Could not display %{field}."
 errors:
   hidden_value: "%{field} has an invalid hidden value."
+  array_readonly: "%{field} is computed and does not accept a value."
+  array_rows: "%{field} needs a JSON array of objects."
   area: "%{field} needs a valid GeoJSON Polygon or MultiPolygon with closed rings and up to 2,000 positions."
   location: "%{field} needs latitude from -90 to 90 and longitude from -180 to 180."
   record_link_readonly: "%{field} is a computed record link and does not accept a value."

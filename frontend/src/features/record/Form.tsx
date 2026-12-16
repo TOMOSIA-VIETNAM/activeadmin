@@ -124,6 +124,8 @@ const same = (value: unknown) => {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 };
 
+const readOnlyPreview = (field: Field) => field.kind === 'record_link' || (field.kind === 'array' && field.readonly);
+
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
@@ -166,7 +168,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const hidden = (id && saved?._hidden) || [];
   const locked = (id && saved?._locked) || [];
   const shown = resource.fields.filter((f) =>
-    f.kind !== 'hidden' && (fields.includes(f) || (f.on_form && (f.kind === 'heading' || (f.kind === 'record_link' && !!id)))) && !hidden.includes(f.key),
+    f.kind !== 'hidden' && (fields.includes(f) || (f.on_form && (f.kind === 'heading' || (readOnlyPreview(f) && !!id)))) && !hidden.includes(f.key),
   );
   const hiddenInputs = fields.filter((f) =>
     f.kind === 'hidden' && !hidden.includes(f.key) && !locked.includes(f.key),
@@ -255,7 +257,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
     const body = { ...values };
     delete body._discreet;
     for (const field of resource.fields) {
-      if (field.kind === 'record_link') delete body[field.key];
+      if (readOnlyPreview(field)) delete body[field.key];
     }
     if (version !== undefined) body._version = version;
     if (publish !== undefined) body._publish = publish;
@@ -386,7 +388,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
                   <div className={rowClass(stacked)}>
                     <div className="pt-1.5 text-sm font-medium text-slate-700">
                       {/* A saved password may be left blank. */}
-                      <FieldCaption field={f} htmlFor={f.kind === 'record_link' ? undefined : f.key} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
+                      <FieldCaption field={f} htmlFor={readOnlyPreview(f) ? undefined : f.key} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
                     </div>
                     {/* The record it's being added to is settled. */}
                     <fieldset
@@ -394,7 +396,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
                       disabled={parent !== undefined && given.includes(f)}
                       data-field-autofocus={f.autofocus && !locked.includes(f.key) ? true : undefined}
                     >
-                      {f.kind === 'record_link' && saved ? (
+                      {readOnlyPreview(f) && saved ? (
                         <Value field={f} row={saved} recordUrl={endpoint(resource, id)} large />
                       ) : locked.includes(f.key) ? (
                         // As it's stored, whatever kind it is: there's nothing to type into.
