@@ -92,6 +92,7 @@ export type Field = {
   /** Changed right in the list. */
   inline_editable: boolean;
   help: string | null;
+  null_values?: string[];
   help_html?: string;
   tooltip?: string;
   label_help?: string;

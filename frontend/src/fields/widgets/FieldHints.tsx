@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { Field } from '../../api/api';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
-import { t } from '../../lib/i18n';
+import { locale, t } from '../../lib/i18n';
 
 export function LabelTip({ field }: { field: Field }) {
   const id = useId();
@@ -49,4 +49,13 @@ export function FieldHelp({ field }: { field: Field }) {
     return <div className="rich-text mt-1 text-sm text-slate-500" dangerouslySetInnerHTML={{ __html: field.help_html }} />;
   }
   return field.help && <p className="mt-1 text-sm text-slate-500">{field.help}</p>;
+}
+
+export function NullValueHelp({ field }: { field: Field }) {
+  if (!field.null_values) return null;
+  const markers = field.null_values.filter((value) => value.trim() !== '');
+  const text = markers.length
+    ? t('form.null_values_help', { values: new Intl.ListFormat(locale()).format(markers.map((value) => JSON.stringify(value))) })
+    : t('form.null_value_help');
+  return <p className="mt-1 text-sm text-slate-500">{text}</p>;
 }

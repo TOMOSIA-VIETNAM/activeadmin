@@ -92,6 +92,11 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.null_values.is_some() {
+                return Some(format!(
+                    "item field `{key}` cannot use `nullable` or `null_values`"
+                ));
+            }
             if item.autofocus {
                 return Some(format!("item field `{key}` cannot use `autofocus`"));
             }

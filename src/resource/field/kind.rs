@@ -8,6 +8,42 @@
 use super::Kind;
 
 impl Kind {
+    /// A scalar that the form can clear with a submitted string.
+    pub(crate) fn allows_null_values(self) -> bool {
+        match self {
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::Number
+            | Kind::Select
+            | Kind::Status => true,
+            Kind::Money
+            | Kind::Boolean
+            | Kind::Datetime
+            | Kind::Stamp
+            | Kind::Color
+            | Kind::BelongsTo
+            | Kind::Computed
+            | Kind::Preview
+            | Kind::Date
+            | Kind::Time
+            | Kind::Tags
+            | Kind::Password
+            | Kind::Json
+            | Kind::ManyToMany
+            | Kind::File
+            | Kind::Files
+            | Kind::MultiSelect
+            | Kind::RichText
+            | Kind::KeyValue
+            | Kind::Repeater
+            | Kind::Aggregate
+            | Kind::Range => false,
+        }
+    }
+
     /// Renders a single text value that can be copied from the page.
     pub(crate) fn can_be_copied(self) -> bool {
         match self {

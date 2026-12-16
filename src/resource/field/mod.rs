@@ -19,6 +19,7 @@ mod layout;
 mod look;
 mod money;
 mod multiselect;
+mod null_values;
 mod password;
 pub(crate) mod picture;
 mod preview;
@@ -246,6 +247,8 @@ pub struct Field {
     /// A hint under the input.
     pub help: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) null_values: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) help_html: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tooltip: Option<String>,
@@ -365,6 +368,7 @@ impl Field {
             on_form: true,
             inline_editable: false,
             help: None,
+            null_values: None,
             help_html: None,
             tooltip: None,
             label_help: None,

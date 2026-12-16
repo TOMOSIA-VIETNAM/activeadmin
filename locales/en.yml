@@ -315,6 +315,8 @@ section_nav:
   title: On this page
 form:
   field_tip: "About %{field}"
+  null_value_help: Leave this field blank to clear its value.
+  null_values_help: "Leave this field blank or enter %{values} to clear its value."
   confirm_save: Confirm save
   confirm_create: Create this record?
   confirm_update: Save changes to this record?
