@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, Field, Resource, Station};
+use stationmaster::{Card, ChartSeries, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories, categories_resource, context, products_resource, App, CATEGORIES,
@@ -40,6 +40,51 @@ async fn errors_are_worded_in_the_requested_language() {
         assert!(vietnamese["message"].is_string(), "{vietnamese}");
         assert_ne!(english["message"], vietnamese["message"]);
     }
+}
+
+#[tokio::test]
+async fn save_confirmation_is_opt_in_and_does_not_change_api_writes() {
+    let app = App {
+        router: Station::new("Test")
+            .resource(categories_resource().confirm_on_save())
+            .resource(products_resource())
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+    let (status, meta) = app.get("/admin/api/meta").await;
+    assert_eq!(status, StatusCode::OK);
+    let resources = meta["resources"].as_array().unwrap();
+    let confirms = |name| {
+        resources
+            .iter()
+            .find(|resource| resource["name"] == name)
+            .unwrap()["confirm_on_save"]
+            .as_bool()
+            .unwrap()
+    };
+    assert!(confirms("categories"));
+    assert!(!confirms("products"));
+    let (status, category) = app.post(CATEGORIES, json!({ "name": "Tools" })).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let url = format!("{CATEGORIES}/{}", category["id"]);
+    let (status, category) = app.patch(&url, json!({ "name": "Hardware" })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(category["name"], "Hardware");
+}
+
+#[tokio::test]
+async fn invalid_resource_with_save_confirmation_is_rejected_at_mount() {
+    let resource = categories_resource()
+        .confirm_on_save()
+        .field(Field::text("missing_column"));
+    let Err(error) = Station::new("Test")
+        .resource(resource)
+        .mount(Router::new(), &context().await)
+    else {
+        panic!("mounted a form field without a matching column");
+    };
+    assert!(error.to_string().contains("missing_column"));
 }
 
 #[tokio::test]
@@ -169,6 +214,55 @@ async fn the_dashboard_loads_the_cards_a_user_may_see() {
 }
 
 #[tokio::test]
+async fn list_refresh_is_exposed_in_mounted_resource_metadata() {
+    use std::time::Duration;
+
+    let ctx = context().await;
+    let app = App {
+        router: Station::new("Refresh")
+            .resource(products_resource().refresh_every(Duration::from_millis(1500)))
+            .resource(categories_resource())
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (status, meta) = app.get("/admin/api/meta").await;
+    assert_eq!(status, StatusCode::OK);
+    let resources = meta["resources"].as_array().unwrap();
+    let products = resources
+        .iter()
+        .find(|item| item["name"] == "products")
+        .unwrap();
+    let categories = resources
+        .iter()
+        .find(|item| item["name"] == "categories")
+        .unwrap();
+    assert_eq!(products["refresh_every_ms"], 1500);
+    assert!(categories.get("refresh_every_ms").unwrap().is_null());
+    assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn invalid_list_refresh_intervals_fail_at_mount() {
+    use std::time::Duration;
+
+    let ctx = context().await;
+    for interval in [
+        Duration::ZERO,
+        Duration::from_micros(999),
+        Duration::from_millis(i32::MAX as u64 + 1),
+        Duration::MAX,
+    ] {
+        let station =
+            Station::new("Refresh").resource(categories_resource().refresh_every(interval));
+        let Err(error) = station.mount(Router::new(), &ctx) else {
+            panic!("mounted an unsupported refresh interval");
+        };
+        assert!(error.to_string().contains("`refresh_every`"));
+    }
+}
+
+#[tokio::test]
 async fn the_menu_knows_groups_and_icons() {
     let app = app_with(products_resource().group("Shop").icon("📦")).await;
     let (_, meta) = app.get("/admin/api/meta").await;
@@ -186,4 +280,170 @@ async fn refuses_two_cards_with_one_key() {
     let card = || Card::value("a", "A", |_| async { Ok(1) });
     let station = Station::new("Test").card(card()).card(card());
     assert!(station.mount(Router::new(), &ctx).is_err());
+}
+
+#[tokio::test]
+async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
+    fn timeline() -> Vec<ChartSeries> {
+        vec![
+            ChartSeries::new("Sales", vec![("Jan".into(), 1200.5), ("Feb".into(), 17.0)]),
+            ChartSeries::new("Returns", vec![("Feb".into(), -3.0), ("Mar".into(), -1.0)]),
+        ]
+    }
+
+    fn slices() -> Vec<(String, f64)> {
+        vec![("Draft".into(), 3.0), ("Published".into(), 12.0)]
+    }
+
+    let app = App {
+        router: Station::new("Test")
+            .locales(&["en", "vi"])
+            .card(Card::line("line", "Trend", |_| async { Ok(timeline()) }))
+            .card(Card::area("area", "Volume", |_| async { Ok(timeline()) }))
+            .card(Card::column("column", "Monthly", |_| async {
+                Ok(timeline())
+            }))
+            .card(Card::stacked("stacked", "Totals", |_| async {
+                Ok(timeline())
+            }))
+            .card(Card::pie("pie", "Stock", |_| async { Ok(slices()) }))
+            .card(Card::donut("donut", "Stock mix", |_| async {
+                Ok(slices())
+            }))
+            .card(Card::pie("zero", "No stock", |_| async {
+                Ok(vec![("Draft".into(), 0.0)])
+            }))
+            .card(
+                Card::line("empty", "No sales", |_| async { Ok(vec![]) })
+                    .empty_message("No sales yet"),
+            )
+            .card(Card::line("duplicate", "Invalid timeline", |_| async {
+                Ok(vec![ChartSeries::new(
+                    "Sales",
+                    vec![("Jan".into(), 1.0), ("Jan".into(), 2.0)],
+                )])
+            }))
+            .card(Card::pie("negative", "Invalid slices", |_| async {
+                Ok(vec![("Draft".into(), -1.0)])
+            }))
+            .card(Card::area("nan", "Invalid volume", |_| async {
+                Ok(vec![ChartSeries::new(
+                    "Sales",
+                    vec![("Jan".into(), f64::NAN)],
+                )])
+            }))
+            .card(
+                Card::line("private", "Private", |_| async {
+                    panic!("an unauthorized chart must not load")
+                })
+                .authorize(|_, _| async { false }),
+            )
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+
+    for (lang, empty, data_label, category_label, value_label) in [
+        (
+            "en",
+            "No records found.",
+            "View chart data",
+            "Category",
+            "Value",
+        ),
+        (
+            "vi",
+            "Không tìm thấy bản ghi.",
+            "Xem dữ liệu biểu đồ",
+            "Danh mục",
+            "Giá trị",
+        ),
+    ] {
+        let (status, body) = app
+            .send(
+                "GET",
+                "/admin/api/dashboard",
+                Some("admin"),
+                None,
+                Some(lang),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        let cards = body["cards"].as_array().unwrap();
+        assert_eq!(cards.len(), 11);
+        for (card, kind) in cards.iter().zip(["line", "area", "column", "stacked"]) {
+            assert_eq!(
+                card["data"]["chart"],
+                json!({
+                    "kind": kind,
+                    "labels": ["Jan", "Feb", "Mar"],
+                    "series": [
+                        { "label": "Sales", "values": [1200.5, 17.0, null] },
+                        { "label": "Returns", "values": [null, -3.0, -1.0] },
+                    ]
+                })
+            );
+        }
+        for (card, kind) in cards[4..].iter().zip(["pie", "donut"]) {
+            assert_eq!(
+                card["data"]["chart"],
+                json!({
+                    "kind": kind,
+                    "labels": ["Draft", "Published"],
+                    "series": [{ "label": "", "values": [3.0, 12.0] }]
+                })
+            );
+        }
+        assert_eq!(cards[6]["data"]["chart"]["labels"], json!([]));
+        assert_eq!(cards[6]["data"]["empty"], empty);
+        assert_eq!(cards[7]["data"]["chart"]["labels"], json!([]));
+        assert_eq!(cards[7]["data"]["empty"], "No sales yet");
+
+        let (_, catalog) = app
+            .send("GET", "/admin/api/locale", None, None, Some(lang))
+            .await;
+        let messages = &catalog["messages"];
+        assert_eq!(messages["dashboard.chart_data"], data_label);
+        assert_eq!(messages["dashboard.chart_category"], category_label);
+        assert_eq!(messages["dashboard.chart_value"], value_label);
+        for card in &cards[8..] {
+            assert!(card.get("data").is_none());
+            assert_eq!(card["error"], messages["errors.card_failed"]);
+        }
+    }
+}
+
+#[tokio::test]
+async fn refuses_invalid_chart_declarations_before_loading() {
+    use stationmaster::CardDensity;
+
+    fn chart(key: &str, label: &str) -> Card {
+        Card::line(key, label, |_| async {
+            panic!("mount must not load chart data")
+        })
+    }
+
+    let ctx = context().await;
+    for (card, reason) in [
+        (chart("", "Trend"), "a chart needs a key"),
+        (chart("trend.total", "Trend"), "a chart needs a key"),
+        (chart("trend", " "), "a chart needs a key"),
+        (
+            chart("trend", "Trend").density(CardDensity::Tight),
+            "uses `density`",
+        ),
+        (
+            chart("trend", "Trend").row_links("categories"),
+            "uses `row_links`",
+        ),
+    ] {
+        let result = Station::new("Test")
+            .resource(categories_resource())
+            .card(card)
+            .mount(Router::new(), &ctx);
+        assert!(
+            matches!(&result, Err(error) if error.to_string().contains(reason)),
+            "{result:?}"
+        );
+    }
 }

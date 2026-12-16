@@ -38,6 +38,13 @@ export const appTitle = () => current.title;
 export const locale = () => current.locale;
 export const locales = () => current.locales;
 
+type RecordMessage = 'created' | 'updated' | 'deleted' | 'trashed' | 'create_failed' | 'update_failed' | 'delete_failed';
+
+/** Wording for one record operation, with a resource override if supplied. */
+export function recordMessage(resource: string, key: RecordMessage) {
+  return current.messages[`resources.${resource}.messages.${key}`] ?? t(`record_messages.${key}`);
+}
+
 /** Look up `key`, filling in each `%{name}` placeholder. */
 export function t(key: string, values: Record<string, string | number> = {}) {
   return Object.entries(values).reduce(

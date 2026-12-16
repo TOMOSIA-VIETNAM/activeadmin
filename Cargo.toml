@@ -11,7 +11,7 @@ repository = "https://github.com/tungnt1203/stationmaster"
 members = ["cli"]
 
 [features]
-testing = ["dep:tower", "dep:url"]
+testing = ["dep:tower"]
 
 [dependencies]
 base64 = "0.22"
@@ -33,7 +33,7 @@ infer = "0.22.0"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 chrono-tz = "0.10"
 tower = { version = "0.5", features = ["util"], optional = true }
-url = { version = "2", optional = true }
+url = "2"
 
 [dev-dependencies]
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core"] }

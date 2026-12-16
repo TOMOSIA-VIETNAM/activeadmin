@@ -15,9 +15,9 @@ export const money: Show = ({ field, row, value }) => {
   return <span className="tabular-nums">{showMoney(Number(value), currency, placesOf(field, currency), locale())}</span>;
 };
 
-export const aggregate: Show = ({ field, row, value, recordUrl }) => {
+export const aggregate: Show = ({ field, row, value, recordUrl, interactive }) => {
   const { tally } = field;
-  if (!tally?.to) return figure(value);
+  if (!tally?.to || !interactive) return figure(value);
   const to =
     tally.to === 'list'
       ? `${href(tally.resource)}?${new URLSearchParams({ [`f.${tally.key}`]: String(row.id), scope: '', defaults: '0' })}`

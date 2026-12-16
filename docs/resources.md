@@ -12,6 +12,36 @@ The same title heads the browser tab, followed by the name of the app:
 `Mouse #3 — Admin`. A list says `Products — Admin`, a form `Edit: Mouse #3`,
 and the dashboard, a custom page and an error say their own heading.
 
+## Record heading details
+
+Show a record ID, timestamps or links next to the title on Show and Edit:
+
+```rust
+use stationmaster::{Discreet, DiscreetLink};
+
+products::resource().discreet(&[
+    Discreet::Id,
+    Discreet::Timestamps,
+    Discreet::Link(DiscreetLink::new("guide", "Product guide", "/help/products").icon("file")),
+    Discreet::Link(DiscreetLink::for_record("catalog", "Catalog entry", |record| {
+        let slug = record["slug"].as_str()?;
+        Some(format!("/catalog/{slug}"))
+    })),
+])
+```
+
+`Timestamps` uses whichever of `created_at` and `updated_at` exist as timestamp
+columns. Open **Timestamps** to see their values in the panel's time zone and
+format. A timestamp configured as a field still follows its user and record
+visibility rules.
+
+Record links receive the fields available for this user and record. Return
+`None` to omit the link. Destinations must be site paths starting with `/`
+or HTTP(S) URLs. Mount rejects invalid fixed links, duplicate keys and an
+invalid timestamp declaration. An invalid destination returned for an
+individual record is omitted. Translate link labels at
+`resources.products.discreet.<key>` in your locale files.
+
 ## Order and page size
 
 A list shows the newest records first, 20 to a page. Change either:
@@ -56,6 +86,18 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 Fields outside any group come first, then panels, then the tabs. Translate their
 names under `resources.products.sections.Pricing`.
 
+### Section navigation
+
+Add `.section_nav()` to a resource with long record pages or forms. The
+**On this page** menu lists visible panels and tabs. On a record page it
+also lists the related lists the user may access. Selecting a tab opens it
+and jumps to it. Section links add a fragment to the URL so you can reload,
+share, or revisit that part of the same page. Labels use the current panel
+language.
+
+Use nonblank names for panels and tabs when enabling section navigation.
+Panels with no visible fields and the unnamed sidebar have no menu entry.
+
 ## Fields side by side, and a sidebar
 
 A field takes a whole row unless it says how much:
@@ -75,6 +117,27 @@ A field takes a whole row unless it says how much:
 - `sidebar` puts fields in a narrow column beside the others, on a record's
   page and in its form, with their labels above. It has no heading. A resource
   has one, and its fields can't have a `width`; `mount` refuses both.
+
+## Resource descriptions and public pages
+
+Use `.description("Products available in the catalog")` to add a short
+description to list and record pages. Translate it in your app's locale files
+under `resources.products.description`.
+
+Use `.public_path("/catalog")` for a fixed destination, or build the link
+from visible record fields:
+
+```rust
+products::resource().public_url(|record| {
+    let slug = record["slug"].as_str()?;
+    Some(format!("/products/{slug}"))
+})
+```
+
+Show opens the public page in a new tab. Use same-site paths starting with
+`/` or absolute HTTP(S) URLs. Mount rejects blank descriptions and invalid
+fixed destinations. Return `None` to omit a link for an individual record.
+An invalid computed destination is omitted too.
 
 ## Menu
 

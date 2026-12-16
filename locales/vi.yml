@@ -6,6 +6,8 @@ testing:
   response: "Không thể đọc phản hồi kiểm thử: %{reason}"
 language:
   name: Tiếng Việt
+breadcrumb:
+  navigation: Đường dẫn điều hướng
 actions:
   previous_record: "Bản ghi trước (K)"
   next_record: "Bản ghi sau (J)"
@@ -27,6 +29,7 @@ actions:
   sign_out: Đăng xuất
   previous: Trước
   next: Sau
+  public_page: Xem trang công khai
 app:
   menu: Menu
   account: Tài khoản
@@ -53,6 +56,12 @@ bulk:
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
 dashboard:
+  no_cards: Không có thẻ nào để hiển thị.
+  metric_comparison: "%{change} so với kỳ trước"
+  metric_comparison_unavailable: "Không thể tính phần trăm thay đổi"
+  chart_data: Xem dữ liệu biểu đồ
+  chart_category: Danh mục
+  chart_value: Giá trị
   empty_card: Không tìm thấy bản ghi.
   open_record: "Mở bản ghi #%{id}"
   "yes": Có
@@ -62,8 +71,15 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  density:
+    tight: "Hàng gọn"
+    normal: "Khoảng cách hàng tiêu chuẩn"
+    relaxed: "Hàng thoáng"
+  auto_refresh: Đang bật tự làm mới
+  refresh_failed: Không thể làm mới danh sách.
   sort_by: Sắp xếp theo
   select_page: Chọn cả trang
+  search_column: "Tìm theo %{field}"
   sort_hint: "Shift+click để sắp theo nhiều cột"
   apply_filters: "Áp dụng"
   clear_all: "Xoá tất cả"
@@ -85,6 +101,7 @@ list:
   edit_cell: "Sửa %{field} của #%{id}"
   skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
   select_all: Chọn tất cả
+  open_record: "Mở bản ghi #%{id}"
   select_row: "Chọn mục #%{id}"
   confirm_standalone: "%{action}: bạn chắc chứ?"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
@@ -108,7 +125,13 @@ list:
 callout:
   dismiss: "Đóng"
 
+section_nav:
+  title: Mục lục trang này
 form:
+  confirm_save: Xác nhận lưu
+  confirm_create: Tạo bản ghi này?
+  confirm_update: Lưu thay đổi cho bản ghi này?
+  confirm_overwrite: Ghi đè các thay đổi mới hơn bằng thay đổi của bạn?
   too_big: "%{field} không được lớn hơn %{size}"
   leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
   choose_file: "Chọn file"
@@ -117,6 +140,8 @@ form:
   show_password: "Hiện"
   hide_password: "Ẩn"
   replace_file: "Đổi file khác"
+  save_and_create_another: Lưu và tạo tiếp
+  created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
   new_title: "Thêm mới"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…
@@ -149,6 +174,12 @@ conflict:
   field: Người khác vừa đổi ô này
   reload: Tải bản của họ
   overwrite: Ghi đè bằng bản của tôi
+discreet:
+  id: Mã bản ghi
+  timestamps: Thời gian
+  created_at: Tạo lúc
+  updated_at: Cập nhật lúc
+
 history:
   title: Lịch sử
   empty: Chưa ghi nhận thay đổi nào.
@@ -219,3 +250,12 @@ errors:
   page_failed: Không tải được trang này
   bad_selection: Hãy chọn từ 1 đến 500 mục
   too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"
+
+record_messages:
+  created: Đã tạo bản ghi.
+  updated: Đã lưu thay đổi.
+  deleted: Đã xoá bản ghi.
+  trashed: Đã chuyển bản ghi vào thùng rác.
+  create_failed: Không thể tạo bản ghi.
+  update_failed: Không thể lưu thay đổi.
+  delete_failed: Không thể xoá bản ghi.
