@@ -5,6 +5,7 @@ mod changes;
 mod checks;
 mod custom_action;
 mod depends;
+pub(crate) mod discreet;
 mod duplicate;
 mod field;
 mod hooks;
@@ -31,6 +32,7 @@ pub use access::{Action, Rows};
 pub use checks::Errors;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
 pub(crate) use depends::Choices;
+pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     key_value, picture, repeater, rich_text, safe_name, validate_input, Tally, Write, MAX_BYTES,
 };
@@ -53,6 +55,7 @@ pub struct Resource {
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
+    pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
     pub(crate) sections: Vec<section::Section>,
     pub(crate) section_nav: bool,
@@ -99,6 +102,8 @@ pub struct Resource {
     pub(crate) countless: bool,
     /// Set by [`Resource::defer_filters`].
     pub(crate) defer_filters: bool,
+    /// Set by [`Resource::refresh_every`].
+    pub(crate) refresh_every: Option<std::time::Duration>,
     /// Set by [`Resource::empty_state`]: a title and perhaps a description.
     pub(crate) empty: Option<(String, Option<String>)>,
     /// Set by [`Resource::callout`].
@@ -147,6 +152,7 @@ impl Resource {
             title: None,
             group: None,
             icon: None,
+            discreet: Vec::new(),
             fields: Vec::new(),
             sections: Vec::new(),
             section_nav: false,
@@ -161,6 +167,7 @@ impl Resource {
             callouts: Vec::new(),
             empty: None,
             defer_filters: false,
+            refresh_every: None,
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
@@ -251,6 +258,14 @@ impl Resource {
     #[must_use]
     pub fn defer_filters(mut self) -> Self {
         self.defer_filters = true;
+        self
+    }
+
+    /// Refresh open lists in the background after this interval, keeping the
+    /// current query and selected rows. The interval must fit a browser timer.
+    #[must_use]
+    pub fn refresh_every(mut self, interval: std::time::Duration) -> Self {
+        self.refresh_every = Some(interval);
         self
     }
 

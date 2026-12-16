@@ -1,12 +1,12 @@
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { endpoint, type Field, type Id, type Resource, type Row, shortId } from '../api';
 import { Value } from '../fields';
 import { t } from '../i18n';
 import InlineCell from '../InlineCell';
-import { href } from '../route';
+import { go, href } from '../route';
 import type { Order } from '../sort';
-import ColumnHeads, { SortButton } from './ColumnHeads';
-import { cardColumns, columnVisibility } from './layout';
+import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
+import { cardColumns, columnVisibility, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 import { withTrail } from '../relatedTrail';
 
@@ -14,6 +14,8 @@ type Props = {
   resource: Resource;
   trail?: string[];
   columns: Field[];
+  columnSearch: Record<string, string>;
+  onColumnSearch: (key: string, value: string) => void;
   rows?: Row[];
   cards: boolean;
   empty: ReactNode;
@@ -26,7 +28,7 @@ type Props = {
     togglePage: () => void;
   };
   bin: { restore: boolean; delete: boolean };
-  onForget: (row: Row) => void;
+  onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
   onActionDone: (message: string) => void;
@@ -43,13 +45,26 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
     (row._can ?? resource.can).update;
 }
 
+const rowControl = 'a, button, input, select, textarea, label, summary, dialog, form, [contenteditable], [data-row-control]';
+
+function rowBackground(event: MouseEvent<HTMLElement>) {
+  const target = event.target;
+  return !event.defaultPrevented && target instanceof Element &&
+    event.currentTarget.contains(target) && !target.closest(rowControl) &&
+    !target.closest('td, dd')?.querySelector('form');
+}
+
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
+  columnSearch, onColumnSearch,
   resource, trail = [], columns, rows, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const base = href(resource.name);
+  const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
+  const describeLink = (row: Row) => t('list.open_record', { id: row.id });
+  const hasFieldLink = columns.some((field) => field.link_to_record);
   const recordLink = (row: Row) => (
-    <a href={withTrail(`${base}/${row.id}`, trail)} className="font-medium text-brand-600 hover:underline" title={String(row.id)}>
+    <a href={rowUrl(row)} className="font-medium text-brand-600 hover:underline" title={String(row.id)} aria-description={describeLink(row)}>
       #{shortId(row.id)}
     </a>
   );
@@ -66,7 +81,41 @@ export default function Rows({
   const actions = (row: Row) => (
     <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} />
   );
-  const value = (field: Field, row: Row) => <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />;
+  const value = (field: Field, row: Row) => {
+    const legacyLink = !cards && !hasFieldLink && field === columns[0] &&
+      field.kind === 'text' && !field.component && !field.protocol;
+    const linked = field.link_to_record || legacyLink;
+    const shown = <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} interactive={!linked} />;
+    return linked ? (
+      <a href={rowUrl(row)} className={`font-medium hover:underline ${legacyLink ? 'text-slate-900 hover:text-brand-600' : 'text-brand-700'}`} aria-description={describeLink(row)}>
+        {shown}
+      </a>
+    ) : shown;
+  };
+
+  const rowNavigation = (row: Row) => {
+    if (!resource.click_row_to_view) return {};
+    const open = (event: MouseEvent<HTMLElement>) => {
+      if ((event.button !== 0 && event.button !== 1) || event.shiftKey || event.altKey || !rowBackground(event)) return;
+      const selected = document.getSelection();
+      if (selected?.anchorNode && !selected.isCollapsed && event.currentTarget.contains(selected.anchorNode)) return;
+      if (event.button === 1 || event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        window.open(rowUrl(row), '_blank', 'noopener');
+      } else {
+        go(rowUrl(row));
+      }
+    };
+    return {
+      onClick: open,
+      onAuxClick: open,
+      onMouseDown: (event: MouseEvent<HTMLElement>) => {
+        // Suppress the browser's autoscroll only on the row's middle-click surface.
+        if (event.button === 1 && !event.shiftKey && !event.altKey && rowBackground(event)) event.preventDefault();
+      },
+    };
+  };
+  const pointer = resource.click_row_to_view ? ' cursor-pointer' : '';
   const edit = (field: Field, row: Row, className?: string) => (
     <InlineCell
       key={field.key}
@@ -75,12 +124,21 @@ export default function Rows({
     />
   );
 
+  const searches = columns.filter((field) => field.searchable_individually);
+  // Keep a search editable even when its table column is hidden at this width.
+  const separateSearches = (cards ? searches : searches.filter((field) => field.visible_from)).map((field) => (
+    <div key={field.key} className={cards ? 'px-3 py-2' : `px-3 py-2 ${hiddenColumnSearch(field)}`}>
+      <ColumnSearch field={field} value={columnSearch[field.key]} onSearch={onColumnSearch} />
+    </div>
+  ));
+
   if (cards) {
-    if (!rows?.length) return rows && empty;
+    if (!rows?.length) return <>{separateSearches}{rows && empty}</>;
     const fields = cardColumns(columns, resource.mobile_card ?? []);
     const sortable = fields.filter((field) => field.sortable);
     return (
       <>
+        {separateSearches}
         {(selection || sortable.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2">
             {selection && (
@@ -101,7 +159,7 @@ export default function Rows({
         )}
         <ul className="space-y-2 bg-slate-50 p-2">
           {rows.map((row) => (
-            <li key={row.id} className="min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2">
+            <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowNavigation(row)}>
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
@@ -113,7 +171,9 @@ export default function Rows({
                 {fields.filter((field) => !row._hidden?.includes(field.key)).map((field) => (
                   <div key={field.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 py-2 wrap-anywhere">
                     <dt className="text-slate-500">{field.label}</dt>
-                    <dd className="min-w-0">{canEdit(resource, field, row) ? edit(field, row) : value(field, row)}</dd>
+                    <dd className="min-w-0" data-row-control={field.component ? true : undefined}>
+                      {canEdit(resource, field, row) ? edit(field, row) : value(field, row)}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -137,16 +197,17 @@ export default function Rows({
 
   return (
     <div className="overflow-x-auto">
+      {separateSearches}
       <table className="w-full text-left text-sm">
         <ColumnHeads
-          {...{ columns, marked, onSort, controlsLeft, controlsClass }}
+          {...{ columns, marked, onSort, columnSearch, onColumnSearch, controlsLeft, controlsClass }}
           selectable={!!selection}
           allSelected={selection?.all ?? false}
           onPickAll={() => selection?.togglePage()}
         />
         <tbody className="divide-y divide-slate-100">
           {rows?.map((row) => (
-            <tr key={row.id} className="group/row hover:bg-slate-50">
+            <tr key={row.id} className={`group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
               {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               <td className="px-3 py-1.5">{recordLink(row)}</td>
@@ -157,12 +218,8 @@ export default function Rows({
                 const align = ['number', 'money', 'aggregate'].includes(field.kind) && !field.bar ? 'text-right' : '';
                 const nowrap = ['datetime', 'date', 'time'].includes(field.kind) ? 'whitespace-nowrap' : '';
                 return (
-                  <td key={field.key} className={`${visibility} max-w-xs truncate px-3 py-1.5 ${align} ${nowrap}`}>
-                    {field === columns[0] && field.kind === 'text' && !field.component ? (
-                      <a href={withTrail(`${base}/${row.id}`, trail)} className="font-medium text-slate-900 hover:text-brand-600 hover:underline">
-                        {value(field, row)}
-                      </a>
-                    ) : value(field, row)}
+                  <td key={field.key} className={`${visibility} max-w-xs truncate px-3 py-1.5 ${align} ${nowrap}`} data-row-control={field.component ? true : undefined}>
+                    {value(field, row)}
                   </td>
                 );
               })}

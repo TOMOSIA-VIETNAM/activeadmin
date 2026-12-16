@@ -51,6 +51,25 @@ The panel only renders fields the user may see. Screen size changes the
 layout, while permissions, access to rows, CSV export and history follow
 their existing rules.
 
+## Automatic refresh
+
+Set an interval on a resource to keep its list and related lists current:
+
+```rust
+use std::time::Duration;
+
+orders::resource().refresh_every(Duration::from_secs(30))
+```
+
+The list keeps its page, filters, sorting, and selected records while
+refreshing. It updates in place so the user can continue scrolling or
+working. Background refresh waits while the browser tab is hidden, a dialog is
+open, or the user is editing a control in the list. A temporary read failure
+keeps the displayed rows and retries on the following interval.
+
+Mount rejects durations outside the browser timer range of 1 through
+2,147,483,647 milliseconds.
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable`
@@ -66,6 +85,34 @@ To leave a resource out:
 ```rust
 logs::resource().hide_from_global_search()
 ```
+
+## Open records from a list
+
+Use `link_to_record()` on any number of supported list fields:
+
+```rust
+products::resource()
+    .field(Field::text("name"))
+    .field(Field::number("price").link_to_record())
+```
+
+The linked value opens its own row's Show page and works with middle-click
+and keyboard navigation. With explicit links, the panel leaves the first
+text column as configured. Otherwise the first text column keeps its usual
+link on the table. The ID remains a link. A field linked to its record shows
+its value without its own link or download control on the list. For example,
+a linked association shows its display label and opens the current row.
+Mount rejects `link_to_record()` on fields without a list column, fields
+with inline editing, or fields with a custom component.
+
+```rust
+Station::new("Shop").click_row_to_view(true)
+```
+
+Enable row clicks to open records by clicking a noninteractive part of a
+table row or mobile card. Middle-click and Ctrl/Cmd-click open a new tab.
+Links, controls, inline editors and text selection keep their usual behavior.
+These settings also apply in related lists.
 
 ## Filters
 
@@ -177,6 +224,21 @@ orders::resource().defer_filters()
 The filter boxes then change nothing until **Apply** (or Enter) is pressed. The
 chips show what is applied, and removing one or clearing all acts at once.
 `mount` refuses `defer_filters` on a resource that has no filters.
+
+## Search individual columns
+
+Add a search input below a column heading with
+`Field::text("sku").searchable_individually()`. On a card list or when the
+column is hidden at the current width, the input appears above the records.
+
+The lookup matches a substring of the stored column value. All filled column
+searches, the shared search, and applied filters must match. To include the
+same column in the shared search, also add `.searchable()`.
+
+The main list stores these searches in its URL, such as `?s.sku=ABC&q=mouse`.
+CSV export uses the same search. Related lists apply column search within
+their parent record. Mount rejects individual search for fields that cannot
+be searched as database columns or are omitted from the list.
 
 ## Scopes
 
