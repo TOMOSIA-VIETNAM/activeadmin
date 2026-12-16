@@ -38,7 +38,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 
@@ -72,7 +73,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Aggregate
             | Kind::Stamp
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 
@@ -106,7 +108,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 
@@ -141,7 +144,8 @@ impl Kind {
             | Kind::ManyToMany
             | Kind::Stamp
             | Kind::Color
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 
@@ -176,7 +180,8 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Aggregate
-            | Kind::Color => true,
+            | Kind::Color
+            | Kind::Status => true,
         }
     }
 
@@ -207,7 +212,8 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 
@@ -242,7 +248,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Aggregate
             | Kind::Stamp
-            | Kind::Preview => false,
+            | Kind::Preview
+            | Kind::Status => false,
         }
     }
 }

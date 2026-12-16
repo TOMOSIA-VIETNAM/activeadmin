@@ -62,6 +62,7 @@ function fromAddress(field: Field, text: string): unknown {
     case 'number':
       return text.trim() && Number.isFinite(Number(text)) ? text : undefined;
     case 'select':
+    case 'status':
       return field.options.some((o) => o.value === text) ? text : undefined;
     case 'multi_select': {
       const chosen = text.split(',');

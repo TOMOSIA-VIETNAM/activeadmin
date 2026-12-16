@@ -315,6 +315,10 @@ values:
   true_label: "Yes"
   item_count: "%{count} items"
   false_label: "No"
+  state_loading: "In progress"
+  state_success: "Succeeded"
+  state_failed: "Failed"
+  state_neutral: "No state"
 preview:
   label: Preview
   open: "Preview record #%{id}"

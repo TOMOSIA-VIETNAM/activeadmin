@@ -281,7 +281,7 @@ fn words(
             })
             .collect::<Vec<_>>()
             .join("; "),
-        (Kind::Select, Value::String(key)) => field
+        (Kind::Select | Kind::Status, Value::String(key)) => field
             .options
             .iter()
             .find(|o| &o.value == key)

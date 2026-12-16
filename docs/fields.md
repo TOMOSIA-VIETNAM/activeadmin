@@ -2,7 +2,7 @@
 
 | Field | See |
 |---|---|
-| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), [`key_value`](#key-value), `password` | this page |
+| `text`, `textarea`, `number`, [`money`](#money), `boolean`, `select`, [`radio`](#radio-buttons), [`status`](#states), `date`, [`time`](#times), [`tags`](#tags), [`datetime`](#dates-and-times), `email`, `json`, [`code`](#code), [`markdown`](#markdown), [`key_value`](#key-value), `password` | this page |
 | `computed` | [Computed fields](#computed-fields) |
 | `belongs_to`, `many_to_many` | [Relations](relations.md) |
 | `file`, `files`, `rich_text` | [Files and rich text](files-and-rich-text.md) |
@@ -141,6 +141,37 @@ Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Fa
 The tones are `Neutral`, `Info`, `Success`, `Warning` and `Danger`. Once one
 choice has a color, those without are gray. Add `readonly` to a status only
 your code sets. Coloring a value that isn't a choice stops the app at boot.
+
+### States
+
+A column that holds how something is going, such as a job's, shown with a mark
+for it: a spinner while it runs, a tick when it's done, a cross when it
+failed.
+
+```rust
+Field::status("job_state")
+    .neutral(&["queued"])
+    .loading(&["running"])
+    .success(&["done"])
+    .failed(&["error", "timeout"])
+    .filterable()
+```
+
+Name the values of each state. They are all the field takes: anything else is
+a 422 naming the field. Each is shown as its name made readable (`timeout` as
+"Timeout", `in_progress` as "In progress"), or as the label in
+`resources.{resource}.options.{key}.{value}` of the translations. The mark and
+its color show in the list and on the record's page; the form has a list to
+pick from, and the history reads the value as its name.
+
+The column is text. It's searched and filtered like a `select`, with
+`filterable`, and the CSV has the same words as the page. A status can't be
+`unique`, edited in a cell of the list, or a field of a repeater's item. `mount`
+refuses one with no values, a blank value, a value in two states, or states on
+a field that isn't a `status`.
+
+The panel only shows the state; something else has to move it along. Add
+`readonly` to a status only your code sets.
 
 ### A color to pick
 

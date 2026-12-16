@@ -315,6 +315,10 @@ values:
   true_label: Có
   item_count: "%{count} mục"
   false_label: Không
+  state_loading: Đang xử lý
+  state_success: Thành công
+  state_failed: Thất bại
+  state_neutral: Chưa có trạng thái
 preview:
   label: Xem nhanh
   open: "Xem nhanh bản ghi #%{id}"

@@ -5,7 +5,9 @@ import { chosenLocale } from '../lib/i18n';
 export type Step = { at: number; label: string };
 export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: Tone; step?: number };
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview';
+/** What a value of a `status` field says: still going, done, went wrong, or none of those. */
+export type State = 'loading' | 'success' | 'failed' | 'neutral';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -86,6 +88,8 @@ export type Field = {
   section: number | null;
   /** Drawn by the app's own script, registered under this name. */
   component: string | null;
+  /** For a `status` field: the state each value stands for. */
+  states?: Record<string, State>;
   /** For a count or sum: what it's over, and where it leads. */
   /** A column of the record this `belongs_to` field points at: it's saved there, so a new record has nothing to set. */
   through?: { key: string; column: string };
