@@ -346,6 +346,8 @@ errors:
   database: Lỗi cơ sở dữ liệu
   storage: Không truy cập được kho lưu file
   locked: "Không thể sửa %{field} ở bản ghi này"
+  through_moved: "Không thể sửa %{field} cùng lúc với %{link}: hãy lưu một cái trước, rồi đến cái kia"
+  through_unavailable: "Không thể sửa %{field}: không có %{link} nào để sửa"
   file_too_big: "%{field} không được lớn hơn %{size}"
   not_in_steps: "%{field} phải theo bước %{step}"
   file_type: "%{field} chỉ nhận: %{types}"

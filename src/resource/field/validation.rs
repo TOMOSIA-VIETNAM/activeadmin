@@ -65,8 +65,10 @@ impl Resource {
                 continue;
             }
             // With no column, blank is nothing, and an unchecked box is "no".
+            // A value of another record is held to that record's rules there.
             let nullable = match field.virtual_input {
                 true => field.kind != Kind::Boolean,
+                false if field.through.is_some() => true,
                 false => self.repo.nullable(&field.key).unwrap_or(false),
             };
             if field.kind == Kind::Stamp {
@@ -91,7 +93,10 @@ impl Resource {
                 }
                 continue;
             }
-            let range = self.repo.integer_range(&field.key);
+            let range = self
+                .repo
+                .integer_range(&field.key)
+                .filter(|_| field.through.is_none());
             let accepted = field
                 .check_value(submitted.or(default), nullable, range)
                 .and_then(|value| {

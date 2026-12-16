@@ -298,10 +298,32 @@ impl Station {
             }
             if field.sortable || field.searchable || field.filterable || field.inline_editable {
                 return wrong(
-                    "can't be sorted, searched, filtered or edited: \
+                    "can't be sorted, searched, filtered or edited in the list: \
                      its value isn't in this table"
                         .to_string(),
                 );
+            }
+            if let Some(linked) = linked.filter(|_| !field.readonly) {
+                // An edit changes two records at once, in one transaction.
+                if resource.saves_itself() || linked.saves_itself() {
+                    return wrong(format!(
+                        "can't be edited here: `{}` or `{}` is saved by `save_with`, \
+                         which can't share a transaction; make it `readonly`",
+                        resource.name, linked.name
+                    ));
+                }
+                let stored = linked
+                    .fields
+                    .iter()
+                    .find(|f| f.key == through.column)
+                    .is_some_and(|f| f.stored() && f.through.is_none());
+                if !stored {
+                    return wrong(format!(
+                        "can't be edited here: `{}` of `{}` isn't a column of its own \
+                         table; make it `readonly`",
+                        through.column, linked.name
+                    ));
+                }
             }
         }
         for field in &resource.fields {

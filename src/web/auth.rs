@@ -46,8 +46,7 @@ impl Admin {
         action: Action,
     ) -> Result<Cow<'a, Resource>, Error> {
         let theirs = self.actor(state).resource(name, action).await?;
-        let theirs = super::totals::visible(self, state, theirs).await;
-        Ok(super::through::visible(self, state, theirs).await)
+        Ok(super::totals::visible(self, state, theirs).await)
     }
 
     /// The rows of `resource` this user may reach.

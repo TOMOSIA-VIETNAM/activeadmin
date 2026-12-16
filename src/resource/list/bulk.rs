@@ -45,6 +45,8 @@ impl Resource {
                 "its kind is edited one record at a time"
             } else if field.kind == Kind::Stamp {
                 "each record keeps the moment it was ticked"
+            } else if field.through.is_some() {
+                "it belongs to another record"
             } else {
                 return None;
             };

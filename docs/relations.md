@@ -81,31 +81,52 @@ otherwise to the record's page if `has_many` lists them there.
 `sum` takes integer and float columns, not decimals. Many-to-many links aren't
 counted, and a resource counting its own table can't sort by the figure.
 
-## Show a column of the linked record
+## Show and edit a column of the linked record
 
 Show a column of the record a `belongs_to` field points at, as if it were one
-of this resource's own:
+of this resource's own, and edit it from here:
 
 ```rust
 books::resource()
     .field(Field::belongs_to("author_id", "authors", "name"))
     .field(Field::text("author_bio").through("author_id", "bio"))
-    .field(Field::number("author_age").through("author_id", "age"))
+    .field(Field::text("author_name").through("author_id", "name").readonly())
 ```
 
 `through` takes the `belongs_to` field to follow and the column to show. The
 field's own name is only what it's called here, so it can't be a column of this
-table. Its kind says how the value is shown, as for any column; give it one
-that suits the column, such as `Field::number` for an integer.
+table. Its kind says how the value is shown and checked, as for any column;
+give it one that suits the column, such as `Field::number` for an integer. Add
+`readonly()` to only show it.
 
-A page takes one query for each such field, not one per row. It's read-only,
-and can't be sorted, searched or filtered, because the value isn't in this
-table. The other resource has to declare the column, and the user needs to be
-allowed to read it and see that column. The rows they can reach there apply
-too: a record outside them shows nothing, as does one in the trash. A user who
-may not read the other resource doesn't get the field.
+**Reading.** A page takes one query for each such field, not one per row. The
+other resource has to declare the column, and the user needs to be allowed to
+read it and see that column. The rows they can reach there apply too: a record
+outside them shows nothing, as does one in the trash. A user who may not read
+the other resource doesn't get the field. It can't be sorted, searched or
+filtered, because the value isn't in this table.
 
-Editing the value from here isn't supported: change it on the other resource.
+**Writing.** Saving changes the other record the way its own resource would: the
+user needs to be allowed to update it (without that, the field is shown but
+read-only for them), its `rows`, `readonly_when`, `before_save`, `after_save`,
+checks and the column's own rules apply, and the change goes in *its* history, not
+this record's. The two are saved in one transaction, so either both change or
+neither does. A problem with the value is reported on this field.
+
+A few things to know:
+
+- Only a value that differs from what's stored is sent on, so a form that sends
+  everything back doesn't touch the other record.
+- Changing the `belongs_to` field and the value in one save is refused, since
+  it isn't clear which record is meant. Save one, then the other.
+- A new record can't set it: there is nothing yet to follow. The form leaves
+  it out when creating or copying.
+- Several fields through the same `belongs_to` are saved together, as one change
+  of the other record.
+- Editing needs a plain column on the other resource, and neither resource may
+  use `save_with`, which couldn't join the transaction. Both are refused when the
+  panel starts; `readonly()` has no such limits.
+- It isn't available for bulk or inline editing.
 
 ## Many-to-many
 

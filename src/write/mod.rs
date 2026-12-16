@@ -6,6 +6,7 @@
 mod aftermath;
 mod delete;
 mod save;
+mod through;
 mod unique;
 
 use std::{borrow::Cow, collections::HashSet};
@@ -80,7 +81,8 @@ impl<'a> Actor<'a> {
     ) -> Result<Cow<'a, Resource>, Failure> {
         let resource = relations::find(&self.station.resources, name).ok_or(Failure::NotFound)?;
         if self.may(resource, action).await {
-            Ok(resource.for_user(self.ctx, self.pid).await)
+            let theirs = resource.for_user(self.ctx, self.pid).await;
+            Ok(self.with_through(theirs).await)
         } else {
             Err(Failure::NotAllowed)
         }

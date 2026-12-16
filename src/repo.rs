@@ -174,6 +174,28 @@ pub(crate) trait Repo: Send + Sync {
         input: Map<String, Value>,
         rows: &Rows,
         expected: Option<(&str, &Value)>,
+    ) -> Result<Written, DbErr> {
+        let transaction = db.begin().await?;
+        let written = self
+            .update_in(&transaction, id, input, rows, expected)
+            .await?;
+        if matches!(written, Written::Saved(_)) {
+            transaction.commit().await?;
+        } else {
+            transaction.rollback().await?;
+        }
+        Ok(written)
+    }
+    /// [`Repo::update`] inside a transaction of the caller's, so that several
+    /// rows can be saved together. Anything but [`Written::Saved`] leaves the
+    /// transaction not to be committed: the row may already be changed in it.
+    async fn update_in(
+        &self,
+        transaction: &DatabaseTransaction,
+        id: Id,
+        input: Map<String, Value>,
+        rows: &Rows,
+        expected: Option<(&str, &Value)>,
     ) -> Result<Written, DbErr>;
     /// In a transaction, so what's removed along with the row comes back if
     /// the database refuses.
@@ -712,22 +734,21 @@ where
         Ok(Some(row))
     }
 
-    async fn update(
+    async fn update_in(
         &self,
-        db: &DatabaseConnection,
+        transaction: &DatabaseTransaction,
         id: Id,
         input: Map<String, Value>,
         rows: &Rows,
         expected: Option<(&str, &Value)>,
     ) -> Result<Written, DbErr> {
-        let transaction = db.begin().await?;
         let mut select = within(E::find().filter(column::<E>("id")?.eq(id)), rows);
         // Hold the row, so nobody changes it between the check and the write.
         // SQLite has one writer at a time and ignores this.
         if expected.is_some() {
             select = select.lock_exclusive();
         }
-        let Some(model) = select.one(&transaction).await? else {
+        let Some(model) = select.one(transaction).await? else {
             return Ok(Written::NotFound);
         };
         if let Some((name, value)) = expected {
@@ -739,12 +760,10 @@ where
         for (column, value) in values::<E, A>(input)? {
             active.set(column, value);
         }
-        let row = to_json(&active.update(&transaction).await?)?;
-        if !matches!(rows, Rows::All) && one::<E, _>(&transaction, id, rows).await?.is_none() {
-            transaction.rollback().await?;
+        let row = to_json(&active.update(transaction).await?)?;
+        if !matches!(rows, Rows::All) && one::<E, _>(transaction, id, rows).await?.is_none() {
             return Ok(Written::Outside);
         }
-        transaction.commit().await?;
         Ok(Written::Saved(row))
     }
 

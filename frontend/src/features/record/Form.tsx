@@ -123,7 +123,8 @@ const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
 export default function Form({ resource, resources, query, id, start, onError }: Props) {
-  const fields = resource.fields.filter((f) => !f.readonly && f.on_form);
+  // A value of another record can only be changed on a record that exists.
+  const fields = resource.fields.filter((f) => !f.readonly && f.on_form && !(f.through && !id));
   const base = href(resource.name);
   // The relations the address fills in, and where it came from.
   const given = fields.filter((f) => f.kind === 'belongs_to' && start?.has(f.key));
