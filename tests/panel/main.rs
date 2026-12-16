@@ -78,6 +78,7 @@ mod lazy_associations;
 mod list_summaries;
 mod list_where;
 mod lists;
+mod location;
 mod many_files;
 mod markdown;
 mod menu;

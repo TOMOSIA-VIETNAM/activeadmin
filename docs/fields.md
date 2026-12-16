@@ -240,6 +240,28 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Locations
+
+```rust
+Field::location(("latitude", "longitude"))
+Field::location("coordinates")
+```
+
+Use two floating-point columns with the same nullability, or one text column
+holding latitude and longitude separated by a comma. A two-column location
+uses the field key `location`. Use `Field::location_columns("pickup",
+("pickup_lat", "pickup_lng"))` to choose another key. Coordinates are edited as
+a pair, bounded to ±90° latitude and ±180° longitude. A blank pair clears
+nullable columns. API clients may submit text or a two-element array.
+
+The list, CSV, and history display latitude and longitude together. On Show,
+the map loads when the user opens it. It uses the [OpenStreetMap embed
+view](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) by default.
+To display a static map, set `static_map` to an HTTPS image URL template
+containing `{lat}` and `{lng}`. Apps with a [strict CSP](customization.md#a-strict-content-security-policy)
+can allow `https://www.openstreetmap.org` under `frame-src` for interactive
+maps, or their static map provider under `img-src`.
+
 ### Computed record links
 
 ```rust

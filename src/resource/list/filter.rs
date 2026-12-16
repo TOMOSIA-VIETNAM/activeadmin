@@ -75,6 +75,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Heading
         | Kind::Hidden
         | Kind::RecordLink
+        | Kind::Location
         | Kind::BooleanGroup
         | Kind::CheckboxList
         | Kind::Stars

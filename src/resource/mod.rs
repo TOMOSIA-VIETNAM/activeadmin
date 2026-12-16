@@ -50,7 +50,8 @@ pub(crate) use field::{
     MAX_BYTES,
 };
 pub use field::{
-    Align, CheckboxOption, Choice, Field, Kind, Language, Protocol, Target, Tone, View, Width,
+    Align, CheckboxOption, Choice, Field, Kind, Language, LocationStorage, Protocol, Target, Tone,
+    View, Width,
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
@@ -373,7 +374,7 @@ impl Resource {
         if field.kind == Kind::Hidden {
             field.hidden_value = self.repo.hidden_value(&field.key);
         }
-        let not_null = self.repo.nullable(&field.key) == Some(false);
+        let not_null = self.field_nullable(&field) == Some(false);
         if not_null
             && !field.optional
             && !field.readonly

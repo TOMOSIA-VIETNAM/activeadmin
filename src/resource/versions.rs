@@ -39,7 +39,14 @@ impl Resource {
     /// What `row` holds of the fields a version holds.
     pub(crate) fn snapshot_of(&self, row: &Value) -> Map<String, Value> {
         self.versioned()
-            .filter_map(|f| Some((f.key.clone(), row.get(&f.key)?.clone())))
+            .filter_map(|f| {
+                let value = if f.kind == Kind::Location {
+                    f.location_at(row)
+                } else {
+                    row.get(&f.key)?.clone()
+                };
+                Some((f.key.clone(), value))
+            })
             .collect()
     }
 }

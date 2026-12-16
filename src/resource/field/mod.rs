@@ -19,6 +19,8 @@ mod derive;
 mod external_image;
 mod format;
 mod heading;
+mod location;
+pub use location::LocationStorage;
 pub(crate) mod hidden;
 mod hints;
 pub(crate) mod key_value;
@@ -149,6 +151,8 @@ pub enum Kind {
     Hidden,
     /// A link to a computed target record.
     RecordLink,
+    /// Latitude and longitude.
+    Location,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -260,6 +264,10 @@ pub struct Field {
     pub(crate) hidden_value: Option<hidden::HiddenValue>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) open_in_new_tab: bool,
+    #[serde(skip)]
+    pub(crate) coordinates_in: Option<(String, String)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) static_map_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -406,6 +414,8 @@ impl Field {
             heading_html: None,
             hidden_value: None,
             open_in_new_tab: false,
+            coordinates_in: None,
+            static_map_url: None,
             stars_max: None,
             align: None,
             index_class: None,
@@ -791,6 +801,7 @@ impl Field {
     fn stored_kind(&self) -> bool {
         self.through.is_none()
             && self.column.is_none()
+            && self.coordinates_in.is_none()
             && !matches!(
                 self.kind,
                 Kind::Computed

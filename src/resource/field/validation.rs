@@ -83,8 +83,8 @@ impl Resource {
             if field.kind == Kind::Password && write != Write::Create && is_blank(submitted) {
                 continue;
             }
-            // An omitted file or hidden input keeps its stored value.
-            if (field.holds_files() || field.kind == Kind::Hidden)
+            // These types keep their stored value when a replacement leaves them out.
+            if (field.holds_files() || matches!(field.kind, Kind::Hidden | Kind::Location))
                 && write == Write::Replace
                 && submitted.is_none()
             {
@@ -95,7 +95,7 @@ impl Resource {
             let nullable = match field.virtual_input {
                 true => field.kind != Kind::Boolean,
                 false if field.through.is_some() => true,
-                false => self.repo.nullable(&field.key).unwrap_or(false),
+                false => self.field_nullable(field).unwrap_or(false),
             };
             if field.kind == Kind::Stamp {
                 let stored = before.map(|row| &row[field.key.as_str()]);
@@ -453,6 +453,11 @@ impl Field {
                     .ok_or("errors.country_code")
             }
             Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
+            Kind::Location => {
+                return super::location::Point::read(value)
+                    .map(|point| Value::String(point.text()))
+                    .ok_or("errors.location")
+            }
             Kind::Hidden => {
                 return self
                     .hidden_value

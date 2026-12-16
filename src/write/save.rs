@@ -11,7 +11,7 @@ use super::{
 use crate::{
     repo::Written,
     resource::{relations, Choices, Link, Write},
-    Action, Field, Id, Resource, Rows,
+    Action, Field, Id, Kind, Resource, Rows,
 };
 use sea_orm::TransactionTrait;
 
@@ -383,6 +383,9 @@ impl<'a> Actor<'a> {
         for field in &locked {
             let changed = input.get(&field.key).is_some_and(|sent| {
                 let parsed = field.parsed(sent);
+                if field.kind == Kind::Location {
+                    return !field.same_location(parsed.as_ref().unwrap_or(sent), before);
+                }
                 !field.unchanged(parsed.as_ref().unwrap_or(sent), &before[&field.key])
             });
             if changed {
@@ -532,6 +535,7 @@ impl<'a> Actor<'a> {
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
         }
+        resource.store_locations(&mut input);
         // The app's rules about the record as a whole, once it makes sense.
         let errors = resource.run_checks(before, &input);
         if !errors.is_empty() {
