@@ -21,7 +21,7 @@ fn listed(field: &Field) -> bool {
 }
 
 /// A stored change as it may be shown.
-fn readable(resource: &Resource, key: &str, change: &Value) -> Value {
+pub(super) fn readable(resource: &Resource, key: &str, change: &Value) -> Value {
     let is = |kind| {
         resource
             .fields
@@ -54,7 +54,7 @@ fn readable(resource: &Resource, key: &str, change: &Value) -> Value {
 }
 
 /// Take links to rows the user can't reach out of many-to-many changes.
-async fn hide_unseen_links(
+pub(super) async fn hide_unseen_links(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,

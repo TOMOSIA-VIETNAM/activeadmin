@@ -180,3 +180,50 @@ rows in the table, though there's no page left to show them.
 Records with UUID ids need `subject_id` to be a string column. The command makes
 it one; a table made by an earlier version has a number there, so change its
 type first.
+
+## Versions
+
+History says what changed; versions let you see a record as it was, compare two,
+and go back to one:
+
+```sh
+cargo stationmaster versions   # with your database running
+```
+
+That creates an `admin_versions` table and adds it to your panel:
+
+```rust
+Station::new("My App")
+    .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
+    .resource(posts::resource().versions(50))
+```
+
+By hand, the table needs `resource`, `record_id` and `user_pid` (text),
+`snapshot` (JSON) and `created_at` (a timestamp).
+
+Every save through the panel or the API keeps what the record's form fields held,
+up to the number you gave: the oldest go when there are more. A save that changes
+nothing adds none, and a record that was saved before this was on gets its
+earlier state kept as a first version, by no one, when it's first saved.
+
+The record's page then has **Versions**: pick any two, or one and the record as
+it is, to see what changed, and **Go back to this version** to save it over the
+record. Going back is an edit like any other: it checks the same rules and runs
+the same hooks, so a version that wouldn't pass today is refused with the reason,
+the history notes it as `restore_version`, and what the record held before stays
+as a version, so going back can be undone.
+
+- Only fields the form edits are kept. Files, passwords, computed fields and
+  read-only fields, such as those [drafts](forms.md#drafts-and-publishing) keep,
+  aren't in a version, so going back doesn't touch them. Files are left out so a
+  version never points at one that has been deleted.
+- Seeing versions takes `Read`, going back takes `Update`, both on the record
+  (`authorize`, `rows`). Fields a user can't see are left out of what they
+  compare, and out of what going back writes for them.
+- Versions belong to the resource, not the table: two resources on one table
+  keep their own.
+- A record that's deleted leaves its versions in the table, though there's no
+  page to show them.
+
+`mount` refuses `versions` without `Station::versions`, a number outside 1 to
+500, and a table without those columns.

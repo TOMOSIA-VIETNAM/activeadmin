@@ -212,6 +212,15 @@ views:
   delete: "Xoá %{name}"
   confirm_delete: "Xoá chế độ xem %{name}?"
   failed: "Không lưu được chế độ xem"
+versions:
+  title: Phiên bản
+  compare: So sánh
+  with: với
+  current: Hiện tại
+  restore: Quay về phiên bản này
+  confirm_restore: "Lưu phiên bản lúc %{at} đè lên bản ghi này? Nội dung hiện tại vẫn được giữ thành một phiên bản."
+  restored: Đã quay về phiên bản trước.
+  same: Không có khác biệt.
 drafts:
   save_draft: Lưu nháp
   publish: Xuất bản
@@ -350,6 +359,10 @@ history:
   restore: đã khôi phục
   force_delete: đã xoá vĩnh viễn
   action: "đã chạy “%{action}”"
+  publish: đã xuất bản bản ghi này
+  unpublish: đã chuyển bản ghi này về bản nháp
+  take_over: đã tiếp quản việc sửa bản ghi này
+  restore_version: đã quay về một phiên bản trước
   changed: đã đổi
 editor:
   attachFiles: Chèn ảnh

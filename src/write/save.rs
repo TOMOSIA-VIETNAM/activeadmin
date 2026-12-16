@@ -88,6 +88,7 @@ impl<'a> Actor<'a> {
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(resource, id, "create", None).await;
+            self.keep_version(whole, id, None, &row).await;
             if let Some(action) = published {
                 self.note(resource, id, action, None).await;
             }
@@ -344,6 +345,7 @@ impl<'a> Actor<'a> {
         if let Some(action) = published {
             self.note(&resource, id, action, None).await;
         }
+        self.keep_version(whole, id, Some(&before), &row).await;
         resource
             .saved(self.ctx, self.pid, Some(before), &row, inputs)
             .await;

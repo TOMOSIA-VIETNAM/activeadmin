@@ -6,6 +6,7 @@ mod project;
 mod resource;
 mod saved_views;
 mod scaffold;
+mod versions;
 
 use std::process::ExitCode;
 
@@ -20,6 +21,7 @@ Run inside a Loco app:
   cargo stationmaster history           keep track of who changed what
   cargo stationmaster saved-views       let users save lists under a name
   cargo stationmaster locks             tell who is editing a record
+  cargo stationmaster versions          keep what a record held after each save
 ";
 
 fn main() -> ExitCode {
@@ -47,6 +49,7 @@ fn main() -> ExitCode {
         ["history"] => history::run(&project),
         ["saved-views"] => saved_views::run(&project),
         ["locks"] => locks::run(&project),
+        ["versions"] => versions::run(&project),
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)
         }

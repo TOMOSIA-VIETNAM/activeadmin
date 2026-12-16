@@ -23,6 +23,7 @@ mod roles;
 mod search;
 mod status;
 mod totals;
+mod versions;
 mod views;
 
 use std::{collections::HashMap, sync::Arc};
@@ -129,6 +130,15 @@ pub(crate) fn router(
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route("/resources/{name}/{id}/restore", post(records::restore))
+        .route("/resources/{name}/{id}/versions", get(versions::list))
+        .route(
+            "/resources/{name}/{id}/versions/compare",
+            get(versions::compare),
+        )
+        .route(
+            "/resources/{name}/{id}/versions/{version}/restore",
+            post(versions::restore),
+        )
         .route(
             "/resources/{name}/{id}/lock",
             post(locks::take).delete(locks::release),

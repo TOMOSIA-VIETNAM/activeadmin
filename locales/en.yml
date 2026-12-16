@@ -212,6 +212,15 @@ views:
   delete: "Delete %{name}"
   confirm_delete: "Delete the view %{name}?"
   failed: "The view couldn't be saved"
+versions:
+  title: Versions
+  compare: Compare
+  with: with
+  current: Now
+  restore: Go back to this version
+  confirm_restore: "Save the version from %{at} over this record? What it holds now stays as a version."
+  restored: Went back to the earlier version.
+  same: No differences.
 drafts:
   save_draft: Save draft
   publish: Publish
@@ -350,6 +359,10 @@ history:
   restore: restored this
   force_delete: deleted this forever
   action: "ran “%{action}”"
+  publish: published this
+  unpublish: took this back to a draft
+  take_over: took over editing this
+  restore_version: went back to an earlier version
   changed: changed
 editor:
   attachFiles: Insert a picture

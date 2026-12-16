@@ -7,9 +7,9 @@ import { itemsText } from '../../fields/values/repeater';
 import { moment } from '../../fields';
 import { t, locale } from '../../lib/i18n';
 
-type Entry = {
+export type Entry = {
   id: number;
-  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action';
+  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version';
   /** The action's name, for `action`. */
   label: string | null;
   user: string;
@@ -19,13 +19,13 @@ type Entry = {
 };
 
 /** What a record a field points to is called. */
-type Named = (field: Field, id: Id) => string;
+export type Named = (field: Field, id: Id) => string;
 
 /**
  * The names of every record the history mentions. One that's gone, or out of
  * the user's reach, stays `#id`.
  */
-function useNames(resource: Resource, entries: Entry[] | undefined): Named {
+export function useNames(resource: Resource, entries: Entry[] | undefined): Named {
   const [names, setNames] = useState(new Map<string, string>());
 
   useEffect(() => {
@@ -48,7 +48,7 @@ function useNames(resource: Resource, entries: Entry[] | undefined): Named {
   return (field, id) => names.get(`${field.key}:${id}`) ?? `#${shortId(id)}`;
 }
 
-function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
+export function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
   if (value === null || value === undefined || value === '') return '—';
   const currency = field.kind === 'money' ? currencyOf(field, record) : undefined;
   if (currency) return showMoney(Number(value), currency, placesOf(field, currency), locale());
@@ -81,12 +81,38 @@ function words(field: Field, value: unknown, named: Named, record: Record<string
 }
 
 /** What the entry says each field was before (0) or after (1) it. */
-const side = (entry: Entry, at: 0 | 1) =>
+export const side = (entry: Pick<Entry, 'changes'>, at: 0 | 1) =>
   Object.fromEntries(
     Object.entries(entry.changes)
       .filter(([, change]) => Array.isArray(change))
       .map(([key, change]) => [key, (change as unknown[])[at]]),
   );
+
+/** Each field an entry changed, from what it was to what it became. */
+export function ChangeLines({ resource, record, entry, named }: { resource: Resource; record: Record<string, unknown>; entry: Pick<Entry, 'changes'>; named: Named }) {
+  return (
+    <>
+      {resource.fields
+        .filter((f) => f.key in entry.changes)
+        .map((f) => {
+          const change = entry.changes[f.key];
+          return (
+            <div key={f.key} className="mt-0.5 break-words text-slate-500">
+              {f.label}:{' '}
+              {change ? (
+                <>
+                  <span className="line-through">{words(f, change[0], named, { ...record, ...side(entry, 0) })}</span> →{' '}
+                  <span className="text-slate-800">{words(f, change[1], named, { ...record, ...side(entry, 1) })}</span>
+                </>
+              ) : (
+                t('history.changed')
+              )}
+            </div>
+          );
+        })}
+    </>
+  );
+}
 
 type Props = {
   resource: Resource;
@@ -122,24 +148,7 @@ export default function History({ resource, record, id, version, onError }: Prop
               </span>
               <time className="text-slate-500">{moment(entry.at)}</time>
             </div>
-            {resource.fields
-              .filter((f) => f.key in entry.changes)
-              .map((f) => {
-                const change = entry.changes[f.key];
-                return (
-                  <div key={f.key} className="mt-0.5 break-words text-slate-500">
-                    {f.label}:{' '}
-                    {change ? (
-                      <>
-                        <span className="line-through">{words(f, change[0], named, { ...record, ...side(entry, 0) })}</span> →{' '}
-                        <span className="text-slate-800">{words(f, change[1], named, { ...record, ...side(entry, 1) })}</span>
-                      </>
-                    ) : (
-                      t('history.changed')
-                    )}
-                  </div>
-                );
-              })}
+            <ChangeLines resource={resource} record={record} entry={entry} named={named} />
           </li>
         ))}
       </ol>

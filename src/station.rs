@@ -82,6 +82,8 @@ pub struct Station {
     pub(crate) saved_views: Option<Arc<dyn Repo>>,
     /// The table of who is editing which record.
     pub(crate) edit_locks: Option<Arc<dyn Repo>>,
+    /// The table of what records held after each save.
+    pub(crate) versions: Option<Arc<dyn Repo>>,
     /// Set by [`Station::roles`].
     pub(crate) roles: Option<Arc<crate::resource::Roles>>,
     /// Set by [`Station::mfa`]: the table of second steps.
@@ -126,6 +128,7 @@ impl Station {
             history: None,
             saved_views: None,
             edit_locks: None,
+            versions: None,
             roles: None,
             mfa: None,
             mfa_required: false,
@@ -446,6 +449,32 @@ impl Station {
             + 'static,
     {
         self.edit_locks = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Keep, in a table of the app's, what each record held after each save,
+    /// for the resources that keep [`versions`](crate::Resource::versions).
+    ///
+    /// The table needs `resource`, `record_id` and `user_pid` (text),
+    /// `snapshot` (JSON) and `created_at` (a timestamp);
+    /// `cargo stationmaster versions` creates it.
+    ///
+    /// ```ignore
+    /// .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
+    /// ```
+    #[must_use]
+    pub fn versions<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.versions = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
         self
     }
 

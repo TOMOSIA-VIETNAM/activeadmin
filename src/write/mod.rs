@@ -10,6 +10,7 @@ mod publish;
 mod save;
 mod through;
 mod unique;
+mod versions;
 
 use std::{borrow::Cow, collections::HashSet};
 
