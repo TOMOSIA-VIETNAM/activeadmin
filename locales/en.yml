@@ -47,6 +47,7 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  no_cards: No dashboard cards to display.
   empty_card: No records found.
   open_record: "Open record #%{id}"
   "yes": "Yes"

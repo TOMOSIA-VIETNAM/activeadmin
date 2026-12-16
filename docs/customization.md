@@ -73,6 +73,28 @@ Both layouts take `CardDensity::{Tight, Normal, Relaxed}` and a custom
 header keys, resource names, list fields and limits when mounting. A malformed
 row returned by a query shows an error on its card.
 
+### Card layout
+
+Use `Card::size(columns, rows)` to span 1–4 columns and 1–12 rows on a wide
+dashboard. At 640–1023px there are two columns. Below 640px all cards use
+one column and size to their content. Cards without an explicit size use
+one column for a value or two for a chart, table or list when space allows.
+
+```rust
+use stationmaster::{Card, Station};
+
+let station = Station::new("Shop")
+    .card_divider("Sales")
+    .card(Card::value("orders", "Orders", |_| async { Ok(42) }).size(2, 2))
+    .card(Card::value("returns", "Returns", |_| async { Ok(3) }).display_header(false));
+```
+
+Each divider starts a group and must have a label and at least one declared
+card after it. A divider is displayed when the user can see a card in its
+group. Translate the heading under `card_dividers` in the app's locale
+catalog, using the declared heading as the key. With `.display_header(false)`,
+the card keeps its label for assistive technology.
+
 ## Your own pages
 
 For a report or a tool that isn't a table, add a page. Your server code loads

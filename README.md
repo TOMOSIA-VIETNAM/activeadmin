@@ -50,7 +50,7 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
-| [Your own UI](docs/customization.md) | A dashboard, your own pages and field components. |
+| [Your own UI](docs/customization.md) | [Dashboard card layout](docs/customization.md#card-layout), your own pages and field components. |
 | [Languages](docs/languages.md) | Translate labels and messages. |
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.

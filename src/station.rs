@@ -40,6 +40,8 @@ pub struct Station {
     /// Set by [`Station::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
     pub(crate) cards: Vec<Card>,
+    /// Each label and the index of the first card in its group.
+    pub(crate) card_dividers: Vec<(usize, String)>,
     pub(crate) pages: Vec<Page>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
@@ -69,6 +71,7 @@ impl Station {
             per_page: None,
             per_page_steps: None,
             cards: Vec::new(),
+            card_dividers: Vec::new(),
             pages: Vec::new(),
             scripts: Vec::new(),
             history: None,
@@ -216,6 +219,15 @@ impl Station {
     #[must_use]
     pub fn card(mut self, card: Card) -> Self {
         self.cards.push(card);
+        self
+    }
+
+    /// Start a named dashboard group. Add at least one card after it.
+    /// Translate the label under `card_dividers` in the app's locale catalog.
+    #[must_use]
+    pub fn card_divider(mut self, label: &str) -> Self {
+        self.card_dividers
+            .push((self.cards.len(), label.to_string()));
         self
     }
 

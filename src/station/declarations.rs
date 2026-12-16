@@ -93,6 +93,20 @@ impl Station {
     }
 
     fn check_cards(&self) -> Result<()> {
+        let mut previous = None;
+        for (at, label) in &self.card_dividers {
+            let wrong = if label.trim().is_empty() {
+                "needs a label"
+            } else if previous == Some(*at) || *at == self.cards.len() {
+                "needs at least one card after it"
+            } else {
+                previous = Some(*at);
+                continue;
+            };
+            return Err(Error::Message(format!(
+                "admin `card_divider` {label:?} {wrong}"
+            )));
+        }
         let mut cards = HashSet::new();
         if let Some(card) = self.cards.iter().find(|c| !cards.insert(&c.key)) {
             return Err(Error::Message(format!(

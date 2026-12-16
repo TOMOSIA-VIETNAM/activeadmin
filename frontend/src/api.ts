@@ -186,6 +186,9 @@ export type ListCard = RecordCard & { resource: string; fields: string[]; rows: 
 export type Card = {
   key: string;
   label: string;
+  divider?: string;
+  size?: { cols: number; rows: number };
+  display_header?: boolean;
   error?: string;
   data?: { value: unknown } | { bars: Bar[] } | { table: TableCard } | { list: ListCard };
 };

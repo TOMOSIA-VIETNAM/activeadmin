@@ -114,6 +114,12 @@ impl Card {
     }
 
     pub(crate) fn check(&self, resources: &[Resource]) -> Result<(), String> {
+        if self
+            .size
+            .is_some_and(|(cols, rows)| !(1..=4).contains(&cols) || !(1..=12).contains(&rows))
+        {
+            return Err("`size` needs 1–4 columns and 1–12 rows".into());
+        }
         let resource = self
             .resource()
             .map(|name| {
