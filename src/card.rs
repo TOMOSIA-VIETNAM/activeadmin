@@ -1,6 +1,7 @@
 //! The dashboard's cards: numbers, charts and records.
 
 mod metric;
+mod chart;
 mod records;
 
 use std::{future::Future, pin::Pin, sync::Arc};
@@ -10,6 +11,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 pub use metric::MetricFormat;
+pub(crate) use chart::ChartLoad;
+pub use chart::ChartSeries;
 pub use records::{CardDensity, CardRow};
 pub(crate) use records::{ListCard, TableCard};
 
@@ -22,6 +25,7 @@ type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 pub(crate) enum Source {
     Value(Arc<ValueLoad>),
     Bars(Arc<BarsLoad>),
+    Chart(Arc<ChartLoad>),
     Table(TableCard),
     List(ListCard),
 }

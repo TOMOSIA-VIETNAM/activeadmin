@@ -1,11 +1,13 @@
 import PageTitle from './components/PageTitle';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type Resource, request } from './api';
 import { RecordList, RecordTable } from './dashboard/RecordCards';
 import { formatMetric, formatMetricChange } from './dashboard/metric';
 import { locale, t } from './i18n';
 
-const format = (value: number) => value.toLocaleString(locale());
+const ChartCard = lazy(() => import('./dashboard/ChartCard'));
+
+const format = (value: unknown) => (typeof value === 'number' ? value.toLocaleString(locale()) : String(value ?? '—'));
 
 /** One series, so one colour and no legend; each bar carries its number. */
 function Bars({ bars }: { bars: Bar[] }) {
@@ -46,9 +48,10 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards?.map((c) => {
           const data = c.data;
+          const chart = data && 'chart' in data ? data : undefined;
           return (
-            <section key={c.key} className={`card min-w-0 p-4 ${data && !('value' in data) ? 'sm:col-span-2' : ''}`}>
-              <h2 className="text-sm font-medium text-slate-500">{c.label}</h2>
+            <section key={c.key} className={`card min-w-0 p-4 ${data && !('value' in data) ? 'sm:col-span-2' : ''} ${chart ? 'dashboard-chart' : ''}`}>
+              <h2 className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{c.label}</h2>
               {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
               {data && 'value' in data && (
                 <Metric value={data.value} display={data.display} />
@@ -56,6 +59,11 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
               {data && 'bars' in data && <Bars bars={data.bars} />}
               {data && 'table' in data && <RecordTable label={c.label} table={data.table} />}
               {data && 'list' in data && <RecordList label={c.label} list={data.list} resources={resources} />}
+              {chart && (
+                <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
+                  <ChartCard chart={chart.chart} empty={chart.empty} label={c.label} />
+                </Suspense>
+              )}
             </section>
           );
         })}

@@ -64,6 +64,10 @@ async fn load(
             }
         }
         Source::Bars(load) => Ok(json!({ "bars": load(state.ctx.clone()).await? })),
+        Source::Chart(load) => {
+            let chart = load(state.ctx.clone()).await?;
+            Ok(json!({ "chart": chart, "empty": empty() }))
+        }
         Source::Table(declared) => {
             let headers: Vec<_> = declared
                 .headers
