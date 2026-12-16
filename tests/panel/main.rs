@@ -92,6 +92,7 @@ mod save_destination;
 mod scope_columns;
 mod search;
 mod select_from;
+mod singleton;
 mod sorting;
 mod stamp;
 mod standalone_actions;

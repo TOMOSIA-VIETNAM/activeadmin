@@ -214,6 +214,8 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const savedPage = (record: Row) => {
     const destination = id ? resource.after_update : resource.after_create;
     const show = `${base}/${record.id}`;
+    // There's no list, and one record to come back to.
+    if (resource.singleton) return base;
     if (destination === 'index') return listPage(resource.name);
     if (destination === 'edit') return `${show}/edit`;
     if (destination && typeof destination === 'object') return destination.path;
@@ -308,12 +310,14 @@ export default function Form({ resource, resources, query, id, start, onError }:
     return (
       <ErrorPage title={saved?._trashed ? t('list.in_trash') : t('errors.not_allowed')}>
         {id && <a href={back} className="btn">{t('actions.view')}</a>}
-        <a href={listPage(resource.name)} className="btn">{t('actions.to_list')}</a>
+        {!resource.singleton && <a href={listPage(resource.name)} className="btn">{t('actions.to_list')}</a>}
       </ErrorPage>
     );
   }
 
-  const heading = id
+  const heading = resource.singleton
+    ? resource.label
+    : id
     ? title
       ? t('form.edit_record', { title })
       : t('form.edit_title', { resource: resource.label, id })
@@ -324,12 +328,16 @@ export default function Form({ resource, resources, query, id, start, onError }:
   return (
     <>
       <Crumbs
-        links={[
-          ...related.links,
-          { href: listPage(resource.name), label: resource.label },
-          ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
-        ]}
-        current={t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
+        links={
+          resource.singleton
+            ? []
+            : [
+                ...related.links,
+                { href: listPage(resource.name), label: resource.label },
+                ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
+              ]
+        }
+        current={resource.singleton ? resource.label : t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
       />
       <PageTitle text={heading} />
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -422,9 +430,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
             </p>
           )}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
-            <a href={back} className="btn">{t('actions.cancel')}</a>
+            {!resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
-            {!id && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+            {!id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
               {t('form.save_and_create_another')}
             </button>}
           </div>

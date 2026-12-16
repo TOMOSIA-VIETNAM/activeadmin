@@ -115,6 +115,7 @@ pub(crate) async fn by_user(
         ],
         scope: None,
         rows: Rows::All,
+        columns: Default::default(),
     };
     repo.rows(db, &query, offset, limit).await
 }

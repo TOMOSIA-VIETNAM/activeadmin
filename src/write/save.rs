@@ -47,6 +47,12 @@ impl<'a> Actor<'a> {
     ) -> Result<Value, Failure> {
         let resource = &*self.resource(name, Action::Create).await?;
         let whole = self.whole(resource)?;
+        // Whoever may reach it, there's room for one only.
+        if whole.singleton && whole.repo.count(&self.ctx.db, &whole.everything()).await? > 0 {
+            return Err(Failure::Rejected(
+                self.messages.t("errors.single_exists", &[]),
+            ));
+        }
         let mut input = self.checked(resource, input, Write::Create, None).await?;
         let links = take_links(resource, &mut input);
         let inputs = take_virtual(resource, &mut input);

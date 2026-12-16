@@ -28,6 +28,9 @@ pub(super) async fn list(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
     let rows = admin.rows(&state, resource).await;
     let query = list_query(&admin.lang, resource, &params, rows)?;
     let show_cards = params.get("cards").is_some_and(|value| value == "1");
@@ -315,6 +318,24 @@ pub(super) async fn add_labels(
 #[derive(Deserialize)]
 pub(super) struct ShowOptions {
     cards: Option<String>,
+}
+
+/// The one record of a singleton, if it has been saved: `{ "id": 1 }`, or
+/// `{ "id": null }`.
+pub(super) async fn single(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+) -> Result<Json<Value>, Error> {
+    let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    if !resource.singleton {
+        return Err(Error::NotFound);
+    }
+    let query = resource.first_of(admin.rows(&state, resource).await);
+    let found = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?;
+    Ok(Json(
+        json!({ "id": found.first().map(|row| row["id"].clone()) }),
+    ))
 }
 
 pub(super) async fn show(

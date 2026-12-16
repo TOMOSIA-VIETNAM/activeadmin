@@ -48,3 +48,11 @@ test('configuration status is only available while authorized', () => {
   assert.deepEqual(at('status/extra', { ...meta, status_page: true }), { page: 'not_found' });
   assert.deepEqual(at('status', { ...meta, resources: [{ name: 'status', in_menu: true }] }), { page: 'list', name: 'status' });
 });
+
+test('a singleton opens on its one record, where a list would be', () => {
+  const known = { ...meta, resources: [{ name: 'settings', in_menu: true, singleton: true }, { name: 'posts', in_menu: true }] };
+  assert.deepEqual(at('settings', known), { page: 'single', name: 'settings' });
+  assert.deepEqual(at('posts', known), { page: 'list', name: 'posts' });
+  assert.deepEqual(at('', { ...known, home: 'settings' }), { page: 'single', name: 'settings' });
+  assert.deepEqual(at('settings/3', known), { page: 'show', name: 'settings', id: '3' });
+});
