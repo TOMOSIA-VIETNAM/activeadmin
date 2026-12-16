@@ -103,7 +103,7 @@ export default function Rows({
   const value = (field: Field, row: Row) => {
     if (field.kind === 'preview') return <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />;
     const legacyLink = !cards && !hasFieldLink && field === columns[0] &&
-      field.kind === 'text' && !field.component && !field.protocol;
+      field.kind === 'text' && !field.component && !field.protocol && !field.as_html;
     const linked = field.link_to_record || legacyLink;
     return (
       <Value

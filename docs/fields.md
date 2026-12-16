@@ -240,6 +240,40 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Options for booleans, text, dates, and selects
+
+```rust
+Field::boolean("approval")
+    .true_value("approved").false_value("pending").nil_as_indeterminate()
+Field::text("intro").as_html()
+Field::date("arrival")
+    .date_format("%d/%m/%Y")
+    .first_day_of_week(1)
+    .picker_options(DatePickerOptions::default()
+        .max_date("today")
+        .disabled_dates(&["2026-01-01"]))
+Field::select("region", &[("north", "North")]).blank_label("No region")
+Field::select_enum::<OrderStage>("stage").display_value()
+```
+
+Boolean mappings use two distinct text or integer values in the matching
+column. The form still uses a checkbox or toggle. The indicator distinguishes
+a missing value from an unchecked one. Dates use the field format on lists,
+Show, CSV, and history, with the station format as their fallback. Calendar
+limits apply to server writes as well as to dates chosen from the calendar.
+The first weekday starts at zero for Sunday. Relative `today` uses UTC.
+
+HTML text is cleaned before saving and when the panel reads it. CSV and
+history show the text. Use the existing `protocol` or `link_to_record` option
+for ordinary clickable labels.
+
+Use `include_blank(false)` to disallow clearing a select, or `blank_label`
+to name its empty choice. The label can be translated at
+`resources.<resource>.blank_choices.<field>`. `display_value` shows stored
+keys for an ordinary select or an enum, while its form keeps the labels.
+Use `select_enum` with a SeaORM `ActiveEnum` whose variants implement
+`serde::Serialize`.
+
 ### Arrays
 
 ```rust

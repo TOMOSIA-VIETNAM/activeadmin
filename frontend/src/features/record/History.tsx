@@ -1,3 +1,4 @@
+import { dayText } from '../../lib/datetime';
 import { arrayWords } from '../../fields/values/array';
 import { areaWords } from '../../fields/values/area';
 import { enabledKeys } from '../../fields/values/booleanGroup';
@@ -79,12 +80,14 @@ export function words(field: Field, value: unknown, named: Named, record: Record
     case 'datetime':
     case 'stamp':
       return moment(String(value));
+    case 'date':
+      return dayText(String(value), locale(), field.date_format);
     case 'boolean':
       return t(value ? 'values.true_label' : 'values.false_label');
     case 'select':
     case 'status':
     case 'country':
-      return field.options.find((o) => o.value === value)?.label ?? String(value);
+      return field.select_display_value ? String(value) : field.options.find((o) => o.value === value)?.label ?? String(value);
     case 'belongs_to':
       return named(field, value as Id);
     case 'file':

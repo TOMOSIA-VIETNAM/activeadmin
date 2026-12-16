@@ -49,6 +49,7 @@ function Single({ field, row, recordUrl, large, interactive = true }: ValueProps
   }
   const formatted = row._formatted?.[field.key];
   if (formatted !== undefined) {
+    if (field.as_html) return <span dangerouslySetInnerHTML={{ __html: formatted }} />;
     return <span className={field.kind === 'textarea' ? 'whitespace-pre-wrap' : ''}>{formatted}</span>;
   }
   const show = interactive && componentFor(field)?.show;

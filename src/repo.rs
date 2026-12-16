@@ -79,6 +79,7 @@ pub(crate) enum Filter {
 pub(crate) trait Repo: Send + Sync {
     /// `None` when the entity has no such column, else whether it's nullable.
     fn nullable(&self, column: &str) -> Option<bool>;
+    fn column_type(&self, column: &str) -> Option<ColumnType>;
     fn table(&self) -> String;
     /// The smallest and largest value of an integer column, else `None`.
     fn integer_range(&self, column: &str) -> Option<(i128, i128)>;
@@ -376,7 +377,10 @@ fn holds<C: ColumnTrait>(backend: DatabaseBackend, column: C, text: &str) -> Exp
 }
 
 /// Convert submitted JSON into column values, for the submitted columns only.
-fn values<E, A>(mut input: Map<String, Value>) -> Result<Vec<(E::Column, sea_orm::Value)>, DbErr>
+fn values<E, A>(
+    mut input: Map<String, Value>,
+    before: Option<Value>,
+) -> Result<Vec<(E::Column, sea_orm::Value)>, DbErr>
 where
     E: EntityTrait,
     E::Model: Serialize + DeserializeOwned + IntoActiveModel<A>,
@@ -385,6 +389,12 @@ where
     let submitted: Vec<E::Column> = E::Column::iter()
         .filter(|c| input.contains_key(c.json_key()))
         .collect();
+    // A partial update uses the current model's JSON for untouched columns.
+    // The active model's fallback values do not always deserialize as model enums.
+    if let Some(Value::Object(mut stored)) = before {
+        stored.append(&mut input);
+        input = stored;
+    }
     // `from_json` fills absent columns with defaults, but its default for a
     // date or time doesn't parse back. Give those a valid placeholder, which
     // is discarded below.
@@ -425,7 +435,7 @@ where
 {
     let mut input = Map::new();
     input.insert(column.json_key().to_string(), bound.clone());
-    let (_, value) = values::<E, A>(input)?
+    let (_, value) = values::<E, A>(input, None)?
         .pop()
         .ok_or_else(|| DbErr::Custom("filter on an unknown column".into()))?;
     let time = matches!(
@@ -522,6 +532,16 @@ where
 {
     fn nullable(&self, name: &str) -> Option<bool> {
         E::Column::from_str(name).ok().map(|c| c.def().is_null())
+    }
+
+    fn column_type(&self, name: &str) -> Option<ColumnType> {
+        Some(
+            E::Column::from_str(name)
+                .ok()?
+                .def()
+                .get_column_type()
+                .clone(),
+        )
     }
 
     fn table(&self) -> String {
@@ -897,7 +917,7 @@ where
         for name in blank.keys() {
             select = select.filter(column::<E>(name)?.is_null());
         }
-        for (column, value) in values::<E, A>(filled)? {
+        for (column, value) in values::<E, A>(filled, None)? {
             let value = column.save_as(Expr::val(value));
             select = select.filter(Expr::col(column.as_column_ref()).eq(value));
         }
@@ -938,7 +958,7 @@ where
         rows: &Rows,
     ) -> Result<Option<Value>, DbErr> {
         let mut active = A::new();
-        for (column, value) in values::<E, A>(input)? {
+        for (column, value) in values::<E, A>(input, None)? {
             active.set(column, value);
         }
         let transaction = db.begin().await?;
@@ -972,13 +992,14 @@ where
         let Some(model) = select.one(transaction).await? else {
             return Ok(Written::NotFound);
         };
+        let before = to_json(&model)?;
         if let Some((name, value)) = expected {
-            if to_json(&model)?[name] != *value {
+            if before[name] != *value {
                 return Ok(Written::Stale);
             }
         }
         let mut active: A = model.into_active_model();
-        for (column, value) in values::<E, A>(input)? {
+        for (column, value) in values::<E, A>(input, Some(before))? {
             active.set(column, value);
         }
         let row = to_json(&active.update(transaction).await?)?;
@@ -1071,7 +1092,7 @@ where
             input.insert(self.owner.clone(), owner.into());
             input.insert(self.other.clone(), (*other).into());
             let mut active = A::new();
-            for (column, value) in values::<E, A>(input)? {
+            for (column, value) in values::<E, A>(input, None)? {
                 active.set(column, value);
             }
             active.insert(&transaction).await?;

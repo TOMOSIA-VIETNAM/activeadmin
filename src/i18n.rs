@@ -216,6 +216,10 @@ impl Messages {
         translated.tooltip = text("tooltips", &field.tooltip);
         translated.label_help = text("label_help", &field.label_help);
         translated.placeholder = text("placeholders", &field.placeholder);
+        translated.select_blank_label = text("blank_choices", &field.select_blank_label);
+        if field.has_value_mapping() {
+            translated.default = field.default_for_form();
+        }
         translated.look.pairs.key_label = text("key_labels", &field.look.pairs.key_label);
         translated.look.pairs.value_label = text("value_labels", &field.look.pairs.value_label);
         translated.look.pairs.add_label = text("add_labels", &field.look.pairs.add_label);

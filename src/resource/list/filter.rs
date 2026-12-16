@@ -43,10 +43,12 @@ fn how(kind: Kind) -> Option<How> {
     match kind {
         Kind::Select | Kind::Status | Kind::Country => Some(How::Equals(|field, text| {
             let known = field.options.iter().any(|o| o.value == text);
-            known.then(|| text.into())
+            known.then(|| field.select_filter(text))
         })),
-        Kind::Boolean => Some(How::Equals(|_, text| {
-            text.parse::<bool>().ok().map(Value::from)
+        Kind::Boolean => Some(How::Equals(|field, text| {
+            text.parse::<bool>()
+                .ok()
+                .map(|yes| field.boolean_filter(yes))
         })),
         Kind::BelongsTo => Some(How::Equals(|_, text| {
             text.parse::<Id>().ok().map(Into::into)

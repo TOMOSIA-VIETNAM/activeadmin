@@ -140,7 +140,20 @@ impl Resource {
                 let format = field.formats.0[view as usize].as_ref()?;
                 let value = shown.get(&field.key)?;
                 let blank = value.is_null() || value == "";
-                (!blank).then(|| (field.key.clone(), format(value, record).into()))
+                (!blank).then(|| {
+                    let text = format(value, record);
+                    let text = if field.as_html {
+                        match view {
+                            View::Export => {
+                                super::rich_text::plain_text(&super::rich_text::clean(&text))
+                            }
+                            _ => super::rich_text::clean(&text),
+                        }
+                    } else {
+                        text
+                    };
+                    (field.key.clone(), text.into())
+                })
             })
             .collect();
         if !formatted.is_empty() {

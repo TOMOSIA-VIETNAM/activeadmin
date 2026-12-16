@@ -1,3 +1,4 @@
+import { calendarDate } from '../widgets/DatePicker';
 import { arrayInput } from '../widgets/Array';
 import { areaInput } from '../widgets/Area';
 import { locationInput } from '../widgets/Location';
@@ -41,7 +42,7 @@ export const takes: Record<Kind, Take> = {
   location: locationInput,
   area: areaInput,
   array: arrayInput,
-  date: typed,
+  date: calendarDate,
   time,
   tags,
   password,

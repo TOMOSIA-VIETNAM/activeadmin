@@ -82,7 +82,7 @@ impl Resource {
             let default = field.default.as_ref().filter(|_| write == Write::Create);
             if !field.writable() {
                 if let Some(default) = default {
-                    clean.insert(field.key.clone(), default.clone());
+                    clean.insert(field.key.clone(), field.storage_value(default.clone()));
                 }
                 continue;
             }
@@ -157,7 +157,7 @@ impl Resource {
                     if strays {
                         return Err("errors.invalid".into());
                     }
-                    Ok(self.as_column_takes(field, value))
+                    Ok(self.as_column_takes(field, field.storage_value(value)))
                 });
             match accepted {
                 Ok(value) => {
@@ -197,6 +197,8 @@ impl Field {
         if self.kind == Kind::Password {
             return is_blank(Some(sent));
         }
+        let presented = self.option_value(stored);
+        let stored = &*presented;
         let plain = |value: &Value| match value {
             Value::Null => String::new(),
             Value::String(text) => text.clone(),
@@ -409,6 +411,10 @@ impl Field {
         // around nothing is blank.
         let cleaned;
         let value = match (self.kind, value) {
+            (Kind::Text, Some(Value::String(html))) if self.as_html => {
+                cleaned = rich_text::clean(html).into();
+                Some(&cleaned)
+            }
             (Kind::RichText, Some(Value::String(html))) => {
                 let safe = self.clean_html(html);
                 let empty = rich_text::plain_text(&safe).is_empty() && !safe.contains("<img ");
@@ -418,6 +424,9 @@ impl Field {
             _ => value,
         };
         let blank = is_blank(value);
+        if blank && self.select_blank == Some(false) {
+            return Err("errors.required");
+        }
         // An untouched checkbox sends nothing: that's "no".
         if blank && self.kind == Kind::Boolean && !nullable {
             return Ok(Value::Bool(false));
@@ -456,7 +465,20 @@ impl Field {
                 .map(str::trim)
                 .filter(|v| is_email(v))
                 .map(Value::from),
-            Kind::Date => value.as_str().filter(|v| is_date(v)).map(Value::from),
+            Kind::Date => {
+                let day = value
+                    .as_str()
+                    .filter(|day| is_date(day))
+                    .ok_or("errors.invalid")?;
+                if self
+                    .date_picker
+                    .as_ref()
+                    .is_some_and(|picker| !picker.allows(day))
+                {
+                    return Err("errors.date_picker");
+                }
+                Some(day.into())
+            }
             Kind::Time => value.as_str().and_then(time_of_day).map(Value::from),
             Kind::Datetime => value.as_str().and_then(utc).map(Value::from),
             Kind::Color => Self::as_color(value),
@@ -516,10 +538,10 @@ impl Field {
                 _ => None,
             },
             Kind::BelongsTo => Id::from_json(value).map(Value::from),
-            Kind::Boolean => value.is_boolean().then(|| value.clone()),
+            Kind::Boolean => self.boolean_value(value).map(Value::from),
             // What suits this record is asked for afterwards, by `unoffered`.
-            Kind::Select | Kind::Status => value
-                .as_str()
+            Kind::Select | Kind::Status => self
+                .select_key(value)
                 .filter(|v| {
                     !self.depends_on.is_empty() || self.options.iter().any(|o| o.value == *v)
                 })

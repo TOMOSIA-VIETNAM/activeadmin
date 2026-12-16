@@ -312,6 +312,8 @@ fn words(
             })
             .collect::<Vec<_>>()
             .join("; "),
+        (Kind::Select, _) if field.select_display_value => plain(value),
+        (Kind::Text, Value::String(html)) if field.as_html => rich_text::plain_text(html),
         (Kind::Select | Kind::Status | Kind::Country, Value::String(key)) => field
             .options
             .iter()
@@ -326,7 +328,12 @@ fn words(
             &[],
         ),
         (Kind::Datetime, Value::String(at)) => display.moment(at).unwrap_or_else(|| at.clone()),
-        (Kind::Date, Value::String(day)) => display.day(day).unwrap_or_else(|| day.clone()),
+        (Kind::Date, Value::String(day)) => field
+            .date_format
+            .as_deref()
+            .and_then(|format| Display::formatted_day(day, format))
+            .or_else(|| display.day(day))
+            .unwrap_or_else(|| day.clone()),
         (Kind::File | Kind::Files, _) => field
             .files_in(value)
             .iter()
