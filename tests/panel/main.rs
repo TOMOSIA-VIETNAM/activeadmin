@@ -104,6 +104,7 @@ mod status_page;
 mod tags;
 mod through;
 mod time;
+mod translations;
 mod trash;
 mod undoable_delete;
 mod user_columns;

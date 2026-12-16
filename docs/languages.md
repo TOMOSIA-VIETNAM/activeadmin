@@ -59,3 +59,44 @@ stops `mount` and identifies the locale file and key.
 The panel shows the notice after saving a record form or deleting one record.
 Failure notices keep the server's details and field errors. Bulk actions have
 their own result summaries.
+
+## Content in several languages
+
+The above is the panel's words. To keep a record's own text in several languages,
+make a field translatable:
+
+```rust
+Field::text("title").required().translatable(&["en", "vi"])
+Field::textarea("summary").translatable(&["en", "vi"])
+```
+
+Its column is JSON, `{"en": "Hello", "vi": "Xin chào"}`; in a Loco migration
+that's `json` (or `json_null`). Works for `text`, `textarea`, `markdown` and
+`rich_text` fields. The languages are the field's, apart from the panel's: use
+any codes you like, and the first is the default.
+
+- The form has a tab for each language, and marks those still empty.
+- `required`, and a column that can't be empty, ask for the default language only.
+  A language left blank is left out of the value.
+- Every language that has text is held to the field's other rules, such as
+  `max_len`, `validate` and `rich_text` clean-up, and an error says which.
+- The list and the record's page show the language the panel is in, else the
+  default, else the first that has anything.
+- `searchable` looks in every language (and in the language codes of the JSON, so
+  a search for `vi` also finds every record that has a Vietnamese text).
+- A CSV or Excel export has a column for each language, `Title (en)`,
+  `Title (vi)`; JSON exports keep the stored object.
+- The history shows each language.
+
+Over the API the value is that object. A `PUT` or `PATCH` that sends it replaces
+the whole of it, so send every language to keep. A language the field doesn't
+declare, or a value that isn't text, is refused.
+
+`mount` refuses `translatable` on other kinds of field, on a column that isn't
+JSON, with no languages or a repeated one, and together with `sortable`,
+`filterable`, `unique`, `default` or editing in the list: none of those make
+sense for a value that's an object.
+
+Anything else of yours that reads the column as text sees the object: a
+`belongs_to` label, `format`, a `before_save` hook, your own pages. Choose the
+language there yourself.

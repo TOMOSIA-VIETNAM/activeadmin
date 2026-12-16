@@ -131,24 +131,33 @@ impl Resource {
         display: &Display,
         columns: &[String],
     ) -> Table {
-        let fields: Vec<_> = columns
+        // A column for each language of a translatable field.
+        let fields: Vec<(Option<Field>, Option<&str>)> = columns
             .iter()
-            .filter_map(|key| {
+            .flat_map(|key| {
                 if key == "id" {
-                    Some(None)
-                } else {
-                    self.exported()
-                        .find(|f| &f.key == key)
-                        .map(|f| Some(messages.field(self, f)))
+                    return vec![(None, None)];
                 }
+                let Some(found) = self.exported().find(|f| &f.key == key) else {
+                    return Vec::new();
+                };
+                let field = messages.field(self, found);
+                if found.translations.is_empty() {
+                    return vec![(Some(field), None)];
+                }
+                found
+                    .translations
+                    .iter()
+                    .map(|language| (Some(field.clone()), Some(language.as_str())))
+                    .collect()
             })
             .collect();
         let head = fields
             .iter()
-            .map(|field| {
-                field
-                    .as_ref()
-                    .map_or_else(|| "ID".to_string(), |f| f.label.clone())
+            .map(|(field, language)| match (field, language) {
+                (None, _) => "ID".to_string(),
+                (Some(f), None) => f.label.clone(),
+                (Some(f), Some(language)) => format!("{} ({language})", f.label),
             })
             .collect();
         let rows = rows
@@ -156,13 +165,21 @@ impl Resource {
             .map(|row| {
                 fields
                     .iter()
-                    .map(|f| {
+                    .map(|(f, language)| {
                         let Some(f) = f else {
                             return Cell {
                                 text: row["id"].to_string().trim_matches('"').to_string(),
                                 is_text: !row["id"].is_number(),
                             };
                         };
+                        // What the language holds.
+                        if let Some(language) = language {
+                            let text = row[&f.key][language].as_str().unwrap_or_default();
+                            return Cell {
+                                text: text.to_string(),
+                                is_text: true,
+                            };
+                        }
                         let value = &row[&f.key];
                         // The app's own words are text, whatever the value was.
                         if let Some(text) = row["_formatted"][&f.key].as_str() {

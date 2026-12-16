@@ -84,6 +84,15 @@ impl Resource {
                 }
                 continue;
             }
+            if !field.translations.is_empty() {
+                match self.check_translations(field, submitted.or(default), nullable, messages) {
+                    Ok(value) => {
+                        clean.insert(field.key.clone(), value);
+                    }
+                    Err(found) => errors.extend(found),
+                }
+                continue;
+            }
             if field.kind == Kind::Repeater {
                 match self.check_items(field, submitted.or(default), nullable, messages) {
                     Ok(items) => {
