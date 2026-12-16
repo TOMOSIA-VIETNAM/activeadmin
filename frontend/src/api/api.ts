@@ -232,6 +232,16 @@ export type Chart = {
   labels: string[];
   series: { label: string; values: (number | null)[] }[];
 };
+export type RecentAction = {
+  key: Id;
+  record: Id;
+  title: string | null;
+  resource: string;
+  resource_label: string;
+  action: string;
+  label: string | null;
+  at: string;
+};
 export type Card = {
   key: string;
   label: string;
@@ -250,7 +260,8 @@ export type Card = {
     | { bars: Bar[] }
     | { table: TableCard }
     | { list: ListCard }
-    | { chart: Chart; empty: string };
+    | { chart: Chart; empty: string }
+    | { recent_actions: RecentAction[]; empty: string };
 };
 export type DiscreetItem =
   | { kind: 'id' }

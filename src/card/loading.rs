@@ -64,6 +64,12 @@ impl Loading {
                 "`refresh_every` needs an interval from 1 to 2147483647 milliseconds".into(),
             );
         }
+        if self.ttl.is_some() && matches!(source, Source::RecentActions) {
+            return Err(
+                "recent actions must check current access on each load and cannot use `cache_for`"
+                    .into(),
+            );
+        }
         if self
             .ttl
             .is_some_and(|ttl| ttl.is_zero() || Instant::now().checked_add(ttl).is_none())

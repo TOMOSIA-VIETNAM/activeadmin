@@ -35,6 +35,7 @@ pub(crate) enum Source {
     Chart(Arc<ChartLoad>),
     Table(TableCard),
     List(ListCard),
+    RecentActions,
 }
 
 #[derive(Serialize)]
@@ -112,6 +113,12 @@ impl Card {
                 })
             })),
         )
+    }
+
+    /// Show the signed-in user's latest actions on records they may still open.
+    /// Register this dashboard card on a station that keeps history.
+    pub fn recent_actions() -> Self {
+        Self::new("recent_actions", "", Source::RecentActions)
     }
 
     fn new(key: &str, label: &str, source: Source) -> Self {

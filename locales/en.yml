@@ -157,6 +157,9 @@ dashboard:
   refresh_labeled: "Refresh %{label}"
   card_range: "Range for %{label}"
   invalid_range: "Choose one of the available ranges."
+  recent_actions: "My recent actions"
+  recent_actions_empty: "No recent actions."
+  recent_action_other: "Acted on a record"
   resource_cards: Record summaries
   no_cards: No dashboard cards to display.
   metric_comparison: "%{change} vs. previous period"

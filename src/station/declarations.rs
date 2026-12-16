@@ -213,6 +213,15 @@ impl Station {
 
     fn check_history(&self) -> Result<()> {
         let Some(history) = &self.history else {
+            if self
+                .cards
+                .iter()
+                .any(|card| matches!(card.source, crate::card::Source::RecentActions))
+            {
+                return Err(Error::Message(
+                    "admin card `recent_actions` needs `Station::history`".into(),
+                ));
+            }
             return Ok(());
         };
         if let Some(column) = std::iter::once("id")

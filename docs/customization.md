@@ -192,6 +192,26 @@ Resource-backed tables and lists check current row permissions even on a cache
 hit. Failed loads can be retried. Loading declarations with invalid durations
 or range options fail when the panel mounts.
 
+### My recent actions
+
+Add `Card::recent_actions()` to a station that already configures
+[`Station::history`](records.md#history). The card shows up to ten of the
+signed-in user's most recent recorded actions on records they can still open.
+It links only to live records allowed by the resource's read and row rules.
+If several resources share a table, the link uses the first declared resource
+that permits the record. The card shows the action, current record title,
+resource, and time. Field changes remain on the record's History panel. The card checks access
+again each time it loads. It supports manual refresh, polling, and lazy loading.
+
+```rust
+Station::new("Shop")
+    .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+    .card(Card::recent_actions())
+```
+
+The card uses the panel's language. Override its title under
+`cards.recent_actions` and its empty state under `card_empty.recent_actions`.
+
 ## Cards on resource pages
 
 Use `Resource::card` to put a metric above a resource's list (Index) or record

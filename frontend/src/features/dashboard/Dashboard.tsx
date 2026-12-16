@@ -1,6 +1,7 @@
 import PageTitle from '../../components/PageTitle';
 import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type Resource, request } from '../../api/api';
+import RecentActions from './RecentActions';
 import { RecordList, RecordTable } from './RecordCards';
 import { formatMetric, formatMetricChange } from './metric';
 import { useDashboardCard } from './useDashboardCard';
@@ -84,6 +85,7 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
       {shown.error && <p role="alert" className="mt-2 text-sm text-red-600">{shown.error}</p>}
       {data && 'value' in data && <Metric value={data.value} display={data.display} />}
       {data && 'bars' in data && <Bars bars={data.bars} />}
+      {data && 'recent_actions' in data && <RecentActions items={data.recent_actions} empty={data.empty} />}
       {data && 'table' in data && <RecordTable label={label} table={data.table} />}
       {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
       {chart && (
