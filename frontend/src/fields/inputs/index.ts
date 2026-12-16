@@ -49,4 +49,5 @@ export const takes: Record<Kind, Take> = {
   range,
   stars: starsInput,
   external_image: externalImageInput,
+  gravatar: externalImageInput,
 };

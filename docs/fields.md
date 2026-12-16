@@ -133,6 +133,24 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Avatars
+
+```rust
+Field::gravatar("email").avatar_size(48)
+Field::avatar("avatar_url").avatar_rounded(false)
+    .avatar_fallback("https://images.example.com/default.png")
+```
+
+Use `.gravatar()` on a text column with email addresses, or `.avatar()` on a
+text column with HTTP or HTTPS image URLs. The underlying email or URL stays
+readable in CSV and history. Avatars default to 32 pixels and are rounded.
+A missing or failed image displays the configured fallback, then a user icon.
+
+On HTTPS and localhost, the browser sends the SHA-256 hash of the normalized
+email to Gravatar when rendering a Gravatar field. If the panel uses a strict
+content security policy, allow `https://gravatar.com` in its image sources,
+along with any custom avatar and fallback hosts.
+
 ### External images
 
 ```rust
@@ -140,7 +158,7 @@ Field::external_image("avatar_url").image_size(64, 64, 8)
 ```
 
 Store an absolute HTTP or HTTPS URL in a text column. Images appear on lists
-and record pages, and forms show a preview when the URL input loses focus.
+and record pages, and forms refresh the preview shortly after typing.
 The image defaults to 40 by 40 pixels with square corners. Use
 `.image_size(width, height, radius)` to customize it. Include the field in
 `.mobile_card(&["avatar_url", ...])` to display it in a card list.

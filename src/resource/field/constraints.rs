@@ -225,7 +225,11 @@ impl Field {
     /// What's wrong with the rules declared on this field, if anything.
     pub(crate) fn bad_constraint(&self) -> Option<String> {
         let rules = &self.constraints;
-        if let Some(wrong) = self.bad_image().or_else(|| self.bad_stars()) {
+        if let Some(wrong) = self
+            .bad_image()
+            .or_else(|| self.bad_stars())
+            .or_else(|| self.bad_avatar())
+        {
             return Some(wrong.into());
         }
         if self.kind == Kind::Stars && (rules.min.is_some() || rules.step.is_some()) {

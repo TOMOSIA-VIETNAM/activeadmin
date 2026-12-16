@@ -250,7 +250,7 @@ fn is_blank(value: Option<&Value>) -> bool {
 }
 
 /// `name@domain`, without spaces. Anything stricter rejects real addresses.
-fn is_email(text: &str) -> bool {
+pub(super) fn is_email(text: &str) -> bool {
     !text.contains(char::is_whitespace)
         && text.split_once('@').is_some_and(|(name, domain)| {
             !name.is_empty() && !domain.is_empty() && !domain.contains('@')
@@ -411,7 +411,7 @@ impl Field {
                 .as_object()
                 .filter(|pairs| self.fits_pairs(pairs))
                 .map(|_| value.clone()),
-            Kind::Email => value
+            Kind::Email | Kind::Gravatar => value
                 .as_str()
                 .map(str::trim)
                 .filter(|v| is_email(v))

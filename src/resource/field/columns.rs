@@ -23,7 +23,9 @@ impl Resource {
                 }
                 Kind::Stamp if self.repo.time_zoned(column).is_none() => Some("a timestamp"),
                 Kind::Color | Kind::Status if !self.repo.is_text(column) => Some("a text"),
-                Kind::ExternalImage if !self.repo.is_text(column) => Some("a text"),
+                Kind::ExternalImage | Kind::Gravatar if !self.repo.is_text(column) => {
+                    Some("a text")
+                }
                 Kind::Stars if !self.repo.is_numeric(column) => Some("a numeric"),
                 Kind::Money if self.repo.integer_range(column).is_none() => Some("an integer"),
                 kind if kind.is_stored_as_json() && !self.repo.is_json(column) => Some("a JSON"),

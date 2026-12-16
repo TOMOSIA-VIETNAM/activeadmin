@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Field } from '../../api/api';
 import { t } from '../../lib/i18n';
+import Icon from '../../components/Icon';
 import { boxOf, type Take } from '../inputs/types';
 import type { Show } from '../shown/types';
 
@@ -16,6 +17,7 @@ function imageUrl(value: unknown): string | undefined {
 }
 
 function Preview({ field, value }: { field: Field; value: unknown }) {
+  if (field.avatar) return <AvatarPreview field={field} value={value} />;
   const src = imageUrl(value);
   if (!src) return <span className="text-sm text-slate-500">{t('external_image.unavailable', { field: field.label })}</span>;
   return <RemoteImage key={src} src={src} field={field} />;
@@ -40,7 +42,12 @@ function RemoteImage({ field, src }: { field: Field; src: string }) {
   );
 }
 
-export const externalImageValue: Show = ({ field, value }) => <Preview field={field} value={value} />;
+export const externalImageValue: Show = Object.assign(
+  ({ field, value }: Parameters<Show>[0]) => <Preview field={field} value={value} />,
+  { blank: (field: Field) => field.avatar
+    ? <AvatarPreview field={field} value={undefined} />
+    : <span className="text-slate-400">—</span> },
+);
 
 export const externalImageInput: Take = ({ field, value, onChange }) => (
   <ImageInput field={field} value={value} onChange={onChange} />
@@ -48,18 +55,75 @@ export const externalImageInput: Take = ({ field, value, onChange }) => (
 
 function ImageInput({ field, value, onChange }: { field: Field; value: unknown; onChange: (value: string) => void }) {
   const text = String(value ?? '');
-  const [typing, setTyping] = useState(false);
+  const [preview, setPreview] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setPreview(text), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
   return (
     <div className="space-y-2">
       <input
         {...boxOf(field)}
-        type="url"
+        type={field.kind === 'gravatar' ? 'email' : 'url'}
         value={text}
-        onFocus={() => setTyping(true)}
-        onBlur={() => setTyping(false)}
         onChange={(event) => onChange(event.target.value)}
       />
-      {!typing && text.trim() && <Preview field={field} value={text} />}
+      {(preview.trim() || field.avatar) && <Preview field={field} value={preview} />}
     </div>
+  );
+}
+
+function AvatarPreview({ field, value }: { field: Field; value: unknown }) {
+  const email = field.kind === 'gravatar' && typeof value === 'string' ? value.trim().toLowerCase() : '';
+  const [hashed, setHashed] = useState<{ email: string; hash?: string }>();
+  const canHash = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && Boolean(globalThis.crypto?.subtle);
+  useEffect(() => {
+    if (!canHash) return;
+    let stale = false;
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(email)).then((bytes) => {
+      if (stale) return;
+      const hash = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      setHashed({ email, hash });
+    }).catch(() => { if (!stale) setHashed({ email }); });
+    return () => { stale = true; };
+  }, [email, canHash]);
+
+  const size = field.avatar?.size ?? 32;
+  const hash = hashed?.email === email ? hashed.hash : undefined;
+  const src = field.kind === 'gravatar'
+    ? hash ? `https://gravatar.com/avatar/${hash}?d=404&s=${Math.min(size, 2048)}` : undefined
+    : imageUrl(value);
+  return <AvatarImage key={src} src={src} field={field} size={size} pending={canHash && hashed?.email !== email} />;
+}
+
+function AvatarImage({ field, src, size, pending }: { field: Field; src?: string; size: number; pending: boolean }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const fallback = pending ? undefined : imageUrl(field.avatar?.fallback);
+  const picture = [src, fallback].find((url) => url && !failed.includes(url));
+  const shape = field.avatar?.rounded ? 'rounded-full' : '';
+  if (!picture) {
+    return (
+      <span
+        role="img"
+        aria-label={t('external_image.avatar_unavailable', { field: field.label })}
+        className={`inline-flex items-center justify-center bg-slate-100 text-slate-500 ${shape}`}
+        style={{ width: size, height: size }}
+      >
+        <Icon name="user" />
+      </span>
+    );
+  }
+  return (
+    <img
+      src={picture}
+      alt={field.label}
+      width={size}
+      height={size}
+      className={`inline-block max-w-full object-cover ${shape}`}
+      style={{ aspectRatio: '1', height: 'auto' }}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setFailed((current) => [...current, picture])}
+    />
   );
 }

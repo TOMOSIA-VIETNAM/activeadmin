@@ -52,4 +52,5 @@ export const shows: Record<Kind, Show | undefined> = {
   range,
   stars: starsValue,
   external_image: externalImageValue,
+  gravatar: externalImageValue,
 };
