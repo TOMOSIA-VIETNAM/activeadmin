@@ -62,7 +62,7 @@ timestamps and links on record pages.
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
-| [Your own UI](docs/customization.md) | [Dashboard card layout](docs/customization.md#card-layout), your own pages and field components. |
+| [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components and [custom styles](docs/customization.md#custom-styles). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
 The [form guide](docs/forms.md#after-saving) covers save destinations and
