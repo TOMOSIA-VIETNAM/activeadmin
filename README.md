@@ -55,6 +55,25 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
+## Testing an action
+
+Enable Stationmaster's `testing` feature in your app's dev-dependency. With
+your Loco test context, configured panel, and a product fixture:
+
+```rust
+use stationmaster::testing::{ActionRequest, Client};
+
+let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
+let (status, result) = admin.action("products", "publish", ActionRequest {
+    ids: &[product_id.into()],
+    ..ActionRequest::default()
+}).await?;
+assert!(status.is_success(), "{result}");
+```
+
+See [Testing the panel](docs/testing.md) for list and create requests, action
+inputs, and authentication setup.
+
 ## Development
 
 ```sh

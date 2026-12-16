@@ -29,6 +29,8 @@ mod page;
 mod repo;
 mod resource;
 mod station;
+#[cfg(feature = "testing")]
+pub mod testing;
 mod web;
 mod write;
 

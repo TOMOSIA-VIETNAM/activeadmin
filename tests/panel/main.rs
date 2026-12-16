@@ -3,6 +3,8 @@
 //! One module per feature; what they share is in `support`.
 
 mod support;
+#[cfg(feature = "testing")]
+mod testing;
 
 mod access;
 mod action_confirmation;

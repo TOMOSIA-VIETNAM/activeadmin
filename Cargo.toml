@@ -10,6 +10,9 @@ repository = "https://github.com/tungnt1203/stationmaster"
 [workspace]
 members = ["cli"]
 
+[features]
+testing = ["dep:tower", "dep:url"]
+
 [dependencies]
 base64 = "0.22"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db"] }
@@ -29,6 +32,8 @@ futures-util = { version = "0.3", default-features = false, features = ["alloc"]
 infer = "0.22.0"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 chrono-tz = "0.10"
+tower = { version = "0.5", features = ["util"], optional = true }
+url = { version = "2", optional = true }
 
 [dev-dependencies]
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core"] }
