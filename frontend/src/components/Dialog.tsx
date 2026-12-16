@@ -4,14 +4,14 @@ import { t } from '../lib/i18n';
 type Props = {
   title: string;
   /** What the button that goes ahead is called. */
-  submit: string;
-  submitDisabled: boolean;
+  submit?: string;
+  submitDisabled?: boolean;
   /** The button that goes ahead is red. */
   danger?: boolean;
   wide?: boolean;
   /** A click outside closes it. */
   closesOnBackdrop?: boolean;
-  onSubmit: () => void;
+  onSubmit?: () => void;
   onCancel: () => void;
   children: ReactNode;
 };
@@ -37,7 +37,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
 
   const send = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit();
+    onSubmit?.();
   };
 
   return (
@@ -57,8 +57,8 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
         <h2 className="text-lg font-semibold">{title}</h2>
         {children}
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onCancel}>{t('actions.cancel')}</button>
-          <button type="submit" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit}</button>
+          <button type="button" className="btn" onClick={onCancel}>{t(submit ? 'actions.cancel' : 'actions.close')}</button>
+          {submit && <button type="submit" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit}</button>}
         </div>
       </form>
     </dialog>

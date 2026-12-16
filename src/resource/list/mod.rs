@@ -3,6 +3,7 @@
 
 mod bulk;
 mod custom_filter;
+mod distribution;
 mod export;
 mod filter;
 pub(crate) mod hierarchy;

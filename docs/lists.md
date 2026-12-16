@@ -340,6 +340,35 @@ CSV export uses the same search. Related lists apply column search within
 their parent record. Mount rejects individual search for fields that cannot
 be searched as database columns or are omitted from the list.
 
+## Column distributions
+
+Add `.summarizable()` to a text, select or status column to show a chart
+button in its list header.
+
+```rust
+Field::select("status", &[("draft", "Draft"), ("published", "Published")])
+    .filterable()
+    .summarizable()
+```
+
+The chart groups matching rows by stored value across every page. It follows
+search, filters, scopes and row permissions. A related list also limits the
+counts to its parent record. Choice labels follow the panel language. The chart
+shows up to 20 values with the highest counts and labels null or empty values
+as blank.
+
+Text fields need a text column. Select and status fields can use text, enums,
+or integers. The field must be on the Index and have consistent visibility
+across rows. You can still restrict it by user with `.visible_if(...)`.
+A display alias can use `.summarizable()` if its source meets the same
+visibility requirements.
+
+The API is `GET /admin/api/resources/{name}/summary/{field}`. Pass the same
+query parameters as the list. The response includes `values` (pairs of
+`value` and `count`, with values as strings or null) and `more` (whether more
+values matched). For a related list, append `/summary/{field}` to its list
+endpoint.
+
 ## Column summaries
 
 Use `.summary(...)` to show figures for the current page and all matching rows.

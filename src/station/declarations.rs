@@ -696,6 +696,7 @@ impl Resource {
     /// Each field suits its column and its own settings.
     fn check_fields(&self) -> Result<(), String> {
         self.check_summaries()?;
+        self.check_distributions()?;
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually
                 && (!field.on_index

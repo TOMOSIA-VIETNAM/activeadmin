@@ -79,6 +79,7 @@ export type Field = {
   filter_default: string | null;
   on_index: boolean;
   summaries?: Summary[];
+  summarizable?: boolean;
   link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   /** Each user may hide this column of the list. */

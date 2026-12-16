@@ -107,6 +107,10 @@ pub(crate) fn router(
             axum::routing::patch(views::modify).delete(views::remove),
         )
         .route("/resources/{name}/options/{field}", get(records::options))
+        .route(
+            "/resources/{name}/summary/{field}",
+            get(records::distribution),
+        )
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/roles", get(roles::list).post(roles::create))
@@ -148,6 +152,10 @@ pub(crate) fn router(
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",
+            get(records::related_distribution),
         )
         .route("/resources/{name}/{id}/preview", get(records::preview))
         .route(
