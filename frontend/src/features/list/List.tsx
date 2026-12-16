@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import PageTitle from '../../components/PageTitle';
 import useConfirm from '../../components/useConfirm';
 import Actions, { actionsOn } from '../actions/Actions';
@@ -23,7 +23,7 @@ import Scopes from './Scopes';
 import TrashButtons from './TrashButtons';
 import { href } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
-import { appliedCount, changed, type Values } from './filtering';
+import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
 import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
 import { withTrail } from '../record/relatedTrail';
 
@@ -68,13 +68,16 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     const own = resource.filters.map((f) => [f.key, f.default] as const);
     return Object.fromEntries([...fields, ...own].filter((one): one is [string, string] => one[1] !== null));
   };
-  const [filters, setFilters] = useState<Values>(() => ({
+  const [chosen, setFilters] = useState<Values>(() => ({
     // A link from a count asks for no defaults, to show what was counted.
     ...(start.get('defaults') === '0' ? {} : usualFilters(trashed)),
     ...Object.fromEntries(
       [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
     ),
   }));
+  // A filter that waits on another one that isn't set is not there: its value is left out.
+  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
+  const filters = useMemo(() => shownOnly(waits, chosen), [waits, chosen]);
   // The tab a list opens on; the trash shows everything.
   const usualScope = (inTrash: boolean) => (inTrash ? '' : (resource.default_scope ?? ''));
   const [scope, setScope] = useState(() => {

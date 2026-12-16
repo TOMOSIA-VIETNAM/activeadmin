@@ -65,6 +65,7 @@ export type Field = {
   filterable: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;
+  filter_when?: FilterWhen;
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
@@ -119,7 +120,11 @@ export type CustomFilter = {
   /** Whether several of them may be picked. */
   many: boolean;
   default: string | null;
+  /** Shown only while the filter `key` holds one of `values`. */
+  when: FilterWhen | null;
 };
+/** What a filter waits on before it is shown. */
+export type FilterWhen = { key: string; values: string[] };
 /** A box of words above a page. */
 export type Callout = {
   id: string;

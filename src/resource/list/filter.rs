@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use sea_orm::Value;
 use serde_json::{json, Map};
 
+use crate::resource::list::FilterWhen;
 use crate::resource::{
     field::{is_date, time_bound},
     Choice, Field, Kind, Resource,
@@ -130,6 +131,43 @@ impl Resource {
             if text.is_empty() {
                 continue;
             }
+            // What it waits on isn't set, so it isn't there to be set.
+            let waits = |when: &Option<FilterWhen>| {
+                when.as_ref().is_some_and(|w| {
+                    !w.holds(
+                        params
+                            .get(&format!("{PREFIX}{}", w.key))
+                            .map(String::as_str),
+                    )
+                })
+            };
+            let key_of = rest.split_once('.').map_or(rest, |(key, _)| key);
+            let hidden = self
+                .filters
+                .iter()
+                .find(|f| f.key == key_of)
+                .map(|f| &f.when)
+                .or_else(|| {
+                    self.fields
+                        .iter()
+                        .find(|f| f.key == key_of)
+                        .map(|f| &f.filter_when)
+                })
+                .is_some_and(waits);
+            if hidden {
+                let label = self.filters.iter().find(|f| f.key == key_of).map_or_else(
+                    || {
+                        self.fields
+                            .iter()
+                            .find(|f| f.key == key_of)
+                            .map_or_else(|| key_of.to_string(), |f| messages.field_label(self, f))
+                    },
+                    |f| messages.filter_label(self, &f.key, &f.label),
+                );
+                let message = messages.t("errors.invalid", &[("field", &label)]);
+                errors.insert(key_of.to_string(), message.into());
+                continue;
+            }
             if let Some(custom) = self.filters.iter().find(|f| f.key == rest) {
                 if let Some(condition) = custom.condition(text) {
                     filters.push((rest.to_string(), repo::Filter::Matches(condition)));
@@ -202,6 +240,67 @@ impl Resource {
         }
     }
 
+    /// Filters that wait on another one (`shown_when`) that isn't there, can't
+    /// be told apart from a range, or waits on them in turn.
+    fn wrong_waits(&self) -> Option<String> {
+        let waits = |key: &str| -> Option<(&str, &FilterWhen)> {
+            self.filters
+                .iter()
+                .find(|f| f.key == key)
+                .and_then(|f| f.when.as_ref().map(|w| (f.key.as_str(), w)))
+                .or_else(|| {
+                    self.fields
+                        .iter()
+                        .find(|f| f.key == key)
+                        .and_then(|f| f.filter_when.as_ref().map(|w| (f.key.as_str(), w)))
+                })
+        };
+        let all = self
+            .filters
+            .iter()
+            .filter_map(|f| f.when.as_ref().map(|w| (f.key.as_str(), w)))
+            .chain(
+                self.fields
+                    .iter()
+                    .filter_map(|f| f.filter_when.as_ref().map(|w| (f.key.as_str(), w))),
+            );
+        for (key, when) in all {
+            let other = &when.key;
+            let field = self.fields.iter().find(|f| &f.key == other);
+            let custom = self.filters.iter().any(|f| &f.key == other);
+            if other == key || !(custom || field.is_some_and(|f| f.filterable)) {
+                return Some(format!(
+                    "filter `{key}` is `shown_when` `{other}`, which isn't another of this \
+                     resource's filters"
+                ));
+            }
+            if field.is_some_and(|f| matches!(how(f.kind), Some(How::Range))) {
+                return Some(format!(
+                    "filter `{key}` is `shown_when` `{other}`, a range, which has no single value"
+                ));
+            }
+            if when.values.is_empty() || when.values.iter().any(|v| v.is_empty()) {
+                return Some(format!(
+                    "filter `{key}` is `shown_when` `{other}` with a blank or no value"
+                ));
+            }
+            // Waiting on one's own wait, in a circle, would never show any.
+            let mut at = other.as_str();
+            for _ in 0..=self.fields.len() + self.filters.len() {
+                match waits(at) {
+                    Some((_, next)) if next.key == key => {
+                        return Some(format!(
+                            "filters `{key}` and `{other}` wait on each other with `shown_when`"
+                        ));
+                    }
+                    Some((_, next)) => at = next.key.as_str(),
+                    None => break,
+                }
+            }
+        }
+        None
+    }
+
     /// Whether `text` is an id of the kind the column holds, or with `many`,
     /// ids separated by commas, each of them.
     fn ids_fit(&self, column: &str, text: &str, many: bool) -> bool {
@@ -239,6 +338,9 @@ impl Resource {
                     ));
                 }
             }
+        }
+        if let Some(wrong) = self.wrong_waits() {
+            return Some(wrong);
         }
         for filter in &self.filters {
             let key = &filter.key;

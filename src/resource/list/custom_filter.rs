@@ -9,6 +9,33 @@ use crate::resource::{access::Gate, field::Source, Choice, Choosing, Resource};
 
 type Make = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
 
+/// A filter shown only while another filter holds one of some values. Set by
+/// [`CustomFilter::shown_when`] and [`Field::filter_shown_when`](crate::Field::filter_shown_when).
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct FilterWhen {
+    /// The other filter's key: a column's or a custom filter's.
+    pub(crate) key: String,
+    pub(crate) values: Vec<String>,
+}
+
+impl FilterWhen {
+    pub(crate) fn new(key: &str, values: &[&str]) -> Self {
+        Self {
+            key: key.to_string(),
+            values: values.iter().map(ToString::to_string).collect(),
+        }
+    }
+
+    /// Whether `other`, what the other filter is set to (several values
+    /// separated by `,`), holds one of the values.
+    pub(crate) fn holds(&self, other: Option<&str>) -> bool {
+        other
+            .unwrap_or_default()
+            .split(',')
+            .any(|one| !one.is_empty() && self.values.iter().any(|v| v == one))
+    }
+}
+
 /// A filter on the list that runs your own condition.
 ///
 /// ```ignore
@@ -37,6 +64,8 @@ pub struct CustomFilter {
     pub(crate) source: Option<Source>,
     /// Set by [`CustomFilter::visible_if`].
     pub(crate) see: Option<Gate>,
+    /// Set by [`CustomFilter::shown_when`].
+    pub(crate) when: Option<FilterWhen>,
     condition: Make,
 }
 
@@ -59,6 +88,7 @@ impl CustomFilter {
             default: None,
             source: None,
             see: None,
+            when: None,
             condition: Arc::new(condition),
         }
     }
@@ -113,6 +143,24 @@ impl CustomFilter {
         self
     }
 
+    /// Show this filter only while another filter, a column's or one of your
+    /// own, is set to one of `values`. Otherwise it isn't drawn, its value is
+    /// forgotten, and a request that sets it is refused.
+    ///
+    /// ```ignore
+    /// CustomFilter::text("refund_reason", "Reason", reason)
+    ///     .shown_when("status", &["refunded"])
+    /// ```
+    ///
+    /// A filter that takes several counts if any of them is among `values`.
+    /// The other filter has to exist and not be a range, and two filters can't
+    /// wait on each other: `mount` refuses those.
+    #[must_use]
+    pub fn shown_when(mut self, key: &str, values: &[&str]) -> Self {
+        self.when = Some(FilterWhen::new(key, values));
+        self
+    }
+
     /// A list of `(value, label)` choices, any number of which may be picked.
     /// `condition` is given those picked, at least one, each among `choices`.
     /// A value can't hold a `,`.
@@ -135,6 +183,37 @@ impl CustomFilter {
         Self {
             many: true,
             ..Self::select(key, label, choices, split)
+        }
+    }
+
+    /// [`multi_select`](CustomFilter::multi_select) with choices the app works
+    /// out, as [`select_from`](CustomFilter::select_from) does. `condition` is
+    /// given those picked, at least one, each among the choices offered to that
+    /// user. A value can't hold a `,`, and there is no
+    /// [`default`](CustomFilter::default).
+    ///
+    /// ```ignore
+    /// CustomFilter::multi_select_from(
+    ///     "warehouse",
+    ///     "Warehouse",
+    ///     |choosing| async move { warehouses_of(&choosing.ctx.db, &choosing.user_pid).await },
+    ///     |picked| {
+    ///         picked.iter().fold(Condition::any(), |any, w| any.add(products::Column::Warehouse.eq(*w)))
+    ///     },
+    /// )
+    /// ```
+    pub fn multi_select_from<C, Fut, F>(key: &str, label: &str, choices: C, condition: F) -> Self
+    where
+        C: Fn(Choosing) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Vec<(String, String)>> + Send + 'static,
+        F: Fn(&[&str]) -> Condition + Send + Sync + 'static,
+    {
+        let split = move |text: &str| condition(&text.split(',').collect::<Vec<_>>());
+        Self {
+            many: true,
+            choices: Some(Vec::new()),
+            source: Some(Source::new(choices)),
+            ..Self::select(key, label, &[], split)
         }
     }
 
@@ -161,6 +240,7 @@ impl CustomFilter {
             default: None,
             source: None,
             see: None,
+            when: None,
             condition: Arc::new(condition),
         }
     }

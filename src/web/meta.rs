@@ -152,6 +152,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     "choices": choices,
                     "many": f.many,
                     "default": f.default,
+                    "when": f.when,
                 })
             })
             .collect();
