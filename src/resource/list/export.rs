@@ -290,6 +290,7 @@ fn words(
             .map(plain)
             .collect::<Vec<_>>()
             .join("; "),
+        (Kind::Range, Value::Array(ends)) => ends.iter().map(plain).collect::<Vec<_>>().join(" – "),
         (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),
         (Kind::MultiSelect, Value::Array(chosen)) => chosen
             .iter()

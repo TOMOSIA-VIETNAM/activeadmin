@@ -8,6 +8,7 @@ use super::bar::Bar;
 use super::key_value::Pairs;
 use super::layout::Width;
 use super::repeater::Items;
+use super::slider::Slider;
 use crate::resource::{Field, Kind, Language};
 
 /// What a value links to, for [`Field::protocol`].
@@ -46,6 +47,9 @@ pub(crate) struct Look {
     /// Set by [`Field::progress`] and its neighbours.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bar: Option<Bar>,
+    /// Set by [`Field::slider`] and [`Field::slider_range`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) slider: Option<Slider>,
 }
 
 impl Field {
@@ -101,7 +105,7 @@ impl Field {
         let look = &self.look;
         if look.toggle && self.kind != Kind::Boolean {
             Some("only a `boolean` can be a `toggle`")
-        } else if let Some(why) = self.bad_bar() {
+        } else if let Some(why) = self.bad_bar().or_else(|| self.bad_slider()) {
             Some(why)
         } else if look.protocol.is_some() && self.kind != Kind::Text {
             Some("only `text` takes a `protocol`")

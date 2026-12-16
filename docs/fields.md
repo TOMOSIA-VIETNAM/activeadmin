@@ -308,6 +308,41 @@ one. The form adds a slider beside the number box; it moves by the field's
 `mount` refuses a bar on anything but a number, a `full_at` of 0 or less, a
 step without a label, two steps at one number, and a step beyond the full mark.
 
+### Slider
+
+A number picked on a slider, with its figure beside it:
+
+```rust
+Field::slider("discount", 0, 100).step(5)
+```
+
+It is a `number` in every other way: stored, typed, filtered and exported as
+one, and the list shows the figure. The server holds the value to the same
+`min`, `max` and `step` as the slider, counting steps from `min`, so a request
+that skips the form can't save 52 where the steps are 5. A later `.min()`,
+`.max()` or `.step()` moves the slider too. Without `step` the slider moves
+freely.
+
+For a range, with two handles:
+
+```rust
+Field::slider_range("price", 0, 1000).step(10)
+```
+
+A range is saved as `[lowest, highest]` in a JSON column, for example `[100, 500]`
+(the form may send the numbers as text, and they are saved as numbers). The
+list and the record's page show `100 – 500`, and an export writes the same.
+Each end is held to `min`, `max` and `step`, and the lowest can't be above the
+highest; one that is, a list of other than two numbers, or anything else is
+refused with a 422. Leaving it empty saves nothing unless the field is
+`required`. The form has a slider and a box for each end, and moving one past
+the other pushes it along.
+
+A range can't be sorted, filtered or searched. `mount` refuses a slider whose
+`min` isn't below its `max`, a `step` of 0 or wider than the slider, a range
+on a column that isn't JSON, and a range that is `sortable`, `filterable` or
+`unique`.
+
 ### Repeater
 
 A list of items, each a small group of fields, kept as a JSON array of objects

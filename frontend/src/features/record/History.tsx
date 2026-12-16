@@ -4,6 +4,7 @@ import { type Choice, endpoint, type Field, fileName, type Id, request, type Res
 import { AT_ONCE, nameOf } from '../../fields/values/choices';
 import { pairsText } from '../../fields/values/keyvalue';
 import { itemsText } from '../../fields/values/repeater';
+import { rangeText } from '../../fields/values/slider';
 import { translationsOf } from '../../fields/values/translations';
 import { moment } from '../../fields';
 import { t, locale } from '../../lib/i18n';
@@ -51,6 +52,7 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
 
 export function words(field: Field, value: unknown, named: Named, record: Record<string, unknown>): string {
   if (value === null || value === undefined || value === '') return '—';
+  if (field.kind === 'range') return rangeText(value) || '—';
   if (field.translations?.length && typeof value === 'object' && !Array.isArray(value)) {
     const texts = Object.entries(translationsOf(value)).filter(([, text]) => text !== '');
     return texts.length ? texts.map(([language, text]) => `${language.toUpperCase()}: ${text}`).join(' · ') : '—';

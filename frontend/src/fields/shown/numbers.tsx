@@ -1,4 +1,5 @@
 import { locale } from '../../lib/i18n';
+import { rangeText } from '../values/slider';
 import { currencyOf, placesOf, showMoney } from '../values/money';
 import ProgressBar from '../widgets/ProgressBar';
 import { href } from '../../app/route';
@@ -8,6 +9,8 @@ const figure = (value: unknown) => <span className="tabular-nums">{Number(value)
 
 export const number: Show = ({ field, value, large }) =>
   field.bar ? <ProgressBar bar={field.bar} value={Number(value)} label={field.label} large={large} /> : figure(value);
+
+export const range: Show = ({ value }) => <span className="tabular-nums">{rangeText(value)}</span>;
 
 export const money: Show = ({ field, row, value }) => {
   const currency = currencyOf(field, row);

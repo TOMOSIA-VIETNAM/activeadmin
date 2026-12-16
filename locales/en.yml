@@ -212,6 +212,9 @@ views:
   delete: "Delete %{name}"
   confirm_delete: "Delete the view %{name}?"
   failed: "The view couldn't be saved"
+slider:
+  low: From
+  high: To
 translations:
   tabs: Languages
   missing: Nothing in this language yet
