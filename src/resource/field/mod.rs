@@ -3,6 +3,7 @@
 
 mod accept;
 mod alias;
+mod avatar;
 mod bar;
 mod code;
 mod color;
@@ -128,6 +129,8 @@ pub enum Kind {
     Stars,
     /// An image loaded by the browser from a URL.
     ExternalImage,
+    /// An avatar looked up from an email address.
+    Gravatar,
 }
 
 #[derive(Clone, Debug, Serialize)]

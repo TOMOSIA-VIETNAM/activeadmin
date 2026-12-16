@@ -14,6 +14,7 @@ impl Kind {
             Kind::Text
             | Kind::Textarea
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Code
             | Kind::Markdown
             | Kind::Number
@@ -60,6 +61,7 @@ impl Kind {
             | Kind::Date
             | Kind::Time
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Status
             | Kind::Range
             | Kind::Aggregate
@@ -92,6 +94,7 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Password
             | Kind::ExternalImage => true,
             Kind::Stars
@@ -130,6 +133,7 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Email
+            | Kind::Gravatar
             | Kind::RichText
             | Kind::Color
             | Kind::ExternalImage => true,
@@ -166,6 +170,7 @@ impl Kind {
             Kind::Text
             | Kind::Textarea
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Number
             | Kind::Money
             | Kind::Select
@@ -204,6 +209,7 @@ impl Kind {
         match self {
             Kind::Text
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Number
             | Kind::Money
             | Kind::Boolean
@@ -252,6 +258,7 @@ impl Kind {
             Kind::Text
             | Kind::Textarea
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Number
             | Kind::Money
             | Kind::Boolean
@@ -283,6 +290,7 @@ impl Kind {
             Kind::Text
             | Kind::Textarea
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Number
             | Kind::Money
             | Kind::Boolean
@@ -317,6 +325,7 @@ impl Kind {
             Kind::Text
             | Kind::Textarea
             | Kind::Email
+            | Kind::Gravatar
             | Kind::Number
             | Kind::Boolean
             | Kind::Select
