@@ -191,7 +191,10 @@ async fn list_rows(
     let reach = admin.rows(state, &resource).await;
     let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), reach)?;
     query.totals = totals::orders(admin, state, &resource, &query.sort).await?;
-    admin.actor(state).through_query(&resource, &mut query).await?;
+    admin
+        .actor(state)
+        .through_query(&resource, &mut query)
+        .await?;
     let mut rows = resource
         .repo
         .rows(&state.ctx.db, &query, 0, list.limit)

@@ -50,7 +50,10 @@ async fn within(
     let reach = admin.rows(state, resource).await;
     let params = HashMap::from([("q".to_string(), text.to_string())]);
     let mut query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
-    admin.actor(state).through_query(resource, &mut query).await?;
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
     // One over, to say there are more without counting them.
     let repo = &resource.repo;
     let mut rows = repo.rows(&state.ctx.db, &query, 0, SHOWN + 1).await?;
