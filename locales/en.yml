@@ -153,6 +153,7 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  resource_cards: Record summaries
   no_cards: No dashboard cards to display.
   metric_comparison: "%{change} vs. previous period"
   metric_comparison_unavailable: "Percentage change unavailable"

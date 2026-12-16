@@ -73,6 +73,14 @@ function CardGrid({ cards, resources, grouped }: { cards: Card[]; resources: Res
   );
 }
 
+export function ResourceCards({ cards }: { cards?: Card[] }) {
+  return cards?.length ? (
+    <section className="mb-4" aria-label={t('dashboard.resource_cards')}>
+      <CardGrid cards={cards} resources={[]} />
+    </section>
+  ) : null;
+}
+
 export default function Dashboard({ resources, onError }: { resources: Resource[]; onError: (e: unknown) => void }) {
   const [cards, setCards] = useState<Card[]>();
 

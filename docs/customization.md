@@ -154,6 +154,43 @@ group. Translate the heading under `card_dividers` in the app's locale
 catalog, using the declared heading as the key. With `.display_header(false)`,
 the card keeps its label for assistive technology.
 
+## Cards on resource pages
+
+Use `Resource::card` to put a metric above a resource's list (Index) or record
+page (Show). A `Card::resource_value` appears in both views unless you specify
+one with `.visible_on(View::Index)` or `.visible_on(View::Show)`.
+
+```rust
+use stationmaster::{Card, View};
+
+products::resource()
+    .card(
+        Card::resource_value("matches", "Matching products", |selection| async move {
+            selection.count().await
+        })
+        .visible_on(View::Index),
+    )
+    .card(
+        Card::resource_value("record_id", "Product ID", |selection| async move {
+            Ok(selection.record_id().map(|id| id.to_string()))
+        })
+        .visible_on(View::Show),
+    )
+```
+
+On Index, `count()` spans all pages of the filtered list. Search, the selected
+scope, and the resource's row permissions apply. To compute a custom metric,
+`ids(offset, limit)` returns up to 100 matching IDs per call in list order.
+On Show, the selection holds the open record, and `record_id()` gives its ID.
+The card loads after the panel checks access to the resource and record.
+
+Use `.authorize(...)` to limit a card further. Resource cards support metric
+formatting, prefixes and suffixes. The previous-period `.trend(...)` option is
+for dashboard cards. Translate the resource card title under
+`cards.<key>` in the app's locale catalog, and use a unique key per resource.
+The page APIs include cards when requested with `cards=1`. Index returns
+`cards` and Show returns `_cards`.
+
 ## Your own pages
 
 For a report or a tool that isn't a table, add a page. Your server code loads

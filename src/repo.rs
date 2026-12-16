@@ -110,8 +110,11 @@ pub(crate) trait Repo: Send + Sync {
         limit: u64,
     ) -> Result<Vec<Value>, DbErr>;
     /// The page `query` asks for, and how many rows there are in all.
-    async fn list(&self, db: &DatabaseConnection, query: Query)
-        -> Result<(Vec<Value>, u64), DbErr>;
+    async fn list(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+    ) -> Result<(Vec<Value>, u64), DbErr>;
     async fn find(
         &self,
         db: &DatabaseConnection,
@@ -579,11 +582,11 @@ where
     async fn list(
         &self,
         db: &DatabaseConnection,
-        query: Query,
+        query: &Query,
     ) -> Result<(Vec<Value>, u64), DbErr> {
-        let total = self.count(db, &query).await?;
+        let total = self.count(db, query).await?;
         let offset = (query.page - 1).saturating_mul(query.per_page);
-        let rows = self.rows(db, &query, offset, query.per_page).await?;
+        let rows = self.rows(db, query, offset, query.per_page).await?;
         Ok((rows, total))
     }
 

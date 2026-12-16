@@ -10,13 +10,13 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, locale::Lang, totals, StationState};
+use super::{auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState};
 use crate::{
     resource::{
         relations::{self, Wanted},
         Write,
     },
-    Action, Kind, Resource, Rows, View,
+    Action, Kind, Resource, ResourceCardContext, Rows, View,
 };
 
 type Input = Json<Map<String, Value>>;
@@ -30,7 +30,8 @@ pub(super) async fn list(
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let rows = admin.rows(&state, resource).await;
     let query = list_query(&admin.lang, resource, &params, rows)?;
-    page_of(&admin, &state, resource, query).await
+    let show_cards = params.get("cards").is_some_and(|value| value == "1");
+    page_of(&admin, &state, resource, query, show_cards).await
 }
 
 /// The rows of `child` that point at record `id` of `name`.
@@ -65,7 +66,7 @@ pub(super) async fn related(
     query
         .filters
         .push((key, crate::repo::Filter::Equals(id.into())));
-    page_of(&admin, &state, child, query).await
+    page_of(&admin, &state, child, query, false).await
 }
 
 /// What a list page asks for: page, search, sorting, filters and scope.
@@ -102,6 +103,7 @@ async fn page_of(
     state: &StationState,
     resource: &Resource,
     mut query: crate::repo::Query,
+    show_cards: bool,
 ) -> Result<Json<Value>, Error> {
     query.totals = totals::orders(admin, state, resource, &query.sort).await?;
     let counts = if resource.count_scopes {
@@ -121,7 +123,7 @@ async fn page_of(
         rows.truncate(per_page as usize);
         (rows, None, more)
     } else {
-        let (rows, total) = resource.repo.list(&state.ctx.db, query).await?;
+        let (rows, total) = resource.repo.list(&state.ctx.db, &query).await?;
         (rows, Some(total), page < total.div_ceil(per_page))
     };
     let allowed = allowed(admin, state, resource, &rows).await;
@@ -145,6 +147,11 @@ async fn page_of(
     });
     if let Some(counts) = counts {
         body["scope_counts"] = counts.into();
+    }
+    if show_cards && !resource.cards.is_empty() {
+        let context = ResourceCardContext::index(state.ctx.db.clone(), resource, query, total);
+        let cards = dashboard::on_resource(admin, state, resource, View::Index, context).await;
+        body["cards"] = cards.into();
     }
     Ok(Json(body))
 }
@@ -261,10 +268,16 @@ pub(super) async fn add_labels(
     Ok(())
 }
 
+#[derive(Deserialize)]
+pub(super) struct ShowOptions {
+    cards: Option<String>,
+}
+
 pub(super) async fn show(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
+    Query(options): Query<ShowOptions>,
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
@@ -303,6 +316,11 @@ pub(super) async fn show(
         if let Some(url) = resource.public_destination(&row) {
             row["_public_url"] = url.into();
         }
+    }
+    if options.cards.as_deref() == Some("1") && !resource.cards.is_empty() {
+        let context = ResourceCardContext::show(id);
+        let cards = dashboard::on_resource(&admin, &state, resource, View::Show, context).await;
+        row["_cards"] = cards.into();
     }
     Ok(Json(row))
 }
