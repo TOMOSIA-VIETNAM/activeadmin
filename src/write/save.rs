@@ -158,6 +158,7 @@ impl<'a> Actor<'a> {
             return Err(Failure::RecordNotAllowed);
         }
         self.check_record(&base, Action::Update, &before).await?;
+        self.check_not_held(&base, id).await?;
         relations::load_links(&self.ctx.db, whole, std::slice::from_mut(&mut before)).await?;
         self.load_through(&base, std::slice::from_mut(&mut before))
             .await?;

@@ -109,3 +109,47 @@ checked.
 
 Only changes that move the column are noticed. If your own code writes the
 table, custom actions included, have it move the column too.
+
+## Who is editing a record
+
+To keep a second person out while someone is editing, instead of telling them
+afterwards, make the resource lockable:
+
+```sh
+cargo stationmaster locks   # with your database running
+```
+
+That creates an `admin_locks` table and adds it to your panel:
+
+```rust
+use std::time::Duration;
+
+Station::new("My App")
+    .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
+    .resource(products::resource().lockable(Duration::from_secs(300)))
+```
+
+By hand, the table needs `resource`, `record_id` and `owner_pid` (text) and
+`expires_at` (a timestamp with a time zone).
+
+Opening a record's form takes a lock on it, which the form keeps while it's open
+and lets go of when it closes. A lock lapses after the time you gave (10 seconds
+to a day) without a sign of life, so a closed laptop doesn't keep the record.
+Whoever opens the record meanwhile sees who is editing it and can't save, until
+they **take over**; the one who was editing is then told, and their save is
+refused. Lists mark the records someone else is editing with a lock.
+
+It is kept to the one record: saving through the API is refused, with status 422
+and a message naming who has it, while someone else holds a live lock, and a
+take-over is noted in the record's [history](records.md#history) as `take_over`.
+Only those who may update the resource, and the record is among their `rows`,
+can take a lock. A resource that isn't lockable is as before.
+
+This is separate from [edit conflicts](#edit-conflicts), which notice that a
+record changed under you; use both if you like. `mount` refuses `lockable`
+without `Station::locks`, a time outside that range, and a table without those
+columns.
+
+The lock is a row, taken without a transaction: two people who open the same
+record in the same instant may both think they have it, and the next sign of
+life settles it.

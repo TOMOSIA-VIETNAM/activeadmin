@@ -4,6 +4,7 @@ import DiscreetInformation from './DiscreetInformation';
 import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
+import { useRecordLock } from './useRecordLock';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
 import FieldError from '../../components/FieldError';
@@ -166,6 +167,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
   // The form as it was opened, to tell whether leaving would lose anything.
   const opened = useRef(values);
   const done = useRef(false);
+  const lock = useRecordLock(resource, id);
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
   useEffect(() => guard(() => unsaved.current()), []);
@@ -346,6 +348,12 @@ export default function Form({ resource, resources, query, id, start, onError }:
       </div>
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {dialog}
+      {lock.heldBy !== undefined && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>{lock.heldBy ? t('lock.held_by', { name: lock.heldBy }) : t('lock.held')}</span>
+          <button type="button" className="btn" onClick={lock.takeOver}>{t('lock.take_over')}</button>
+        </div>
+      )}
       {values && (
         <form onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           <Sections
@@ -431,7 +439,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
           )}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             {!resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
+            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>{t('actions.save')}</button>
             {!id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
               {t('form.save_and_create_another')}
             </button>}

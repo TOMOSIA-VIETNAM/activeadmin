@@ -192,6 +192,8 @@ export type Resource = {
   singleton?: boolean;
   /** Lists may be saved under a name here; `share` says whether this user may share them. */
   views?: { share: boolean };
+  /** Records can be locked while they are edited, for this many seconds without a sign of life. */
+  lock_seconds?: number;
   /** Each user may put the columns of the list in their own order. */
   reorderable_columns?: boolean;
   /** What an export offers, for a resource that can be exported. */
@@ -306,6 +308,8 @@ export type Row = {
   _blank?: string[];
   /** Set on a record that's in the trash. */
   _trashed?: boolean;
+  /** Who is editing the record, if someone else is. */
+  _held_by?: string;
 } & Record<string, unknown>;
 export type Choice = { id: Id; label: string; group?: string };
 export type Summary = 'sum' | 'avg' | 'count' | 'min' | 'max';
@@ -347,6 +351,8 @@ export class ApiError extends Error {
     readonly fields: Record<string, string> = {},
     /** Signed in, but the second step is to be given (`verify`) or set up (`setup`). */
     readonly mfa?: 'verify' | 'setup',
+    /** What the server sent, for an answer that says more than its message. */
+    readonly body?: Record<string, unknown> | null,
   ) {
     super(message);
   }
@@ -367,7 +373,7 @@ async function send(url: string, init: RequestInit, type: string): Promise<Respo
   });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new ApiError(data?.message ?? `HTTP ${res.status}`, res.status, data?.errors, data?.mfa);
+    throw new ApiError(data?.message ?? `HTTP ${res.status}`, res.status, data?.errors, data?.mfa, data);
   }
   return res;
 }

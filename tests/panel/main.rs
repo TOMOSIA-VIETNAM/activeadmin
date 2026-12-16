@@ -44,6 +44,7 @@ mod depends;
 mod discreet;
 mod display;
 mod duplicate;
+mod edit_locks;
 mod editor_links;
 mod empty_state;
 mod export;

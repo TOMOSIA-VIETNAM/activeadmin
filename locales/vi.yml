@@ -212,6 +212,11 @@ views:
   delete: "Xoá %{name}"
   confirm_delete: "Xoá chế độ xem %{name}?"
   failed: "Không lưu được chế độ xem"
+lock:
+  held_by: "%{name} đang sửa bản ghi này."
+  held: "Có người khác đang sửa bản ghi này."
+  take_over: Tiếp quản
+  locked_by: "%{name} đang sửa"
 list:
   columns: Cột
   columns_reset: Đặt lại cột
@@ -383,6 +388,7 @@ errors:
   load_failed: "Không tải được trang này"
   view_name: "Hãy đặt tên cho chế độ xem, tối đa 80 ký tự."
   view_query: "Chế độ xem quá dài để lưu."
+  record_held: "%{name} đang sửa bản ghi này. Hãy tiếp quản để lưu."
   single_exists: "Đã có bản ghi, và chỉ có thể có một."
   confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"

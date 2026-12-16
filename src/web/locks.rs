@@ -1,0 +1,145 @@
+//! Taking, keeping and letting go of the lock on a record being edited.
+
+use std::collections::HashMap;
+
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use super::{auth::Admin, error::Error, StationState};
+use crate::{
+    edit_locks::{self, Taken},
+    Action, Id, Resource,
+};
+
+#[derive(Deserialize)]
+pub(super) struct Taking {
+    /// Take it from whoever has it.
+    #[serde(default)]
+    take: bool,
+}
+
+/// The resource, the time its locks last, and the record, if the user may edit
+/// it and it can be locked at all.
+async fn lockable(
+    admin: &Admin,
+    state: &StationState,
+    name: &str,
+    id: &str,
+) -> Result<(Resource, std::time::Duration, Id), Error> {
+    let resource = admin
+        .resource(state, name, Action::Update)
+        .await?
+        .into_owned();
+    let time = resource.lockable.ok_or(Error::NotFound)?;
+    if state.station.edit_locks.is_none() {
+        return Err(Error::NotFound);
+    }
+    let id = resource.id(id).ok_or(Error::NotFound)?;
+    // As far as they can tell, there's no such record if it isn't theirs to reach.
+    let reach = admin.rows(state, &resource).await;
+    resource
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    Ok((resource, time, id))
+}
+
+pub(super) async fn take(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Query(Taking { take }): Query<Taking>,
+) -> Result<Response, Error> {
+    let (resource, time, id) = lockable(&admin, &state, &name, &id).await?;
+    let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
+    let before = if take {
+        edit_locks::holder(locks, &state.ctx.db, &resource.name, id).await?
+    } else {
+        None
+    };
+    let taken = edit_locks::take(
+        locks,
+        &state.ctx.db,
+        &resource.name,
+        id,
+        &admin.pid,
+        time,
+        take,
+    )
+    .await?;
+    Ok(match taken {
+        Taken::Yours => {
+            // Taking it from someone is on the record's history.
+            if before.is_some_and(|owner| owner != admin.pid) {
+                admin
+                    .actor(&state)
+                    .note(&resource, id, "take_over", None)
+                    .await;
+            }
+            Json(json!({ "mine": true, "expires_in": time.as_secs() })).into_response()
+        }
+        Taken::Held(owner) => {
+            let by =
+                edit_locks::name_of(&state.ctx, state.station.user_name.as_ref(), &owner).await;
+            (
+                StatusCode::CONFLICT,
+                Json(json!({ "mine": false, "by": by })),
+            )
+                .into_response()
+        }
+    })
+}
+
+pub(super) async fn release(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<StatusCode, Error> {
+    let (resource, _, id) = lockable(&admin, &state, &name, &id).await?;
+    let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
+    edit_locks::release(locks, &state.ctx.db, &resource.name, id, &admin.pid).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Mark the rows of a list that someone else is editing, with who, as `_held_by`.
+pub(super) async fn mark(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    rows: &mut [Value],
+) -> Result<(), Error> {
+    let (Some(_), Some(locks)) = (resource.lockable, state.station.edit_locks.as_deref()) else {
+        return Ok(());
+    };
+    let ids: Vec<Id> = rows
+        .iter()
+        .filter_map(|r| Id::from_json(&r["id"]))
+        .collect();
+    let held = edit_locks::held_among(locks, &state.ctx.db, &resource.name, &ids).await?;
+    let mut names: HashMap<String, String> = HashMap::new();
+    for row in rows {
+        let Some(owner) = row["id"]
+            .as_i64()
+            .map(|n| n.to_string())
+            .or_else(|| row["id"].as_str().map(String::from))
+            .and_then(|key| held.get(&key))
+            .filter(|owner| **owner != admin.pid)
+        else {
+            continue;
+        };
+        if !names.contains_key(owner) {
+            let name =
+                edit_locks::name_of(&state.ctx, state.station.user_name.as_ref(), owner).await;
+            names.insert(owner.clone(), name);
+        }
+        row["_held_by"] = names[owner].clone().into();
+    }
+    Ok(())
+}

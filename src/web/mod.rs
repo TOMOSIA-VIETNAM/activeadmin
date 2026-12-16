@@ -14,6 +14,7 @@ mod files;
 mod history;
 mod jobs;
 mod locale;
+mod locks;
 mod meta;
 mod mfa;
 mod pages;
@@ -128,6 +129,10 @@ pub(crate) fn router(
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route("/resources/{name}/{id}/restore", post(records::restore))
+        .route(
+            "/resources/{name}/{id}/lock",
+            post(locks::take).delete(locks::release),
+        )
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),

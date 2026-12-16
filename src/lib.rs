@@ -24,6 +24,7 @@ mod callout;
 mod card;
 mod csp;
 mod display;
+mod edit_locks;
 mod editor;
 mod history;
 mod i18n;
