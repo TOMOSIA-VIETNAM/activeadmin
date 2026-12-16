@@ -77,7 +77,7 @@ body {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  tr:not(:hover, :focus-within) .row-controls-on-hover:not(:has(dialog[open])) {
+  tr:not(:hover, :focus-within) .row-controls-on-hover:not(:has(dialog[open], :popover-open)) {
     opacity: 0;
     pointer-events: none;
   }

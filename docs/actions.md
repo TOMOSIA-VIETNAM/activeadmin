@@ -184,6 +184,25 @@ but not `only_when` or `visible_on`. The history is kept by record, so these
 runs aren't in it, and [`rows`](permissions.md) doesn't limit what your code
 touches.
 
+## Action icons and groups
+
+Use `.icon("📤")` on a custom action to put an emoji or a built-in icon
+beside its label. Use `.action_divider()` between declarations to
+separate groups.
+
+```rust
+products::resource()
+    .action(publish().icon("📤"))
+    .action_divider()
+    .action(archive().icon("inbox"))
+```
+
+When two or more actions are available in the same place, the panel groups
+them under **Actions**. A single available action has its own button.
+Dividers appear between visible groups after applying permissions, view
+settings and the selected rows. Each divider must separate two groups of
+declared actions. A blank icon or an invalid divider fails at mount.
+
 ## Edit many at once
 
 Say which fields may be changed on many records together:

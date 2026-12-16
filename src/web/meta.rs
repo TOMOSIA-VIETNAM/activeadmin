@@ -84,7 +84,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             .collect();
         let mut actions = Vec::new();
         let mut row_actions = Vec::new();
-        for action in &r.actions {
+        for (at, action) in r.actions.iter().enumerate() {
             if admin.may(&state, r, action.requires).await
                 && action.allows(&state.ctx, &admin.pid).await
             {
@@ -95,6 +95,13 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     "confirm": action.confirm,
                     "fields": fields,
                 });
+                let group = r.action_dividers.partition_point(|start| *start <= at);
+                if group > 0 {
+                    shown["group"] = group.into();
+                }
+                if let Some(icon) = &action.icon {
+                    shown["icon"] = icon.as_str().into();
+                }
                 if action.standalone {
                     shown["standalone"] = true.into();
                 }

@@ -36,6 +36,7 @@ language:
 breadcrumb:
   navigation: Breadcrumb
 actions:
+  menu: Actions
   open_in_editor: Open in editor
   previous_record: "Previous record (K)"
   next_record: "Next record (J)"
