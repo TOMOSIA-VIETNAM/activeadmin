@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import ActionForm from './ActionForm';
 import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type Row, saveSent } from '../../api/api';
-import { follow } from '../../app/route';
+import { follow as open } from '../../app/route';
+import { follow } from '../../lib/jobs';
 
 type Props = {
   resource: Resource;
@@ -35,11 +36,12 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
     setRunning(true);
     const body = { ids, input, confirmation };
     return request<ActionDone>(`${endpoint(resource)}/actions/${action.key}`, 'POST', body)
-      .then(({ message, redirect, download }) => {
+      .then(({ message, redirect, download, job }) => {
         setAsking(undefined);
+        if (job) follow(job);
         if (download) saveSent(download);
         onDone(message);
-        if (redirect) follow(redirect, message);
+        if (redirect) open(redirect, message);
       })
       .finally(() => setRunning(false));
   };

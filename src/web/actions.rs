@@ -12,9 +12,9 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, jobs, StationState};
 use crate::{
-    resource::{validate_input, ActionContext, ActionResult},
+    resource::{validate_input, ActionContext, ActionResult, MOST_RECORDS_IN_BACKGROUND},
     Action, CustomAction, Resource,
 };
 
@@ -84,6 +84,18 @@ pub(super) async fn run(
     };
     let input = validate_input(resource, &action.fields, &input, &admin.lang.messages)
         .map_err(Error::Invalid)?;
+    if action.background {
+        return queue(
+            state.clone(),
+            admin.clone(),
+            resource,
+            action,
+            ids,
+            input,
+            &headers,
+            refused,
+        );
+    }
     let context = ActionContext {
         ctx: state.ctx.clone(),
         user_pid: admin.pid.clone(),
@@ -127,6 +139,44 @@ pub(super) async fn run(
     Ok(Json(reply))
 }
 
+/// Queue the action for the background and answer at once.
+#[allow(clippy::too_many_arguments)]
+fn queue(
+    state: StationState,
+    admin: Admin,
+    resource: &Resource,
+    action: &CustomAction,
+    ids: Vec<Id>,
+    input: Map<String, Value>,
+    headers: &HeaderMap,
+    refused: Vec<Id>,
+) -> Result<Json<Value>, Error> {
+    let messages = admin.lang.messages.clone();
+    let label = messages.action_label(resource, &action.key, &action.label);
+    let mut message = messages.t("jobs.queued", &[("label", &label)]);
+    if !refused.is_empty() {
+        let count = refused.len().to_string();
+        message = format!(
+            "{message} {}",
+            messages.t("list.skipped", &[("count", &count)])
+        );
+    }
+    let plan = jobs::Plan {
+        ids,
+        input,
+        headers: without_credentials(headers),
+        locale: admin.lang.code.to_string(),
+        label,
+    };
+    let job = jobs::start(state, admin, resource.clone(), action.clone(), plan);
+    Ok(Json(json!({
+        "message": message,
+        "skipped": refused,
+        "queued": true,
+        "job": job,
+    })))
+}
+
 /// Whether the interface may be sent to `to`: a path on this server, or a web
 /// address. Never `javascript:` and the like.
 fn followable(to: &str) -> bool {
@@ -147,13 +197,19 @@ async fn refuse(
     action: &CustomAction,
     ids: &mut Vec<Id>,
 ) -> Result<Vec<Id>, Error> {
-    if ids.is_empty() || ids.len() > MAX_RECORDS || !ids.iter().all(|id| resource.takes(*id)) {
+    // A run in the background may cover many more.
+    let most = if action.background {
+        MOST_RECORDS_IN_BACKGROUND
+    } else {
+        MAX_RECORDS
+    };
+    if ids.is_empty() || ids.len() > most || !ids.iter().all(|id| resource.takes(*id)) {
         return Err(Error::BadSelection);
     }
     let reach = admin.rows(state, resource).await;
     let found = resource
         .repo
-        .pick(&state.ctx.db, Some(ids.clone()), MAX_RECORDS as u64, &reach)
+        .pick(&state.ctx.db, Some(ids.clone()), most as u64, &reach)
         .await?;
     if found.len() != ids.len() {
         return Err(Error::NotFound);

@@ -7,6 +7,7 @@ use super::{error::Error, locale::Lang, StationState};
 use crate::{resource::relations::Targets, write::Actor, Action, Resource, Rows};
 
 /// Proof that the request comes from a signed-in user the app allows in.
+#[derive(Clone)]
 pub(super) struct Admin {
     pub pid: String,
     /// The language to answer in.

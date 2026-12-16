@@ -126,6 +126,46 @@ The action has run either way; if what it sends back can't be used, the user is
 told so and the log says why. There's nothing to ask for a reload: the list or
 record is loaded again after every successful run.
 
+## In the background
+
+An action over many records, or a slow one, would time out while the user
+waits. Queue it instead:
+
+```rust
+CustomAction::new("reindex", "Reindex", |ctx, ids| async move {
+    reindex(&ctx.db, &ids).await.map_err(|e| e.to_string())?;
+    Ok(format!("Reindexed {}", ids.len()))
+})
+.chunk(500) // or just `.in_background()`
+```
+
+The panel answers "Queued: Reindex." at once, and a box at the bottom right
+shows how many records it has got through. Its **Cancel** stops it after the
+batch it is on. When it ends the list is loaded again, and the box stays until
+the user puts it away.
+
+- `chunk(n)` calls `run` once per `n` records, in order, with `ids` the batch.
+  Without it, all the records are one batch. It takes 1 to 10,000.
+- A batch that fails, with an `Err` or a panic, is written down with its reason
+  and shown in the box, and the next one goes ahead. Those records aren't in
+  the history; those of the batches that went well are, as for any action.
+- Up to 10,000 records may be picked for it, instead of 500. Over 500, only
+  such actions are offered; bulk edit and delete are not.
+- Who may run it, its `allowed_if`, `rows` and `only_when` are decided when the
+  button is pressed, as for any action. Records are not checked again for each
+  batch.
+- It runs in the server's own process, not in a queue that outlives it: a
+  restart ends the jobs that are running, and what they did stays done. Jobs
+  are kept in memory for an hour after they end, and each user sees only their
+  own. The panel asks the server once a second while any is running.
+- What `run` hands over besides the message, a file or a page to open
+  (`ActionResult`), has nobody to be handed to and is dropped.
+- `mount` refuses a `chunk` of 0 or over 10,000, and one on a `standalone`
+  action, which has no records to cut up. A `standalone` action may still be
+  `in_background`: it is one batch.
+
+Translate the box with the `jobs.*` keys of the locale files.
+
 ## Without a record
 
 An import or a sync runs on no record in particular:

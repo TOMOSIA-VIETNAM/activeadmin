@@ -1,3 +1,4 @@
+import type { Job } from '../lib/jobProgress';
 import type { Display } from '../lib/display';
 import { chosenLocale } from '../lib/i18n';
 
@@ -107,6 +108,8 @@ export type CustomAction = {
   description?: string;
   /** What the button that runs it is called, if not by its own name. */
   confirm_label?: string;
+  /** Queued, and run in the background. */
+  background?: boolean;
   wide?: boolean;
   closes_on_backdrop?: boolean;
   /** The one page it has a button on; both if not given. */
@@ -354,6 +357,8 @@ export type ActionDone = {
   redirect?: string;
   /** A file to save, in base64. */
   download?: { name: string; data: string };
+  /** Queued rather than run: the job to follow. */
+  job?: Job;
 };
 
 /** Save a file sent inside a reply. */
