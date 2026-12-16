@@ -55,7 +55,7 @@ impl Resource {
         let mut shown = Map::new();
         shown.insert("id".to_string(), record["id"].clone());
         let kept = |f: &&Field| {
-            !matches!(f.kind, Kind::Password | Kind::Preview)
+            !matches!(f.kind, Kind::Password | Kind::Preview | Kind::Heading)
                 && !f.virtual_input
                 && if preview {
                     f.on_preview

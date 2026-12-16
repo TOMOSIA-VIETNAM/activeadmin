@@ -71,7 +71,7 @@ impl Resource {
                 field.key == key
                     && field.on_index
                     && !field.virtual_input
-                    && !matches!(field.kind, Kind::Preview | Kind::Password)
+                    && !matches!(field.kind, Kind::Preview | Kind::Password | Kind::Heading)
             })
     }
 

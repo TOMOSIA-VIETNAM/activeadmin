@@ -197,6 +197,10 @@ impl Messages {
             let key = format!("resources.{}.{section}.{}", resource.name, field.key);
             self.0.get(&key).cloned().or_else(|| written.clone())
         };
+        if field.heading_html.is_some() {
+            translated.heading_html = text("heading_html", &field.heading_html)
+                .map(|html| crate::resource::rich_text::clean(&html));
+        }
         translated.help = text("help", &field.help);
         translated.help_html = text("help_html", &field.help_html)
             .map(|html| crate::resource::rich_text::clean(&html));

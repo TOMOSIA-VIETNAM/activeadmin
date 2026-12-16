@@ -17,7 +17,7 @@ use crate::{
 /// Whether the history may mention a change to `field`: if the record's page
 /// shows it, or it's a password, whose change comes without its values.
 fn listed(field: &Field) -> bool {
-    field.on_show || field.kind == Kind::Password
+    field.kind != Kind::Heading && (field.on_show || field.kind == Kind::Password)
 }
 
 /// A stored change as it may be shown.

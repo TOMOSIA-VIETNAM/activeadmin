@@ -18,6 +18,7 @@ mod datetime;
 mod derive;
 mod external_image;
 mod format;
+mod heading;
 mod hints;
 pub(crate) mod key_value;
 mod kind;
@@ -140,6 +141,8 @@ pub enum Kind {
     BooleanGroup,
     /// Checked option keys in a JSON array.
     CheckboxList,
+    /// A heading in the panel layout.
+    Heading,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -245,6 +248,8 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) heading_html: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -388,6 +393,7 @@ impl Field {
             filter_default: None,
             filter_when: None,
             on_index: true,
+            heading_html: None,
             stars_max: None,
             align: None,
             index_class: None,
@@ -775,13 +781,13 @@ impl Field {
             && self.column.is_none()
             && !matches!(
                 self.kind,
-                Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview
+                Kind::Computed | Kind::ManyToMany | Kind::Aggregate | Kind::Preview | Kind::Heading
             )
     }
 
     /// Whether a submitted value may be saved.
     pub(crate) fn writable(&self) -> bool {
-        !self.readonly && self.on_form
+        !self.readonly && self.on_form && self.kind != Kind::Heading
     }
 }
 

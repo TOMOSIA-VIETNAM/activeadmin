@@ -240,6 +240,29 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Field headings
+
+Add headings in field order to organize the new and edit forms, the record
+detail page, and the list. In a table, a heading labels the following columns
+up to the next heading. On mobile, it labels the same fields inside each card.
+Use the usual view visibility settings to hide it on a particular screen.
+
+```rust
+let resource = resource
+    .field(Field::heading("Contact information")
+        .heading_html("<strong>Contact information</strong>"))
+    .field(Field::email("email"));
+```
+
+A heading uses its label as text by default. Use `heading_html` for formatted
+content. Stationmaster cleans configured and translated HTML before rendering.
+For the example, the translation keys are
+`resources.<resource>.fields.heading_contact_information` and, with HTML,
+`resources.<resource>.heading_html.heading_contact_information`.
+
+Headings have no database value and are omitted from CSV exports and history.
+Create and update requests return 422 if they include a heading key.
+
 ### Field hints and autofill
 
 ```rust

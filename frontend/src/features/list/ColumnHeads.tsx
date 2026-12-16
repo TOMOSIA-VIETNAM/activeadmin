@@ -1,11 +1,14 @@
 import { type Field } from '../../api/api';
 import { t } from '../../lib/i18n';
 import type { Order } from './sort';
-import { columnClass, columnData } from './layout';
+import { columnClass, columnData, columnVisibility, groupedColumns } from './layout';
 import { DistributionButton } from './Distribution';
 import { FieldCaption, LabelHelp, LabelTip } from '../../fields/widgets/FieldHints';
 
+import { HeadingText } from '../../fields/widgets/HeadingText';
+
 type Props = {
+  headings: Map<string, Field>;
   columns: Field[];
   showIdentifier: boolean;
   columnSearch: Record<string, string>;
@@ -57,14 +60,30 @@ export function ColumnSearch({ field, value, onSearch }: {
 }
 
 /** The head of the table: a checkbox for the page, and a name for each column that sorts when it can. */
-export default function ColumnHeads({ columns, showIdentifier, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch, onDistribution }: Props) {
+export default function ColumnHeads({ columns, headings, showIdentifier, marked, selectable, allSelected, controlsLeft, controlsClass, onPickAll, onSort, columnSearch, onColumnSearch, onDistribution }: Props) {
   const controls = (
     <th scope="col" className={`${controlsClass} bg-slate-50 px-3 py-2`}>
       <span className="sr-only">{t('list.actions')}</span>
     </th>
   );
+  const groups = groupedColumns(columns, headings, true);
+  const leading = Number(controlsLeft) + Number(selectable) + Number(showIdentifier);
   return (
     <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+      {groups.some((group) => group.heading) && (
+        <tr>
+          {leading > 0 && <td colSpan={leading} />}
+          {groups.map(({ heading, fields }) => {
+            const classes = columnVisibility(fields[0]);
+            return heading ? (
+              <th key={fields[0].key} colSpan={fields.length} className={`${classes} border-b border-slate-200 px-3 py-2 font-semibold text-slate-700`}>
+                <HeadingText field={heading} />
+              </th>
+            ) : <td key={fields[0].key} colSpan={fields.length} className={classes} />;
+          })}
+          {!controlsLeft && <td />}
+        </tr>
+      )}
       <tr>
         {controlsLeft && controls}
         {selectable && (

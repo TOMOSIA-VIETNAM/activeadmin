@@ -72,6 +72,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Files
         | Kind::RichText
         | Kind::Range
+        | Kind::Heading
         | Kind::BooleanGroup
         | Kind::CheckboxList
         | Kind::Stars

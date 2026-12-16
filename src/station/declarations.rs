@@ -701,6 +701,7 @@ impl Resource {
         self.check_field_hints()?;
         self.check_null_values()?;
         self.check_derivations()?;
+        self.check_headings()?;
         self.check_column_looks()?;
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually

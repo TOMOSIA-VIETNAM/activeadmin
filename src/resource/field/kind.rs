@@ -46,7 +46,8 @@ impl Kind {
             | Kind::Stars
             | Kind::ExternalImage
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -88,7 +89,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::ExternalImage
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -130,7 +132,8 @@ impl Kind {
             | Kind::Range
             | Kind::Country
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -172,7 +175,8 @@ impl Kind {
             | Kind::Stars
             | Kind::Country
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -214,7 +218,8 @@ impl Kind {
             | Kind::Range
             | Kind::Stars
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -257,7 +262,8 @@ impl Kind {
             | Kind::ExternalImage
             | Kind::Country
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
         }
     }
 
@@ -274,7 +280,8 @@ impl Kind {
             | Kind::Preview
             | Kind::Stars
             | Kind::BooleanGroup
-            | Kind::CheckboxList => false,
+            | Kind::CheckboxList
+            | Kind::Heading => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -342,7 +349,8 @@ impl Kind {
             | Kind::Status
             | Kind::Stars
             | Kind::ExternalImage
-            | Kind::Country => false,
+            | Kind::Country
+            | Kind::Heading => false,
         }
     }
 
@@ -385,7 +393,8 @@ impl Kind {
             | Kind::Status
             | Kind::Range
             | Kind::Stars
-            | Kind::ExternalImage => false,
+            | Kind::ExternalImage
+            | Kind::Heading => false,
         }
     }
 }

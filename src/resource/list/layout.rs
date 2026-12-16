@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::{Field, Resource};
+use crate::{Field, Kind, Resource};
 
 /// Placement and visibility of record controls in list tables.
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -113,7 +113,11 @@ impl Resource {
     pub(crate) fn mobile_card_fields(&self) -> Option<Vec<&str>> {
         self.mobile_card.as_ref().map(|keys| {
             keys.iter()
-                .filter(|key| self.fields.iter().any(|f| &f.key == *key && f.on_index))
+                .filter(|key| {
+                    self.fields
+                        .iter()
+                        .any(|f| &f.key == *key && f.on_index && f.kind != Kind::Heading)
+                })
                 .map(String::as_str)
                 .collect()
         })
@@ -156,7 +160,11 @@ impl Resource {
             return Err("`mobile_card` needs at least one list field".to_string());
         }
         for (at, key) in keys.iter().enumerate() {
-            if !self.fields.iter().any(|f| &f.key == key && f.on_index) {
+            if !self
+                .fields
+                .iter()
+                .any(|f| &f.key == key && f.on_index && f.kind != Kind::Heading)
+            {
                 return Err(format!("`mobile_card` field `{key}` is not a list column"));
             }
             if keys[..at].contains(key) {

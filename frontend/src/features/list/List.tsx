@@ -157,7 +157,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     rememberChosen(resource.name, next);
   };
   // The foreign key would repeat the same record on every row.
-  const indexColumns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
+  const indexColumns = resource.fields.filter((f) => f.on_index && f.kind !== 'heading' && f.key !== related?.key);
   const scopedColumns = resource.scopes.find((tab) => tab.key === scope)?.columns;
   // A view with columns of its own is the app's choice; otherwise the user's.
   const mayChoose = !related && !scopedColumns && choosable(indexColumns, resource);

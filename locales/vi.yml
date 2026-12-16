@@ -437,6 +437,7 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  heading_readonly: "%{field} là tiêu đề và không nhận giá trị."
   checkbox_choice: "%{field} có lựa chọn không hợp lệ."
   country_code: "%{field} phải là mã quốc gia gồm hai chữ cái hợp lệ."
   image_url: "%{field} phải là URL HTTP hoặc HTTPS tuyệt đối và không chứa thông tin đăng nhập."

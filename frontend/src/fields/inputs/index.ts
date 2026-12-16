@@ -32,6 +32,7 @@ export const takes: Record<Kind, Take> = {
   belongs_to: belongsTo,
   computed: text,
   preview: () => null,
+  heading: () => null,
   date: typed,
   time,
   tags,
