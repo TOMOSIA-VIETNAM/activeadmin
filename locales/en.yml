@@ -74,6 +74,7 @@ export:
   all_columns: All columns
   only_selected: "Only the %{count} selected rows"
   download: Download
+  job: "Export %{name}"
 jobs:
   queued: "Queued: %{label}."
   title: Running in the background
@@ -86,6 +87,9 @@ jobs:
   cancelled: "Cancelled: %{label}."
   batch_failed: "Batch %{batch} (%{count}): %{message}"
   dismiss: Dismiss
+  failed: "Failed: %{label}."
+  download: Download
+  expires: "Available until %{time}"
 bulk:
   deleted: "Deleted %{count}."
   not_deleted: "%{count} couldn't be deleted: %{reasons}"

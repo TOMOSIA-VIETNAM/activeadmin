@@ -86,6 +86,7 @@ pub(crate) fn router(
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/jobs", get(jobs::list))
         .route("/jobs/{id}/cancel", post(jobs::cancel))
+        .route("/jobs/{id}/file", get(jobs::file))
         .route("/resources/{name}/bulk", post(bulk::edit))
         .route("/resources/{name}/bulk-delete", post(bulk::delete))
         .route(

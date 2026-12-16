@@ -350,6 +350,17 @@ export async function download(url: string, filename: string) {
   save(await blobOf(url), filename);
 }
 
+/**
+ * Download a list, or if it is too long for that, queue its export: the job
+ * to follow, otherwise none.
+ */
+export async function downloadOrQueue(url: string, filename: string): Promise<Job | undefined> {
+  const res = await send(url, {}, 'application/json');
+  if (res.status === 202) return (await res.json()).job;
+  save(await res.blob(), filename);
+  return undefined;
+}
+
 /** What a custom action sends back. */
 export type ActionDone = {
   message: string;

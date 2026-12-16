@@ -5,16 +5,27 @@ use std::collections::HashMap;
 use axum::{
     extract::{Path, Query, State},
     http::header,
-    response::IntoResponse,
+    response::{IntoResponse, Response},
 };
 
-use super::{auth::Admin, error::Error, records, totals, StationState};
-use crate::{resource::relations, Action, ExportFormat, View};
+use axum::Json;
+use serde_json::{json, Value};
+
+use super::{
+    auth::Admin,
+    error::Error,
+    jobs::{self, Job},
+    records, totals, StationState,
+};
+use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
 
 /// Most rows one export holds.
 const MAX_ROWS: u64 = 10_000;
 /// Rows whose relations are looked up at once.
 const CHUNK: usize = 500;
+
+/// Most rows an export run in the background holds.
+const MOST_IN_BACKGROUND: u64 = 200_000;
 
 /// The most rows an export may be asked to hold by their ids.
 const MOST_PICKED: usize = 500;
@@ -31,7 +42,7 @@ pub(super) async fn download(
     State(state): State<StationState>,
     Path(name): Path<String>,
     Query(params): Query<HashMap<String, String>>,
-) -> Result<impl IntoResponse, Error> {
+) -> Result<Response, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     if !resource.exportable {
         return Err(Error::NotFound);
@@ -59,45 +70,38 @@ pub(super) async fn download(
             return Err(invalid("columns"));
         }
     }
-    let reach = admin.rows(&state, resource).await;
-    let mut query = records::list_query(&admin.lang, resource, &params, reach)?;
-    if let Some(picked) = params.get("ids").filter(|ids| !ids.is_empty()) {
-        let ids: Option<Vec<_>> = picked.split(',').map(|id| resource.id(id)).collect();
-        let ids = ids
-            .filter(|ids| !ids.is_empty() && ids.len() <= MOST_PICKED)
-            .ok_or(Error::BadSelection)?;
-        let values = ids.into_iter().map(Into::into).collect();
-        query
-            .filters
-            .push(("id".to_string(), crate::repo::Filter::In(values)));
+    let ids = match params.get("ids").filter(|ids| !ids.is_empty()) {
+        None => None,
+        Some(picked) => {
+            let ids: Option<Vec<_>> = picked.split(',').map(|id| resource.id(id)).collect();
+            Some(
+                ids.filter(|ids| !ids.is_empty() && ids.len() <= MOST_PICKED)
+                    .ok_or(Error::BadSelection)?,
+            )
+        }
+    };
+    let query = || query_of(&admin, &state, resource, &params, ids.as_deref());
+    let (rows, total) = resource.repo.list(&state.ctx.db, query().await?).await?;
+    if total > MAX_ROWS && resource.export_background {
+        drop(rows);
+        if total > MOST_IN_BACKGROUND {
+            return Err(Error::TooManyRows(MOST_IN_BACKGROUND));
+        }
+        let plan = Plan {
+            format,
+            columns,
+            params,
+            ids,
+        };
+        let job = queue(state.clone(), admin.clone(), resource.clone(), plan);
+        return Ok(queued(&job).into_response());
     }
-    (query.page, query.per_page) = (1, MAX_ROWS);
-    query.totals = totals::orders(&admin, &state, resource, &query.sort).await?;
-    let (mut rows, total) = resource.repo.list(&state.ctx.db, query).await?;
     // Better to refuse than to hand over part of the data unnoticed.
     if total > MAX_ROWS {
         return Err(Error::TooManyRows(MAX_ROWS));
     }
-    for chunk in rows.chunks_mut(CHUNK) {
-        relations::load_links(&state.ctx.db, resource, chunk).await?;
-        records::add_labels(&admin, &state, resource, chunk).await?;
-        totals::add(&admin, &state, resource, chunk).await?;
-    }
-    let rows: Vec<_> = rows
-        .into_iter()
-        .map(|row| records::present(resource, row, View::Export))
-        .collect();
-    let (messages, display) = (&admin.lang.messages, state.station.display());
-    let columns = columns.as_deref();
-    let body: Vec<u8> = match format {
-        ExportFormat::Csv => resource
-            .csv(&rows, messages, &display, columns)
-            .into_bytes(),
-        ExportFormat::Json => resource.json(&rows, columns).into_bytes(),
-        ExportFormat::Xlsx => resource
-            .xlsx(&rows, messages, &display, columns)
-            .map_err(|error| Error::ActionFailed(error.to_string()))?,
-    };
+    let rows = presented(&admin, &state, resource, rows).await?;
+    let body = build(&admin, &state, resource, format, columns.as_deref(), &rows)?;
     let headers = [
         (header::CONTENT_TYPE, format.content_type().to_string()),
         (
@@ -109,5 +113,132 @@ pub(super) async fn download(
             ),
         ),
     ];
-    Ok((headers, body))
+    Ok((headers, body).into_response())
+}
+
+/// The list's query for `page` of `per_page` rows, as `params` and `ids` narrow it.
+async fn query_of(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    params: &HashMap<String, String>,
+    ids: Option<&[Id]>,
+) -> Result<crate::repo::Query, Error> {
+    let reach = admin.rows(state, resource).await;
+    let mut query = records::list_query(&admin.lang, resource, params, reach)?;
+    if let Some(ids) = ids {
+        let values = ids.iter().copied().map(Into::into).collect();
+        query
+            .filters
+            .push(("id".to_string(), crate::repo::Filter::In(values)));
+    }
+    (query.page, query.per_page) = (1, MAX_ROWS);
+    query.totals = totals::orders(admin, state, resource, &query.sort).await?;
+    Ok(query)
+}
+
+/// `rows` as the export shows them.
+async fn presented(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    mut rows: Vec<Value>,
+) -> Result<Vec<Value>, Error> {
+    for chunk in rows.chunks_mut(CHUNK) {
+        relations::load_links(&state.ctx.db, resource, chunk).await?;
+        records::add_labels(admin, state, resource, chunk).await?;
+        totals::add(admin, state, resource, chunk).await?;
+    }
+    Ok(rows
+        .into_iter()
+        .map(|row| records::present(resource, row, View::Export))
+        .collect())
+}
+
+/// The file's bytes.
+fn build(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    format: ExportFormat,
+    columns: Option<&[String]>,
+    rows: &[Value],
+) -> Result<Vec<u8>, Error> {
+    let (messages, display) = (&admin.lang.messages, state.station.display());
+    Ok(match format {
+        ExportFormat::Csv => resource.csv(rows, messages, &display, columns).into_bytes(),
+        ExportFormat::Json => resource.json(rows, columns).into_bytes(),
+        ExportFormat::Xlsx => resource
+            .xlsx(rows, messages, &display, columns)
+            .map_err(|error| Error::ActionFailed(error.to_string()))?,
+    })
+}
+
+/// What a queued export needs to be made again, page by page.
+struct Plan {
+    format: ExportFormat,
+    columns: Option<Vec<String>>,
+    params: HashMap<String, String>,
+    ids: Option<Vec<Id>>,
+}
+
+/// The reply to a request that was queued rather than answered with a file.
+fn queued(job: &Job) -> (axum::http::StatusCode, Json<Value>) {
+    (
+        axum::http::StatusCode::ACCEPTED,
+        Json(json!({ "queued": true, "job": job })),
+    )
+}
+
+/// Make the file in the background, and keep it for the user to fetch.
+fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Job {
+    let label = admin.lang.messages.t(
+        "export.job",
+        &[("name", &admin.lang.messages.resource_label(&resource))],
+    );
+    let extension = plan.format.extension();
+    let name = format!("{}.{extension}", resource.name);
+    let make = {
+        let (state, admin, resource) = (state.clone(), admin.clone(), resource.clone());
+        move |progress: jobs::Progress| async move {
+            let Plan {
+                format,
+                columns,
+                params,
+                ids,
+            } = plan;
+            let mut rows = Vec::new();
+            let mut page = 1;
+            loop {
+                if progress.cancelled() {
+                    return Ok(None);
+                }
+                let mut query = query_of(&admin, &state, &resource, &params, ids.as_deref())
+                    .await
+                    .map_err(|e| e.reason(&admin.lang))?;
+                query.page = page;
+                let (found, total) = resource
+                    .repo
+                    .list(&state.ctx.db, query)
+                    .await
+                    .map_err(|e| Error::from(e).reason(&admin.lang))?;
+                let count = found.len();
+                rows.extend(
+                    presented(&admin, &state, &resource, found)
+                        .await
+                        .map_err(|e| e.reason(&admin.lang))?,
+                );
+                progress.set_total(total as usize);
+                progress.add_done(count);
+                if count == 0 || rows.len() as u64 >= total.min(MOST_IN_BACKGROUND) {
+                    break;
+                }
+                page += 1;
+            }
+            let body = build(&admin, &state, &resource, format, columns.as_deref(), &rows)
+                .map_err(|e| e.reason(&admin.lang))?;
+            Ok(Some(body))
+        }
+    };
+    jobs::start_file(state, admin, resource, "export", label, name, make)
 }

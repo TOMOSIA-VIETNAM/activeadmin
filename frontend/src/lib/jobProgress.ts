@@ -5,7 +5,7 @@ export type Job = {
   resource: string;
   action: string;
   label: string;
-  status: 'running' | 'done' | 'cancelled';
+  status: 'running' | 'done' | 'cancelled' | 'failed';
   total: number;
   done: number;
   failed: number;
@@ -13,6 +13,8 @@ export type Job = {
   message: string | null;
   started_at: number;
   finished_at: number | null;
+  /** A file it made, to fetch until it expires. */
+  file: { name: string; expires_at: number } | null;
 };
 
 /** What a running job has got through, from 0 to 1; none if it has no records. */

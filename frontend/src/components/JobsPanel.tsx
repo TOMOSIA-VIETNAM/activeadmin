@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { download } from '../api/api';
 import { cancel, dismiss, fraction, refresh, useJobs, type Job } from '../lib/jobs';
 import { t } from '../lib/i18n';
 
@@ -6,11 +7,12 @@ import { t } from '../lib/i18n';
 function summary(job: Job) {
   const values = { label: job.label, failed: job.failed };
   if (job.status === 'running') return t('jobs.progress', { done: job.done + job.failed, total: job.total });
+  if (job.status === 'failed') return t('jobs.failed', values);
   if (job.status === 'cancelled') return t('jobs.cancelled', values);
   return job.failed > 0 ? t('jobs.done_with_errors', values) : t('jobs.done', values);
 }
 
-function Row({ job }: { job: Job }) {
+function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
   const [stopping, setStopping] = useState(false);
   const running = job.status === 'running';
   const share = fraction(job);
@@ -37,6 +39,18 @@ function Row({ job }: { job: Job }) {
         )}
       </div>
       <p className="mt-1 text-slate-300">{summary(job)}</p>
+      {job.file && (
+        <p className="mt-1 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            className="cursor-pointer font-semibold text-brand-200 hover:underline"
+            onClick={() => download(`/admin/api/jobs/${job.id}/file`, job.file!.name).catch(onError)}
+          >
+            {t('jobs.download')}
+          </button>
+          <span className="text-xs text-slate-400">{t('jobs.expires', { time: new Date(job.file.expires_at * 1000).toLocaleTimeString() })}</span>
+        </p>
+      )}
       {running && (
         <div
           role="progressbar"
@@ -61,7 +75,7 @@ function Row({ job }: { job: Job }) {
 }
 
 /** What runs in the background, how far it has got, and the way to stop it. */
-export default function JobsPanel() {
+export default function JobsPanel({ onError }: { onError: (e: unknown) => void }) {
   const jobs = useJobs();
   // Whatever was running when the page opened.
   useEffect(() => void refresh(), []);
@@ -70,7 +84,7 @@ export default function JobsPanel() {
     <section aria-label={t('jobs.title')} className="fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm">
       <ul className="flex flex-col gap-2">
         {jobs.map((job) => (
-          <Row key={job.id} job={job} />
+          <Row key={job.id} job={job} onError={onError} />
         ))}
       </ul>
     </section>

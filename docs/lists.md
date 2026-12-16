@@ -451,6 +451,27 @@ names a format the resource doesn't offer, a column that isn't there, or ids
 that aren't ids is refused. `mount` refuses `export_formats` with none, or one
 twice.
 
+### More than 10,000 rows
+
+A longer list is refused, so that nobody gets part of it unnoticed. To allow it:
+
+```rust
+products::resource().export_in_background()   // implies `exportable`
+```
+
+Past 10,000 rows the panel answers "Queued: Export Products." and the export
+is made in the background, up to 200,000 rows, as a job in the box where those
+of [actions run in the background](actions.md#in-the-background) are. When it
+is made, **Download** in that box fetches the file, for an hour; the file is
+then deleted. It can be cancelled while it runs. The API answers `202` with
+the job, and the file is at `.../jobs/{id}/file`, for the user who asked.
+
+The format, columns, `ids`, search, filters and [`rows`](permissions.md) are
+as for a download, and are those of the user who asked. The file is kept in the
+server's temporary folder, and jobs are in its memory, so they end with a
+restart and are not for a setup with several servers. The 200,000 is a limit
+on what one server holds in memory while it builds the file.
+
 ## When a list is empty
 
 A list with no records says "Nothing here yet." and offers "New" to those who
