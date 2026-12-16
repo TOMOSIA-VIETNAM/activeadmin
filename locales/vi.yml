@@ -152,6 +152,21 @@ bulk:
   hint: Tick ô muốn đổi. Những ô còn lại giữ nguyên.
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
+configuration:
+  title: "Trạng thái cấu hình"
+  runtime: "Cấu hình hệ thống"
+  version: "Phiên bản Stationmaster"
+  storage: "Cấu hình lưu trữ"
+  storage_default: "Mặc định của Loco"
+  storage_local: "Hệ thống tệp cục bộ"
+  storage_external: "Nhà cung cấp bên ngoài"
+  history: "Lịch sử bản ghi"
+  configured: "Đã cấu hình"
+  unconfigured: "Chưa cấu hình"
+  resources: "Resource có thể xem"
+  warnings: "Cảnh báo cấu hình"
+  storage_default_warning: "Có trường tải tệp và Loco đang dùng cấu hình lưu trữ mặc định. Hãy kiểm tra cách ứng dụng cung cấp lưu trữ."
+  history_warning: "Chưa cấu hình lịch sử bản ghi."
 dashboard:
   refresh_card: "Làm mới"
   refresh_labeled: "Làm mới %{label}"

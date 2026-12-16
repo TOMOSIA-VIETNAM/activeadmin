@@ -96,6 +96,7 @@ pub struct Station {
     pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
     pub(crate) authorize: Authorize,
+    status_page: Option<Authorize>,
 }
 
 impl Station {
@@ -130,6 +131,7 @@ impl Station {
             notice_timeout: None,
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
+            status_page: None,
         }
     }
 
@@ -480,6 +482,25 @@ impl Station {
     {
         self.authorize = Box::new(move |ctx, pid| Box::pin(check(ctx, pid)));
         self
+    }
+
+    /// Offer a configuration status page at `/admin/status` to viewers that
+    /// pass this rule as well as [`Station::authorize`].
+    #[must_use]
+    pub fn status_page<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.status_page = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
+        self
+    }
+
+    pub(crate) async fn shows_status(&self, ctx: &AppContext, pid: &str) -> bool {
+        match &self.status_page {
+            Some(check) => check(ctx.clone(), pid.to_string()).await,
+            None => false,
+        }
     }
 
     /// Delete uploaded files that no record holds, such as those picked in a

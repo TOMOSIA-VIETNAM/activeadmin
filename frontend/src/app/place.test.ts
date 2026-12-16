@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { place } from './place.ts';
 
 const meta = { dashboard: false, resources: [{ name: 'posts', in_menu: true }], pages: [{ key: 'stats' }] };
-const at = (path: string, known = meta) => place(path.split('/'), known);
+const at = (path: string, known: Parameters<typeof place>[1] = meta) => place(path.split('/'), known);
 
 test('opens the resource the app named, if it can be read', () => {
   const home = { ...meta, dashboard: true, resources: [{ name: 'posts', in_menu: true }, { name: 'orders', in_menu: false }] };
@@ -40,4 +40,11 @@ test('any other address is not found', () => {
   for (const path of ['nothing', 'nothing/3', '_pages', '_pages/nothing', '_pages/stats/x', 'posts/3/x', 'posts/new/edit', 'posts/3/edit/x']) {
     assert.deepEqual(at(path), { page: 'not_found' }, path);
   }
+});
+
+test('configuration status is only available while authorized', () => {
+  assert.deepEqual(at('status'), { page: 'not_found' });
+  assert.deepEqual(at('status', { ...meta, status_page: true }), { page: 'status' });
+  assert.deepEqual(at('status/extra', { ...meta, status_page: true }), { page: 'not_found' });
+  assert.deepEqual(at('status', { ...meta, resources: [{ name: 'status', in_menu: true }] }), { page: 'list', name: 'status' });
 });

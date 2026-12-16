@@ -20,6 +20,7 @@ mod pages;
 mod records;
 mod roles;
 mod search;
+mod status;
 mod totals;
 
 use std::{collections::HashMap, sync::Arc};
@@ -79,6 +80,7 @@ pub(crate) fn router(
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
+        .route("/status", get(status::show))
         .route("/locale", get(meta::locale))
         .route("/dashboard", get(dashboard::show))
         .route(
