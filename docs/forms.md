@@ -5,6 +5,17 @@
 A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
 saves too. Leaving a form with unsaved changes asks first.
 
+Enable `.confirm_on_save()` to ask before submitting a create or edit form:
+
+```rust
+products::resource().confirm_on_save()
+```
+
+The prompt also appears for keyboard submission and when you choose to
+overwrite after an edit conflict. Cancel or press Escape to keep editing.
+This setting applies to the resource's forms. API clients and inline edits
+use their existing save behavior.
+
 ## Long lists
 
 A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a

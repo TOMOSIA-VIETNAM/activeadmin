@@ -92,9 +92,12 @@ const oldAddress = () => (location.hash.startsWith('#/') ? href(location.hash.sl
 export function watchLinks() {
   const old = oldAddress();
   if (old) history.replaceState(null, '', old);
+  let previous = { page: here(), hash: location.hash };
+  const remember = () => { previous = { page: here(), hash: location.hash }; };
+  window.addEventListener(NAVIGATED, remember);
   window.addEventListener('hashchange', () => {
     const to = oldAddress();
-    if (!to) return;
+    if (!to) return remember();
     const stay = held?.at;
     if (!mayLeave()) return history.replaceState(null, '', stay!);
     history.replaceState(null, '', to);
@@ -107,7 +110,7 @@ export function watchLinks() {
     if (oldAddress()) return;
     const stay = held?.at;
     // Only a `#` within the page.
-    if (stay === here()) return;
+    if (stay === here() || (previous.page === here() && previous.hash !== location.hash)) return remember();
     if (!mayLeave()) return history.pushState(null, '', stay!);
     show();
   });

@@ -258,7 +258,8 @@ fn grouped_categories() -> Resource {
 async fn panels_and_tabs_group_fields() {
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .panel("Basics", [Field::text("name")])
-        .tab("Files", [Field::file("attachment")]);
+        .tab("Files", [Field::file("attachment")])
+        .section_nav();
     let ctx = context().await;
     ctx.db
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(documents::Entity))
@@ -273,6 +274,7 @@ async fn panels_and_tabs_group_fields() {
 
     let meta = app.get("/admin/api/meta").await.1;
     let docs = &meta["resources"][0];
+    assert_eq!(docs["section_nav"], true);
     assert_eq!(
         docs["sections"],
         json!([
@@ -294,6 +296,25 @@ async fn refuses_two_sections_with_one_name() {
     let ctx = context().await;
     let station = Station::new("Test").resource(grouped_categories().tab("Basics", []));
     assert!(station.mount(Router::new(), &ctx).is_err());
+}
+
+#[tokio::test]
+async fn section_nav_requires_named_panels_and_tabs_at_mount() {
+    let ctx = context().await;
+    for resource in [
+        grouped_categories().panel(" ", []).section_nav(),
+        grouped_categories().tab("", []).section_nav(),
+    ] {
+        let Err(error) = Station::new("Test")
+            .resource(resource)
+            .mount(Router::new(), &ctx)
+        else {
+            panic!("mounted section navigation with a blank label");
+        };
+        assert!(error
+            .to_string()
+            .contains("section navigation needs a label"));
+    }
 }
 
 #[tokio::test]
