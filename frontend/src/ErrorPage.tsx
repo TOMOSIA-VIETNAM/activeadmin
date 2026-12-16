@@ -1,4 +1,5 @@
 import PageTitle from './components/PageTitle';
+import Crumbs from './components/Crumbs';
 import type { ReactNode } from 'react';
 import { ApiError } from './api';
 import { t } from './i18n';
@@ -14,12 +15,15 @@ type Props = {
 /** A page in place of one that can't be shown. */
 export default function ErrorPage({ title, message, children }: Props) {
   return (
-    <div className="card px-6 py-16 text-center">
-      <PageTitle text={title} />
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-      {message && <p className="mt-2 text-slate-500">{message}</p>}
-      <div className="mt-6 flex flex-wrap justify-center gap-2">{children}</div>
-    </div>
+    <>
+      <Crumbs current={title} />
+      <div className="card px-6 py-16 text-center">
+        <PageTitle text={title} />
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+        {message && <p className="mt-2 text-slate-500">{message}</p>}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">{children}</div>
+      </div>
+    </>
   );
 }
 
