@@ -71,7 +71,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
-| [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components and [custom styles](docs/customization.md#custom-styles). |
+| [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
 The [form guide](docs/forms.md#after-saving) covers save destinations and

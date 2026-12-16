@@ -22,6 +22,7 @@
 mod breadcrumb;
 mod callout;
 mod card;
+mod csp;
 mod display;
 mod editor;
 mod history;
@@ -39,6 +40,7 @@ mod write;
 pub use breadcrumb::Breadcrumb;
 pub use callout::Callout;
 pub use card::{Card, CardRow, ChartSeries, MetricFormat};
+pub use csp::Csp;
 pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};

@@ -11,6 +11,7 @@ use axum::{
 use include_dir::{include_dir, Dir};
 
 use super::{error::Error, StationState};
+use crate::csp;
 
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
@@ -116,9 +117,20 @@ pub(super) async fn ui(
         _ => "application/octet-stream",
     };
     let mut body = file.contents().to_vec();
-    if path == "index.html" && (!state.station.scripts.is_empty() || state.station.style.is_some())
+    // For this page only, which the styles the editors add to it carry.
+    let nonce = (path == "index.html" && state.station.csp.is_some()).then(csp::nonce);
+    if path == "index.html"
+        && (!state.station.scripts.is_empty() || state.station.style.is_some() || nonce.is_some())
     {
         let mut page = String::from_utf8_lossy(&body).into_owned();
+        if let Some(nonce) = &nonce {
+            // Where the editors look for it.
+            page = page.replacen(
+                "<head>",
+                &format!("<head><meta name=\"csp-nonce\" content=\"{nonce}\">"),
+                1,
+            );
+        }
         if !state.station.scripts.is_empty() {
             // Deferred scripts run in order, so this one goes before the panel's.
             page = page.replacen(
@@ -142,5 +154,12 @@ pub(super) async fn ui(
         // No other page may frame the panel and trick someone into clicking.
         (header::X_FRAME_OPTIONS, "DENY"),
     ];
-    Ok(unless_known(&request, body, headers.into_response()))
+    let mut response = headers.into_response();
+    if let (Some(policy), Some(nonce)) = (&state.station.csp, &nonce) {
+        let policy = policy.header(nonce).parse().expect("a header");
+        response
+            .headers_mut()
+            .insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
+    Ok(unless_known(&request, body, response))
 }
