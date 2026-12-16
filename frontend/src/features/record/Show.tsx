@@ -6,7 +6,7 @@ import EditorLink from '../../components/EditorLink';
 import { useEffect, useState } from 'react';
 import Actions from '../actions/Actions';
 import { around, recall } from '../list/browse';
-import { ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
+import { type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
 import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
@@ -32,7 +32,7 @@ type Props = { resource: Resource; resources: Resource[]; id: string; query: str
 
 export default function Show({ resource, resources, id, query, onError }: Props) {
   const [row, setRow] = useState<Row>();
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<NoticeContent>('');
   const base = href(resource.name);
   // The list this record was opened from, if it's among what that showed.
   const [trail] = useState(() => {
@@ -64,7 +64,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
 
   const { dialog, ask } = useConfirm();
 
-  const done = (message: string) => {
+  const done = (message: NoticeContent) => {
     setNotice(message);
     load();
   };

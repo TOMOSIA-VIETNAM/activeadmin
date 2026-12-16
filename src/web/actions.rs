@@ -106,6 +106,7 @@ pub(super) async fn run(
     };
     let ActionResult {
         mut message,
+        mut feedback,
         redirect,
         download,
     } = action.run(context).await.map_err(Error::ActionFailed)?;
@@ -113,12 +114,21 @@ pub(super) async fn run(
         let count = refused.len().to_string();
         let skipped = admin.lang.messages.t("list.skipped", &[("count", &count)]);
         message = format!("{message} {skipped}").trim_start().to_string();
+        if !feedback.is_empty() {
+            feedback.push(crate::resource::ActionFeedback {
+                tone: crate::resource::FeedbackTone::Warning,
+                message: skipped.trim().to_owned(),
+            });
+        }
     }
     let done = format!("action:{key}");
     for id in ids {
         admin.actor(&state).note(resource, id, &done, None).await;
     }
     let mut reply = json!({ "message": message, "skipped": refused });
+    if !feedback.is_empty() {
+        reply["feedback"] = json!(feedback);
+    }
     // It has run and is noted; only what it sent back is at fault.
     let unusable = |what: &str| {
         tracing::error!("admin action `{key}` of `{name}` {what}");

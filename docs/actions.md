@@ -102,6 +102,29 @@ what was typed; both need an action that opens a dialog. Translate the texts
 with `resources.products.action_descriptions.send` and
 `resources.products.action_confirm_labels.send`.
 
+## Action feedback
+
+Use `CustomAction::with_result` to send several notices in order:
+
+```rust
+Ok(ActionResult::new()
+    .succeed("Orders checked")
+    .info("The report is ready")
+    .warn("One order needs review")
+    .error("One notification could not be delivered"))
+```
+
+`.error(...)` reports an issue within a completed run. Return `Err(message)`
+from the handler to report a failed run. An empty result is silent.
+`.silent()` clears the result's notices and can be combined with a redirect
+or download. The panel localizes the severity labels. Use `ActionContext::locale`
+to choose the message text in your handler.
+
+Notices follow redirects within the panel. The jobs panel shows the
+feedback from the latest successful batch, alongside the job's progress
+and failed batches. Existing actions that return a single message keep
+their usual response.
+
 ## Send back a file or a page
 
 `with_result` gets the same `ActionContext` as `with_context`, and returns an

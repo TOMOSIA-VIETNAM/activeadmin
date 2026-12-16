@@ -1,6 +1,6 @@
 import { type ToggleEvent, useId, useRef, useState } from 'react';
 import ActionForm from './ActionForm';
-import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type Row, saveSent } from '../../api/api';
+import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type NoticeContent, type Row, saveSent } from '../../api/api';
 import { follow as open } from '../../app/route';
 import { follow } from '../../lib/jobs';
 import Icon, { MenuIcon } from '../../components/Icon';
@@ -21,7 +21,7 @@ type Props = {
   /** The chosen rows, where each says which actions run on it. */
   rows?: Row[];
   /** Called after a successful run, with the message to show. */
-  onDone: (message: string) => void;
+  onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
@@ -50,12 +50,13 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
     setRunning(true);
     const body = { ids, input, confirmation };
     return request<ActionDone>(`${endpoint(resource)}/actions/${action.key}`, 'POST', body)
-      .then(({ message, redirect, download, job }) => {
+      .then(({ message, feedback, redirect, download, job }) => {
         setAsking(undefined);
         if (job) follow(job);
         if (download) saveSent(download);
-        onDone(message);
-        if (redirect) open(redirect, message);
+        const notice = feedback?.length ? feedback : message;
+        onDone(notice);
+        if (redirect) open(redirect, notice);
       })
       .finally(() => setRunning(false));
   };

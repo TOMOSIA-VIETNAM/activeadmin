@@ -36,6 +36,7 @@ pub(crate) use access::{Role, Roles, ROLE_COLUMNS};
 pub use checks::Errors;
 pub(crate) use custom_action::MOST_RECORDS_IN_BACKGROUND;
 pub use custom_action::{ActionContext, ActionResult, CustomAction};
+pub(crate) use custom_action::{ActionFeedback, FeedbackTone};
 pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{

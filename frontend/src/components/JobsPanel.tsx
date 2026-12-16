@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { download } from '../api/api';
 import { cancel, dismiss, fraction, refresh, useJobs, type Job } from '../lib/jobs';
 import { t } from '../lib/i18n';
+import { FeedbackMessages } from './Notice';
 
 /** How one job stands, in words. */
 function summary(job: Job) {
@@ -62,6 +63,9 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
         >
           <div className={`h-full bg-brand-200 ${share === null ? 'w-1/3 animate-pulse' : ''}`} style={share === null ? undefined : { width: `${share * 100}%` }} />
         </div>
+      )}
+      {!!job.feedback?.length && (
+        <div className="mt-2 max-h-40 overflow-auto"><FeedbackMessages feedback={job.feedback} /></div>
       )}
       {job.failures.length > 0 && (
         <ul className="mt-2 max-h-32 list-disc space-y-1 overflow-auto pl-5 text-red-300">

@@ -1,4 +1,4 @@
-import { type Resource, type Row, shortId } from '../../api/api';
+import { type NoticeContent, type Resource, type Row, shortId } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
@@ -17,7 +17,7 @@ type Props = {
   /** Told when a row in the trash was restored or deleted for good. */
   onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
-  onActionDone: (message: string) => void;
+  onActionDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
   card?: boolean;
 };

@@ -3,6 +3,7 @@
 use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 
 use loco_rs::app::AppContext;
+use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::{
@@ -26,21 +27,86 @@ type Handler = dyn Fn(ActionContext) -> Pin<Box<dyn Future<Output = Outcome> + S
 /// Ok(ActionResult::success("Drafted").redirect("/admin/orders/12"))
 /// ```
 #[must_use]
+#[derive(Default)]
 pub struct ActionResult {
     pub(crate) message: String,
+    pub(crate) feedback: Vec<ActionFeedback>,
     pub(crate) redirect: Option<String>,
     /// A file's name and what's in it.
     pub(crate) download: Option<(String, Vec<u8>)>,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct ActionFeedback {
+    pub tone: FeedbackTone,
+    pub message: String,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum FeedbackTone {
+    Success,
+    Info,
+    Warning,
+    Error,
+}
+
 impl ActionResult {
+    /// A result with no messages. Add feedback in the order it should appear.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
     /// Show `message` as success.
     pub fn success(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
-            redirect: None,
-            download: None,
+            ..Self::default()
         }
+    }
+
+    /// Append a success notice.
+    pub fn succeed(self, message: impl Into<String>) -> Self {
+        self.notice(FeedbackTone::Success, message)
+    }
+
+    /// Append an informational notice.
+    pub fn info(self, message: impl Into<String>) -> Self {
+        self.notice(FeedbackTone::Info, message)
+    }
+
+    /// Append a warning notice.
+    pub fn warn(self, message: impl Into<String>) -> Self {
+        self.notice(FeedbackTone::Warning, message)
+    }
+
+    /// Append an error notice. Return `Err` from the handler to fail the run.
+    pub fn error(self, message: impl Into<String>) -> Self {
+        self.notice(FeedbackTone::Error, message)
+    }
+
+    /// Clear the action's feedback while keeping its redirect or download.
+    pub fn silent(mut self) -> Self {
+        self.message.clear();
+        self.feedback.clear();
+        self
+    }
+
+    fn notice(mut self, tone: FeedbackTone, message: impl Into<String>) -> Self {
+        let message = message.into();
+        if message.trim().is_empty() {
+            return self;
+        }
+        if self.message.is_empty() {
+            self.message.clone_from(&message);
+        } else if self.feedback.is_empty() {
+            self.feedback.push(ActionFeedback {
+                tone: FeedbackTone::Success,
+                message: self.message.clone(),
+            });
+        }
+        self.feedback.push(ActionFeedback { tone, message });
+        self
     }
 
     /// Then open `to`: a path such as `/admin/orders/12`, or an `http(s)`

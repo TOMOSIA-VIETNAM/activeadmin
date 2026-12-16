@@ -35,6 +35,11 @@ language:
   name: English
 breadcrumb:
   navigation: Breadcrumb
+action_feedback:
+  success: Success
+  info: Information
+  warning: Warning
+  error: Error
 actions:
   menu: Actions
   open_in_editor: Open in editor

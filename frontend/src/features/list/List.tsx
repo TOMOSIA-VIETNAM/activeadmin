@@ -15,7 +15,7 @@ import { holdDelete } from './holdDelete';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
+import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from '../../lib/datetime';
@@ -122,8 +122,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [found, setFound] = useState<number>();
   // Goes up when the list changes what it lists, which drops the picks.
   const listing = useRef(0);
-  const [notice, setNotice] = useState({ message: '', revision: 0 });
-  const say = (message: string) => setNotice(({ revision }) => ({ message, revision: revision + 1 }));
+  const [notice, setNotice] = useState<{ message: NoticeContent; revision: number }>({ message: '', revision: 0 });
+  const say = (message: NoticeContent) => setNotice(({ revision }) => ({ message, revision: revision + 1 }));
   const [unfolded, setUnfolded] = useState(false);
   const filterPanelId = useId();
   const table = useRef<HTMLDivElement>(null);
@@ -388,12 +388,12 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     setPicked((chosen) => pick(chosen, span(rows, from, row.id), checked));
   };
 
-  const refreshAfterAction = (message: string) => {
+  const refreshAfterAction = (message: NoticeContent) => {
     say(message);
     setVersion((v) => v + 1);
   };
 
-  const done = (message: string) => {
+  const done = (message: NoticeContent) => {
     setPicked([]);
     refreshAfterAction(message);
   };

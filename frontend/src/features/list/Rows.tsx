@@ -1,5 +1,5 @@
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
-import { endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
+import { type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
 import { t } from '../../lib/i18n';
 import InlineCell from './InlineCell';
@@ -32,7 +32,7 @@ type Props = {
   onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
-  onActionDone: (message: string) => void;
+  onActionDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
