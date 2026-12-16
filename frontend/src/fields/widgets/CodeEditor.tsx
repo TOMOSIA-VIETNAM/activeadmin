@@ -1,3 +1,4 @@
+import { cspNonce } from '../../lib/csp';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -47,6 +48,8 @@ export default function CodeEditor({ id, value, onChange, language, rows, label 
           bracketMatching(),
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          // The styles it adds to the page carry the page's nonce, if it has one.
+          EditorView.cspNonce.of(cspNonce()),
           EditorView.contentAttributes.of({ id, 'aria-label': label ?? id, spellcheck: 'false' }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) latest.current(update.state.doc.toString());

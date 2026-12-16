@@ -288,6 +288,40 @@ Pass compiled CSS if you use a preprocessor. An empty stylesheet or a syntax
 error reported by the CSS parser stops `mount` and reports the issue in the
 station's default language.
 
+## A strict Content Security Policy
+
+Have the browser run nothing but the panel's own files and yours:
+
+```rust
+use stationmaster::{Csp, Station};
+
+let station = Station::new("Shop").csp(Csp::strict());
+```
+
+The panel's page then carries a `Content-Security-Policy` with no
+`unsafe-inline` and no `unsafe-eval`: scripts and stylesheets only from the
+panel's own origin (its files, `Station::script`, `Station::style`), images
+also from `data:` and `blob:` (a picture chosen but not yet saved), no plugins,
+no `<base>`, no framing. The styles the editors (rich text, code, Markdown) add
+to the page carry a nonce, new for every page and sent in
+`<meta name="csp-nonce">`.
+
+If your app keeps uploads or fonts on another host, name it:
+
+```rust
+Csp::strict()
+    .allow("img-src", "https://cdn.example.com")
+    .allow("connect-src", "https://uploads.example.com")
+```
+
+`allow` takes `img-src`, `connect-src`, `font-src`, `frame-src`, `media-src`,
+`script-src`, `style-src` or `worker-src`, and one host or scheme at a time.
+`mount` refuses `unsafe-inline`, `unsafe-eval`, a nonce, `*`, a source that is
+several (or holds `;`) and any other directive, so a policy can't be loosened
+by accident. Your own scripts still have to be files (`.script(..)`), not code
+written into a page. A component that adds a `<style>` element has to give it
+the nonce (`document.querySelector('meta[name="csp-nonce"]').content`).
+
 ## What the panel remembers
 
 The browser keeps how the panel looks for next time, nothing about the data:

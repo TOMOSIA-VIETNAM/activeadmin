@@ -74,6 +74,8 @@ pub struct Station {
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
     pub(crate) style: Option<String>,
+    /// Set by [`Station::csp`].
+    pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     /// Set by [`Station::callout`].
@@ -109,6 +111,7 @@ impl Station {
             breadcrumbs: None,
             scripts: Vec::new(),
             style: None,
+            csp: None,
             history: None,
             callouts: Vec::new(),
             timezone: None,
@@ -336,6 +339,20 @@ impl Station {
         self
     }
 
+    /// Send a `Content-Security-Policy` with the panel's pages, so the browser
+    /// runs nothing but the panel's own files and yours. See [`Csp`](crate::Csp).
+    /// A policy that loosens `script-src` or `style-src` makes
+    /// [`Station::mount`] fail.
+    ///
+    /// ```ignore
+    /// .csp(Csp::strict())
+    /// ```
+    #[must_use]
+    pub fn csp(mut self, policy: crate::Csp) -> Self {
+        self.csp = Some(policy);
+        self
+    }
+
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
@@ -478,6 +495,9 @@ impl Station {
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
         self.check_style()?;
+        if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
+            return Err(Error::Message(format!("admin station: `csp`: {wrong}")));
+        }
         Ok(router.merge(web::router(ctx.clone(), self, density, editor_links)))
     }
 
