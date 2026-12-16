@@ -3,6 +3,7 @@ mod history;
 mod install;
 mod project;
 mod resource;
+mod scaffold;
 
 use std::process::ExitCode;
 
@@ -23,12 +24,19 @@ fn main() -> ExitCode {
         args.remove(0);
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if matches!(args.as_slice(), ["--help" | "-h" | "help"]) {
+        println!("{USAGE}\n{}", scaffold::help());
+        return ExitCode::SUCCESS;
+    }
 
-    let result = project::Project::find().and_then(|project| match args[..] {
+    let result = project::Project::find().and_then(|project| match args.as_slice() {
         ["install"] => install::run(&project),
         ["resource", name] => resource::run(&project, name),
         ["history"] => history::run(&project),
-        _ => Err(USAGE.to_string()),
+        [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
+            scaffold::run(&project, kind, rest)
+        }
+        _ => Err(format!("{USAGE}\n{}", scaffold::help())),
     });
 
     match result {

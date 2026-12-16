@@ -36,6 +36,10 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
 
+Use `cargo stationmaster action publish --resource products` to scaffold
+an action. The CLI also generates filters, scopes, cards, dashboard groups
+and pages. See [CLI generators](docs/generators.md) for registration examples.
+
 ## Documentation
 
 | Page | What's in it |
