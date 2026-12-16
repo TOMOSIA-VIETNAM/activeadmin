@@ -294,6 +294,11 @@ pub(super) async fn show(
     if let Some(can) = can {
         row["_can"] = can;
     }
+    if row["_trashed"] != true {
+        if let Some(url) = resource.public_destination(&row) {
+            row["_public_url"] = url.into();
+        }
+    }
     Ok(Json(row))
 }
 

@@ -61,6 +61,15 @@ impl Messages {
         self.get_or(&key, &resource.label)
     }
 
+    pub(crate) fn resource_description(&self, resource: &Resource) -> Option<String> {
+        let key = format!("resources.{}.description", resource.name);
+        self.0
+            .get(&key)
+            .filter(|text| !text.trim().is_empty())
+            .cloned()
+            .or_else(|| resource.description.clone())
+    }
+
     /// `resources.{resource}.empty_title` and `empty_text`, else what was
     /// written in code; `None` when the resource has no empty state of its own.
     pub fn empty_state(&self, resource: &Resource) -> Option<(String, Option<String>)> {

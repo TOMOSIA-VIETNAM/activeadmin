@@ -23,6 +23,26 @@ Use `hide_on_index`, `hide_on_show` and `hide_on_form` together on a marked
 field to display it only in the preview. Use `visible_if` to limit which
 users may read it.
 
+## Row density
+
+`Station::density` sets the vertical spacing of rows in resource tables,
+including `has_many` tables.
+
+```rust
+use stationmaster::{Density, Station};
+
+let station = Station::new("Shop").density(Density::Tight);
+```
+
+Use `Density::Tight` for less space, `Density::Normal` for the default
+spacing, or `Density::Relaxed` for more space. Dashboard table and list
+cards inherit this setting and can override it with `Card::density`.
+Mobile record cards use their own spacing.
+
+For a value from app configuration, pass a string slice with the name
+`"tight"`, `"normal"` or `"relaxed"`. An unknown name makes `mount` fail
+with a configuration error.
+
 ## Lists on phones
 
 Use `mobile_card` to show a card per record below 640px. Give the list fields
