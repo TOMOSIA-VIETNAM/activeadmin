@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { ApiError, request, session } from '../api/api';
 import Mark from '../components/Mark';
 import { t } from '../lib/i18n';
-import LocaleSwitcher from './LocaleSwitcher';
+import LocaleSwitcher from '../app/LocaleSwitcher';
 
 export default function Login({ notice, onLogin }: { notice: string; onLogin: () => void }) {
   const [email, setEmail] = useState('');
