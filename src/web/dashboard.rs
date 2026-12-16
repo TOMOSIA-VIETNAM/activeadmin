@@ -1,6 +1,7 @@
 //! Load the cards on the front page and resource pages.
 
 mod cache;
+mod recent;
 
 pub(super) use cache::CardCache;
 
@@ -143,7 +144,11 @@ fn dashboard_card(
         shown["pending"] = true.into();
         shown["wide"] = matches!(
             card.source,
-            Source::Bars(_) | Source::Chart(_) | Source::Table(_) | Source::List(_)
+            Source::Bars(_)
+                | Source::Chart(_)
+                | Source::Table(_)
+                | Source::List(_)
+                | Source::RecentActions
         )
         .into();
     }
@@ -188,7 +193,11 @@ pub(super) async fn on_resource(
 
 fn present(admin: &Admin, card: &Card, data: Option<Result<Value, String>>) -> Value {
     let messages = &admin.lang.messages;
-    let label = messages.card_label(&card.key, &card.label);
+    let label = if matches!(card.source, Source::RecentActions) {
+        messages.card_label(&card.key, &messages.t("dashboard.recent_actions", &[]))
+    } else {
+        messages.card_label(&card.key, &card.label)
+    };
     let mut shown = match data {
         None => json!({ "key": card.key, "label": label }),
         Some(Ok(data)) => json!({ "key": card.key, "label": label, "data": data }),
@@ -238,6 +247,17 @@ async fn load(
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or(state.density);
     match &card.source {
+        Source::RecentActions => {
+            let items = recent::load(admin, state)
+                .await
+                .map_err(|error| error.to_string())?;
+            let fallback = messages.t("dashboard.recent_actions_empty", &[]);
+            Ok(
+                json!({ "recent_actions": items, "empty": messages.card_empty(
+                &card.key, card.empty_message.as_deref().or(Some(&fallback))
+            ) }),
+            )
+        }
         Source::Value(load) => {
             policy
                 .read(async { metric(state, card, load(state.ctx.clone()).await).await })

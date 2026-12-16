@@ -25,6 +25,7 @@ mod bulk;
 mod bulk_delete;
 mod callouts;
 mod card_metrics;
+mod card_recent_actions;
 mod card_records;
 mod card_refresh;
 mod card_resource;

@@ -92,6 +92,32 @@ pub(crate) async fn of(
     repo.rows(db, &query, 0, SHOWN).await
 }
 
+/// A batch of the viewer's recent events on resources they can read.
+pub(crate) async fn by_user(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    pid: &str,
+    tables: Vec<sea_orm::Value>,
+    offset: u64,
+    limit: u64,
+) -> Result<Vec<Value>, DbErr> {
+    let query = Query {
+        page: 1,
+        per_page: limit,
+        search: None,
+        sort: vec![("created_at".into(), true), ("id".into(), true)],
+        totals: Vec::new(),
+        search_also: Vec::new(),
+        filters: vec![
+            ("user_pid".into(), Filter::Equals(pid.into())),
+            ("subject_table".into(), Filter::In(tables)),
+        ],
+        scope: None,
+        rows: Rows::All,
+    };
+    repo.rows(db, &query, offset, limit).await
+}
+
 /// What to call each of these users, for those the app can name.
 pub(crate) async fn names(
     ctx: &AppContext,

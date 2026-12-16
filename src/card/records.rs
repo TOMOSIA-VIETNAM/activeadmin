@@ -214,7 +214,11 @@ impl Card {
             {
                 return Err("only a table or list card uses `density` or `empty_message`".into());
             }
-            Source::Value(_)
+            Source::RecentActions if self.density.is_some() => {
+                return Err("only a table or list card uses `density`".into());
+            }
+            Source::RecentActions
+            | Source::Value(_)
             | Source::DashboardValue(_)
             | Source::ResourceValue(_)
             | Source::Bars(_) => {}

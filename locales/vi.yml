@@ -157,6 +157,9 @@ dashboard:
   refresh_labeled: "Làm mới %{label}"
   card_range: "Khoảng thời gian cho %{label}"
   invalid_range: "Chọn một khoảng thời gian có sẵn."
+  recent_actions: "Thao tác gần đây của tôi"
+  recent_actions_empty: "Chưa có thao tác gần đây."
+  recent_action_other: "Đã thao tác trên bản ghi"
   resource_cards: Tổng quan bản ghi
   no_cards: Không có thẻ nào để hiển thị.
   metric_comparison: "%{change} so với kỳ trước"

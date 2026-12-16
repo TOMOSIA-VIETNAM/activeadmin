@@ -92,6 +92,30 @@ async fn hide_unseen_links(
     Ok(())
 }
 
+pub(super) fn action_label<'a>(
+    admin: &Admin,
+    resource: &Resource,
+    stored: &'a str,
+) -> (&'a str, Option<String>) {
+    let Some(key) = stored.strip_prefix("action:") else {
+        return (stored, None);
+    };
+    let label = resource
+        .actions
+        .iter()
+        .find(|action| action.key == key)
+        .map_or_else(
+            || key.to_string(),
+            |action| {
+                admin
+                    .lang
+                    .messages
+                    .action_label(resource, key, &action.label)
+            },
+        );
+    ("action", Some(label))
+}
+
 /// What has happened to one record, newest first.
 pub(super) async fn show(
     admin: Admin,
@@ -114,17 +138,7 @@ pub(super) async fn show(
         .iter()
         .map(|row| {
             let stored = row["action"].as_str().unwrap_or_default();
-            let (action, label) = match stored.strip_prefix("action:") {
-                Some(key) => {
-                    let written = resource.actions.iter().find(|a| a.key == key);
-                    let label = written.map_or_else(
-                        || key.to_string(),
-                        |a| admin.lang.messages.action_label(resource, key, &a.label),
-                    );
-                    ("action", Some(label))
-                }
-                None => (stored, None),
-            };
+            let (action, label) = action_label(&admin, resource, stored);
             // Only what this resource shows: the table may hold changes made
             // through another one that shows more.
             let changes: Map<String, Value> = row["changes"]
