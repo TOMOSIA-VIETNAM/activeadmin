@@ -88,6 +88,7 @@ export:
   format: Format
   columns: Columns
   all_columns: All columns
+  shown_columns: Only the shown columns
   only_selected: "Only the %{count} selected rows"
   download: Download
   job: "Export %{name}"
@@ -199,6 +200,10 @@ list_summary:
   min: "Minimum"
   max: "Maximum"
 list:
+  columns: Columns
+  columns_reset: Reset columns
+  column_up: "Move %{column} up"
+  column_down: "Move %{column} down"
   no_scope_columns: "No columns are available for this view."
   row_controls_for: "Actions for #%{id}"
   density:

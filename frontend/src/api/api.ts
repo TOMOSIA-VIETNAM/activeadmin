@@ -75,6 +75,10 @@ export type Field = {
   summaries?: Summary[];
   link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
+  /** Each user may hide this column of the list. */
+  toggleable?: boolean;
+  /** Hidden in the list until a user turns it on. */
+  hidden_by_default?: boolean;
   on_show: boolean;
   on_form: boolean;
   /** Changed right in the list. */
@@ -186,6 +190,8 @@ export type Resource = {
   exportable: boolean;
   /** It has one record, opened on its form, and no list. */
   singleton?: boolean;
+  /** Each user may put the columns of the list in their own order. */
+  reorderable_columns?: boolean;
   /** What an export offers, for a resource that can be exported. */
   export: { formats: ('csv' | 'json' | 'xlsx')[]; columns: { key: string; label: string }[] } | null;
   /** The order the list starts in. */

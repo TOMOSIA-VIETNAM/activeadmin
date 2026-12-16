@@ -102,6 +102,8 @@ pub struct Resource {
     pub(crate) exportable: bool,
     /// Set by [`Resource::singleton`]: it has one record, and no list.
     pub(crate) singleton: bool,
+    /// Set by [`Resource::reorderable_columns`].
+    pub(crate) reorderable_columns: bool,
     /// Set by [`Resource::export_formats`]; the first is the usual one.
     pub(crate) export_formats: Vec<ExportFormat>,
     /// Set by [`Resource::export_in_background`].
@@ -209,6 +211,7 @@ impl Resource {
             count_scopes: false,
             exportable: false,
             singleton: false,
+            reorderable_columns: false,
             export_formats: vec![ExportFormat::Csv],
             export_background: false,
             duplicable: false,

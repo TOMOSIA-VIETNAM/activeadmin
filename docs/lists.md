@@ -384,6 +384,33 @@ list, or on the All tab, the usual resource columns apply. Field read permission
 still apply, and the Show and Edit pages keep the resource's own layout.
 The underlying row query keeps the existing search, sorting and filters.
 
+## Columns each user chooses
+
+Let users hide columns they don't need, and put the rest in their own order:
+
+```rust
+products::resource()
+    .field(Field::text("name"))
+    .field(Field::text("sku").toggleable())
+    .field(Field::text("notes").hidden_by_default())   // also toggleable
+    .reorderable_columns()
+```
+
+The list gets a **Columns** button, beside Export, with a checkbox for each
+column that is `toggleable`, arrows (and dragging) to move columns if the
+resource is `reorderable_columns`, and **Reset columns** to go back to the
+resource's own. The choice is kept in the browser, for each user and resource:
+the server sends the same rows and columns to everyone, so search, sorting,
+filters, summaries and the export still cover a hidden column.
+
+The export box has **Only the shown columns** whenever some are hidden. A tab
+with its own [columns](#columns-per-scope) keeps them, and has no menu. The
+`has_many` lists on a record's page have none either.
+
+A field that isn't in the list (`hide_on_index`) can't be `toggleable` or
+`hidden_by_default`; `mount` refuses it. Whoever can't read a field never gets
+its column, whatever they chose.
+
 ## Leave records out
 
 To keep archived records out of the way without forbidding them:

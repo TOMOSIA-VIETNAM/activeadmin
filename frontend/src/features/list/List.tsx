@@ -32,6 +32,8 @@ import { useJobsSettled } from '../../lib/jobs';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { ResourceCards } from '../dashboard/Dashboard';
 import { withTrail } from '../record/relatedTrail';
+import ColumnsMenu from './ColumnsMenu';
+import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
 
 type Props = {
   resource: Resource;
@@ -143,10 +145,17 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       !(selection?.anchorNode && !selection.isCollapsed && table.current.contains(selection.anchorNode));
   });
 
+  const [columnChoice, setColumnChoice] = useState(() => recallChosen(resource.name));
+  const chooseColumns = (next: Chosen | undefined) => {
+    setColumnChoice(next);
+    rememberChosen(resource.name, next);
+  };
   // The foreign key would repeat the same record on every row.
   const indexColumns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
   const scopedColumns = resource.scopes.find((tab) => tab.key === scope)?.columns;
-  const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : indexColumns;
+  // A view with columns of its own is the app's choice; otherwise the user's.
+  const mayChoose = !related && !scopedColumns && choosable(indexColumns, resource);
+  const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : mayChoose ? shownColumns(indexColumns, columnChoice, resource) : indexColumns;
   const showIdentifier = scopedColumns?.includes('id') ?? true;
   const noColumns = scopedColumns !== undefined && !showIdentifier && columns.length === 0;
   const searchable = resource.fields.some((f) => f.searchable);
@@ -455,7 +464,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
-      {exporting && <ExportDialog key={scope} resource={resource} scopedColumns={scopedColumns} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
+      {exporting && <ExportDialog key={scope} resource={resource} scopedColumns={scopedColumns} shown={mayChoose ? columns.map((f) => f.key) : undefined} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
       {!related && <PageTitle text={resource.label} />}
       <Heading
         resource={resource}
@@ -468,6 +477,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
+        columnsMenu={mayChoose ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />

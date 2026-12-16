@@ -88,6 +88,7 @@ export:
   format: Định dạng
   columns: Cột
   all_columns: Tất cả các cột
+  shown_columns: Chỉ các cột đang hiện
   only_selected: "Chỉ %{count} dòng đã chọn"
   download: Tải về
   job: "Xuất %{name}"
@@ -199,6 +200,10 @@ list_summary:
   min: "Nhỏ nhất"
   max: "Lớn nhất"
 list:
+  columns: Cột
+  columns_reset: Đặt lại cột
+  column_up: "Chuyển %{column} lên"
+  column_down: "Chuyển %{column} xuống"
   no_scope_columns: "Chế độ xem này không có cột nào có thể hiển thị."
   row_controls_for: "Thao tác cho #%{id}"
   density:

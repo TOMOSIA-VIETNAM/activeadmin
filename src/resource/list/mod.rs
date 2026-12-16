@@ -12,6 +12,7 @@ mod paging;
 mod query;
 mod scope;
 mod summary;
+mod user_columns;
 
 pub use custom_filter::CustomFilter;
 pub(crate) use custom_filter::FilterWhen;
