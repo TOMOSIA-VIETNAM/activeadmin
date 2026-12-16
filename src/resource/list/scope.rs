@@ -1,10 +1,10 @@
 //! Named slices of a list, shown as tabs above it.
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use sea_orm::Condition;
 
-use crate::resource::Resource;
+use crate::resource::{Kind, Resource};
 
 #[derive(Clone)]
 pub(crate) struct Scope {
@@ -36,6 +36,43 @@ impl Resource {
             condition: Arc::new(condition),
         });
         self
+    }
+
+    /// Choose the Index and export columns of a named scope. The built-in
+    /// `id` column, when listed, leads the list and its exports.
+    #[must_use]
+    pub fn scope_columns(mut self, scope: &str, columns: &[&str]) -> Self {
+        self.scope_columns.insert(
+            scope.to_string(),
+            columns.iter().map(|key| key.to_string()).collect(),
+        );
+        self
+    }
+
+    /// The scope's columns that survive the viewer's field permissions.
+    pub(crate) fn columns_of_scope(&self, scope: &str) -> Option<Vec<&str>> {
+        let columns = self.scope_columns.get(scope)?;
+        let id = columns.iter().any(|key| key == "id").then_some("id");
+        Some(
+            id.into_iter()
+                .chain(
+                    columns
+                        .iter()
+                        .filter(|key| self.scope_field(key))
+                        .map(String::as_str),
+                )
+                .collect(),
+        )
+    }
+
+    fn scope_field(&self, key: &str) -> bool {
+        key != "id"
+            && self.fields.iter().any(|field| {
+                field.key == key
+                    && field.on_index
+                    && !field.virtual_input
+                    && !matches!(field.kind, Kind::Preview | Kind::Password)
+            })
     }
 
     /// Open the list on the scope called `key`, not on "All". The interface
@@ -71,6 +108,27 @@ impl Resource {
             }
         } else if self.without_all {
             return Some("`without_all` needs a `default_scope` to open on".to_string());
+        }
+        let mut configured: Vec<_> = self.scope_columns.iter().collect();
+        configured.sort_by_key(|(scope, _)| *scope);
+        for (scope, columns) in configured {
+            if scope.is_empty() || !self.scopes.iter().any(|s| &s.key == scope) {
+                return Some(format!("`scope_columns` names an unknown scope `{scope}`"));
+            }
+            if columns.is_empty() {
+                return Some(format!("scope `{scope}` needs at least one column"));
+            }
+            let mut seen = HashSet::new();
+            for key in columns {
+                if !seen.insert(key) {
+                    return Some(format!("scope `{scope}` lists column `{key}` twice"));
+                }
+                if key != "id" && !self.scope_field(key) {
+                    return Some(format!(
+                        "scope `{scope}` column `{key}` is not an index field"
+                    ));
+                }
+            }
         }
         (self.count_scopes && self.scopes.is_empty())
             .then(|| "`count_scopes` has no scope to count".to_string())

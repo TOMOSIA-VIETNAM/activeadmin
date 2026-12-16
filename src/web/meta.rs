@@ -142,7 +142,14 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         let scopes: Vec<_> = r
             .scopes
             .iter()
-            .map(|s| json!({ "key": s.key, "label": messages.scope_label(r, &s.key, &s.label) }))
+            .map(|s| {
+                let mut scope =
+                    json!({ "key": s.key, "label": messages.scope_label(r, &s.key, &s.label) });
+                if let Some(columns) = r.columns_of_scope(&s.key) {
+                    scope["columns"] = json!(columns);
+                }
+                scope
+            })
             .collect();
         let filters: Vec<_> = r
             .filters

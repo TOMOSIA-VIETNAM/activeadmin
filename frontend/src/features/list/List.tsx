@@ -6,7 +6,7 @@ import FilterChips from './FilterChips';
 import Heading from './Heading';
 import Pager from './Pager';
 import Rows from './Rows';
-import { useWideList } from './layout';
+import { cardColumns, useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
 import ExportDialog from './ExportDialog';
@@ -144,7 +144,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   });
 
   // The foreign key would repeat the same record on every row.
-  const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
+  const indexColumns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
+  const scopedColumns = resource.scopes.find((tab) => tab.key === scope)?.columns;
+  const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : indexColumns;
+  const showIdentifier = scopedColumns?.includes('id') ?? true;
+  const noColumns = scopedColumns !== undefined && !showIdentifier && columns.length === 0;
   const searchable = resource.fields.some((f) => f.searchable);
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
   const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
@@ -362,6 +366,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   };
 
   const showScope = (key: string) => {
+    if (key === scope) return;
+    setData(undefined);
+    setLoading(true);
     setScope(key);
     setQuery((c) => ({ ...c, page: 1 }));
   };
@@ -446,7 +453,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
-      {exporting && <ExportDialog resource={resource} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
+      {exporting && <ExportDialog key={scope} resource={resource} scopedColumns={scopedColumns} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
       {!related && <PageTitle text={resource.label} />}
       <Heading
         resource={resource}
@@ -565,8 +572,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         )}
         </div>
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
+        {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
         <Rows
-          {...{ resource, columns, cards, marked, bin, onError }}
+          {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
+          scoped={scopedColumns !== undefined}
           trail={related?.trail}
           rows={data?.rows}
           onSort={sortBy}

@@ -20,10 +20,11 @@ type Props = {
   onActionDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
   card?: boolean;
+  showView?: boolean;
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError, card }: Props) {
+export default function RowActions({ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError, card, showView }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
   const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
   const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
@@ -51,7 +52,7 @@ export default function RowActions({ resource, row, base, trail, bin, onForget, 
           <Actions resource={resource} ids={[row.id]} view="index" only={custom} onDone={onActionDone} onError={onError} />
         </div>
       )}
-      <Tip text={t('actions.view')} className={wideAction}>
+      <Tip text={t('actions.view')} className={showView ? "inline-flex" : wideAction}>
         <a href={view} className="btn-icon" aria-label={`${t('actions.view')} #${shortId(row.id)}`}>
           <Icon name="eye" />
         </a>

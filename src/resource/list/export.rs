@@ -1,4 +1,4 @@
-//! A resource's rows as CSV.
+//! A resource's rows as an export.
 
 use serde_json::Value;
 
@@ -123,52 +123,62 @@ impl Resource {
         })
     }
 
-    /// `rows`, as the panel shows them, as a table: the id, then each field
-    /// of [`exported`](Resource::exported) that `columns` names (all of them
-    /// if `None`), in words where the stored value is a key.
+    /// `rows` as a table in the order specified by the export's columns.
     pub(crate) fn table(
         &self,
         rows: &[Value],
         messages: &Messages,
         display: &Display,
-        columns: Option<&[String]>,
+        columns: &[String],
     ) -> Table {
-        let wanted = |key: &str| columns.is_none_or(|all| all.iter().any(|c| c == key));
-        let fields: Vec<Field> = self
-            .exported()
-            .filter(|f| wanted(&f.key))
-            .map(|f| messages.field(self, f))
+        let fields: Vec<_> = columns
+            .iter()
+            .filter_map(|key| {
+                if key == "id" {
+                    Some(None)
+                } else {
+                    self.exported()
+                        .find(|f| &f.key == key)
+                        .map(|f| Some(messages.field(self, f)))
+                }
+            })
             .collect();
-        let with_id = wanted("id");
-        let mut head = Vec::new();
-        if with_id {
-            head.push("ID".to_string());
-        }
-        head.extend(fields.iter().map(|f| f.label.clone()));
+        let head = fields
+            .iter()
+            .map(|field| {
+                field
+                    .as_ref()
+                    .map_or_else(|| "ID".to_string(), |f| f.label.clone())
+            })
+            .collect();
         let rows = rows
             .iter()
             .map(|row| {
-                let id = with_id.then(|| Cell {
-                    text: row["id"].to_string().trim_matches('"').to_string(),
-                    is_text: !row["id"].is_number(),
-                });
-                let values = fields.iter().map(|f| {
-                    let value = &row[&f.key];
-                    // The app's own words are text, whatever the value was.
-                    if let Some(text) = row["_formatted"][&f.key].as_str() {
-                        return Cell {
-                            text: text.to_string(),
-                            is_text: true,
+                fields
+                    .iter()
+                    .map(|f| {
+                        let Some(f) = f else {
+                            return Cell {
+                                text: row["id"].to_string().trim_matches('"').to_string(),
+                                is_text: !row["id"].is_number(),
+                            };
                         };
-                    }
-                    Cell {
-                        text: f.written_amount(value, row).unwrap_or_else(|| {
-                            words(f, value, &row["_labels"][&f.key], messages, display)
-                        }),
-                        is_text: !value.is_number(),
-                    }
-                });
-                id.into_iter().chain(values).collect()
+                        let value = &row[&f.key];
+                        // The app's own words are text, whatever the value was.
+                        if let Some(text) = row["_formatted"][&f.key].as_str() {
+                            return Cell {
+                                text: text.to_string(),
+                                is_text: true,
+                            };
+                        }
+                        Cell {
+                            text: f.written_amount(value, row).unwrap_or_else(|| {
+                                words(f, value, &row["_labels"][&f.key], messages, display)
+                            }),
+                            is_text: !value.is_number(),
+                        }
+                    })
+                    .collect()
             })
             .collect();
         Table { head, rows }
@@ -180,7 +190,7 @@ impl Resource {
         rows: &[Value],
         messages: &Messages,
         display: &Display,
-        columns: Option<&[String]>,
+        columns: &[String],
     ) -> String {
         let table = self.table(rows, messages, display, columns);
         // The mark tells Excel the file is UTF-8.
@@ -192,26 +202,17 @@ impl Resource {
         csv
     }
 
-    /// `rows` as a JSON list of objects: the id, then the stored value of each
-    /// field `columns` names.
-    pub(crate) fn json(&self, rows: &[Value], columns: Option<&[String]>) -> String {
-        let wanted = |key: &str| columns.is_none_or(|all| all.iter().any(|c| c == key));
-        let keys: Vec<&str> = self
-            .exported()
-            .map(|f| f.key.as_str())
-            .filter(|key| wanted(key))
-            .collect();
+    /// `rows` as JSON objects, with the chosen columns' stored values.
+    pub(crate) fn json(&self, rows: &[Value], columns: &[String]) -> String {
         let rows: Vec<Value> = rows
             .iter()
             .map(|row| {
-                let mut object = serde_json::Map::new();
-                if wanted("id") {
-                    object.insert("id".to_string(), row["id"].clone());
-                }
-                for key in &keys {
-                    object.insert((*key).to_string(), row[*key].clone());
-                }
-                Value::Object(object)
+                Value::Object(
+                    columns
+                        .iter()
+                        .map(|key| (key.clone(), row[key].clone()))
+                        .collect(),
+                )
             })
             .collect();
         Value::Array(rows).to_string()
@@ -223,7 +224,7 @@ impl Resource {
         rows: &[Value],
         messages: &Messages,
         display: &Display,
-        columns: Option<&[String]>,
+        columns: &[String],
     ) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError> {
         use rust_xlsxwriter::{Format, Workbook};
         let table = self.table(rows, messages, display, columns);

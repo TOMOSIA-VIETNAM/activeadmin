@@ -169,6 +169,7 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  no_scope_columns: "Chế độ xem này không có cột nào có thể hiển thị."
   row_controls_for: "Thao tác cho #%{id}"
   density:
     tight: "Hàng gọn"
