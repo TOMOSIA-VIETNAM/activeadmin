@@ -55,6 +55,7 @@ pub struct Resource {
     pub(crate) icon: Option<String>,
     pub(crate) fields: Vec<Field>,
     pub(crate) sections: Vec<section::Section>,
+    pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) scopes: Vec<list::Scope>,
@@ -79,6 +80,8 @@ pub struct Resource {
     pub(crate) exportable: bool,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
+    /// Set by [`Resource::confirm_on_save`].
+    pub(crate) confirm_on_save: bool,
     /// Set by [`Resource::duplicate_except`].
     not_copied: Vec<String>,
     /// Set by [`Resource::prefillable`].
@@ -144,6 +147,7 @@ impl Resource {
             icon: None,
             fields: Vec::new(),
             sections: Vec::new(),
+            section_nav: false,
             has_many: Vec::new(),
             actions: Vec::new(),
             scopes: Vec::new(),
@@ -161,6 +165,7 @@ impl Resource {
             count_scopes: false,
             exportable: false,
             duplicable: false,
+            confirm_on_save: false,
             not_copied: Vec::new(),
             prefilled: Vec::new(),
             sort: Vec::new(),
@@ -182,6 +187,13 @@ impl Resource {
             after_delete: None,
             repo: Arc::new(SeaRepo::<E, A>(PhantomData)),
         }
+    }
+
+    /// Ask for confirmation before sending a create or update from the form.
+    #[must_use]
+    pub fn confirm_on_save(mut self) -> Self {
+        self.confirm_on_save = true;
+        self
     }
 
     /// Call each record by this column on its pages, instead of `#12`.
