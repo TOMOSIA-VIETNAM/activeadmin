@@ -284,7 +284,6 @@ impl Station {
         ]
         .into_iter()
         .find(|(column, _)| !views.is_text(column))
-        .map(|(column, needs)| (column, needs))
         .or_else(|| (!views.is_json("columns")).then_some(("columns", "a JSON")));
         if let Some((column, needs)) = wrong {
             return Err(Error::Message(format!(
@@ -555,7 +554,8 @@ impl Resource {
             .or_else(|| self.bad_undo())
             .or_else(|| self.bad_export())
             .or_else(|| self.bad_singleton().map(String::from))
-            .or_else(|| self.bad_user_columns());
+            .or_else(|| self.bad_user_columns())
+            .or_else(|| self.bad_drafts());
         if let Some(wrong) = wrong
             .or_else(|| self.bad_bulk())
             .or_else(|| self.bad_inline())

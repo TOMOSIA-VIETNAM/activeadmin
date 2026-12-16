@@ -153,3 +153,50 @@ columns.
 The lock is a row, taken without a transaction: two people who open the same
 record in the same instant may both think they have it, and the next sign of
 life settles it.
+
+## Drafts and publishing
+
+Keep a record as a draft until someone publishes it:
+
+```rust
+posts::resource()
+    .drafts("status", "published_at")
+    .field(
+        Field::status("status")
+            .neutral(&["draft"])
+            .success(&["published"])
+            .readonly(),
+    )
+    .field(Field::datetime("published_at").readonly())
+```
+
+`status` is a text column holding `draft` or `published`, and `published_at` a
+timestamp column that may be empty. The panel writes both: it sets them when a
+record is published, and clears `published_at` when it's taken back. Show them
+with read-only fields, as above; `mount` refuses a field that edits either, and
+columns that are missing or of the wrong kind.
+
+A new record is a draft. Its form has **Save draft** and **Publish**; a
+published record's has **Save** and **Unpublish**. Lists and pages show the
+status like any other field, so the status badge, a filter or a scope tells them
+apart.
+
+To let only some users publish, and everyone who may edit save drafts:
+
+```rust
+posts::resource()
+    .drafts("status", "published_at")
+    .publish_if(|_ctx, pid| async move { is_editor(&pid).await })
+```
+
+Without it, anyone who may edit may publish. Without the right, the Publish
+button isn't shown and the API answers 403.
+
+Over the API, add `"_publish": true` or `false` to a `POST`, `PUT` or `PATCH`.
+Without it a record's state is left as it is, so saving a published record's
+text doesn't take it down. Whatever a request sends as `status` or
+`published_at` is ignored. Each publishing and unpublishing is noted in the
+record's [history](records.md#history), as `publish` and `unpublish`.
+
+Drafts are only marked, not hidden: the panel lists all records, and your own
+pages and API should show those with `status = 'published'`.

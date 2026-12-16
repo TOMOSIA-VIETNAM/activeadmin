@@ -192,6 +192,8 @@ export type Resource = {
   singleton?: boolean;
   /** Lists may be saved under a name here; `share` says whether this user may share them. */
   views?: { share: boolean };
+  /** Records are drafts until published: the status column, and whether this user may publish. */
+  drafts?: { status: string; can_publish: boolean };
   /** Records can be locked while they are edited, for this many seconds without a sign of life. */
   lock_seconds?: number;
   /** Each user may put the columns of the list in their own order. */
@@ -308,6 +310,8 @@ export type Row = {
   _blank?: string[];
   /** Set on a record that's in the trash. */
   _trashed?: boolean;
+  /** On a record's page, for a resource with drafts: whether it is published. */
+  _published?: boolean;
   /** Who is editing the record, if someone else is. */
   _held_by?: string;
 } & Record<string, unknown>;

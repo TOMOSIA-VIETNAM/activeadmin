@@ -36,6 +36,8 @@ struct Planned<'a> {
     expected: Option<(String, Value)>,
     /// What to change on other records, to be planned next.
     edits: Vec<Edit>,
+    /// `publish` or `unpublish`, if the save changes that.
+    published: Option<&'static str>,
 }
 
 impl<'a> Actor<'a> {
@@ -47,6 +49,7 @@ impl<'a> Actor<'a> {
     ) -> Result<Value, Failure> {
         let resource = &*self.resource(name, Action::Create).await?;
         let whole = self.whole(resource)?;
+        let sent = input;
         // Whoever may reach it, there's room for one only.
         if whole.singleton && whole.repo.count(&self.ctx.db, &whole.everything()).await? > 0 {
             return Err(Failure::Rejected(
@@ -64,6 +67,7 @@ impl<'a> Actor<'a> {
             .map_err(|e| self.refused(resource, e))?;
         self.check_unique(whole, &input, None).await?;
         let mut input = input;
+        let published = self.publishing(whole, sent, &mut input, None).await?;
         if let Some(column) = &whole.lock {
             input.insert(column.clone(), whole.next_version(column, None));
         }
@@ -84,6 +88,9 @@ impl<'a> Actor<'a> {
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(resource, id, "create", None).await;
+            if let Some(action) = published {
+                self.note(resource, id, action, None).await;
+            }
         }
         resource.saved(self.ctx, self.pid, None, &row, inputs).await;
         Ok(row)
@@ -192,6 +199,9 @@ impl<'a> Actor<'a> {
         self.check_unique(whole, &input, Some((id, &before)))
             .await?;
         let mut input = input;
+        let published = self
+            .publishing(whole, sent, &mut input, Some(&before))
+            .await?;
         if let Some(column) = &whole.lock {
             if !input.is_empty() || !links.is_empty() {
                 input.insert(column.clone(), whole.next_version(column, Some(&before)));
@@ -208,6 +218,7 @@ impl<'a> Actor<'a> {
             reach,
             expected,
             edits,
+            published,
         })
     }
 
@@ -321,6 +332,7 @@ impl<'a> Actor<'a> {
             before,
             inputs,
             links,
+            published,
             ..
         } = plan;
         let row = self.save_links(whole, row, links).await?;
@@ -328,6 +340,9 @@ impl<'a> Actor<'a> {
         let changes = whole.changes(&before, &row);
         if !changes.is_empty() {
             self.note(&resource, id, "update", Some(changes)).await;
+        }
+        if let Some(action) = published {
+            self.note(&resource, id, action, None).await;
         }
         resource
             .saved(self.ctx, self.pid, Some(before), &row, inputs)

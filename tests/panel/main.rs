@@ -43,6 +43,7 @@ mod deferred_filters;
 mod depends;
 mod discreet;
 mod display;
+mod drafts;
 mod duplicate;
 mod edit_locks;
 mod editor_links;

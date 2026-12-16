@@ -6,6 +6,7 @@
 mod aftermath;
 mod delete;
 mod held;
+mod publish;
 mod save;
 mod through;
 mod unique;

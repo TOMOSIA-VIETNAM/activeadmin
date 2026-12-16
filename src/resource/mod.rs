@@ -5,6 +5,8 @@ mod changes;
 mod checks;
 mod custom_action;
 mod depends;
+mod drafts;
+pub(crate) use drafts::{DRAFT, PUBLISHED};
 pub(crate) mod discreet;
 mod duplicate;
 mod field;
@@ -106,6 +108,10 @@ pub struct Resource {
     pub(crate) reorderable_columns: bool,
     /// Set by [`Resource::lockable`]: how long a lock lasts without a sign of life.
     pub(crate) lockable: Option<std::time::Duration>,
+    /// Set by [`Resource::drafts`]: the status and `published_at` columns.
+    pub(crate) drafts: Option<(String, String)>,
+    /// Set by [`Resource::publish_if`].
+    pub(crate) publisher: Option<access::Gate>,
     /// Set by [`Resource::export_formats`]; the first is the usual one.
     pub(crate) export_formats: Vec<ExportFormat>,
     /// Set by [`Resource::export_in_background`].
@@ -215,6 +221,8 @@ impl Resource {
             singleton: false,
             reorderable_columns: false,
             lockable: None,
+            drafts: None,
+            publisher: None,
             export_formats: vec![ExportFormat::Csv],
             export_background: false,
             duplicable: false,

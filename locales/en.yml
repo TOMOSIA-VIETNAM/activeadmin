@@ -212,6 +212,10 @@ views:
   delete: "Delete %{name}"
   confirm_delete: "Delete the view %{name}?"
   failed: "The view couldn't be saved"
+drafts:
+  save_draft: Save draft
+  publish: Publish
+  unpublish: Unpublish
 lock:
   held_by: "%{name} is editing this record."
   held: "Someone else is editing this record."
