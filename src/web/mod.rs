@@ -14,8 +14,8 @@ mod files;
 mod history;
 mod jobs;
 mod locale;
-mod mfa;
 mod meta;
+mod mfa;
 mod pages;
 mod records;
 mod roles;
@@ -89,7 +89,10 @@ pub(crate) fn router(
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/roles", get(roles::list).post(roles::create))
-        .route("/roles/{id}", axum::routing::put(roles::replace).delete(roles::remove))
+        .route(
+            "/roles/{id}",
+            axum::routing::put(roles::replace).delete(roles::remove),
+        )
         .route("/mfa", get(mfa::status))
         .route("/mfa/setup", post(mfa::setup))
         .route("/mfa/enable", post(mfa::enable))
