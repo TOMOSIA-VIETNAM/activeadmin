@@ -65,6 +65,10 @@ search:
   placeholder: Search everything…
   more: "More in %{resource}…"
 list:
+  density:
+    tight: "Compact rows"
+    normal: "Standard row spacing"
+    relaxed: "Spacious rows"
   auto_refresh: Automatic refresh is on
   refresh_failed: Could not refresh this list.
   sort_by: Sort by

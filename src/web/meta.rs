@@ -212,6 +212,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 .map(|(key, descending)| json!({ "key": key, "descending": descending }))
                 .collect::<Vec<_>>(),
             "per_page": r.page_size(),
+            "density": state.density,
             "page_sizes": r.page_sizes(),
             "after_create": r.after_create.as_ref().map(save_destination),
             "after_update": r.after_update.as_ref().map(save_destination),
