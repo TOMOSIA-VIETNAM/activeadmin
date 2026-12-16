@@ -9,7 +9,7 @@ export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: T
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 /** What a value of a `status` field says: still going, done, went wrong, or none of those. */
 export type State = 'loading' | 'success' | 'failed' | 'neutral';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country';
+export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -83,6 +83,7 @@ export type Field = {
   image_size?: { width: number; height: number; radius: number };
   avatar?: { size: number; rounded: boolean; fallback: string | null };
   country?: { display_code: boolean; include_blank: boolean | null };
+  checkbox_list?: { searchable?: boolean; details: Record<string, { description?: string; image?: string }> };
   align?: 'left' | 'center' | 'right';
   index_class?: string;
   index_data?: Record<string, string>;

@@ -318,6 +318,8 @@ callout:
 section_nav:
   title: On this page
 form:
+  search_choices: Search choices
+  no_checked_choices: None selected
   choose_country: Choose a country
   field_tip: "About %{field}"
   derived_from: "Generated from %{field}."
@@ -435,6 +437,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  checkbox_choice: "%{field} contains an invalid checkbox choice."
   country_code: "%{field} must be an assigned two-letter country code."
   image_url: "%{field} must be an absolute HTTP or HTTPS URL without credentials."
   invalid_stars: "%{field} must be a whole rating within its star limit."

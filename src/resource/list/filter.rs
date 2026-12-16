@@ -72,6 +72,8 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Files
         | Kind::RichText
         | Kind::Range
+        | Kind::BooleanGroup
+        | Kind::CheckboxList
         | Kind::Stars
         | Kind::ExternalImage
         | Kind::Color => None,

@@ -293,7 +293,14 @@ fn words(
         (Kind::Stars, _) => field.stars_text(value, messages),
         (Kind::Range, Value::Array(ends)) => ends.iter().map(plain).collect::<Vec<_>>().join(" – "),
         (Kind::Tags, Value::Array(tags)) => tags.iter().map(plain).collect::<Vec<_>>().join(", "),
-        (Kind::MultiSelect, Value::Array(chosen)) => chosen
+        (Kind::BooleanGroup, Value::Object(keys)) => field
+            .options
+            .iter()
+            .filter(|option| keys.get(&option.value) == Some(&Value::Bool(true)))
+            .map(|option| option.label.as_str())
+            .collect::<Vec<_>>()
+            .join("; "),
+        (Kind::MultiSelect | Kind::CheckboxList, Value::Array(chosen)) => chosen
             .iter()
             .map(|value| {
                 let choice = field.options.iter().find(|o| value == o.value.as_str());

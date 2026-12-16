@@ -56,6 +56,8 @@ pub(crate) struct Look {
     pub(crate) avatar: Option<super::avatar::Avatar>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) country: Option<super::country::Country>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) checkbox_list: Option<super::checkbox_group::CheckboxList>,
 }
 
 impl Field {

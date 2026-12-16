@@ -44,7 +44,9 @@ impl Kind {
             | Kind::Aggregate
             | Kind::Range
             | Kind::Stars
-            | Kind::ExternalImage => false,
+            | Kind::ExternalImage
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -84,7 +86,9 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Repeater
-            | Kind::ExternalImage => false,
+            | Kind::ExternalImage
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -124,7 +128,9 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Range
-            | Kind::Country => false,
+            | Kind::Country
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -164,7 +170,9 @@ impl Kind {
             | Kind::Status
             | Kind::Range
             | Kind::Stars
-            | Kind::Country => false,
+            | Kind::Country
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -204,7 +212,9 @@ impl Kind {
             | Kind::Preview
             | Kind::Status
             | Kind::Range
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -245,7 +255,9 @@ impl Kind {
             | Kind::Range
             | Kind::Stars
             | Kind::ExternalImage
-            | Kind::Country => false,
+            | Kind::Country
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
         }
     }
 
@@ -260,7 +272,9 @@ impl Kind {
             | Kind::Stamp
             | Kind::Range
             | Kind::Preview
-            | Kind::Stars => false,
+            | Kind::Stars
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -293,7 +307,13 @@ impl Kind {
     /// Its column holds JSON, whatever the value looks like to the user.
     pub(crate) fn is_stored_as_json(self) -> bool {
         match self {
-            Kind::Tags | Kind::Files | Kind::MultiSelect | Kind::Repeater | Kind::Range => true,
+            Kind::Tags
+            | Kind::Files
+            | Kind::MultiSelect
+            | Kind::Repeater
+            | Kind::Range
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => true,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -345,7 +365,9 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::Color
-            | Kind::Country => true,
+            | Kind::Country
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => true,
             Kind::Money
             | Kind::BelongsTo
             | Kind::Computed

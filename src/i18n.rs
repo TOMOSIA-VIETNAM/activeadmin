@@ -245,6 +245,17 @@ impl Messages {
                 choice.group = Some(self.get_or(&path, group));
             }
         }
+        if let Some(list) = &mut translated.look.checkbox_list {
+            for (key, detail) in &mut list.details {
+                let path = format!(
+                    "resources.{}.option_descriptions.{}.{key}",
+                    resource.name, field.key
+                );
+                if let Some(value) = self.0.get(&path) {
+                    detail.description = Some(value.clone());
+                }
+            }
+        }
         if field.kind == crate::Kind::Country {
             translated
                 .options

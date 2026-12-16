@@ -30,6 +30,7 @@ mod card_recent_actions;
 mod card_records;
 mod card_refresh;
 mod card_resource;
+mod checkbox_group;
 mod checks;
 mod choices;
 mod code;

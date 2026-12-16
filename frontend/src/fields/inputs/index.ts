@@ -1,7 +1,7 @@
 import { externalImageInput } from '../widgets/ExternalImage';
 import { starsInput } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
-import { boolean, country, multiSelect, select, stamp, tags } from './choices';
+import { boolean, booleanGroup, checkboxList, country, multiSelect, select, stamp, tags } from './choices';
 import { file, files } from './files';
 import { belongsTo, manyToMany } from './records';
 import { keyValue, repeater } from './structured';
@@ -51,4 +51,6 @@ export const takes: Record<Kind, Take> = {
   external_image: externalImageInput,
   gravatar: externalImageInput,
   country,
+  boolean_group: booleanGroup,
+  checkbox_list: checkboxList,
 };

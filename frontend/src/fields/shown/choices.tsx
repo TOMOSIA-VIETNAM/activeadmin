@@ -72,6 +72,9 @@ export const status: Show = ({ field, value }) => {
 };
 
 export const multiSelect: Show = ({ field, value }) => {
+  if (Array.isArray(value) && value.length === 0 && field.kind === 'boolean_group') {
+    return <span className="text-slate-500">{t('form.no_checked_choices')}</span>;
+  }
   if (!Array.isArray(value)) return <>{String(value)}</>;
   return (
     <span className={`inline-flex flex-wrap gap-1 ${value.length > 1 ? 'min-w-40' : ''}`}>
