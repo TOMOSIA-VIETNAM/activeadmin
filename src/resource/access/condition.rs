@@ -119,6 +119,7 @@ impl Resource {
             // A computed value is only in what's sent.
             .filter(|f| {
                 is_blank(match f.compute {
+                    _ if f.kind == Kind::Location => shown.get(&f.key).unwrap_or(&Value::Null),
                     Some(_) => shown.get(&f.key).unwrap_or(&Value::Null),
                     None => &record[&f.key],
                 })

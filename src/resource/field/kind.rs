@@ -49,7 +49,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -94,7 +95,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -139,7 +141,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -184,7 +187,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -229,7 +233,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -275,7 +280,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -295,7 +301,8 @@ impl Kind {
             | Kind::CheckboxList
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -366,7 +373,8 @@ impl Kind {
             | Kind::Country
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 
@@ -412,7 +420,8 @@ impl Kind {
             | Kind::ExternalImage
             | Kind::Heading
             | Kind::Hidden
-            | Kind::RecordLink => false,
+            | Kind::RecordLink
+            | Kind::Location => false,
         }
     }
 }

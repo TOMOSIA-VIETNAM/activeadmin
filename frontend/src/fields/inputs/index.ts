@@ -1,3 +1,4 @@
+import { locationInput } from '../widgets/Location';
 import { externalImageInput } from '../widgets/ExternalImage';
 import { starsInput } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
@@ -35,6 +36,7 @@ export const takes: Record<Kind, Take> = {
   heading: () => null,
   hidden: () => null,
   record_link: () => null,
+  location: locationInput,
   date: typed,
   time,
   tags,

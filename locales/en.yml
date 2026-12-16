@@ -415,6 +415,13 @@ clipboard:
   copy: "Copy %{field}"
   copied: Copied to clipboard.
   failed: Could not copy to clipboard.
+location:
+  latitude: "Latitude"
+  longitude: "Longitude"
+  show_map: "Show map"
+  map_title: "Location map"
+  open_map: "Open in OpenStreetMap"
+
 values:
   opens_new_tab: "Opens in a new tab"
   true_label: "Yes"
@@ -439,6 +446,7 @@ external_image:
   unavailable: "Could not display %{field}."
 errors:
   hidden_value: "%{field} has an invalid hidden value."
+  location: "%{field} needs latitude from -90 to 90 and longitude from -180 to 180."
   record_link_readonly: "%{field} is a computed record link and does not accept a value."
   heading_readonly: "%{field} is a heading and does not accept a value."
   checkbox_choice: "%{field} contains an invalid checkbox choice."

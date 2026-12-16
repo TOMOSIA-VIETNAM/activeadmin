@@ -71,6 +71,7 @@ impl Resource {
         };
         for field in self.fields.iter().filter(kept) {
             let value = match &field.compute {
+                _ if field.kind == Kind::Location => field.location_at(&record),
                 // Authorization and the target lookup already resolved these ids.
                 _ if field.kind == Kind::RecordLink => record[&field.key].clone(),
                 Some(compute) => compute.read(&record),

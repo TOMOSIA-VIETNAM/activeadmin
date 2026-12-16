@@ -415,6 +415,13 @@ clipboard:
   copy: "Sao chép %{field}"
   copied: Đã sao chép vào bảng tạm.
   failed: Không sao chép được vào bảng tạm.
+location:
+  latitude: "Vĩ độ"
+  longitude: "Kinh độ"
+  show_map: "Hiện bản đồ"
+  map_title: "Bản đồ vị trí"
+  open_map: "Mở trong OpenStreetMap"
+
 values:
   opens_new_tab: "Mở trong thẻ mới"
   true_label: Có
@@ -439,6 +446,7 @@ external_image:
   unavailable: "Không thể hiển thị %{field}."
 errors:
   hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
+  location: "%{field} cần vĩ độ từ -90 đến 90 và kinh độ từ -180 đến 180."
   record_link_readonly: "%{field} là liên kết bản ghi tính toán và không nhận giá trị."
   heading_readonly: "%{field} là tiêu đề và không nhận giá trị."
   checkbox_choice: "%{field} có lựa chọn không hợp lệ."

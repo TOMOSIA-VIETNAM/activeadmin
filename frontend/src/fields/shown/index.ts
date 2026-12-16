@@ -1,3 +1,4 @@
+import { locationValue } from '../widgets/Location';
 import { enabledKeys } from '../values/booleanGroup';
 import { externalImageValue } from '../widgets/ExternalImage';
 import { starsValue } from '../widgets/Stars';
@@ -40,6 +41,7 @@ export const shows: Record<Kind, Show | undefined> = {
   heading: undefined,
   hidden: undefined,
   record_link: recordLink,
+  location: locationValue,
   date,
   time,
   tags,

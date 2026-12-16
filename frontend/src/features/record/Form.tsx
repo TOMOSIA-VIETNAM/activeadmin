@@ -249,7 +249,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
     setErrors({});
     setRefusal('');
     setTheirs(undefined);
-    const unchanged = (f: Field) => (f.kind === 'file' || f.kind === 'files') && saved && values?.[f.key] === saved[f.key];
+    const unchanged = (f: Field) =>
+      (f.kind === 'file' || f.kind === 'files' || f.kind === 'location') &&
+      saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
     delete body._discreet;
     for (const field of resource.fields) {

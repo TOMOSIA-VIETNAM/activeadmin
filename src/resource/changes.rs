@@ -1,5 +1,7 @@
 //! What differs between two versions of a record.
 
+use std::borrow::Cow;
+
 use serde_json::{json, Map, Value};
 
 use super::{Kind, Resource};
@@ -11,14 +13,27 @@ impl Resource {
         self.fields
             .iter()
             .filter(|f| f.writable() && !f.virtual_input && f.through.is_none())
-            .filter(|f| before[&f.key] != after[&f.key])
-            .map(|f| {
+            .filter_map(|f| {
+                let (former, current) = if f.kind == Kind::Location {
+                    (
+                        Cow::Owned(f.location_at(before)),
+                        Cow::Owned(f.location_at(after)),
+                    )
+                } else {
+                    (
+                        Cow::Borrowed(&before[&f.key]),
+                        Cow::Borrowed(&after[&f.key]),
+                    )
+                };
+                if former == current {
+                    return None;
+                }
                 let change = if f.kind == Kind::Password {
                     Value::Null
                 } else {
-                    json!([before[&f.key], after[&f.key]])
+                    json!([former, current])
                 };
-                (f.key.clone(), change)
+                Some((f.key.clone(), change))
             })
             .collect()
     }
