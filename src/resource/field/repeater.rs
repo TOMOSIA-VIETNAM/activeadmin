@@ -92,6 +92,9 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.derivation.is_some() {
+                return Some(format!("item field `{key}` cannot use `derive_from`"));
+            }
             if item.null_values.is_some() {
                 return Some(format!(
                     "item field `{key}` cannot use `nullable` or `null_values`"

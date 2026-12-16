@@ -95,6 +95,31 @@ it doesn't suit. Links the user can't see are kept as they are. Such a choice ca
 it follows is edited on the form only. What a function is given comes from the
 user, so don't offer what they may not see on its say-so.
 
+### Reacting to another field
+
+`.react_on("country")` declares one parent for a `select_from` field. It uses
+the same choice lookup and save validation as `.depends_on(&["country"])`.
+The form clears the previous selection immediately when the parent changes
+and offers the new choices as soon as they arrive.
+
+For a generated text value, supply a Rust function:
+
+```rust
+Field::text("slug").derive_from("name", |name| {
+    name.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()
+})
+```
+
+The form previews the slug while you type. The server computes and validates
+it on create and when the source changes on an edit. Unrelated edits keep
+the saved slug. The generated field is read-only on the form and the server
+uses its own value on save.
+
+Declare the source and generated value as text columns of the same resource,
+with a `text` or `textarea` input for the source. A generated field can have
+normal text constraints, including uniqueness, but cannot be edited inline
+or in bulk. Generated fields cannot depend on one another.
+
 ### Several choices
 
 For a JSON column, a `select` can hold several of its choices, as an array of

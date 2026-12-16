@@ -87,6 +87,7 @@ mod previews;
 mod progress;
 mod public_page;
 mod radio;
+mod reactive_fields;
 mod record_links;
 mod record_rules;
 mod records;

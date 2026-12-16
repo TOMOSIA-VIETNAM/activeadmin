@@ -15,34 +15,35 @@ export const nameOf = (choice: Choice) => String(choice.label ?? `#${shortId(cho
  * than these, so the user has to type to reach the rest.
  */
 export function useChoices(url: string, onError: (e: unknown) => void) {
-  const [first, setFirst] = useState<Choice[]>();
+  const [loaded, setLoaded] = useState<{ url: string; choices: Choice[] }>();
 
   useEffect(() => {
     // The address changes with what the choices depend on: an older answer
     // mustn't replace a newer one.
     let stale = false;
     request<Choice[]>(url)
-      .then((found) => !stale && setFirst(found))
+      .then((found) => !stale && setLoaded({ url, choices: found }))
       .catch((e) => !stale && onError(e));
     return () => {
       stale = true;
     };
   }, [url]);
 
+  const first = loaded?.url === url ? loaded.choices : undefined;
   return { first, searchable: (first?.length ?? 0) >= AT_ONCE };
 }
 
 /** What matches `text`, asked for after a pause in typing. */
 export function useMatches(url: string, text: string, onError: (e: unknown) => void) {
-  const [matches, setMatches] = useState<Choice[]>();
+  const [loaded, setLoaded] = useState<{ url: string; choices: Choice[] }>();
 
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(
       () => {
         request<Choice[]>(asking(url, { q: text }))
-          .then((found) => !stale && setMatches(found))
-          .catch(onError);
+          .then((found) => !stale && setLoaded({ url, choices: found }))
+          .catch((error) => !stale && onError(error));
       },
       text ? 250 : 0,
     );
@@ -53,7 +54,7 @@ export function useMatches(url: string, text: string, onError: (e: unknown) => v
     };
   }, [url, text]);
 
-  return matches;
+  return loaded?.url === url ? loaded.choices : undefined;
 }
 
 /** The records with these ids, including any too old to be offered. */

@@ -642,6 +642,63 @@ async fn stored(
 }
 
 #[derive(Deserialize)]
+pub(super) struct DeriveInput {
+    record: Option<String>,
+    value: Value,
+}
+
+/// Preview a generated field through the same rules as a form write.
+pub(super) async fn derive_field(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, key)): Path<(String, String)>,
+    Json(input): Json<DeriveInput>,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let action = if input.record.is_some() {
+        Action::Update
+    } else {
+        Action::Create
+    };
+    let resource = actor.resource(&name, action).await?;
+    let field = resource
+        .fields
+        .iter()
+        .find(|f| f.key == key && f.writable())
+        .ok_or(Error::NotFound)?;
+    let derived = field.derivation.as_ref().ok_or(Error::NotFound)?;
+    let source = resource
+        .fields
+        .iter()
+        .find(|f| f.key == derived.source && f.writable())
+        .ok_or(Error::NotFound)?;
+    let before = if let Some(id) = input.record {
+        let row = stored(&admin, &state, &resource, &id).await?;
+        if resource.trashed(&row) {
+            return Err(Error::NotFound);
+        }
+        actor.check_record(&resource, action, &row).await?;
+        if resource.locked(&row).iter().any(|f| f.key == source.key) {
+            return Err(Error::NotFound);
+        }
+        Some(row)
+    } else {
+        None
+    };
+    let value = resource
+        .preview_derivation(
+            field,
+            source,
+            derived,
+            &input.value,
+            before.as_ref(),
+            &admin.lang.messages,
+        )
+        .map_err(Error::Invalid)?;
+    Ok(Json(json!({ "value": value })))
+}
+
+#[derive(Deserialize)]
 pub(super) struct Asked {
     /// Text typed to narrow the choices.
     #[serde(default)]

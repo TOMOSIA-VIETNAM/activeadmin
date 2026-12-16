@@ -54,6 +54,7 @@ export type Field = {
   dynamic?: boolean;
   /** The fields its choices follow. */
   depends_on?: string[];
+  derivation?: { source: string };
   /** A number or range picked on a slider. */
   slider?: FieldSlider;
   /** A translatable field's languages, the first the default. */

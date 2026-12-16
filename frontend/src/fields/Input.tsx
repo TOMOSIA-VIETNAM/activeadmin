@@ -71,6 +71,9 @@ function Plain(given: InputProps) {
 /** A `select_from`, with the choices as they are now rather than at sign-in. */
 function Offered(props: InputProps) {
   const { first } = useChoices(props.choicesUrl, props.onError);
+  if (!first && props.field.depends_on?.length) {
+    return <p role="status" className="py-2 text-sm text-slate-500">{t('app.loading')}</p>;
+  }
   const options = first?.map((c) => ({ value: String(c.id), label: c.label, group: c.group }));
   return <BuiltIn {...props} field={options ? { ...props.field, options } : props.field} />;
 }
