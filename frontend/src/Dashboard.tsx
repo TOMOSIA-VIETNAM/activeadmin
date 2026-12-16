@@ -1,7 +1,8 @@
 import PageTitle from './components/PageTitle';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { type Bar, type Card, type Resource, request } from './api';
+import { type Bar, type Card, type MetricDisplay, type Resource, request } from './api';
 import { RecordList, RecordTable } from './dashboard/RecordCards';
+import { formatMetric, formatMetricChange } from './dashboard/metric';
 import { locale, t } from './i18n';
 
 const ChartCard = lazy(() => import('./dashboard/ChartCard'));
@@ -53,7 +54,7 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
               <h2 className={`text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{c.label}</h2>
               {c.error && <p role="alert" className="mt-2 text-sm text-red-600">{c.error}</p>}
               {data && 'value' in data && (
-                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{format(data.value)}</p>
+                <Metric value={data.value} display={data.display} />
               )}
               {data && 'bars' in data && <Bars bars={data.bars} />}
               {data && 'table' in data && <RecordTable label={c.label} table={data.table} />}
@@ -67,6 +68,24 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
           );
         })}
       </div>
+    </>
+  );
+}
+
+function Metric({ value, display }: { value: unknown; display?: MetricDisplay }) {
+  const trend = display?.trend;
+  return (
+    <>
+      <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums">
+        {formatMetric(value, locale(), display)}
+      </p>
+      {trend && (
+        <p className="mt-2 text-sm text-slate-600">
+          {trend.change === null
+            ? t('dashboard.metric_comparison_unavailable')
+            : t('dashboard.metric_comparison', { change: formatMetricChange(trend.change, locale()) })}
+        </p>
+      )}
     </>
   );
 }

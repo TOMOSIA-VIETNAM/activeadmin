@@ -47,6 +47,8 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  metric_comparison: "%{change} vs. previous period"
+  metric_comparison_unavailable: "Percentage change unavailable"
   chart_data: View chart data
   chart_category: Category
   chart_value: Value
