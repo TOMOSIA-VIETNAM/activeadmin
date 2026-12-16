@@ -108,6 +108,22 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Copying a field value
+
+```rust
+Field::text("reference").copyable()
+```
+
+On lists and record pages, the copy button appears when you hover over the
+value or focus the control. It stays visible on touch screens. It copies the
+displayed text, including any view-specific formatter or translation. Table
+truncation leaves the full text available to copy.
+
+Use `.copyable()` on built-in fields that show a single text value, such as
+text, email, a number, a date, a select, a status, or a related record's label.
+The field needs to be visible on at least one of Index or Show. Empty and
+hidden values have no copy button.
+
 ### Switches, links and other looks
 
 ```rust

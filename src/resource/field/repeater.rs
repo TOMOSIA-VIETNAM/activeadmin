@@ -92,6 +92,9 @@ impl Field {
                     item.kind
                 ));
             }
+            if item.copyable {
+                return Some(format!("item field `{key}` cannot be `copyable`"));
+            }
             if item.summarizable {
                 return Some(format!("item field `{key}` cannot be `summarizable`"));
             }

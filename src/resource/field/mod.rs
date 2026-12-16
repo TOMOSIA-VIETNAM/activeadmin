@@ -9,6 +9,7 @@ mod color;
 mod columns;
 mod computed;
 mod constraints;
+mod copyable;
 mod datetime;
 mod format;
 pub(crate) mod key_value;
@@ -226,6 +227,8 @@ pub struct Field {
     #[serde(skip)]
     pub(crate) on_preview: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) copyable: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) link_to_record: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
@@ -342,6 +345,7 @@ impl Field {
             summaries: Vec::new(),
             summarizable: false,
             on_preview: false,
+            copyable: false,
             link_to_record: false,
             visible_from: None,
             toggleable: false,

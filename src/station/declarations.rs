@@ -697,6 +697,7 @@ impl Resource {
     fn check_fields(&self) -> Result<(), String> {
         self.check_summaries()?;
         self.check_distributions()?;
+        self.check_copyable()?;
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually
                 && (!field.on_index

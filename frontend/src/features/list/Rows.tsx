@@ -102,12 +102,20 @@ export default function Rows({
     const legacyLink = !cards && !hasFieldLink && field === columns[0] &&
       field.kind === 'text' && !field.component && !field.protocol;
     const linked = field.link_to_record || legacyLink;
-    const shown = <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} interactive={!linked} />;
-    return linked ? (
-      <a href={rowUrl(row)} className={`font-medium hover:underline ${legacyLink ? 'text-slate-900 hover:text-brand-600' : 'text-brand-700'}`} aria-description={describeLink(row)}>
-        {shown}
-      </a>
-    ) : shown;
+    return (
+      <Value
+        field={field}
+        row={row}
+        recordUrl={endpoint(resource, row.id)}
+        interactive={!linked}
+        copy={cards ? 'detail' : 'table'}
+        wrap={linked ? (shown) => (
+          <a href={rowUrl(row)} className={`font-medium hover:underline ${legacyLink ? 'text-slate-900 hover:text-brand-600' : 'text-brand-700'}`} aria-description={describeLink(row)}>
+            {shown}
+          </a>
+        ) : undefined}
+      />
+    );
   };
 
   const rowNavigation = (row: Row) => {

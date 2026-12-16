@@ -190,7 +190,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
                 {(f, stacked) => (
                   <div className={`${rowClass(stacked)} text-sm`}>
                     <dt className="font-medium text-slate-500">{f.label}</dt>
-                    <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large /></dd>
+                    <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large copy="detail" /></dd>
                   </div>
                 )}
               </FieldGrid>
