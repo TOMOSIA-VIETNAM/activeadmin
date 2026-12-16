@@ -1,3 +1,4 @@
+import { enabledKeys } from '../values/booleanGroup';
 import { externalImageValue } from '../widgets/ExternalImage';
 import { starsValue } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
@@ -28,6 +29,8 @@ export const shows: Record<Kind, Show | undefined> = {
   boolean,
   select,
   multi_select: multiSelect,
+  boolean_group: (shown) => multiSelect({ ...shown, value: enabledKeys(shown.field, shown.value) }),
+  checkbox_list: multiSelect,
   datetime,
   stamp,
   color,

@@ -318,6 +318,8 @@ callout:
 section_nav:
   title: Mục lục trang này
 form:
+  search_choices: Tìm lựa chọn
+  no_checked_choices: Chưa chọn mục nào
   choose_country: Chọn quốc gia
   field_tip: "Về trường %{field}"
   derived_from: "Tự tạo từ trường %{field}."
@@ -435,6 +437,7 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  checkbox_choice: "%{field} có lựa chọn không hợp lệ."
   country_code: "%{field} phải là mã quốc gia gồm hai chữ cái hợp lệ."
   image_url: "%{field} phải là URL HTTP hoặc HTTPS tuyệt đối và không chứa thông tin đăng nhập."
   invalid_stars: "%{field} phải là số sao nguyên trong giới hạn cho phép."

@@ -360,7 +360,10 @@ impl Field {
         if self.kind == Kind::Range {
             return self.coerce_range(value, nullable);
         }
-        if self.kind == Kind::MultiSelect {
+        if self.kind == Kind::BooleanGroup {
+            return self.coerce_boolean_group(value);
+        }
+        if matches!(self.kind, Kind::MultiSelect | Kind::CheckboxList) {
             return self.coerce_choices(value, nullable);
         }
         if self.kind == Kind::Files {
@@ -441,7 +444,9 @@ impl Field {
             | Kind::Aggregate
             | Kind::Tags
             | Kind::Files
-            | Kind::MultiSelect => None,
+            | Kind::MultiSelect
+            | Kind::BooleanGroup
+            | Kind::CheckboxList => None,
             Kind::Money => match value {
                 Value::Number(n) => n.as_i64().map(Value::from),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from),

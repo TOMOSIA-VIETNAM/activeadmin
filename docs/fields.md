@@ -133,6 +133,28 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Checkbox groups and lists
+
+```rust
+Field::boolean_group("permissions", &[("read", "Read"), ("write", "Write")])
+    .optional()
+Field::checkbox_list("topics", &[
+    CheckboxOption::new("news", "News").description("Weekly updates"),
+    CheckboxOption::new("events", "Events").image("https://images.example.com/events.png"),
+])
+.inline_search()
+.optional()
+```
+
+Both use JSON columns. A boolean group stores an object with a boolean for
+each declared key. A checkbox list stores an array of selected keys. An
+optional list can be cleared. A required field needs at least one choice.
+The server rejects unknown choices and incorrect value types.
+
+Lists, record pages, exports and history display the selected labels.
+Translate labels under `resources.<resource>.options.<field>.<key>`, and
+supporting text under `resources.<resource>.option_descriptions.<field>.<key>`.
+
 ### Countries
 
 ```rust

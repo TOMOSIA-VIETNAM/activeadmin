@@ -1,3 +1,5 @@
+import ChoiceChecklist from '../widgets/ChoiceChecklist';
+import { enabledKeys } from '../values/booleanGroup';
 import Checkboxes from '../widgets/Checkboxes';
 import { t } from '../../lib/i18n';
 import OptionSelect from '../widgets/OptionSelect';
@@ -52,6 +54,20 @@ export const country: Take = ({ field, value, onChange }) => (
 
 export const multiSelect: Take = ({ field, value, onChange }) => (
   <Checkboxes id={field.key} label={field.label} options={field.options} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
+);
+
+export const booleanGroup: Take = ({ field, value, onChange }) => (
+  <Checkboxes
+    id={field.key}
+    label={field.label}
+    options={field.options}
+    value={enabledKeys(field, value)}
+    onChange={(checked) => onChange(Object.fromEntries(field.options.map(({ value }) => [value, checked.includes(value)])))}
+  />
+);
+
+export const checkboxList: Take = ({ field, value, onChange }) => (
+  <ChoiceChecklist field={field} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
 );
 
 export const tags: Take = ({ field, value, onChange }) => (

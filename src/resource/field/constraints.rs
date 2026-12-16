@@ -230,6 +230,7 @@ impl Field {
             .or_else(|| self.bad_stars())
             .or_else(|| self.bad_avatar())
             .or_else(|| self.bad_country())
+            .or_else(|| self.bad_checkbox_group())
         {
             return Some(wrong.into());
         }

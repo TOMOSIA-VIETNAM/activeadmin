@@ -5,6 +5,7 @@ mod accept;
 mod alias;
 mod avatar;
 mod bar;
+mod checkbox_group;
 mod code;
 mod color;
 mod column_look;
@@ -47,6 +48,7 @@ mod upload;
 mod validation;
 
 pub(crate) use accept::MAX_BYTES;
+pub use checkbox_group::CheckboxOption;
 pub use code::Language;
 pub use column_look::Align;
 pub(crate) use datetime::utc;
@@ -134,6 +136,10 @@ pub enum Kind {
     Gravatar,
     /// An ISO 3166-1 alpha-2 country or territory.
     Country,
+    /// Named booleans in a JSON object.
+    BooleanGroup,
+    /// Checked option keys in a JSON array.
+    CheckboxList,
 }
 
 #[derive(Clone, Debug, Serialize)]

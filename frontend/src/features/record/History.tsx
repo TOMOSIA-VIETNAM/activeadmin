@@ -1,3 +1,4 @@
+import { enabledKeys } from '../../fields/values/booleanGroup';
 import { starsText } from '../../fields/widgets/Stars';
 import { currencyOf, placesOf, showMoney } from '../../fields/values/money';
 import { useEffect, useState } from 'react';
@@ -62,8 +63,9 @@ export function words(field: Field, value: unknown, named: Named, record: Record
   const currency = field.kind === 'money' ? currencyOf(field, record) : undefined;
   if (currency) return showMoney(Number(value), currency, placesOf(field, currency), locale());
   if (field.kind === 'files' && Array.isArray(value)) return value.length ? value.map((path) => fileName(String(path))).join(', ') : '—';
-  if (field.kind === 'multi_select' && Array.isArray(value)) {
-    return value.length ? value.map((chosen) => field.options.find((o) => o.value === chosen)?.label ?? String(chosen)).join(', ') : '—';
+  if (field.kind === 'multi_select' || field.kind === 'checkbox_list' || field.kind === 'boolean_group') {
+    const keys = field.kind === 'boolean_group' ? enabledKeys(field, value) : Array.isArray(value) ? value : [];
+    return keys.length ? keys.map((key) => field.options.find((o) => o.value === key)?.label ?? String(key)).join(', ') : '—';
   }
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
