@@ -35,6 +35,7 @@ mod resource;
 mod station;
 #[cfg(feature = "testing")]
 pub mod testing;
+mod views;
 mod web;
 mod write;
 

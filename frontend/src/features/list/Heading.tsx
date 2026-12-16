@@ -20,13 +20,15 @@ type Props = {
   onExport: () => void;
   /** The menu to choose the columns, if the user may. */
   columnsMenu?: ReactNode;
+  /** The menu of saved views, if the app keeps them. */
+  viewsMenu?: ReactNode;
   /** Told when an action that doesn't need rows has run. */
   onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, onDone, onError }: Props) {
+export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, onDone, onError }: Props) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       {!headingInPanel && (
@@ -55,6 +57,7 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
             {t('list.trash')}
           </button>
         )}
+        {viewsMenu}
         {columnsMenu}
         {!related && resource.exportable && (
           <button type="button" className="btn" onClick={onExport}>
