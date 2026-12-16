@@ -33,6 +33,7 @@ export const takes: Record<Kind, Take> = {
   computed: text,
   preview: () => null,
   heading: () => null,
+  hidden: () => null,
   date: typed,
   time,
   tags,

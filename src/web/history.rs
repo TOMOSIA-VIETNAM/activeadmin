@@ -14,10 +14,11 @@ use crate::{
     Action, Field, Kind, Resource, Rows,
 };
 
-/// Whether the history may mention a change to `field`: if the record's page
-/// shows it, or it's a password, whose change comes without its values.
+/// History includes visible fields and changes to hidden inputs. Password
+/// changes appear with their values redacted.
 fn listed(field: &Field) -> bool {
-    field.kind != Kind::Heading && (field.on_show || field.kind == Kind::Password)
+    field.kind != Kind::Heading
+        && (field.on_show || matches!(field.kind, Kind::Password | Kind::Hidden))
 }
 
 /// A stored change as it may be shown.

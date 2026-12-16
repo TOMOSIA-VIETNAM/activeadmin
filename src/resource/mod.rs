@@ -12,6 +12,7 @@ pub(crate) use list::hierarchy::{days_in, Span};
 pub(crate) mod discreet;
 mod duplicate;
 mod field;
+pub(crate) use field::hidden::HiddenValue;
 mod hooks;
 mod list;
 mod lock;
@@ -369,6 +370,9 @@ impl Resource {
     /// a checkbox, read-only, or marked [`Field::optional`].
     #[must_use]
     pub fn field(mut self, mut field: Field) -> Self {
+        if field.kind == Kind::Hidden {
+            field.hidden_value = self.repo.hidden_value(&field.key);
+        }
         let not_null = self.repo.nullable(&field.key) == Some(false);
         if not_null
             && !field.optional

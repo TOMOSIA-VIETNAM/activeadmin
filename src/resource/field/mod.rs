@@ -19,6 +19,7 @@ mod derive;
 mod external_image;
 mod format;
 mod heading;
+pub(crate) mod hidden;
 mod hints;
 pub(crate) mod key_value;
 mod kind;
@@ -143,6 +144,8 @@ pub enum Kind {
     CheckboxList,
     /// A heading in the panel layout.
     Heading,
+    /// A scalar value submitted by a hidden form input.
+    Hidden,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -250,6 +253,8 @@ pub struct Field {
     pub on_index: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) heading_html: Option<String>,
+    #[serde(skip)]
+    pub(crate) hidden_value: Option<hidden::HiddenValue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -394,6 +399,7 @@ impl Field {
             filter_when: None,
             on_index: true,
             heading_html: None,
+            hidden_value: None,
             stars_max: None,
             align: None,
             index_class: None,

@@ -14,7 +14,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Id, Rows, Summary};
+use crate::{resource::HiddenValue, Id, Rows, Summary};
 
 #[derive(Clone)]
 pub(crate) struct Query {
@@ -84,6 +84,7 @@ pub(crate) trait Repo: Send + Sync {
     fn integer_range(&self, column: &str) -> Option<(i128, i128)>;
     /// Whether `column` holds UUIDs.
     fn is_uuid(&self, column: &str) -> bool;
+    fn hidden_value(&self, column: &str) -> Option<HiddenValue>;
     fn is_text(&self, column: &str) -> bool;
     /// Whether `column` holds a time of day.
     fn is_time(&self, column: &str) -> bool;
@@ -545,6 +546,20 @@ where
 
     fn is_uuid(&self, name: &str) -> bool {
         is_uuid_column::<E>(name)
+    }
+
+    fn hidden_value(&self, name: &str) -> Option<HiddenValue> {
+        if self.integer_range(name).is_some() {
+            return Some(HiddenValue::Integer);
+        }
+        match E::Column::from_str(name).ok()?.def().get_column_type() {
+            ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text => {
+                Some(HiddenValue::Text)
+            }
+            ColumnType::Boolean => Some(HiddenValue::Boolean),
+            ColumnType::Uuid => Some(HiddenValue::Uuid),
+            _ => None,
+        }
     }
 
     fn is_text(&self, name: &str) -> bool {

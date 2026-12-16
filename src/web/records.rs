@@ -347,6 +347,15 @@ pub(super) fn present(resource: &Resource, mut row: Value, view: View) -> Value 
     let mut shown = resource.present(row.clone());
     if let Some(fields) = shown.as_object_mut() {
         resource.add_formatted(view, &row, fields);
+        if view == View::Index {
+            for field in resource
+                .fields
+                .iter()
+                .filter(|field| field.kind == crate::Kind::Hidden)
+            {
+                fields.remove(&field.key);
+            }
+        }
     }
     if let Some(Value::Object(mut labels)) = labels {
         for field in resource
