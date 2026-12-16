@@ -240,6 +240,26 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Areas
+
+```rust
+Field::area("boundary")
+```
+
+Use a JSON column for a GeoJSON Polygon or MultiPolygon. Each position holds
+longitude then latitude. Rings must be closed and the geometry may contain up
+to 2,000 positions, including closing points. The form can draw a polygon on
+the map or accept GeoJSON for multiple polygons and interior rings. Clear the
+field to remove an optional boundary.
+
+The list shows counts, the detail page can display the boundary on an
+interactive map, and CSV and history show coordinates by polygon and ring.
+Maps use [OpenStreetMap raster tiles](https://operations.osmfoundation.org/policies/tiles/)
+when opened. For another provider, use
+`area_tiles("https://maps.example.test/{z}/{x}/{y}.png", "Attribution")`.
+A [strict CSP](customization.md#a-strict-content-security-policy) needs the
+tile provider's origin in `img-src`.
+
 ### Locations
 
 ```rust

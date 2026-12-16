@@ -1,3 +1,4 @@
+import { areaValue } from '../widgets/Area';
 import { locationValue } from '../widgets/Location';
 import { enabledKeys } from '../values/booleanGroup';
 import { externalImageValue } from '../widgets/ExternalImage';
@@ -42,6 +43,7 @@ export const shows: Record<Kind, Show | undefined> = {
   hidden: undefined,
   record_link: recordLink,
   location: locationValue,
+  area: areaValue,
   date,
   time,
   tags,

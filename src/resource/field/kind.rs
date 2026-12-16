@@ -50,7 +50,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -96,7 +97,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -142,7 +144,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -188,7 +191,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -234,7 +238,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -281,7 +286,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 
@@ -302,7 +308,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -341,7 +348,8 @@ impl Kind {
             | Kind::Repeater
             | Kind::Range
             | Kind::BooleanGroup
-            | Kind::CheckboxList => true,
+            | Kind::CheckboxList
+            | Kind::Area => true,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -421,7 +429,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::Area => false,
         }
     }
 }

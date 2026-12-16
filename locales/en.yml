@@ -415,6 +415,20 @@ clipboard:
   copy: "Copy %{field}"
   copied: Copied to clipboard.
   failed: Could not copy to clipboard.
+area:
+  count: "Polygons %{polygons} · vertices %{vertices}"
+  map: "Area map"
+  show: "Show area map"
+  draw: "Draw on map"
+  instructions: "Click the map to add at least three points."
+  apply: "Apply polygon"
+  undo: "Undo point"
+  cancel: "Cancel drawing"
+  geojson: "GeoJSON"
+  zoom_in: "Zoom in"
+  zoom_out: "Zoom out"
+  clear: "Clear area"
+
 location:
   latitude: "Latitude"
   longitude: "Longitude"
@@ -446,6 +460,7 @@ external_image:
   unavailable: "Could not display %{field}."
 errors:
   hidden_value: "%{field} has an invalid hidden value."
+  area: "%{field} needs a valid GeoJSON Polygon or MultiPolygon with closed rings and up to 2,000 positions."
   location: "%{field} needs latitude from -90 to 90 and longitude from -180 to 180."
   record_link_readonly: "%{field} is a computed record link and does not accept a value."
   heading_readonly: "%{field} is a heading and does not accept a value."

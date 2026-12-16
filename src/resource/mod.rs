@@ -46,8 +46,8 @@ pub(crate) use custom_action::{ActionFeedback, FeedbackTone};
 pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
-    key_value, picture, repeater, rich_text, safe_name, validate_input, Tally, Through, Write,
-    MAX_BYTES,
+    area, key_value, picture, repeater, rich_text, safe_name, validate_input, Tally, Through,
+    Write, MAX_BYTES,
 };
 pub use field::{
     Align, CheckboxOption, Choice, Field, Kind, Language, LocationStorage, Protocol, Target, Tone,

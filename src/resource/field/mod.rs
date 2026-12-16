@@ -3,6 +3,7 @@
 
 mod accept;
 mod alias;
+pub(crate) mod area;
 mod avatar;
 mod bar;
 mod checkbox_group;
@@ -153,6 +154,8 @@ pub enum Kind {
     RecordLink,
     /// Latitude and longitude.
     Location,
+    /// A GeoJSON polygon or multipolygon.
+    Area,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -268,6 +271,8 @@ pub struct Field {
     pub(crate) coordinates_in: Option<(String, String)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) static_map_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) area_tiles: Option<area::Tiles>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) stars_max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -416,6 +421,7 @@ impl Field {
             open_in_new_tab: false,
             coordinates_in: None,
             static_map_url: None,
+            area_tiles: None,
             stars_max: None,
             align: None,
             index_class: None,
