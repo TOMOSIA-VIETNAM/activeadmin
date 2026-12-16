@@ -150,6 +150,8 @@ export type Resource = {
   confirm_on_save?: boolean;
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;
+  row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
+  row_actions?: string[];
   /** Panels and tabs that group the fields. */
   sections: { label: string; tab: boolean; side: boolean }[];
   section_nav?: boolean;

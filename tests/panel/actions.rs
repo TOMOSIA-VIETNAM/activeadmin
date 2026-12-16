@@ -3,10 +3,11 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::{json, Value};
-use stationmaster::{Action, CustomAction, Field, Resource, Station};
+use stationmaster::{Action, CustomAction, Field, Resource, RowControls, Station, View};
 
 use crate::support::{
-    app_with, categories_resource, context, item, products_resource, renamable, App, PRODUCTS,
+    app_with, categories_resource, categories_with_products, category, context, item,
+    products_resource, renamable, App, CATEGORIES, PRODUCTS,
 };
 
 /// Products with an action that marks the chosen ones published, and one that
@@ -104,6 +105,109 @@ async fn actions_follow_permissions() {
         app.send("POST", &publish, None, body, None).await.0,
         StatusCode::UNAUTHORIZED
     );
+}
+
+#[tokio::test]
+async fn row_controls_use_resource_and_record_permissions() {
+    let ctx = context().await;
+    let app = App {
+        router: Station::new("Test")
+            .row_controls(RowControls::left().on_hover())
+            .resource(categories_with_products())
+            .resource(
+                publishable()
+                    .row_controls(RowControls::right().floating(false))
+                    .row_action("publish")
+                    .row_action("refuse")
+                    .authorize(|_, pid, action| async move {
+                        pid == "admin" || action != Action::Delete
+                    })
+                    .authorize_record(|_, _, action, row| async move {
+                        action != Action::Update || row["name"] != "Locked"
+                    }),
+            )
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (_, meta) = app.staff("GET", "/admin/api/meta", None).await;
+    assert_eq!(
+        meta["resources"][0]["row_controls"],
+        json!({ "placement": "left", "floating": true, "on_hover": true })
+    );
+    assert_eq!(
+        meta["resources"][1]["row_controls"],
+        json!({ "placement": "right", "floating": false, "on_hover": false })
+    );
+    assert_eq!(meta["resources"][1]["row_actions"], json!(["publish"]));
+
+    let parent = category(&app, "Shelf").await;
+    let mut ids = Vec::new();
+    for name in ["Open", "Locked"] {
+        let (status, row) = app
+            .post(
+                PRODUCTS,
+                json!({
+                    "name": name, "price": 10, "status": "draft", "category_id": parent
+                }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED);
+        ids.push(row["id"].clone());
+    }
+    for path in [
+        PRODUCTS.to_string(),
+        format!("{CATEGORIES}/{parent}/has_many/products/category_id"),
+    ] {
+        let (status, page) = app.staff("GET", &path, None).await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = page["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        let allowed =
+            |name: &str| &rows.iter().find(|row| row["name"] == name).unwrap()["_can"]["actions"];
+        assert_eq!(allowed("Open"), &json!(["publish"]));
+        assert_eq!(allowed("Locked"), &json!([]));
+    }
+    let url = format!("{PRODUCTS}/actions/publish");
+    let result = app
+        .staff("POST", &url, Some(json!({ "ids": [&ids[0]] })))
+        .await;
+    assert_eq!(result.0, StatusCode::OK);
+    assert_eq!(result.1["message"], "Published 1");
+    assert_eq!(
+        app.get(&format!("{PRODUCTS}/{}", ids[1])).await.1["status"],
+        "draft"
+    );
+}
+
+#[tokio::test]
+async fn mount_rejects_invalid_row_actions() {
+    let ctx = context().await;
+    let action = || CustomAction::new("go", "Go", |_, _| async { Ok(String::new()) });
+    for resource in [
+        products_resource().row_action("go"),
+        products_resource()
+            .action(action().standalone())
+            .row_action("go"),
+        products_resource()
+            .action(action().visible_on(View::Show))
+            .row_action("go"),
+        products_resource()
+            .action(action())
+            .row_action("go")
+            .row_action("go"),
+    ] {
+        let error = Station::new("Test")
+            .resource(categories_resource())
+            .resource(resource)
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(
+            error.contains("`row_action`") && error.contains("`go`"),
+            "{error}"
+        );
+    }
 }
 
 #[tokio::test]

@@ -65,6 +65,7 @@ search:
   placeholder: Tìm trong tất cả…
   more: "Xem thêm trong %{resource}…"
 list:
+  row_controls_for: "Thao tác cho #%{id}"
   density:
     tight: "Hàng gọn"
     normal: "Khoảng cách hàng tiêu chuẩn"

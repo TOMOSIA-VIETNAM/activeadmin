@@ -57,7 +57,7 @@ timestamps and links on record pages.
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, [row density](docs/lists.md#row-density), mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
+| [Lists and search](docs/lists.md) | Search, filters, scopes, [row controls](docs/lists.md#row-controls), [row density](docs/lists.md#row-density), mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting, see who did what. |

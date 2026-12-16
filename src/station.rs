@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Page, Resource,
+    web, Card, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -59,6 +59,7 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    pub(crate) row_controls: RowControls,
     /// Set by [`Station::per_page`].
     per_page: Option<u64>,
     /// Set by [`Station::per_page_steps`].
@@ -95,6 +96,7 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            row_controls: RowControls::default(),
             per_page: None,
             per_page_steps: None,
             density: Ok(Density::default()),
@@ -143,6 +145,14 @@ impl Station {
         if !locales.is_empty() {
             self.locales = locales.iter().map(ToString::to_string).collect();
         }
+        self
+    }
+
+    /// Set the default row control layout for resource and related tables.
+    /// [`Resource::row_controls`] overrides it.
+    #[must_use]
+    pub fn row_controls(mut self, controls: RowControls) -> Self {
+        self.row_controls = controls;
         self
     }
 

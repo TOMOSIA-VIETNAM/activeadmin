@@ -357,10 +357,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     setPicked((chosen) => pick(chosen, span(rows, from, row.id), checked));
   };
 
-  const done = (message: string) => {
+  const refreshAfterAction = (message: string) => {
     say(message);
-    setPicked([]);
     setVersion((v) => v + 1);
+  };
+
+  const done = (message: string) => {
+    setPicked([]);
+    refreshAfterAction(message);
   };
 
   /** After one row is deleted or restored, the other picks stay. */
@@ -415,10 +419,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={exportCsv}
-        onDone={(message) => {
-          say(message);
-          setVersion((v) => v + 1);
-        }}
+        onDone={refreshAfterAction}
         onError={onError}
       />
 
@@ -539,6 +540,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           columnSearch={columnDraft}
           onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           onSaved={() => setVersion((v) => v + 1)}
+          onActionDone={refreshAfterAction}
           empty={(
             <div className="px-4 py-12 text-center text-slate-500">
               {resource.empty_state && !narrowed && !trashed ? (
