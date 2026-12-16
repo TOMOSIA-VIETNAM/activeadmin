@@ -61,12 +61,14 @@ export type Field = {
   readonly: boolean;
   sortable: boolean;
   searchable: boolean;
+  searchable_individually?: boolean;
   filterable: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;
   /** What its filter is set to when the list opens. */
   filter_default: string | null;
   on_index: boolean;
+  link_to_record?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';
   on_show: boolean;
   on_form: boolean;
@@ -127,10 +129,12 @@ export type Callout = {
   on_record: boolean;
 };
 export type Resource = {
+  click_row_to_view?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
   defer_filters: boolean;
+  refresh_every_ms?: number | null;
   empty_state: { title: string; text: string | null } | null;
   /** Whether the menu lists it. */
   in_menu: boolean;
@@ -211,6 +215,11 @@ export type Card = {
     | { list: ListCard }
     | { chart: Chart; empty: string };
 };
+export type DiscreetItem =
+  | { kind: 'id' }
+  | { kind: 'timestamps'; values: { key: 'created_at' | 'updated_at'; value: string }[] }
+  | { kind: 'link'; key: string; label: string; url: string; icon: string | null };
+
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
@@ -223,6 +232,7 @@ export type Row = {
   _title?: unknown;
   /** Which version this is, if its resource notices edit conflicts. */
   _version?: unknown;
+  _discreet?: DiscreetItem[];
   /** The callouts that hold for this record. */
   _callouts?: string[];
   /** What the user may do with this record, if that differs between records. */

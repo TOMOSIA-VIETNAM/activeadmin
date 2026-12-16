@@ -188,12 +188,16 @@ pub struct Field {
     pub(crate) look: look::Look,
     pub sortable: bool,
     pub searchable: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) searchable_individually: bool,
     pub filterable: bool,
     /// Set by [`Field::filterable_many`].
     pub filter_many: bool,
     /// Set by [`Field::filter_default`].
     pub filter_default: Option<String>,
     pub on_index: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) link_to_record: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
     pub on_show: bool,
@@ -287,10 +291,12 @@ impl Field {
             look: look::Look::default(),
             sortable: false,
             searchable: false,
+            searchable_individually: false,
             filterable: false,
             filter_many: false,
             filter_default: None,
             on_index: true,
+            link_to_record: false,
             visible_from: None,
             on_show: true,
             on_form: true,
@@ -497,6 +503,14 @@ impl Field {
         self
     }
 
+    /// Show a search input for this list column. Its query is independent
+    /// of the resource's shared search input.
+    #[must_use]
+    pub fn searchable_individually(mut self) -> Self {
+        self.searchable_individually = true;
+        self
+    }
+
     /// Let the list be narrowed by this field: to one value of a `select`,
     /// `boolean` or `belongs_to`, or to a range of a `number`, `date` or
     /// `datetime`.
@@ -509,6 +523,13 @@ impl Field {
     #[must_use]
     pub fn hide_on_index(mut self) -> Self {
         self.on_index = false;
+        self
+    }
+
+    /// Link this field's list value to the record that contains it.
+    #[must_use]
+    pub fn link_to_record(mut self) -> Self {
+        self.link_to_record = true;
         self
     }
 
