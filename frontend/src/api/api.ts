@@ -238,6 +238,12 @@ export type Card = {
   divider?: string;
   size?: { cols: number; rows: number };
   display_header?: boolean;
+  pending?: boolean;
+  wide?: boolean;
+  refresh_ms?: number;
+  refresh_button?: boolean;
+  range?: string;
+  ranges?: { key: string; label: string }[];
   error?: string;
   data?:
     | { value: unknown; display?: MetricDisplay }

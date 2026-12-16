@@ -153,6 +153,10 @@ bulk:
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
 dashboard:
+  refresh_card: "Làm mới"
+  refresh_labeled: "Làm mới %{label}"
+  card_range: "Khoảng thời gian cho %{label}"
+  invalid_range: "Chọn một khoảng thời gian có sẵn."
   resource_cards: Tổng quan bản ghi
   no_cards: Không có thẻ nào để hiển thị.
   metric_comparison: "%{change} so với kỳ trước"

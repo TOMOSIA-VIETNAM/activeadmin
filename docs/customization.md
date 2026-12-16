@@ -154,6 +154,44 @@ group. Translate the heading under `card_dividers` in the app's locale
 catalog, using the declared heading as the key. With `.display_header(false)`,
 the card keeps its label for assistive technology.
 
+### Refresh and cache dashboard cards
+
+Choose how each dashboard card loads. `.refresh_button()` adds a manual
+refresh control. `.refresh_every(duration)` polls while the dashboard is open.
+`.lazy()` waits until the card enters the viewport.
+
+```rust
+use std::time::Duration;
+use stationmaster::{Card, Station};
+
+Station::new("Shop").card(
+    Card::dashboard_value("orders", "Orders", |selection| async move {
+        let range = selection.range.as_deref().unwrap_or("week");
+        count_orders(&selection.app.db, &selection.user_pid, range).await
+    })
+    .ranges(&[("week", "Last 7 days"), ("month", "Last 30 days")])
+    .initial_range("month")
+    .cache_for(Duration::from_secs(60))
+    .refresh_every(Duration::from_secs(15))
+    .refresh_button()
+    .lazy(),
+);
+```
+
+`Card::dashboard_value` receives the Loco context, the viewer's PID and locale,
+and the selected range. `.ranges(...)` declares the picker choices in order.
+The first range is used unless `.initial_range(...)` selects another. To
+translate a range label, add `cards.<card-key>.ranges.<range-key>` to the app
+locale catalog.
+
+`.cache_for(duration)` keeps successful loads in the mounted panel's bounded
+in-memory cache, keyed by card, viewer, locale and range. Polling respects that
+duration. Manual refresh keeps the selected range, updates the cache, and
+restarts the polling countdown. Card permissions are checked on every request.
+Resource-backed tables and lists check current row permissions even on a cache
+hit. Failed loads can be retried. Loading declarations with invalid durations
+or range options fail when the panel mounts.
+
 ## Cards on resource pages
 
 Use `Resource::card` to put a metric above a resource's list (Index) or record

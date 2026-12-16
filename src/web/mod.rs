@@ -42,6 +42,7 @@ struct StationState {
     editor_links: Arc<HashMap<String, String>>,
     density: Density,
     jobs: Arc<jobs::Jobs>,
+    card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
 }
 
@@ -73,12 +74,17 @@ pub(crate) fn router(
         editor_links: Arc::new(editor_links),
         density,
         jobs: Arc::default(),
+        card_cache: Arc::default(),
         attempts: Arc::default(),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
         .route("/locale", get(meta::locale))
         .route("/dashboard", get(dashboard::show))
+        .route(
+            "/dashboard/{key}",
+            get(dashboard::card).post(dashboard::refresh),
+        )
         .route("/search", get(search::search))
         .route("/pages/{key}", get(pages::show))
         .route(

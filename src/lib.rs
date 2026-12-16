@@ -40,7 +40,9 @@ mod write;
 
 pub use breadcrumb::Breadcrumb;
 pub use callout::Callout;
-pub use card::{Card, CardRow, ChartSeries, MetricFormat, ResourceCardContext};
+pub use card::{
+    Card, CardRow, ChartSeries, DashboardCardContext, MetricFormat, ResourceCardContext,
+};
 pub use csp::Csp;
 pub use editor::Editor;
 pub use id::Id;

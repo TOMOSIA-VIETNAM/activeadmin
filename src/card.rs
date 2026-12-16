@@ -1,6 +1,7 @@
 //! Cards on dashboards and resource pages: numbers, charts and records.
 
 mod chart;
+mod loading;
 mod metric;
 mod records;
 mod resource;
@@ -14,6 +15,7 @@ use serde_json::Value;
 use crate::Density;
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
+pub use loading::DashboardCardContext;
 pub use metric::MetricFormat;
 pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
@@ -28,6 +30,7 @@ type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 pub(crate) enum Source {
     Value(Arc<ValueLoad>),
     ResourceValue(Arc<resource::ResourceLoad>),
+    DashboardValue(Arc<loading::DashboardLoad>),
     Bars(Arc<BarsLoad>),
     Chart(Arc<ChartLoad>),
     Table(TableCard),
@@ -58,6 +61,7 @@ pub struct Card {
     pub(crate) size: Option<(u8, u8)>,
     pub(crate) display_header: bool,
     pub(crate) view: Option<crate::View>,
+    pub(crate) loading: loading::Loading,
     pub(crate) metric: Option<metric::MetricOptions>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
@@ -121,6 +125,7 @@ impl Card {
             size: None,
             display_header: true,
             view: None,
+            loading: loading::Loading::default(),
             metric: None,
             rule: None,
         }

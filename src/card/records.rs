@@ -1,7 +1,7 @@
 use std::{collections::HashSet, future::Future, sync::Arc};
 
 use loco_rs::app::AppContext;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{Boxed, Card, Source};
@@ -23,7 +23,7 @@ pub(crate) struct ListCard {
 }
 
 /// One table row, with one text, number, boolean or null value per header.
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 pub struct CardRow {
     pub(crate) cells: Vec<Value>,
     pub(crate) record: Option<Id>,
@@ -104,6 +104,7 @@ impl Card {
     }
 
     pub(crate) fn check(&self, resources: &[Resource], on_resource: bool) -> Result<(), String> {
+        self.loading.check(&self.key, &self.source, on_resource)?;
         let scoped = matches!(self.source, Source::ResourceValue(_));
         match (on_resource, scoped) {
             (true, false) => return Err("a resource card needs `Card::resource_value`".into()),
@@ -127,7 +128,10 @@ impl Card {
             return Err("`size` needs 1–4 columns and 1–12 rows".into());
         }
         if let Some(options) = &self.metric {
-            if !matches!(self.source, Source::Value(_) | Source::ResourceValue(_)) {
+            if !matches!(
+                self.source,
+                Source::Value(_) | Source::DashboardValue(_) | Source::ResourceValue(_)
+            ) {
                 return Err(
                     "only a value card uses `prefix`, `suffix`, `format` or `trend`".into(),
                 );
@@ -202,12 +206,18 @@ impl Card {
                     return Err("only a value card uses metric options".into());
                 }
             }
-            Source::Value(_) | Source::ResourceValue(_) | Source::Bars(_)
+            Source::Value(_)
+            | Source::DashboardValue(_)
+            | Source::ResourceValue(_)
+            | Source::Bars(_)
                 if self.density.is_some() || self.empty_message.is_some() =>
             {
                 return Err("only a table or list card uses `density` or `empty_message`".into());
             }
-            Source::Value(_) | Source::ResourceValue(_) | Source::Bars(_) => {}
+            Source::Value(_)
+            | Source::DashboardValue(_)
+            | Source::ResourceValue(_)
+            | Source::Bars(_) => {}
         }
         Ok(())
     }
