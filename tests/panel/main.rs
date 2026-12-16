@@ -15,6 +15,7 @@ mod breadcrumbs;
 mod bulk;
 mod bulk_delete;
 mod callouts;
+mod card_metrics;
 mod card_records;
 mod checks;
 mod choices;
