@@ -13,6 +13,18 @@ export function columnVisibility(field: Field): string {
   return field.visible_from ? tableVisibility[field.visible_from] : '';
 }
 
+const searchVisibility = {
+  sm: 'sm:hidden',
+  md: 'md:hidden',
+  lg: 'lg:hidden',
+  xl: 'xl:hidden',
+  two_xl: '2xl:hidden',
+} satisfies Record<NonNullable<Field['visible_from']>, string>;
+
+export function hiddenColumnSearch(field: Field): string {
+  return field.visible_from ? searchVisibility[field.visible_from] : '';
+}
+
 /** Pick from the same columns the table can use, keeping the configured order. */
 export function cardColumns(columns: Field[], keys: string[]): Field[] {
   const byKey = new Map(columns.map((field) => [field.key, field]));

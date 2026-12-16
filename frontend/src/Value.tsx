@@ -10,10 +10,12 @@ type ValueProps = {
   recordUrl: string;
   /** Room to show more, as on the detail page. */
   large?: boolean;
+  /** Whether the field's own links and controls should respond. */
+  interactive?: boolean;
 };
 
 /** How a stored value reads in the table and on the detail page. */
-export function Value({ field, row, recordUrl, large }: ValueProps) {
+export function Value({ field, row, recordUrl, large, interactive = true }: ValueProps) {
   const value = row[field.key];
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
     const own = shows[field.kind]?.blank;
@@ -23,9 +25,9 @@ export function Value({ field, row, recordUrl, large }: ValueProps) {
   if (formatted !== undefined) {
     return <span className={field.kind === 'textarea' ? 'whitespace-pre-wrap' : ''}>{formatted}</span>;
   }
-  const show = componentFor(field)?.show;
+  const show = interactive && componentFor(field)?.show;
   if (show) {
     return <Custom redraw={row} draw={(el) => show(el, value, { field, record: row })} fallback={String(value)} />;
   }
-  return shows[field.kind]?.({ field, row, value, recordUrl, large }) ?? <>{String(value)}</>;
+  return shows[field.kind]?.({ field, row, value, recordUrl, large, interactive }) ?? <>{String(value)}</>;
 }

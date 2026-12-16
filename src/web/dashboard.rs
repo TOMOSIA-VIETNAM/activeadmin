@@ -17,7 +17,12 @@ use crate::{
 pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Json<Value> {
     let messages = &admin.lang.messages;
     let mut cards = Vec::new();
-    for card in &state.station.cards {
+    let mut dividers = state.station.card_dividers.iter().peekable();
+    let mut divider = None;
+    for (at, card) in state.station.cards.iter().enumerate() {
+        if dividers.peek().is_some_and(|(start, _)| *start == at) {
+            divider = dividers.next().map(|(_, label)| label);
+        }
         if !card.visible_to(&state.ctx, &admin.pid).await {
             continue;
         }
@@ -33,7 +38,7 @@ pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Jso
             None
         };
         let label = messages.card_label(&card.key, &card.label);
-        cards.push(match load(&admin, &state, card, resource).await {
+        let mut shown = match load(&admin, &state, card, resource).await {
             Ok(data) => json!({ "key": card.key, "label": label, "data": data }),
             Err(error) => {
                 // The details may name tables or hosts: log, don't show.
@@ -41,7 +46,17 @@ pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> Jso
                 let message = messages.t("errors.card_failed", &[]);
                 json!({ "key": card.key, "label": label, "error": message })
             }
-        });
+        };
+        if let Some(label) = divider.take() {
+            shown["divider"] = messages.card_divider_label(label).into();
+        }
+        if let Some((cols, rows)) = card.size {
+            shown["size"] = json!({ "cols": cols, "rows": rows });
+        }
+        if !card.display_header {
+            shown["display_header"] = false.into();
+        }
+        cards.push(shown);
     }
     Json(json!({ "cards": cards }))
 }
@@ -56,7 +71,14 @@ async fn load(
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or_default();
     match &card.source {
-        Source::Metric(load) => load(state.ctx.clone()).await.map(|data| json!(data)),
+        Source::Value(load) => {
+            let value = load(state.ctx.clone()).await?;
+            match &card.metric {
+                Some(options) => options.data(state.ctx.clone(), value).await,
+                None => Ok(json!({ "value": value })),
+            }
+        }
+        Source::Bars(load) => Ok(json!({ "bars": load(state.ctx.clone()).await? })),
         Source::Chart(load) => {
             let chart = load(state.ctx.clone()).await?;
             Ok(json!({ "chart": chart, "empty": empty() }))

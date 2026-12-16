@@ -31,6 +31,7 @@ const RESERVED: [&str; 3] = ["api", "static", "pictures"];
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
@@ -40,7 +41,10 @@ pub struct Station {
     /// Set by [`Station::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
     pub(crate) cards: Vec<Card>,
+    /// Each label and the index of the first card in its group.
+    pub(crate) card_dividers: Vec<(usize, String)>,
     pub(crate) pages: Vec<Page>,
+    pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
@@ -63,13 +67,16 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            click_row_to_view: false,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
             per_page: None,
             per_page_steps: None,
             cards: Vec::new(),
+            card_dividers: Vec::new(),
             pages: Vec::new(),
+            breadcrumbs: None,
             scripts: Vec::new(),
             history: None,
             callouts: Vec::new(),
@@ -81,6 +88,14 @@ impl Station {
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
         }
+    }
+
+    /// Open a record when someone clicks a noninteractive part of its list
+    /// row or mobile card. Other controls in the row keep their own actions.
+    #[must_use]
+    pub fn click_row_to_view(mut self, enabled: bool) -> Self {
+        self.click_row_to_view = enabled;
+        self
     }
 
     /// Show the panel in one language: `en` (default) or `vi`.
@@ -219,10 +234,26 @@ impl Station {
         self
     }
 
+    /// Start a named dashboard group. Add at least one card after it.
+    /// Translate the label under `card_dividers` in the app's locale catalog.
+    #[must_use]
+    pub fn card_divider(mut self, label: &str) -> Self {
+        self.card_dividers
+            .push((self.cards.len(), label.to_string()));
+        self
+    }
+
     /// Add a page of your own to the menu.
     #[must_use]
     pub fn page(mut self, page: Page) -> Self {
         self.pages.push(page);
+        self
+    }
+
+    /// Replace the initial Home breadcrumb. Pass an empty list to omit it.
+    #[must_use]
+    pub fn breadcrumbs(mut self, crumbs: impl IntoIterator<Item = crate::Breadcrumb>) -> Self {
+        self.breadcrumbs = Some(crumbs.into_iter().collect());
         self
     }
 

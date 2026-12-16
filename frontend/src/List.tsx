@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import PageTitle from './components/PageTitle';
 import useConfirm from './components/useConfirm';
 import Actions, { actionsOn } from './Actions';
@@ -11,11 +11,12 @@ import Icon from './components/Icon';
 import BulkDelete from './BulkDelete';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
+import { ApiError, download, endpoint, type List as Page, request, type Resource, type Row, type Id } from './api';
 import Callouts from './Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from './datetime';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import { readList, writeList } from './listUrl';
 import Notice from './Notice';
 import Scopes from './Scopes';
@@ -24,12 +25,13 @@ import { href } from './route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { appliedCount, changed, type Values } from './filtering';
 import { everyRow, MAX_PICKED, PAGE_SIZE, pick, refresh, span } from './selection';
+import { withTrail } from './relatedTrail';
 
 type Props = {
   resource: Resource;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
-  related?: { url: string; key: string; from: string; id: string };
+  related?: { url: string; key: string; from: string; id: string; trail: string[] };
 };
 
 /** Where the bar for picked rows goes on a narrow screen. */
@@ -40,8 +42,16 @@ export default function List({ resource, onError, related }: Props) {
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const [search, setSearch] = useState(start.get('q') ?? '');
+  const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
+    resource.fields.filter((field) => field.searchable_individually)
+      .flatMap(({ key }) => {
+        const value = start.get(`s.${key}`)?.trim();
+        return value ? [[key, value]] : [];
+      }),
+  ));
   const [query, setQuery] = useState({
     q: start.get('q') ?? '',
+    columnSearch: columnDraft,
     page: Number(start.get('page')) || 1,
     sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
@@ -82,15 +92,31 @@ export default function List({ resource, onError, related }: Props) {
   const [found, setFound] = useState<number>();
   // Goes up when the list changes what it lists, which drops the picks.
   const listing = useRef(0);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState({ message: '', revision: 0 });
+  const say = (message: string) => setNotice(({ revision }) => ({ message, revision: revision + 1 }));
   const [unfolded, setUnfolded] = useState(false);
   const filterPanelId = useId();
+  const table = useRef<HTMLDivElement>(null);
+  const interval = resource.refresh_every_ms;
+  const [refreshStatus, setRefreshStatus] = useState<'on' | 'failed' | 'blocked'>('on');
+  const canRefresh = useEffectEvent(() => {
+    const focused = document.activeElement;
+    const selection = document.getSelection();
+    return !document.hidden &&
+      !!table.current?.getClientRects().length &&
+      !gathering &&
+      !document.querySelector('dialog[open]') &&
+      !table.current.querySelector('[data-inline-editing], [aria-busy="true"]') &&
+      !(focused && table.current.contains(focused) &&
+        focused.matches('input:not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable=true]')) &&
+      !(selection?.anchorNode && !selection.isCollapsed && table.current.contains(selection.anchorNode));
+  });
 
   // The foreign key would repeat the same record on every row.
   const columns = resource.fields.filter((f) => f.on_index && f.key !== related?.key);
   const searchable = resource.fields.some((f) => f.searchable);
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
-  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(filters).some(Boolean);
+  const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
   const base = href(resource.name);
   // A new related record needs the form to take the foreign key.
   const canAdd =
@@ -98,7 +124,7 @@ export default function List({ resource, onError, related }: Props) {
     resource.can.create &&
     (!related || resource.fields.some((f) => f.key === related.key && f.on_form && !f.readonly));
   const newPage = related
-    ? `${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`
+    ? withTrail(`${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`, related.trail)
     : `${base}/new`;
   // What can be done with what's in the trash.
   const bin = { restore: resource.can.update, delete: resource.can.delete };
@@ -122,15 +148,22 @@ export default function List({ resource, onError, related }: Props) {
   // Wait for a pause in typing before searching.
   useEffect(() => {
     const timer = setTimeout(
-      () => setQuery((c) => (c.q === search ? c : { ...c, q: search, page: 1 })),
+      () => setQuery((current) => {
+        const columnSearch = Object.fromEntries(Object.entries(columnDraft)
+          .map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value));
+        if (current.q === search && changed(columnSearch, current.columnSearch).length === 0) return current;
+        return { ...current, q: search, columnSearch, page: 1 };
+      }),
       300,
     );
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, columnDraft]);
 
   /** What the list is showing, as the API's query parameters. */
   const params = () => {
-    const all = new URLSearchParams({ ...query, page: String(query.page) });
+    const { columnSearch, ...list } = query;
+    const all = new URLSearchParams({ ...list, page: String(list.page) });
+    for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
     for (const [key, value] of Object.entries(filters)) {
       if (!value) continue;
       const [column, end] = key.split('.');
@@ -151,6 +184,7 @@ export default function List({ resource, onError, related }: Props) {
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
+    for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
@@ -165,47 +199,76 @@ export default function List({ resource, onError, related }: Props) {
   }, [query, filters, scope, trashed]);
 
   useEffect(() => {
-    // A slower, older response must not overwrite a newer one.
     let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let displayedPage = data?.page;
     const asked = params();
+    const url = `${related?.url ?? endpoint(resource)}?${asked}`;
     const shown = address().toString();
-    request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`)
-      .then((next) => {
-        if (stale) return;
+    asked.delete('page');
+    setRefreshStatus('on');
+
+    const load = async (background: boolean) => {
+      let denied = false;
+      try {
+        if (background && !canRefresh()) return;
+        const next = await request<Page>(url);
+        // An older response or a refresh arriving during editing can't replace the list.
+        if (stale || (background && !canRefresh())) return;
+        setRefreshStatus('on');
         if (next.rows.length === 0 && next.page > 1) {
           // Uncounted, the last page is unknown: step back if this one emptied.
-          const back = next.total_pages ?? (data?.page === next.page ? next.page - 1 : 1);
+          const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
           setQuery((c) => ({ ...c, page: back }));
-        } else {
-          setData(next);
-          setPicked((chosen) => refresh(chosen, next.rows));
-          // For going through these from a record's page.
-          if (!related) {
-            asked.delete('page');
-            remember(resource.name, {
-              query: asked.toString(),
-              address: shown,
-              page: next.page,
-              perPage: Number(query.per_page),
-              total: next.total,
-              more: next.more,
-              ids: next.rows.map((r) => r.id),
-            });
-          }
+          return;
         }
-      })
-      .catch(onError);
+        displayedPage = next.page;
+        setData(next);
+        setPicked((chosen) => refresh(chosen, next.rows));
+        // For going through these from a record's page.
+        if (!related) {
+          remember(resource.name, {
+            query: asked.toString(),
+            address: shown,
+            page: next.page,
+            perPage: Number(query.per_page),
+            total: next.total,
+            more: next.more,
+            ids: next.rows.map((r) => r.id),
+          });
+        }
+      } catch (error) {
+        if (stale) return;
+        denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
+        if (background && !denied) {
+          setRefreshStatus('failed');
+        } else {
+          if (background && denied) {
+            setRefreshStatus('blocked');
+            setData(undefined);
+            setPicked([]);
+          }
+          onError(error);
+        }
+      } finally {
+        // Wait after the response so a slow request can't overlap another refresh.
+        if (!stale && !denied && interval) timer = setTimeout(() => void load(true), interval);
+      }
+    };
+
+    void load(false);
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
-  }, [query, filters, scope, trashed, version]);
+  }, [query, filters, scope, trashed, version, interval, related?.url]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
     listing.current++;
     setPicked([]);
     setFound(undefined);
-  }, [query.q, filters, scope, trashed]);
+  }, [query.q, query.columnSearch, filters, scope, trashed]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const order = query.sort ? readOrder(query.sort) : resource.sort;
@@ -270,16 +333,17 @@ export default function List({ resource, onError, related }: Props) {
     if (resource.default_scope) setScope(usualScope(shown));
     // Filters left alone follow along; ones the user set stay.
     if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
-    setNotice('');
+    say('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
   };
 
   const clearFilters = () => {
     setSearch('');
+    setColumnDraft({});
     setFilters({});
     setScope(usualScope(trashed));
-    setQuery((c) => ({ ...c, q: '', page: 1 }));
+    setQuery((c) => ({ ...c, q: '', columnSearch: {}, page: 1 }));
   };
 
   const toggle = (row: Row, event: ChangeEvent<HTMLInputElement>) => {
@@ -290,14 +354,14 @@ export default function List({ resource, onError, related }: Props) {
   };
 
   const done = (message: string) => {
-    setNotice(message);
+    say(message);
     setPicked([]);
     setVersion((v) => v + 1);
   };
 
   /** After one row is deleted or restored, the other picks stay. */
-  const forget = (row: Row) => {
-    setNotice('');
+  const forget = (row: Row, message = '') => {
+    say(message);
     setPicked((chosen) => pick(chosen, [row], false));
     setVersion((v) => v + 1);
   };
@@ -312,8 +376,8 @@ export default function List({ resource, onError, related }: Props) {
       danger: true,
       onYes: () =>
         request(endpoint(resource, row.id), 'DELETE')
-          .then(() => forget(row))
-          .catch(onError),
+          .then(() => forget(row, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
     });
   };
 
@@ -345,16 +409,22 @@ export default function List({ resource, onError, related }: Props) {
         onTrash={showTrash}
         onExport={exportCsv}
         onDone={(message) => {
-          setNotice(message);
+          say(message);
           setVersion((v) => v + 1);
         }}
         onError={onError}
       />
 
-      <Notice message={notice} />
+      <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
 
-      <div className="card">
+      {Boolean(interval) && (
+        <p role="status" className="mb-2 text-xs text-slate-500">
+          {t(refreshStatus === 'on' ? 'list.auto_refresh' : 'list.refresh_failed')}
+        </p>
+      )}
+
+      <div ref={table} hidden={refreshStatus === 'blocked'} className="card">
         <Scopes resource={resource} current={scope} counts={data?.scope_counts} onChange={showScope} />
         <div className="grid">
         {toolbar && (
@@ -430,7 +500,7 @@ export default function List({ resource, onError, related }: Props) {
             {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: MAX_PICKED })}</span>}
             <fieldset disabled={tooMany} className="contents">
               {trashed ? (
-                <TrashButtons resource={resource} ids={selected} can={bin} onDone={() => done('')} onError={onError} />
+                <TrashButtons resource={resource} ids={selected} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
               ) : (
                 <>
                   {bulk && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
@@ -447,6 +517,7 @@ export default function List({ resource, onError, related }: Props) {
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
         <Rows
           {...{ resource, columns, cards, marked, bin, onError }}
+          trail={related?.trail}
           rows={data?.rows}
           onSort={sortBy}
           selection={selectable ? {
@@ -457,6 +528,8 @@ export default function List({ resource, onError, related }: Props) {
           } : undefined}
           onForget={forget}
           onRemove={remove}
+          columnSearch={columnDraft}
+          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           onSaved={() => setVersion((v) => v + 1)}
           empty={(
             <div className="px-4 py-12 text-center text-slate-500">

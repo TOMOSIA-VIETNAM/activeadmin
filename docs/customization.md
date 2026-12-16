@@ -53,6 +53,32 @@ locales. Category and series labels come from the query. Charts use the panel's
 brand color for the first series or slice, follow the system color scheme, and
 offer a keyboard-accessible table of their data.
 
+### Metric cards
+
+Use `prefix` and `suffix` on a `Card::value` to add text around the value.
+Use `MetricFormat::Decimal { digits }` for fixed precision (0–20 places) or
+`MetricFormat::Compact` for short numbers in the viewer's locale.
+`trend` takes a separate query for the previous period.
+
+```rust
+use stationmaster::{Card, MetricFormat, Station};
+
+Station::new("Shop").card(
+    Card::value("sales", "Weekly sales", |_| async { Ok(1250.5) })
+        .prefix("$")
+        .suffix(" USD")
+        .format(MetricFormat::Decimal { digits: 2 })
+        .trend(|_| async { Ok(1000.4) }),
+);
+```
+
+The comparison uses the original numbers, before rounding or adding affixes.
+It divides the difference by the absolute previous value, so an increase
+from a negative value still has a positive sign. Two equal values show 0%.
+A zero previous value with a nonzero current value has no percentage change.
+Format and comparison require numeric results. Boot validation rejects these
+options on other card types and rejects a decimal precision above 20.
+
 ### Table and list cards
 
 Use a table for custom query results, with a key and label per header. Return
@@ -106,6 +132,28 @@ Both layouts take `CardDensity::{Tight, Normal, Relaxed}` and a custom
 header keys, resource names, list fields and limits when mounting. A malformed
 row returned by a query shows an error on its card.
 
+### Card layout
+
+Use `Card::size(columns, rows)` to span 1–4 columns and 1–12 rows on a wide
+dashboard. At 640–1023px there are two columns. Below 640px all cards use
+one column and size to their content. Cards without an explicit size use
+one column for a value or two for a chart, table or list when space allows.
+
+```rust
+use stationmaster::{Card, Station};
+
+let station = Station::new("Shop")
+    .card_divider("Sales")
+    .card(Card::value("orders", "Orders", |_| async { Ok(42) }).size(2, 2))
+    .card(Card::value("returns", "Returns", |_| async { Ok(3) }).display_header(false));
+```
+
+Each divider starts a group and must have a label and at least one declared
+card after it. A divider is displayed when the user can see a card in its
+group. Translate the heading under `card_dividers` in the app's locale
+catalog, using the declared heading as the key. With `.display_header(false)`,
+the card keeps its label for assistive technology.
+
 ## Your own pages
 
 For a report or a tool that isn't a table, add a page. Your server code loads
@@ -154,6 +202,34 @@ Everyone let into the panel sees every page. Limit one with
 so resource permissions don't apply to it by themselves. `.group("Shop")` puts
 it under a menu heading with resources of that group, and `pages.sales` in a
 locale file translates its name.
+
+## Breadcrumbs
+
+The panel starts each trail at Home and shows the current page at the end.
+Opening, editing or creating a record from a `has_many` panel includes its
+parent record in the trail. The parent links still work after reloading the
+page. If a relationship changes or an ancestor becomes unreadable, the panel
+shows the part of the trail it can still verify.
+
+Use `Station::breadcrumbs` to replace the starting links and
+`Page::breadcrumb` to insert a link before a custom page's title:
+
+```rust
+use stationmaster::{Breadcrumb, Page, Station};
+
+Station::new("Shop")
+    .breadcrumbs([Breadcrumb::new("shop", "Shop admin", "/admin")])
+    .page(
+        Page::new("sales", "Sales")
+            .breadcrumb(Breadcrumb::new("reports", "Reports", "/reports")),
+    )
+    .script(include_str!("admin.js"));
+```
+
+Translate the custom labels under `breadcrumb_labels.shop` and
+`breadcrumb_labels.reports` in the app's locale files. Within each group of
+links, keys must be unique and use letters, digits, underscores or hyphens.
+Every link needs a label and a same-site path beginning with `/`.
 
 ## Your own components
 

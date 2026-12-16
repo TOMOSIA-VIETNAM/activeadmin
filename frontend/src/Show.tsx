@@ -1,5 +1,6 @@
 import PageTitle from './components/PageTitle';
 import Icon from './components/Icon';
+import DiscreetInformation from './DiscreetInformation';
 import Crumbs from './components/Crumbs';
 import { useEffect, useState } from 'react';
 import Actions from './Actions';
@@ -9,7 +10,8 @@ import useConfirm from './components/useConfirm';
 import { LoadFailed } from './ErrorPage';
 import { Value } from './fields';
 import History from './History';
-import { t } from './i18n';
+import { recordMessage, t } from './i18n';
+import { recordFailure } from './recordFailure';
 import List from './List';
 import Neighbors from './Neighbors';
 import { listPage } from './listUrl';
@@ -20,10 +22,12 @@ import { rowClass } from './layout';
 import Sections from './Sections';
 import TrashButtons from './TrashButtons';
 import { go, href } from './route';
+import { withTrail } from './relatedTrail';
+import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 
-type Props = { resource: Resource; resources: Resource[]; id: string; onError: (e: unknown) => void };
+type Props = { resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void };
 
-export default function Show({ resource, resources, id, onError }: Props) {
+export default function Show({ resource, resources, id, query, onError }: Props) {
   const [row, setRow] = useState<Row>();
   const [notice, setNotice] = useState('');
   const base = href(resource.name);
@@ -33,6 +37,9 @@ export default function Show({ resource, resources, id, onError }: Props) {
     return kept && around(kept, id) ? kept : undefined;
   });
   const list = trail ? `${base}${trail.address && `?${trail.address}`}` : listPage(resource.name);
+  const related = useRelatedBreadcrumbs(resource.name, id, query, resources);
+  const back = related.parent ?? list;
+  const heading = titleOf(resource, id, row);
   // Nothing is offered until it's known what this record allows.
   const can = row && (row._can ?? resource.can);
 
@@ -67,8 +74,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
       danger: true,
       onYes: () =>
         request(endpoint(resource, id), 'DELETE')
-          .then(() => go(listPage(resource.name)))
-          .catch(onError),
+          .then(() => go(back, recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted')))
+          .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error))),
     });
   };
 
@@ -82,16 +89,25 @@ export default function Show({ resource, resources, id, onError }: Props) {
     );
   }
 
+  const relatedSections = resource.has_many.flatMap(({ resource: name, key }) => {
+    const child = resources.find((r) => r.name === name);
+    if (!child) return [];
+    const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
+    const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
+    return [{ child, name, key, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+  });
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Crumbs href={list} label={resource.label} />
-          <PageTitle text={titleOf(resource, id, row)} />
-          <h1 className="text-xl font-semibold">{titleOf(resource, id, row)}</h1>
+          <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
+          <PageTitle text={heading} />
+          <h1 className="text-xl font-semibold">{heading}</h1>
         </div>
+        <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
-          {trail && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
+          {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
           {/* Apart from the rest, so it isn't hit on the way to them. */}
           {!row?._trashed && can?.delete && (
             <>
@@ -102,7 +118,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
               <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
             </>
           )}
-          <a href={list} className="btn">
+          <a href={back} className="btn">
             <Icon name="back" />
             {t('actions.back')}
           </a>
@@ -111,8 +127,8 @@ export default function Show({ resource, resources, id, onError }: Props) {
               resource={resource}
               ids={[row.id]}
               can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
-              onDone={(gone) => {
-                if (gone) go(listPage(resource.name));
+              onDone={(gone, message) => {
+                if (gone) go(back, message);
                 else load();
               }}
               onError={onError}
@@ -121,12 +137,12 @@ export default function Show({ resource, resources, id, onError }: Props) {
             <>
               {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
               {row && resource.duplicate && (
-                <a href={`${base}/new?copy=${id}`} className="btn">
+                <a href={withTrail(`${base}/new?copy=${id}`, related.trail)} className="btn">
                   <Icon name="copy" />
                   {t('actions.duplicate')}
                 </a>
               )}
-              {can?.update && <a href={`${base}/${id}/edit`} className="btn-primary">
+              {can?.update && <a href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
                 <Icon name="edit" />
                 {t('actions.edit')}
               </a>}
@@ -145,6 +161,7 @@ export default function Show({ resource, resources, id, onError }: Props) {
       {row && (
         <Sections
           resource={resource}
+          relatedSections={relatedSections}
           fields={resource.fields.filter((f) => f.on_show && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
           render={(fields, side) => (
             <dl>
@@ -161,18 +178,15 @@ export default function Show({ resource, resources, id, onError }: Props) {
         />
       )}
       {row &&
-        resource.has_many.map(({ resource: name, key }) => {
-          const child = resources.find((r) => r.name === name);
+        relatedSections.map(({ child, name, key, id: anchor }) => {
           return (
-            child && (
-              <section key={`${name}.${key}`} className="mt-5">
+              <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
                 <List
                   resource={child}
-                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id }}
+                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`] }}
                   onError={onError}
                 />
               </section>
-            )
           );
         })}
       {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}

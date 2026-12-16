@@ -89,6 +89,10 @@ impl Messages {
         self.get_or(&format!("cards.{key}"), label)
     }
 
+    pub fn card_divider_label(&self, label: &str) -> String {
+        self.get_or(&format!("card_dividers.{label}"), label)
+    }
+
     pub fn card_header(&self, card: &str, key: &str, label: &str) -> String {
         self.get_or(&format!("card_headers.{card}.{key}"), label)
     }
@@ -104,6 +108,10 @@ impl Messages {
     /// `pages.{key}`, else the label written in code.
     pub fn page_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("pages.{key}"), label)
+    }
+
+    pub fn breadcrumb_label(&self, key: &str, label: &str) -> String {
+        self.get_or(&format!("breadcrumb_labels.{key}"), label)
     }
 
     /// `resources.{resource}.fields.{field}`, else the label written in code.
@@ -218,8 +226,7 @@ impl Messages {
     fn merge(&mut self, yaml: &str) -> Result<()> {
         let value: Value = serde_yaml_ng::from_str(yaml)
             .map_err(|e| Error::Message(format!("invalid locale file: {e}")))?;
-        flatten("", &value, &mut self.0);
-        Ok(())
+        flatten("", &value, &mut self.0)
     }
 
     /// Look up `key`, filling in each `%{name}` placeholder.
@@ -275,7 +282,41 @@ pub(crate) fn pick<'a>(
         .unwrap_or(&offered[0])
 }
 
-fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) {
+fn check_record_message(path: &str, value: &Value) -> Result<()> {
+    let mut parts = path.splitn(4, '.');
+    let key = match parts.next() {
+        Some("record_messages") => path.strip_prefix("record_messages."),
+        Some("resources") if parts.next().is_some() && parts.next() == Some("messages") => {
+            parts.next()
+        }
+        _ => return Ok(()),
+    };
+    let problem = match key {
+        None => {
+            if value
+                .as_mapping()
+                .is_some_and(|map| map.keys().all(Value::is_string))
+            {
+                return Ok(());
+            }
+            "must be a map with record message names as keys"
+        }
+        Some(
+            "created" | "updated" | "deleted" | "trashed" | "create_failed" | "update_failed"
+            | "delete_failed",
+        ) => {
+            if value.as_str().is_some_and(|text| !text.trim().is_empty()) {
+                return Ok(());
+            }
+            "must be nonblank text"
+        }
+        Some(_) => "is not a supported record message",
+    };
+    Err(Error::Message(format!("locale key `{path}` {problem}")))
+}
+
+fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) -> Result<()> {
+    check_record_message(prefix, value)?;
     match value {
         Value::Mapping(map) => {
             for (key, value) in map {
@@ -285,7 +326,7 @@ fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) {
                 } else {
                     format!("{prefix}.{key}")
                 };
-                flatten(&key, value, into);
+                flatten(&key, value, into)?;
             }
         }
         Value::String(text) => {
@@ -293,6 +334,7 @@ fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) {
         }
         _ => {}
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -349,6 +391,51 @@ mod tests {
             let key = format!("resources.products.{key}");
             assert_eq!(en.t(&key, &[]), english);
             assert_eq!(vi.t(&key, &[]), vietnamese);
+        }
+    }
+
+    #[test]
+    fn record_messages_take_resource_overrides_and_locale_defaults() {
+        let mut messages = Messages::load("vi", nowhere()).unwrap();
+        messages
+            .merge("resources:\n  parcels:\n    messages:\n      created: Đã nhận kiện hàng\n")
+            .unwrap();
+        assert_eq!(
+            messages.t("resources.parcels.messages.created", &[]),
+            "Đã nhận kiện hàng"
+        );
+        assert_eq!(
+            messages.t("record_messages.updated", &[]),
+            "Đã lưu thay đổi."
+        );
+    }
+
+    #[test]
+    fn record_messages_reject_bad_declarations() {
+        for (yaml, key) in [
+            (
+                "resources.parcels.messages: true",
+                "resources.parcels.messages",
+            ),
+            (
+                "resources.parcels.messages.updated: []",
+                "resources.parcels.messages.updated",
+            ),
+            (
+                "resources.parcels.messages.deleetd: Removed",
+                "resources.parcels.messages.deleetd",
+            ),
+            (
+                "resources.parcels.messages: {1: Message}",
+                "resources.parcels.messages",
+            ),
+            (
+                "record_messages: {deleted: '  '}",
+                "record_messages.deleted",
+            ),
+        ] {
+            let error = Messages::default().merge(yaml).unwrap_err();
+            assert!(error.to_string().contains(key), "{error}");
         }
     }
 
