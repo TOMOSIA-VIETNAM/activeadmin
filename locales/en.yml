@@ -1,5 +1,7 @@
 language:
   name: English
+breadcrumb:
+  navigation: Breadcrumb
 actions:
   previous_record: "Previous record (K)"
   next_record: "Next record (J)"
@@ -47,6 +49,7 @@ bulk:
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
 dashboard:
+  no_cards: No dashboard cards to display.
   metric_comparison: "%{change} vs. previous period"
   metric_comparison_unavailable: "Percentage change unavailable"
   chart_data: View chart data
@@ -111,7 +114,13 @@ list:
 callout:
   dismiss: "Dismiss"
 
+section_nav:
+  title: On this page
 form:
+  confirm_save: Confirm save
+  confirm_create: Create this record?
+  confirm_update: Save changes to this record?
+  confirm_overwrite: Replace the newer changes with yours?
   too_big: "%{field} can be at most %{size}"
   choose_file: "Choose file"
   pick_color: "Pick a color"

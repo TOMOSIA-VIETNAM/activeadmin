@@ -52,6 +52,8 @@ pub struct Card {
     pub(crate) link_resource: Option<String>,
     pub(crate) density: Option<Density>,
     pub(crate) empty_message: Option<String>,
+    pub(crate) size: Option<(u8, u8)>,
+    pub(crate) display_header: bool,
     pub(crate) metric: Option<metric::MetricOptions>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
@@ -112,9 +114,26 @@ impl Card {
             link_resource: None,
             density: None,
             empty_message: None,
+            size: None,
+            display_header: true,
             metric: None,
             rule: None,
         }
+    }
+
+    /// Span up to four columns and twelve rows on wide dashboards.
+    /// A phone uses one column and lets the card fit its contents.
+    #[must_use]
+    pub fn size(mut self, cols: u8, rows: u8) -> Self {
+        self.size = Some((cols, rows));
+        self
+    }
+
+    /// Show or hide the title above the card body. The accessible name remains.
+    #[must_use]
+    pub fn display_header(mut self, display: bool) -> Self {
+        self.display_header = display;
+        self
     }
 
     /// Show the card only to some users, given their `pid`. Resource list
