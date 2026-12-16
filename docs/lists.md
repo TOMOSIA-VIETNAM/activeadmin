@@ -411,6 +411,39 @@ A field that isn't in the list (`hide_on_index`) can't be `toggleable` or
 `hidden_by_default`; `mount` refuses it. Whoever can't read a field never gets
 its column, whatever they chose.
 
+## Saved views
+
+Let users save a list as it is (search, filters, sorting, tab and columns)
+under a name, and open it again later:
+
+```sh
+cargo stationmaster saved-views   # with your database running
+```
+
+That creates an `admin_views` table and adds it to your panel:
+
+```rust
+Station::new("My App")
+    .saved_views::<admin_views::Entity, admin_views::ActiveModel>()
+```
+
+By hand, the table needs `resource`, `name`, `owner_pid` and `query` (text),
+`shared` (boolean) and `columns` (JSON, may be null).
+
+Each list gets a **Views** menu: open a view, or save the list as it is now. A
+view is private to whoever made it. Those who may update the resource can
+**share** it, and then everyone who may read the resource has it. Only the owner
+renames, shares or deletes a view, and names are up to 80 characters.
+
+A view is not a copy of the rows, only the list asked for in the same way, so
+whoever opens it gets what they may reach: their own `authorize`, `rows` and
+`visible_if` apply. What they can't see is left out of the view for them (a
+filter or sort by a field they don't have, a tab they aren't on) instead of
+failing. The columns are the choice of
+[columns each user chooses](#columns-each-user-chooses), if the resource has it.
+There's no menu on `has_many` lists, and `mount` refuses a table without those
+columns.
+
 ## Leave records out
 
 To keep archived records out of the way without forbidding them:

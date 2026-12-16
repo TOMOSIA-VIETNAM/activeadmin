@@ -199,6 +199,19 @@ list_summary:
   count: "Count"
   min: "Minimum"
   max: "Maximum"
+views:
+  title: Views
+  save_current: Save this list as a view
+  name: Name
+  shared: Share with everyone who can read this list
+  save: Save
+  none: No saved views yet.
+  shared_tag: Shared
+  rename: "Rename %{name}"
+  share: "Share %{name}"
+  delete: "Delete %{name}"
+  confirm_delete: "Delete the view %{name}?"
+  failed: "The view couldn't be saved"
 list:
   columns: Columns
   columns_reset: Reset columns
@@ -368,6 +381,8 @@ errors:
   action_result: "The action ran, but what it sent back couldn't be used."
   not_found_hint: "It may have been deleted, or the address is wrong."
   load_failed: "This page couldn't be loaded"
+  view_name: "Give the view a name of up to 80 characters."
+  view_query: "The view is too long to keep."
   single_exists: "There is already a record, and there can only be one."
   confirmation: "Type %{text} exactly to confirm."
   required: "%{field} can't be blank"

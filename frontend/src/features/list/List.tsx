@@ -33,6 +33,7 @@ import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refres
 import { ResourceCards } from '../dashboard/Dashboard';
 import { withTrail } from '../record/relatedTrail';
 import ColumnsMenu from './ColumnsMenu';
+import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
 
 type Props = {
@@ -477,6 +478,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
+        viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
         columnsMenu={mayChoose ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}

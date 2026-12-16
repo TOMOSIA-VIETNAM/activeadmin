@@ -78,6 +78,8 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// The table of lists saved under a name.
+    pub(crate) saved_views: Option<Arc<dyn Repo>>,
     /// Set by [`Station::roles`].
     pub(crate) roles: Option<Arc<crate::resource::Roles>>,
     /// Set by [`Station::mfa`]: the table of second steps.
@@ -120,6 +122,7 @@ impl Station {
             style: None,
             csp: None,
             history: None,
+            saved_views: None,
             roles: None,
             mfa: None,
             mfa_required: false,
@@ -385,6 +388,35 @@ impl Station {
             + 'static,
     {
         self.history = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Let users save a list as it is, with its search, filters, sorting, tab
+    /// and columns, under a name, and open it again from a **Views** menu. A
+    /// view is private to its owner unless they share it, which only those who
+    /// may update the resource can do; everyone who may read the resource then
+    /// has it. Opening one is only the list asked for in the same way, so
+    /// what the user may reach is what they may reach anyway.
+    ///
+    /// The table needs `resource`, `name`, `owner_pid` and `query` (text),
+    /// `shared` (boolean) and `columns` (JSON, may be null).
+    ///
+    /// ```ignore
+    /// .saved_views::<admin_views::Entity, admin_views::ActiveModel>()
+    /// ```
+    #[must_use]
+    pub fn saved_views<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.saved_views = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
         self
     }
 

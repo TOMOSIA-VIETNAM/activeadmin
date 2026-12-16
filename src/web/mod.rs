@@ -22,6 +22,7 @@ mod roles;
 mod search;
 mod status;
 mod totals;
+mod views;
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -94,6 +95,14 @@ pub(crate) fn router(
             get(records::list).post(records::create),
         )
         .route("/resources/{name}/single", get(records::single))
+        .route(
+            "/resources/{name}/views",
+            get(views::list).post(views::create),
+        )
+        .route(
+            "/resources/{name}/views/{id}",
+            axum::routing::patch(views::modify).delete(views::remove),
+        )
         .route("/resources/{name}/options/{field}", get(records::options))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))

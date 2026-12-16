@@ -3,6 +3,7 @@ mod history;
 mod install;
 mod project;
 mod resource;
+mod saved_views;
 mod scaffold;
 
 use std::process::ExitCode;
@@ -16,6 +17,7 @@ Run inside a Loco app:
   cargo stationmaster resource <name>   manage a table, e.g. `resource product`
   cargo stationmaster resource --all    manage every table, with its relations
   cargo stationmaster history           keep track of who changed what
+  cargo stationmaster saved-views       let users save lists under a name
 ";
 
 fn main() -> ExitCode {
@@ -41,6 +43,7 @@ fn main() -> ExitCode {
         }
         ["resource", name] => resource::run(&project, name, false),
         ["history"] => history::run(&project),
+        ["saved-views"] => saved_views::run(&project),
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)
         }

@@ -24,6 +24,7 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        self.check_saved_views()?;
         self.check_mfa()?;
         self.check_roles()?;
         let mut names = HashSet::new();
@@ -212,6 +213,36 @@ impl Station {
                     "admin mfa: `{column}` is not the kind of column it needs"
                 )));
             }
+        }
+        Ok(())
+    }
+
+    fn check_saved_views(&self) -> Result<()> {
+        let Some(views) = &self.saved_views else {
+            return Ok(());
+        };
+        if let Some(column) = std::iter::once("id")
+            .chain(crate::views::COLUMNS)
+            .find(|c| views.nullable(c).is_none())
+        {
+            return Err(Error::Message(format!(
+                "admin saved views: no column `{column}`"
+            )));
+        }
+        let wrong = [
+            ("resource", "a text"),
+            ("name", "a text"),
+            ("owner_pid", "a text"),
+            ("query", "a text"),
+        ]
+        .into_iter()
+        .find(|(column, _)| !views.is_text(column))
+        .map(|(column, needs)| (column, needs))
+        .or_else(|| (!views.is_json("columns")).then_some(("columns", "a JSON")));
+        if let Some((column, needs)) = wrong {
+            return Err(Error::Message(format!(
+                "admin saved views: `{column}` needs {needs} column"
+            )));
         }
         Ok(())
     }

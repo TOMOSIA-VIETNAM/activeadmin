@@ -89,6 +89,7 @@ mod rich_text;
 mod roles;
 mod rows;
 mod save_destination;
+mod saved_views;
 mod scope_columns;
 mod search;
 mod select_from;

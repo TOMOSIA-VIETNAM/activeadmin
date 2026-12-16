@@ -190,6 +190,8 @@ export type Resource = {
   exportable: boolean;
   /** It has one record, opened on its form, and no list. */
   singleton?: boolean;
+  /** Lists may be saved under a name here; `share` says whether this user may share them. */
+  views?: { share: boolean };
   /** Each user may put the columns of the list in their own order. */
   reorderable_columns?: boolean;
   /** What an export offers, for a resource that can be exported. */
