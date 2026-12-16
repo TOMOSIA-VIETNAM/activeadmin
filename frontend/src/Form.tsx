@@ -18,7 +18,7 @@ import { withoutItemErrors } from './repeater';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import Sections from './Sections';
-import { go, guard, href } from './route';
+import { follow, go, guard, href } from './route';
 import { formTrail, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 
@@ -209,8 +209,26 @@ export default function Form({ resource, resources, query, id, start, onError }:
   };
   useEffect(load, []);
 
+  const savedPage = (record: Row) => {
+    const destination = id ? resource.after_update : resource.after_create;
+    const show = `${base}/${record.id}`;
+    if (destination === 'index') return listPage(resource.name);
+    if (destination === 'edit') return `${show}/edit`;
+    if (destination && typeof destination === 'object') return destination.path;
+    if (destination === 'show') return withTrail(show, related.trail);
+    return parent ? (related.parent ?? parent) : withTrail(show, related.trail);
+  };
+
+  const nextForm = () => {
+    const query = parent && new URLSearchParams([
+      ...given.map((f) => [f.key, start!.get(f.key)!]),
+      ['from', from!],
+    ]);
+    return `${base}/new${query ? `?${query}` : ''}`;
+  };
+
   /** Save what's in the form over `version` of the record. */
-  const save = (version?: unknown) => {
+  const save = (version?: unknown, another = false) => {
     setSaving(true);
     setErrors({});
     setRefusal('');
@@ -223,8 +241,11 @@ export default function Form({ resource, resources, query, id, start, onError }:
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
-        // Back to the record it was added to, where it's now listed.
-        go(parent ? (related.parent ?? parent) : withTrail(`${base}/${row.id}`, related.trail), recordMessage(resource.name, id ? 'updated' : 'created'));
+        if (another) {
+          go(nextForm(), t('form.created_continue'), { revisit: true });
+        } else {
+          follow(savedPage(row), recordMessage(resource.name, id ? 'updated' : 'created'), { revisit: true });
+        }
       })
       .catch((e) => {
         // Changed meanwhile: fetch it, to say what's different.
@@ -256,21 +277,22 @@ export default function Form({ resource, resources, query, id, start, onError }:
       .finally(() => setSaving(false));
   };
 
-  const confirmSave = (version?: unknown) => {
+  const confirmSave = (version?: unknown, another = false) => {
     if (!values || saving || uploads > 0) return;
-    if (!resource.confirm_on_save) return save(version);
+    if (!resource.confirm_on_save) return save(version, another);
     const overwrite = version !== undefined;
     ask({
       label: t('form.confirm_save'),
       submit: t(overwrite ? 'conflict.overwrite' : 'actions.save'),
       text: t(overwrite ? 'form.confirm_overwrite' : id ? 'form.confirm_update' : 'form.confirm_create'),
-      onYes: () => save(version),
+      onYes: () => save(version, another),
     });
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    confirmSave();
+    const another = !id && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another';
+    confirmSave(undefined, another);
   };
 
   /** The fields they changed since this form loaded the record. */
@@ -397,9 +419,12 @@ export default function Form({ resource, resources, query, id, start, onError }:
               {refusal}
             </p>
           )}
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
+          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             <a href={back} className="btn">{t('actions.cancel')}</a>
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0}>{t('actions.save')}</button>
+            {!id && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+              {t('form.save_and_create_another')}
+            </button>}
           </div>
         </form>
       )}

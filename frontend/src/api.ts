@@ -88,6 +88,8 @@ export type Field = {
   tally?: { resource: string; key: string; to: 'list' | 'record' | null };
 };
 
+type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
+
 export type HasMany = { resource: string; key: string };
 export type CustomAction = {
   /** Runs on no record; its button is at the top of the list. */
@@ -151,6 +153,8 @@ export type Resource = {
   sections: { label: string; tab: boolean; side: boolean }[];
   section_nav?: boolean;
   has_many: HasMany[];
+  after_create?: SaveDestination | null;
+  after_update?: SaveDestination | null;
   scopes: { key: string; label: string }[];
   /** The tab the list opens on, if not "All". */
   default_scope: string | null;

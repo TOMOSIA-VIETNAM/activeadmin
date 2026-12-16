@@ -61,6 +61,9 @@ timestamps and links on record pages.
 | [Your own UI](docs/customization.md) | [Dashboard card layout](docs/customization.md#card-layout), your own pages and field components. |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
 
+The [form guide](docs/forms.md#after-saving) covers save destinations and
+creating records one after another.
+
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
 ## Development

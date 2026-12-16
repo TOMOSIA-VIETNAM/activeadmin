@@ -38,6 +38,7 @@ pub use callout::Callout;
 pub use card::{Card, CardDensity, CardRow, ChartSeries, MetricFormat};
 pub use id::Id;
 pub use page::{Page, PageRequest};
+pub use resource::SaveDestination;
 pub use resource::{
     Action, ActionContext, ActionResult, Breakpoint, Choice, Choosing, CustomAction, CustomFilter,
     Deletion, Discreet, DiscreetLink, Errors, Field, Kind, Language, Protocol, Resource, Rows,
