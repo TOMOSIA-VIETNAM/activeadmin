@@ -175,3 +175,25 @@ table[data-density="relaxed"] > tbody > .list-row > td {
   border-color: var(--color-red-400);
   --tw-ring-color: var(--color-red-100);
 }
+
+.dashboard-chart {
+  --chart-series-1: var(--color-brand-600);
+  --chart-series-2: #2563eb;
+  --chart-series-3: #b45309;
+  --chart-series-4: #9333ea;
+  --chart-series-5: #be185d;
+  --chart-series-6: #475569;
+  --chart-grid: #cbd5e1;
+  @apply text-slate-600;
+
+  @media (prefers-color-scheme: dark) {
+    --chart-series-1: var(--color-brand-200);
+    --chart-series-2: #93c5fd;
+    --chart-series-3: #fcd34d;
+    --chart-series-4: #d8b4fe;
+    --chart-series-5: #f9a8d4;
+    --chart-series-6: #cbd5e1;
+    --chart-grid: #475569;
+    @apply border-slate-700 bg-slate-900 text-slate-200;
+  }
+}

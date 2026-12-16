@@ -33,7 +33,7 @@ mod web;
 mod write;
 
 pub use callout::Callout;
-pub use card::{Card, CardRow};
+pub use card::{Card, CardRow, ChartSeries};
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::{
