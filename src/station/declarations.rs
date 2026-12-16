@@ -21,6 +21,8 @@ impl Station {
         self.check_home()?;
         self.check_cards()?;
         self.check_pages()?;
+        crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
+            .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
         let mut names = HashSet::new();
         for resource in &self.resources {
@@ -110,6 +112,8 @@ impl Station {
     fn check_pages(&self) -> Result<()> {
         let mut pages = HashSet::new();
         for page in &self.pages {
+            crate::breadcrumb::check(&page.breadcrumbs)
+                .map_err(|error| Error::Message(format!("admin page `{}`: {error}", page.key)))?;
             let plain = !page.key.is_empty()
                 && page
                     .key

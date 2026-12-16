@@ -106,6 +106,10 @@ impl Messages {
         self.get_or(&format!("pages.{key}"), label)
     }
 
+    pub fn breadcrumb_label(&self, key: &str, label: &str) -> String {
+        self.get_or(&format!("breadcrumb_labels.{key}"), label)
+    }
+
     /// `resources.{resource}.fields.{field}`, else the label written in code.
     pub fn field_label(&self, resource: &Resource, field: &Field) -> String {
         let key = format!("resources.{}.fields.{}", resource.name, field.key);

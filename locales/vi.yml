@@ -1,5 +1,7 @@
 language:
   name: Tiếng Việt
+breadcrumb:
+  navigation: Đường dẫn điều hướng
 actions:
   previous_record: "Bản ghi trước (K)"
   next_record: "Bản ghi sau (J)"

@@ -41,6 +41,7 @@ pub struct Station {
     per_page_steps: Option<Vec<u64>>,
     pub(crate) cards: Vec<Card>,
     pub(crate) pages: Vec<Page>,
+    pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
     /// The table of who changed what.
@@ -70,6 +71,7 @@ impl Station {
             per_page_steps: None,
             cards: Vec::new(),
             pages: Vec::new(),
+            breadcrumbs: None,
             scripts: Vec::new(),
             history: None,
             callouts: Vec::new(),
@@ -223,6 +225,13 @@ impl Station {
     #[must_use]
     pub fn page(mut self, page: Page) -> Self {
         self.pages.push(page);
+        self
+    }
+
+    /// Replace the initial Home breadcrumb. Pass an empty list to omit it.
+    #[must_use]
+    pub fn breadcrumbs(mut self, crumbs: impl IntoIterator<Item = crate::Breadcrumb>) -> Self {
+        self.breadcrumbs = Some(crumbs.into_iter().collect());
         self
     }
 
