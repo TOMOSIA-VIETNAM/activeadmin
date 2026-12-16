@@ -14,6 +14,7 @@ mod testing;
 
 mod access;
 mod mfa;
+mod roles;
 mod action_confirmation;
 mod action_dialog;
 mod action_results;

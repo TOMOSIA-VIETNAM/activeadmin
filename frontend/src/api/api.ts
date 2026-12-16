@@ -202,7 +202,7 @@ export type Resource = {
 /** A page of the app's own. */
 export type BreadcrumbLink = { label: string; href: string };
 export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
-export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };

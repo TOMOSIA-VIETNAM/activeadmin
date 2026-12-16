@@ -7,6 +7,7 @@ import { ApiError, type Meta, request, session } from '../api/api';
 import { forgetTrails } from '../features/list/browse';
 import CustomPage from '../pages/CustomPage';
 import Mfa from '../pages/Mfa';
+import Roles from '../pages/Roles';
 import Dashboard from '../features/dashboard/Dashboard';
 import { NotFoundPage } from '../pages/ErrorPage';
 import Form from '../features/record/Form';
@@ -127,6 +128,7 @@ export default function App() {
 
   const page = () => {
     if (at.page === 'dashboard') return <><Crumbs current={t('app.dashboard')} /><Dashboard resources={meta.resources} onError={onError} /></>;
+    if (at.page === 'roles') return <Roles onError={onError} />;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;
@@ -145,7 +147,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'custom' ? href(`_pages/${at.key}`) : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : resource ? href(resource.name) : '';
 
   return (
     <div className="min-h-screen md:flex">

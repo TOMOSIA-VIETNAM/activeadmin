@@ -18,6 +18,7 @@ mod mfa;
 mod meta;
 mod pages;
 mod records;
+mod roles;
 mod search;
 mod totals;
 
@@ -87,6 +88,8 @@ pub(crate) fn router(
         .route("/resources/{name}/options/{field}", get(records::options))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
+        .route("/roles", get(roles::list).post(roles::create))
+        .route("/roles/{id}", axum::routing::put(roles::replace).delete(roles::remove))
         .route("/mfa", get(mfa::status))
         .route("/mfa/setup", post(mfa::setup))
         .route("/mfa/enable", post(mfa::enable))

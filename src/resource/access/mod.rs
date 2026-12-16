@@ -5,6 +5,7 @@ mod condition;
 mod fields;
 mod permission;
 mod record;
+mod roles;
 mod rows;
 
 pub(super) use condition::When;
@@ -13,4 +14,5 @@ pub use permission::Action;
 pub(super) use permission::Rule;
 pub(super) use record::RecordRule;
 pub(super) use rows::RowRule;
+pub(crate) use roles::{Role, Roles, COLUMNS as ROLE_COLUMNS};
 pub use rows::Rows;

@@ -75,6 +75,29 @@ export:
   only_selected: "Chỉ %{count} dòng đã chọn"
   download: Tải về
   job: "Xuất %{name}"
+roles:
+  title: Vai trò
+  new: Vai trò mới
+  name: Tên
+  superadmin: "Superadmin: làm được mọi thứ và đặt vai trò"
+  superadmin_all: Superadmin làm được mọi thứ với mọi resource.
+  members: Thành viên
+  members_help: "Pid của từng người dùng, mỗi dòng một người."
+  resource: Resource
+  read: Xem
+  create: Tạo
+  update: Sửa
+  delete: Xoá
+  delete_sure: Đúng, xoá nó
+  fields: Trường
+  field: Trường
+  hide: Ẩn
+  readonly: Chỉ đọc
+  save: Lưu
+  saved: Đã lưu
+  open: Chừng nào chưa có thành viên nào trong một vai trò superadmin, mọi người dùng được vào panel đều là superadmin. Hãy tạo trước một vai trò.
+  last_superadmin: Phải còn lại ít nhất một vai trò superadmin có người trong đó.
+  name_blank: Tên không được để trống.
 mfa:
   verify_title: Xác thực hai lớp
   verify_text: Nhập mã gồm 6 chữ số từ ứng dụng xác thực, hoặc một mã khôi phục.

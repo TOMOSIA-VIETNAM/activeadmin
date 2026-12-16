@@ -92,6 +92,49 @@ sent. A field they may not edit is like a `readonly` one.
 When such a user creates a record, a column that can't be empty needs a default
 from the database or from [`before_save`](records.md#hooks).
 
+## Roles in the database
+
+To give people roles without changing code, keep them in a table:
+
+```rust
+Station::new("App").roles::<admin_roles::Entity, admin_roles::ActiveModel>()
+```
+
+The table needs, besides `id`: `name` (text), `superadmin` (boolean),
+`permissions` (JSON) and `members` (JSON). A migration:
+
+```rust
+.col(string(Roles::Name))
+.col(boolean(Roles::Superadmin).default(false))
+.col(json(Roles::Permissions))
+.col(json(Roles::Members))
+```
+
+Superadmins get a **Roles** page in the menu: a matrix of every resource and
+the four actions, with the fields of each to hide or make read-only, and the
+`pid`s of who is in the role. Everything is listed from your resources, so a
+new one shows up at once.
+
+- A user may have several roles; what they allow adds up. A user in none may do
+  nothing. A superadmin may do everything and set the roles.
+- It comes **on top of** the rest: `Station::authorize` still decides who gets
+  in, and a resource's `authorize` rule and a field's `visible_if` and
+  `editable_if` must also say yes. [`rows`](#rows-per-user) still limits which
+  records.
+- Allowing anything allows reading; a hidden field is gone as described under
+  [fields per user](#fields-per-user).
+- Until a superadmin role has a member, every user let in is a superadmin, so
+  the first one can be named. Do that first: the page says so.
+- The last superadmin role with someone in it can't be deleted, emptied or
+  turned into an ordinary one.
+- Roles are read from the table and kept for 30 seconds; a change made through
+  the page counts at once on that server, and on others within 30 seconds. If
+  the table can't be read, no one gets any rights but a superadmin's.
+- Changes to a role go to the [history](records.md) (kept by role, so it is not
+  shown anywhere yet).
+- `mount` refuses a table without the columns.
+- Roles don't limit custom pages, dashboard cards or what your own code does.
+
 ## What a user sees
 
 A record that doesn't exist, or that's outside `rows`, shows a "not found" page,
