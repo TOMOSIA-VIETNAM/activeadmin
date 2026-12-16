@@ -108,6 +108,27 @@ It's a checkbox per choice on forms. A filter finds the records that have the
 chosen one. It can't be sorted by or edited in the list. For choices typed
 freely, use [`tags`](#tags).
 
+### Saving empty values as NULL
+
+```rust
+Field::text("note").nullable()
+Field::textarea("description").null_values(&["", "—", "none"])
+```
+
+Use `.nullable()` to explicitly let an optional field clear its stored value.
+Blank text and JSON `null` save as SQL `NULL`. Stationmaster already handles
+blank input on compatible nullable columns. This builder also documents
+the behavior in the form and checks at mount that the column accepts `NULL`.
+
+`.null_values(...)` enables the same behavior and reserves additional exact,
+case-sensitive strings as ways to clear the value. Reserved strings and
+blank values are recognized before any field parser or type validation.
+An omitted field in a PATCH keeps its current value.
+
+Use these options on optional, editable fields backed by a nullable column of
+the resource itself, such as text, textarea, email, number, select, or status.
+The settings apply to new records, full edits, and partial edits.
+
 ### Field hints and autofill
 
 ```rust

@@ -8,7 +8,7 @@ import { useRecordLock } from './useRecordLock';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
 import FieldError from '../../components/FieldError';
-import { FieldCaption, FieldHelp } from '../../fields/widgets/FieldHints';
+import { FieldCaption, FieldHelp, NullValueHelp } from '../../fields/widgets/FieldHints';
 import { focusField } from '../../fields/values/autofocus';
 import useConfirm from '../../components/useConfirm';
 import { componentFor } from '../../fields/Custom';
@@ -409,6 +409,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
                         </div>
                       )}
                       <FieldHelp field={f} />
+                      {!locked.includes(f.key) && <NullValueHelp field={f} />}
                       <FieldError message={errors[f.key]} />
                       {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
                     </fieldset>
