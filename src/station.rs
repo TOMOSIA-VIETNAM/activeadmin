@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Dashboard, Page, Resource, RowControls,
+    web, Card, Dashboard, Menu, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -72,6 +72,8 @@ pub struct Station {
     /// Set by [`Station::dashboard`].
     pub(crate) dashboards: Vec<Dashboard>,
     pub(crate) pages: Vec<Page>,
+    /// Set by [`Station::menu`]. Absent, the menu is built from each resource.
+    pub(crate) menu: Option<Menu>,
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
@@ -129,6 +131,7 @@ impl Station {
             card_dividers: Vec::new(),
             dashboards: Vec::new(),
             pages: Vec::new(),
+            menu: None,
             breadcrumbs: None,
             scripts: Vec::new(),
             view_types: Vec::new(),
@@ -367,6 +370,27 @@ impl Station {
     #[must_use]
     pub fn page(mut self, page: Page) -> Self {
         self.pages.push(page);
+        self
+    }
+
+    /// Draw the sidebar from this menu instead of each resource's group.
+    ///
+    /// Anything left out is still there for anyone who may open it; it just
+    /// has no entry. A resource, page or dashboard the user may not see is
+    /// left out of their menu, and so is a section they fail `.visible` for.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").menu(
+    ///     Menu::new()
+    ///         .section("Shop", |section| {
+    ///             section.resource("products").resource("orders").collapsed()
+    ///         })
+    ///         .link("Docs", "https://example.com", MenuTarget::External),
+    /// )
+    /// ```
+    #[must_use]
+    pub fn menu(mut self, menu: Menu) -> Self {
+        self.menu = Some(menu);
         self
     }
 

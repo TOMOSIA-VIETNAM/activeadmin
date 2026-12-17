@@ -14,7 +14,14 @@ export type Place =
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null; menu?: { resource?: string; items?: { resource?: string }[] }[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
+
+function menuHome(menu: NonNullable<Known['menu']>): string | undefined {
+  for (const entry of menu) {
+    const found = (entry.items ?? [entry]).find((item) => item.resource);
+    if (found?.resource) return found.resource;
+  }
+}
 
 const NOT_FOUND: Place = { page: 'not_found' };
 
@@ -27,8 +34,13 @@ export function place(parts: string[], meta: Known): Place {
     // The one the app named, if this user may read it.
     if (meta.home && meta.resources.some((r) => r.name === meta.home)) return home(meta.home);
     if (meta.dashboard) return { page: 'dashboard' };
-    const first = meta.resources.find((r) => r.in_menu);
-    if (first) return home(first.name);
+    if (meta.menu) {
+      const named = menuHome(meta.menu);
+      if (named && meta.resources.some((resource) => resource.name === named)) return home(named);
+    } else {
+      const first = meta.resources.find((r) => r.in_menu);
+      if (first) return home(first.name);
+    }
     if (meta.dashboards?.length) return { page: 'board', key: meta.dashboards[0].key };
     return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
   }

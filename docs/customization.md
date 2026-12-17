@@ -523,13 +523,49 @@ by accident. Your own scripts still have to be files (`.script(..)`), not code
 written into a page. A component that adds a `<style>` element has to give it
 the nonce (`document.querySelector('meta[name="csp-nonce"]').content`).
 
+## Menu
+
+Leave the menu alone and it lists every resource, page and dashboard. Resources
+and pages with the same `.group("Shop")` share a heading, in the order they
+were declared. `.hide_from_menu()` drops a resource from that list without
+removing its pages.
+
+To choose the order, add outside links, or start a heading folded:
+
+```rust
+use stationmaster::{Menu, MenuTarget, Station};
+
+Station::new("Shop").menu(
+    Menu::new()
+        .section("Shop", |section| {
+            section.resource("products").page("reports").collapsed()
+        })
+        .link("Docs", "https://example.com/docs", MenuTarget::External)
+        .visible(|_ctx, pid| async move { pid == "admin" }),
+)
+```
+
+A heading starts open. `.collapsed()` starts it folded; the browser remembers
+what each person opens or closes after that, and the heading of the page they
+are on stays open. `.visible` after an item hides that item. After a section
+or a top-level link, it hides the whole thing. A heading with nothing left
+that this person may see is left out.
+
+Someone who may not read a resource, or open a page or dashboard, does not
+see that item. The page itself is unchanged: a missing menu entry is not a
+lock. Translate a heading with `groups.Shop` and a link's words with
+`menu.Docs`. `mount` refuses an empty menu, a repeated resource, page or
+dashboard, a link that is not an `http`/`https` address or a path starting
+with `/`, and `.visible` with nothing before it.
+
 ## What the panel remembers
 
 The browser keeps how the panel looks for next time, nothing about the data:
 
 - whether the sidebar is down to its icons;
 - which menu groups are folded (click a group's heading; the group of the page
-  being looked at stays open, so it can be found);
+  being looked at stays open, so it can be found). A heading declared
+  [collapsed](#menu) starts that way until the person opens it;
 - the tab last opened on each resource's forms and pages.
 
 A notice that an action leaves ("Repriced 1") stays until the user leaves the

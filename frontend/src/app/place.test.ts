@@ -10,6 +10,9 @@ test('opens the resource the app named, if it can be read', () => {
   assert.deepEqual(at('', { ...home, home: 'orders' }), { page: 'list', name: 'orders' });
   assert.deepEqual(at('', { ...home, home: 'secret' }), { page: 'dashboard' });
   assert.deepEqual(at('', { ...home, home: null }), { page: 'dashboard' });
+  const ordered = { ...meta, menu: [{ items: [{ resource: 'orders' }] }, { resource: 'posts' }] };
+  assert.deepEqual(at('', { ...ordered, resources: [{ name: 'posts', in_menu: true }, { name: 'orders', in_menu: true }] }), { page: 'list', name: 'orders' });
+  assert.deepEqual(at('', { ...ordered, resources: [{ name: 'posts', in_menu: true }] }), { page: 'custom', key: 'stats' });
 });
 
 test('a resource has a list, new, show and edit', () => {

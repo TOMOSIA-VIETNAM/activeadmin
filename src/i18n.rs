@@ -93,6 +93,11 @@ impl Messages {
         self.get_or(&format!("groups.{group}"), group)
     }
 
+    /// `menu.{label}`, else the words written on a menu link.
+    pub fn menu_label(&self, label: &str) -> String {
+        self.get_or(&format!("menu.{label}"), label)
+    }
+
     /// `cards.{key}`, else the label written in code.
     pub fn card_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("cards.{key}"), label)

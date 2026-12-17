@@ -1,9 +1,10 @@
 //! What the menu lists.
 
 use axum::{http::StatusCode, Router};
-use stationmaster::Station;
+use serde_json::json;
+use stationmaster::{Action, Card, Dashboard, Menu, MenuTarget, Page, Station};
 
-use crate::support::{app_with, categories_resource, context, products_resource, PRODUCTS};
+use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
 
 #[tokio::test]
 async fn a_hidden_resource_still_works() {
@@ -24,4 +25,132 @@ async fn refuses_a_menu_group_for_what_is_not_in_the_menu() {
         .expect_err("mounted")
         .to_string();
     assert!(refused.contains("hidden from the menu"), "{refused}");
+}
+
+fn arranged() -> Station {
+    Station::new("Test")
+        .locales(&["en", "vi"])
+        .resource(
+            products_resource().authorize(|_, pid, action| async move {
+                pid != "blind" || action != Action::Read
+            }),
+        )
+        .resource(categories_resource())
+        .page(Page::new("reports", "Reports"))
+        .dashboard(Dashboard::new("sales", "Sales").card(Card::value(
+            "orders",
+            "Orders",
+            |_| async { Ok(1_i64) },
+        )))
+        .script("stationmaster.page('reports', { render() {} });")
+        .menu(
+            Menu::new()
+                .section("Shop", |section| {
+                    section
+                        .resource("categories")
+                        .resource("products")
+                        .visible(|_, pid| async move { pid != "quiet" })
+                        .page("reports")
+                        .dashboard("sales")
+                        .collapsed()
+                })
+                .link("Docs", "https://example.com/docs", MenuTarget::External)
+                .visible(|_, pid| async move { pid != "guest" }),
+        )
+        .authorize(|_, _| async { true })
+}
+
+#[tokio::test]
+async fn a_declared_menu_keeps_its_order_links_and_folds() {
+    let app = App {
+        router: arranged().mount(Router::new(), &context().await).unwrap(),
+    };
+    let menu = app.get("/admin/api/meta").await.1["menu"].clone();
+    assert_eq!(
+        menu,
+        json!([
+            {
+                "key": "Shop",
+                "label": "Shop",
+                "collapsed": true,
+                "items": [
+                    { "resource": "categories" },
+                    { "resource": "products" },
+                    { "page": "reports" },
+                    { "dashboard": "sales" }
+                ]
+            },
+            { "label": "Docs", "href": "https://example.com/docs", "external": true }
+        ]),
+        "{menu}"
+    );
+
+    let (code, hidden) = app.as_user("guest", "GET", "/admin/api/meta", None).await;
+    assert_eq!(code, StatusCode::OK, "{hidden}");
+    assert_eq!(hidden["menu"].as_array().unwrap().len(), 1, "{hidden}");
+    let quiet = app.as_user("quiet", "GET", "/admin/api/meta", None).await.1;
+    let names: Vec<_> = quiet["menu"][0]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item.get("resource").and_then(|name| name.as_str()))
+        .collect();
+    assert_eq!(names, ["categories"], "{quiet}");
+    assert_eq!(
+        app.as_user("quiet", "GET", PRODUCTS, None).await.0,
+        StatusCode::OK
+    );
+
+    let blind = app.as_user("blind", "GET", "/admin/api/meta", None).await.1;
+    assert!(blind["menu"][0]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|item| item["resource"] != "products"));
+}
+
+#[tokio::test]
+async fn a_bad_menu_is_refused_at_mount() {
+    let ctx = context().await;
+    let base = || {
+        Station::new("Test")
+            .resource(products_resource())
+            .authorize(|_, _| async { true })
+    };
+    for (menu, phrase) in [
+        (Menu::new(), "menu has nothing in it"),
+        (
+            Menu::new().visible(|_, _| async { true }),
+            "visible must follow a menu section or link",
+        ),
+        (
+            Menu::new().section("Shop", |section| section),
+            "has nothing in it",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.resource("missing")),
+            "which is not declared",
+        ),
+        (
+            Menu::new().section("Shop", |section| {
+                section.resource("products").resource("products")
+            }),
+            "twice",
+        ),
+        (
+            Menu::new().link("Docs", "javascript:alert(1)", MenuTarget::External),
+            "needs an http or https address",
+        ),
+        (
+            Menu::new().link("Help", "https://example.com", MenuTarget::Here),
+            "needs a path starting with /",
+        ),
+    ] {
+        let error = base()
+            .menu(menu)
+            .mount(Router::new(), &ctx)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(phrase), "{phrase}: {error}");
+    }
 }

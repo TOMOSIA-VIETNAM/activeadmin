@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
+use crate::menu::MenuEntry;
 use crate::resource::{relations, relations::AssocAction, Resource, Tally};
 use crate::Action;
 use crate::{SaveDestination, View};
@@ -405,7 +406,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         })),
         None => None,
     };
-    Json(json!({
+    let mut body = json!({
         "mfa": two_step,
         "roles": super::roles::manages(&state, &admin.pid).await,
         "status_page": state.station.shows_status(&state.ctx, &admin.pid).await,
@@ -421,7 +422,95 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "dashboards": dashboards,
         "resources": resources,
         "dashboard": dashboard,
-    }))
+    });
+    if state.station.menu.is_some() {
+        body["menu"] = sidebar(&admin, &state, &readable, &body).await;
+    }
+    Json(body)
+}
+
+/// The declared sidebar, with anything this user may not see left out.
+async fn sidebar(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+) -> Value {
+    let Some(menu) = &state.station.menu else {
+        return Value::Array(Vec::new());
+    };
+    let messages = &admin.lang.messages;
+    let mut shown = Vec::new();
+    for entry in menu.entries() {
+        match entry {
+            MenuEntry::Link(link) => {
+                if link.shown(&state.ctx, &admin.pid).await {
+                    shown.push(link_item(messages, link));
+                }
+            }
+            MenuEntry::Section(section) => {
+                if !section.shown(&state.ctx, &admin.pid).await {
+                    continue;
+                }
+                let mut items = Vec::new();
+                for item in &section.items {
+                    if !item.shown(&state.ctx, &admin.pid).await {
+                        continue;
+                    }
+                    if let Some(link) = item.link() {
+                        items.push(link_item(messages, link));
+                        continue;
+                    }
+                    let present = item
+                        .resource()
+                        .is_some_and(|name| readable.iter().any(|resource| resource.name == name))
+                        || item.page().is_some_and(|key| listed(body, "pages", key))
+                        || item
+                            .dashboard()
+                            .is_some_and(|key| listed(body, "dashboards", key));
+                    if !present {
+                        continue;
+                    }
+                    let mut row = json!({});
+                    if let Some(name) = item.resource() {
+                        row["resource"] = name.into();
+                    } else if let Some(key) = item.page() {
+                        row["page"] = key.into();
+                    } else if let Some(key) = item.dashboard() {
+                        row["dashboard"] = key.into();
+                    }
+                    items.push(row);
+                }
+                if items.is_empty() {
+                    continue;
+                }
+                let mut heading = json!({
+                    "key": section.label,
+                    "label": messages.group_label(&section.label),
+                    "items": items,
+                });
+                if section.collapsed {
+                    heading["collapsed"] = true.into();
+                }
+                shown.push(heading);
+            }
+        }
+    }
+    json!(shown)
+}
+
+fn listed(body: &Value, key: &str, name: &str) -> bool {
+    body[key]
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|row| row["key"] == name))
+}
+
+fn link_item(messages: &crate::i18n::Messages, link: &crate::menu::Link) -> Value {
+    json!({
+        "label": messages.menu_label(&link.label),
+        "href": link.href,
+        "external": link.external,
+    })
 }
 
 /// Associations this user may see, with the actions a rule still allows.

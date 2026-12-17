@@ -22,6 +22,7 @@ impl Station {
         self.check_cards()?;
         self.check_dashboards()?;
         self.check_pages()?;
+        self.check_menu()?;
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
@@ -240,6 +241,25 @@ impl Station {
             return Err(Error::Message(format!("admin page `{}` {wrong}", page.key)));
         }
         Ok(())
+    }
+
+    fn check_menu(&self) -> Result<()> {
+        let Some(menu) = &self.menu else {
+            return Ok(());
+        };
+        let resources = self
+            .resources
+            .iter()
+            .map(|resource| resource.name.as_str())
+            .collect();
+        let pages = self.pages.iter().map(|page| page.key.as_str()).collect();
+        let dashboards = self
+            .dashboards
+            .iter()
+            .map(|board| board.key.as_str())
+            .collect();
+        menu.check(&resources, &pages, &dashboards)
+            .map_err(|error| Error::Message(format!("admin station: {error}")))
     }
 
     fn check_roles(&self) -> Result<()> {
