@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::{Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
+use super::{Field, Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
 
 impl Resource {
     /// Why this resource can't be mounted, if it can't.
@@ -249,6 +249,9 @@ impl Resource {
                 field.key
             ));
         }
+        for field in self.fields.iter().filter(|field| field.association_table) {
+            self.check_association_table(field)?;
+        }
         // Searching or sorting a password would give away its hash.
         if let Some(field) = self.fields.iter().find(|f| {
             (f.kind == Kind::Password && (f.sortable || f.searchable))
@@ -260,6 +263,75 @@ impl Resource {
             ));
         }
         Ok(())
+    }
+
+    fn check_association_table(&self, field: &Field) -> Result<(), String> {
+        let wrong = |detail: &str| format!("association table `{}`: {detail}", field.key);
+        let link = field
+            .link
+            .as_ref()
+            .ok_or_else(|| wrong("requires a many-to-many field"))?;
+        if !field.on_show || field.on_form {
+            return Err(wrong(
+                "must be shown on the record page and hidden on forms",
+            ));
+        }
+        let (owner_key, other_key) = link.0.keys();
+        if owner_key == other_key {
+            return Err(wrong("the two join keys must differ"));
+        }
+        let pivot = field
+            .pivot_resource(self)
+            .ok_or_else(|| wrong("requires a join table"))?;
+        if [owner_key, other_key]
+            .into_iter()
+            .any(|key| pivot.repo.nullable(key) != Some(false))
+        {
+            return Err(wrong("the two join keys must be non-nullable"));
+        }
+        let mut declared = HashSet::new();
+        for attribute in &pivot.fields {
+            let key = attribute.key.as_str();
+            if !declared.insert(key) || matches!(key, "id") || key == owner_key || key == other_key
+            {
+                return Err(wrong(&format!(
+                    "pivot field `{key}` is reserved or declared twice"
+                )));
+            }
+            if pivot.repo.nullable(key).is_none() {
+                return Err(wrong(&format!("no pivot column `{key}`")));
+            }
+            if !attribute.stored()
+                || !attribute.writable()
+                || !matches!(
+                    attribute.kind,
+                    Kind::Text
+                        | Kind::Textarea
+                        | Kind::Email
+                        | Kind::Number
+                        | Kind::Boolean
+                        | Kind::Select
+                        | Kind::Date
+                        | Kind::Datetime
+                        | Kind::Time
+                )
+                || attribute.source.is_some()
+                || attribute.constraints.unique.is_some()
+                || attribute.has_condition()
+                || attribute.see.is_some()
+                || attribute.edit.is_some()
+                || attribute.derivation.is_some()
+                || attribute.can_create
+            {
+                return Err(wrong(&format!(
+                    "pivot field `{key}` needs a plain editable input"
+                )));
+            }
+        }
+        if let Some(detail) = pivot.bad_fields().or_else(|| pivot.bad_choices()) {
+            return Err(wrong(&detail));
+        }
+        pivot.check_fields().map_err(|detail| wrong(&detail))
     }
 
     /// Panels, tabs and the sidebar.

@@ -5,12 +5,12 @@ use std::{fmt, marker::PhantomData, str::FromStr, sync::Arc};
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
 
-use crate::repo::{Links, SeaLinks};
-use crate::resource::{Field, Kind, Target};
+use crate::repo::{Links, Repo, SeaLinks, SeaRepo};
+use crate::resource::{Field, Kind, Resource, Target};
 
 /// A field's join table.
 #[derive(Clone)]
-pub(crate) struct Link(pub(crate) Arc<dyn Links>);
+pub(crate) struct Link(pub(crate) Arc<dyn Links>, Arc<dyn Repo>);
 
 impl fmt::Debug for Link {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -51,11 +51,37 @@ impl Field {
             resource: resource.to_string(),
             display: display.to_string(),
         });
-        field.link = Some(Link(Arc::new(SeaLinks::<E, A> {
-            owner: columns.0.to_string(),
-            other: columns.1.to_string(),
-            entity: PhantomData,
-        })));
+        field.link = Some(Link(
+            Arc::new(SeaLinks::<E, A> {
+                owner: columns.0.to_string(),
+                other: columns.1.to_string(),
+                entity: PhantomData,
+            }),
+            Arc::new(SeaRepo::<E, A>(PhantomData)),
+        ));
         field
+    }
+
+    /// Browse linked records in a paginated table on the record's Show page.
+    #[must_use]
+    pub fn as_association_table(mut self) -> Self {
+        self.association_table = true;
+        self.hide_on_form()
+    }
+
+    /// Declare editable attributes of each join row in the association table.
+    #[must_use]
+    pub fn with_pivot_fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.pivot_fields = fields.into_iter().collect();
+        self.as_association_table()
+    }
+
+    pub(crate) fn pivot_resource(&self, owner: &Resource) -> Option<Resource> {
+        let link = self.link.as_ref()?;
+        let mut pivot = Resource::from_repo(&owner.name, &self.label, link.1.clone());
+        for field in &self.pivot_fields {
+            pivot = pivot.field(field.clone());
+        }
+        Some(pivot)
     }
 }

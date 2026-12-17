@@ -20,6 +20,7 @@ mod locks;
 mod meta;
 mod mfa;
 mod pages;
+mod pivots;
 mod records;
 mod roles;
 mod search;
@@ -33,7 +34,7 @@ use std::{collections::HashMap, sync::Arc};
 use axum::{
     extract::{DefaultBodyLimit, FromRef},
     middleware,
-    routing::{get, post, put},
+    routing::{get, patch, post, put},
     Router,
 };
 use loco_rs::app::AppContext;
@@ -161,6 +162,22 @@ pub(crate) fn router(
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}",
+            get(pivots::page),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/options",
+            get(pivots::options),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members",
+            post(pivots::attach),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members/{target}",
+            patch(pivots::edit).delete(pivots::detach),
         )
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/options",

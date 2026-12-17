@@ -312,6 +312,12 @@ list:
   in_trash: This record is in the trash.
   viewing_trash: You are looking at records in the trash.
   leave_trash: "Back to %{resource}"
+association_table:
+  attach: Attach an existing record
+  edit: Edit link
+  updated: Link updated.
+  controls: Link actions
+  confirm_detach: "Detach %{record} from this record?"
 related_panel:
   reload: "Reload %{resource}"
   attach: Attach

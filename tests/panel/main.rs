@@ -97,6 +97,7 @@ mod null_values;
 mod options;
 mod overrides;
 mod pages;
+mod pivots;
 mod prefill;
 mod previews;
 mod progress;

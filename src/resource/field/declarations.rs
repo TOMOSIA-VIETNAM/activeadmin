@@ -26,6 +26,15 @@ impl Resource {
         {
             return Err("can_create belongs on a resource record form".into());
         }
+        if self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .any(|field| field.association_table)
+        {
+            return Err("an association table belongs on a resource Show page".into());
+        }
         self.check_extended_options()?;
         self.check_field_orders()?;
         self.check_hidden_inputs()?;

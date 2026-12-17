@@ -503,7 +503,13 @@ pub(super) async fn show(
     let can = allowed(&admin, &state, resource, std::slice::from_ref(&row))
         .await
         .pop();
-    relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
+    relations::load_links_for(
+        &state.ctx.db,
+        resource,
+        std::slice::from_mut(&mut row),
+        false,
+    )
+    .await?;
     add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     totals::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
     admin

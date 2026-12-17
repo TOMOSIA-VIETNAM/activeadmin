@@ -264,6 +264,35 @@ pub(crate) trait Repo: Send + Sync {
 pub(crate) trait Links: Send + Sync {
     /// Whether the join table has both columns.
     fn has_columns(&self) -> bool;
+    /// The join columns reserved for the two record IDs.
+    fn keys(&self) -> (&str, &str);
+    /// A subquery selecting the target IDs linked to this owner.
+    fn linked_ids(&self, owner: Id) -> Result<SelectStatement, DbErr>;
+    /// Join rows for one page of target IDs, keyed by the linked target.
+    async fn attributes(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        targets: &[Id],
+    ) -> Result<HashMap<Id, Value>, DbErr>;
+    /// Insert one link with its declared attributes.
+    async fn attach(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        target: Id,
+        input: Map<String, Value>,
+    ) -> Result<(), DbErr>;
+    /// Update only the supplied attributes on an existing link.
+    async fn edit(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        target: Id,
+        input: Map<String, Value>,
+    ) -> Result<bool, DbErr>;
+    /// Remove a link without deleting either record.
+    async fn detach(&self, db: &DatabaseConnection, owner: Id, target: Id) -> Result<bool, DbErr>;
     /// The `(owner, other)` pairs of these owners.
     async fn of(&self, db: &DatabaseConnection, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr>;
     /// Make `owner` linked to exactly `others`.

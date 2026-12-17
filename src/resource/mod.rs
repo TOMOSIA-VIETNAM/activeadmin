@@ -196,6 +196,10 @@ impl Resource {
             + Send
             + 'static,
     {
+        Self::from_repo(name, label, Arc::new(SeaRepo::<E, A>(PhantomData)))
+    }
+
+    pub(crate) fn from_repo(name: &str, label: &str, repo: Arc<dyn Repo>) -> Self {
         Self {
             name: name.to_string(),
             label: label.to_string(),
@@ -266,7 +270,7 @@ impl Resource {
             after_save: None,
             before_delete: None,
             after_delete: None,
-            repo: Arc::new(SeaRepo::<E, A>(PhantomData)),
+            repo,
         }
     }
 

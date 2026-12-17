@@ -1,0 +1,164 @@
+//! The table of records linked through a many-to-many field.
+
+use std::collections::HashMap;
+
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use super::{auth::Admin, error::Error, StationState};
+use crate::{
+    resource::relations::{self, Wanted},
+    write::PivotWrite,
+    Id,
+};
+
+pub(super) async fn page(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, key)): Path<(String, String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let pivot = actor.pivot(&name, &key, &id, false).await?;
+    let table = pivot.field.link.as_ref().ok_or(Error::NotFound)?;
+    let resource = &pivot.other;
+    let mut query = resource.query(&params);
+    query.sort = vec![("id".into(), true)];
+    query.order_values.clear();
+    query.rows = actor
+        .pivot_rows(&pivot, false)
+        .await?
+        .and(pivot.membership(true)?);
+    if let Some(text) = params
+        .get("q")
+        .map(|s| s.trim())
+        .filter(|text| !text.is_empty())
+    {
+        query.search = Some((text.to_owned(), vec![pivot.target.display.clone()]));
+    }
+    let db = &state.ctx.db;
+    let (rows, total) = resource.repo.list(db, &query).await?;
+    let ids = rows
+        .iter()
+        .filter_map(|row| Id::from_json(&row["id"]))
+        .collect::<Vec<_>>();
+    let mut attributes = table.0.attributes(db, pivot.owner_id, &ids).await?;
+    let model = pivot
+        .field
+        .pivot_resource(&pivot.owner)
+        .ok_or(Error::NotFound)?;
+    let rows = rows
+        .iter()
+        .filter_map(|row| {
+            let mut values = model.present(attributes.remove(&Id::from_json(&row["id"])?)?);
+            let declared = values.as_object_mut()?;
+            declared.retain(|key, _| model.fields.iter().any(|field| field.key == *key));
+            Some(json!({ "id": row["id"], "label": row[&pivot.target.display], "pivot": values }))
+        })
+        .collect::<Vec<_>>();
+    let fields = model
+        .fields
+        .iter()
+        .map(|field| admin.lang.messages.field(&pivot.owner, field))
+        .collect::<Vec<_>>();
+    let total_pages = total.div_ceil(query.per_page).max(1);
+    Ok(Json(json!({
+        "rows": rows, "total": total, "page": query.page, "total_pages": total_pages,
+        "more": query.page < total_pages, "fields": fields, "editable": actor.may_edit_pivot(&pivot).await,
+    })))
+}
+
+#[derive(Deserialize)]
+pub(super) struct Search {
+    q: Option<String>,
+    ids: Option<String>,
+}
+
+pub(super) async fn options(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, key)): Path<(String, String, String)>,
+    Query(search): Query<Search>,
+) -> Result<Json<Vec<Value>>, Error> {
+    let actor = admin.actor(&state);
+    let pivot = actor.pivot(&name, &key, &id, true).await?;
+    let reach = actor
+        .pivot_rows(&pivot, true)
+        .await?
+        .and(pivot.membership(false)?);
+    let wanted = match search.ids {
+        Some(ids) => Wanted::These(
+            ids.split(',')
+                .take(relations::MAX_NAMED)
+                .filter_map(|id| pivot.other.id(id))
+                .collect(),
+        ),
+        None => Wanted::Matching(search.q.unwrap_or_default().trim().to_owned(), None),
+    };
+    let choices = relations::choices(
+        &state.ctx.db,
+        &state.station.resources,
+        &pivot.target,
+        &reach,
+        wanted,
+    )
+    .await?;
+    Ok(Json(choices))
+}
+
+#[derive(Deserialize)]
+pub(super) struct Attachment {
+    id: Id,
+    #[serde(default)]
+    values: Map<String, Value>,
+}
+
+pub(super) async fn attach(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, key)): Path<(String, String, String)>,
+    Json(input): Json<Attachment>,
+) -> Result<StatusCode, Error> {
+    let actor = admin.actor(&state);
+    let pivot = actor.pivot(&name, &key, &id, true).await?;
+    actor
+        .change_pivot(
+            &pivot,
+            &input.id.to_string(),
+            PivotWrite::Attach(input.values),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn edit(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, key, target)): Path<(String, String, String, String)>,
+    Json(input): Json<Map<String, Value>>,
+) -> Result<StatusCode, Error> {
+    let actor = admin.actor(&state);
+    let pivot = actor.pivot(&name, &key, &id, true).await?;
+    actor
+        .change_pivot(&pivot, &target, PivotWrite::Edit(input))
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn detach(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, key, target)): Path<(String, String, String, String)>,
+) -> Result<StatusCode, Error> {
+    let actor = admin.actor(&state);
+    let pivot = actor.pivot(&name, &key, &id, true).await?;
+    actor
+        .change_pivot(&pivot, &target, PivotWrite::Detach)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}

@@ -317,6 +317,36 @@ impl Station {
             }
         }
         for field in &resource.fields {
+            if field.association_table {
+                let compatible = field
+                    .link
+                    .as_ref()
+                    .zip(field.pivot_resource(resource))
+                    .zip(
+                        field
+                            .target
+                            .as_ref()
+                            .and_then(|target| relations::find(&self.resources, &target.resource)),
+                    )
+                    .is_some_and(|((link, pivot), target)| {
+                        let (owner_key, other_key) = link.0.keys();
+                        [(owner_key, resource), (other_key, target)]
+                            .into_iter()
+                            .all(|(key, parent)| {
+                                if parent.repo.is_uuid("id") {
+                                    pivot.repo.is_uuid(key)
+                                } else {
+                                    pivot.repo.integer_range(key).is_some()
+                                }
+                            })
+                    });
+                if !compatible {
+                    return Err(format!(
+                        "association table `{}` needs join keys matching the resource ID types",
+                        field.key
+                    ));
+                }
+            }
             if matches!(
                 field.field_order,
                 Some(crate::resource::FieldOrder::Display)
