@@ -3,19 +3,34 @@ import { selectedReference } from '../values/reference';
 import type { Id } from '../../api/api';
 import { useChoices, useMatches, useNamed } from '../values/choices';
 import { t } from '../../lib/i18n';
+import Icon from '../../components/Icon';
 import RecordSelect from '../widgets/RecordSelect';
 import type { InputProps, Take } from './types';
 
-export const belongsTo: Take = ({ field, value, onChange, choicesUrl, onError }) => (
-  <RecordSelect
-    id={field.key}
-    url={choicesUrl}
-    value={String(value ?? '')}
-    onChange={onChange}
-    none={t('form.choose')}
-    className="input"
-    onError={onError}
-  />
+export const belongsTo: Take = ({ field, value, onChange, choicesUrl, onError, onQuickCreate }) => (
+  <div className="flex items-start gap-2">
+    <div className="min-w-0 flex-1">
+      <RecordSelect
+        id={field.key}
+        url={choicesUrl}
+        value={String(value ?? '')}
+        onChange={onChange}
+        none={t('form.choose')}
+        className="input"
+        onError={onError}
+      />
+    </div>
+    {field.can_create && field.target && onQuickCreate && (
+      <button
+        className="btn"
+        type="button"
+        aria-label={t('quick_create.add', { field: field.label })}
+        onClick={() => onQuickCreate(field.target!.resource, choicesUrl, onChange)}
+      >
+        <Icon name="plus" />
+      </button>
+    )}
+  </div>
 );
 
 export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError }) => {

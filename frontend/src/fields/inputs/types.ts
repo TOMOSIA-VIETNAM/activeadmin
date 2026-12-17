@@ -5,6 +5,7 @@ export type InputProps = {
   field: Field;
   value: unknown;
   onChange: (value: unknown) => void;
+  onQuickCreate?: (resource: string, choicesUrl: string, select: (id: string) => void) => void;
   /** Where a `belongs_to` field loads its choices from. */
   choicesUrl: string;
   /** Where a `file` field sends its file. */

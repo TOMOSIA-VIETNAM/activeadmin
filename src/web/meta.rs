@@ -51,6 +51,12 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         }
     }
 
+    let mut creatable = std::collections::HashSet::new();
+    for resource in &readable {
+        if admin.may(&state, resource, Action::Create).await {
+            creatable.insert(resource.name.as_str());
+        }
+    }
     let mut resources = Vec::new();
     for r in &readable {
         let hidden = admin.hidden_targets(&state, r).await;
@@ -67,6 +73,12 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     field.target = None;
                     field.filterable = false;
                 }
+                field.can_create = field.can_create
+                    && field.writable()
+                    && field
+                        .target
+                        .as_ref()
+                        .is_some_and(|target| creatable.contains(target.resource.as_str()));
                 if let Some(reference) = field.reference.as_mut() {
                     reference.targets.retain(|target| {
                         readable.iter().any(|candidate| {
@@ -226,7 +238,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             })
             .collect();
         let update = admin.may(&state, r, Action::Update).await;
-        let create = admin.may(&state, r, Action::Create).await;
+        let create = creatable.contains(r.name.as_str());
         // A new record can't be given a link they may not choose.
         let choosable = |key: &str| {
             !r.fields.iter().any(|f| {

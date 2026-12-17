@@ -469,6 +469,11 @@ reference:
   choose_type: "Chọn loại"
   record: "Bản ghi liên kết"
 
+quick_create:
+  add: "Tạo bản ghi cho %{field}"
+  title: "Tạo %{resource}"
+  unavailable: "Bản ghi đã được tạo và không khả dụng cho trường này."
+
 values:
   indeterminate: "Chưa đặt"
   opens_new_tab: "Mở trong thẻ mới"

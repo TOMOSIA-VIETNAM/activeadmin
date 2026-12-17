@@ -15,10 +15,13 @@ type Props = {
   onOpen?: (dialog: HTMLDialogElement) => void;
   onCancel: () => void;
   children: ReactNode;
+  /** The caller renders its own form and buttons. */
+  formless?: boolean;
+  preventCancel?: boolean;
 };
 
 /** A modal form, open for as long as it's shown. */
-export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onOpen, onCancel, children }: Props) {
+export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onOpen, onCancel, children, formless, preventCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
@@ -49,6 +52,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
       ref={dialog}
       aria-label={title}
       onClose={onCancel}
+      onCancel={(event) => { if (preventCancel) event.preventDefault(); }}
       onMouseDown={(e) => (pressedOutside.current = e.target === dialog.current && outside(e))}
       onClick={(e) => {
         if (closesOnBackdrop && pressedOutside.current && e.target === dialog.current && outside(e)) {
@@ -57,14 +61,19 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
       }}
       className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-left text-sm font-normal whitespace-normal text-slate-900 backdrop:bg-slate-900/40`}
     >
-      <form onSubmit={send} noValidate className="space-y-4 p-5">
+      {formless ? (
+        <div className="space-y-4 p-5">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {children}
+        </div>
+      ) : <form onSubmit={send} noValidate className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">{title}</h2>
         {children}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onCancel}>{t(submit ? 'actions.cancel' : 'actions.close')}</button>
           {submit && <button type="submit" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit}</button>}
         </div>
-      </form>
+      </form>}
     </dialog>
   );
 }
