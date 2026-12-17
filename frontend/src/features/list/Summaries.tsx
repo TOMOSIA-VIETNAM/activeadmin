@@ -27,20 +27,24 @@ export function TableSummaries({ columns, data, controlsLeft, selectable, showId
   showIdentifier: boolean;
 }) {
   if (!data || !columns.some((field) => field.key in data)) return null;
+  const beforeColumns = Number(selectable) + Number(showIdentifier);
+  // A checkbox or an id alone is too narrow to hold the words.
+  const leading = controlsLeft ? 1 + beforeColumns : beforeColumns === 2 ? 2 : 0;
   return (
     <tfoot className="divide-y divide-slate-200 border-t border-slate-200 bg-slate-50 text-xs">
       {views.map((view) => (
         <tr key={view}>
-          {/* The label runs under the checkbox and the id: the controls' own column can be very narrow. */}
-          {controlsLeft && <th scope="row" colSpan={1 + Number(selectable) + Number(showIdentifier)} className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th>}
-          {!controlsLeft && selectable && <td />}
-          {!controlsLeft && showIdentifier && <td />}
+          {/* The label leads the row, under the checkbox and the id: the controls' own column can be very narrow, or far off to the right. */}
+          {leading ? <th scope="row" colSpan={leading} className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th> : <>
+            {selectable && <td />}
+            {showIdentifier && <td />}
+          </>}
           {columns.map((field) => (
             <td key={field.key} className={`${columnVisibility(field)} px-3 py-2 align-top`}>
               <dl><Figures field={field} data={data} view={view} /></dl>
             </td>
           ))}
-          {!controlsLeft && <th scope="row" className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th>}
+          {!controlsLeft && (leading ? <td /> : <th scope="row" className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th>)}
         </tr>
       ))}
     </tfoot>

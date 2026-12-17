@@ -98,19 +98,19 @@ body {
 
 /* The column that names each row stays in sight while the others scroll under it. */
 @media (min-width: 40rem) {
-  .pinned-column {
+  [data-pin] .pinned-column {
     position: sticky;
     left: var(--pin-left, 0px);
     z-index: 5;
   }
-  td.pinned-column {
+  [data-pin] td.pinned-column {
     background-color: white;
   }
-  tr:hover > td.pinned-column,
-  th.pinned-column {
+  [data-pin] tr:hover > td.pinned-column,
+  [data-pin] th.pinned-column {
     background-color: var(--color-slate-50);
   }
-  [data-more-left] .pinned-column::after {
+  [data-pin][data-more-left] .pinned-column::after {
     content: "";
     position: absolute;
     top: 0;
