@@ -42,9 +42,10 @@ The panel fetches the selected values when the preview opens. It uses the
 resource's read rules, row scope and field visibility. Press Escape or click
 outside to close it.
 
-`Field::preview()` adds a control to the list, related lists and mobile
-cards. It takes no input and contributes no value to the detail page, edit
-form, CSV or history. At mount, a preview needs at least one marked field.
+`Field::preview()` adds a control to tables, related lists, grid cards and
+mobile cards. It takes no input and contributes no value to the detail page,
+edit form, CSV or history. At mount, a preview needs a resource with a list
+and at least one marked field.
 Use `hide_on_index`, `hide_on_show` and `hide_on_form` together on a marked
 field to display it only in the preview. Use `visible_if` to limit which
 users may read it.
