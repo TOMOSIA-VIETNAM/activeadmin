@@ -11,12 +11,14 @@ mod link_hooks;
 mod pivots;
 mod publish;
 mod references;
+mod revert;
 mod save;
 mod through;
 mod unique;
 mod versions;
 
 pub(crate) use pivots::PivotWrite;
+pub(crate) use revert::revertible;
 
 use std::{borrow::Cow, collections::HashSet};
 
@@ -56,6 +58,8 @@ pub(crate) enum Failure {
     OutsideRows,
     /// The record was changed after the user last saw it.
     Stale,
+    /// What is being taken back has been changed again since.
+    Outdated,
     /// The database already has such a record, and doesn't say which field.
     Duplicate,
     /// A `before_` hook said no, with this message.

@@ -458,6 +458,31 @@ history:
   take_over: đã tiếp quản việc sửa bản ghi này
   restore_version: đã quay về một phiên bản trước
   changed: đã đổi
+  revert: "đã hoàn tác một lần sửa"
+  outdated: "Dữ liệu đã được sửa tiếp sau đó, nên hoàn tác lần sửa này sẽ xoá luôn thay đổi mới hơn."
+  not_revertible: "Không thể hoàn tác lần sửa này từ đây."
+  undo: "Hoàn tác"
+  undo_confirm: "Đưa các trường này về giá trị trước lần sửa này?"
+audit:
+  title: "Nhật ký hoạt động"
+  empty: "Không có sự kiện nào khớp."
+  person: "Người thực hiện"
+  resource: "Loại dữ liệu"
+  event: "Sự kiện"
+  from: "Từ ngày"
+  to: "Đến ngày"
+  any: "Tất cả"
+  apply: "Lọc"
+  clear: "Xoá lọc"
+  more: "Sự kiện cũ hơn"
+  gone: "không còn nữa"
+  events:
+    create: "Tạo"
+    update: "Sửa"
+    delete: "Xoá"
+    restore: "Khôi phục"
+    force_delete: "Xoá vĩnh viễn"
+    revert: "Hoàn tác"
 editor:
   attachFiles: Chèn ảnh
   tooBig: Ảnh phải nhỏ hơn 10 MB

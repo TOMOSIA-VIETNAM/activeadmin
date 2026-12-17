@@ -76,7 +76,11 @@ impl<'a> Actor<'a> {
         } else {
             "delete"
         };
-        self.note(target, id, done, None).await;
+        let kept = self
+            .station
+            .keep_deleted_values
+            .then(|| target.changes(before, &Value::Object(Map::new())));
+        self.note(target, id, done, kept).await;
         target.deleted(self.ctx, self.pid, before).await;
     }
 

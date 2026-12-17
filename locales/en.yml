@@ -458,6 +458,31 @@ history:
   take_over: took over editing this
   restore_version: went back to an earlier version
   changed: changed
+  revert: "undid an edit"
+  outdated: "This has been changed again since, so undoing this edit would undo the later change too."
+  not_revertible: "This edit can't be undone from here."
+  undo: "Undo"
+  undo_confirm: "Put these fields back to what they were before this edit?"
+audit:
+  title: "Audit log"
+  empty: "No events match."
+  person: "Person"
+  resource: "Resource"
+  event: "Event"
+  from: "From"
+  to: "To"
+  any: "Any"
+  apply: "Filter"
+  clear: "Clear"
+  more: "Older events"
+  gone: "no longer available"
+  events:
+    create: "Created"
+    update: "Edited"
+    delete: "Deleted"
+    restore: "Restored"
+    force_delete: "Deleted forever"
+    revert: "Undone"
 editor:
   attachFiles: Insert a picture
   tooBig: Pictures must be under 10 MB

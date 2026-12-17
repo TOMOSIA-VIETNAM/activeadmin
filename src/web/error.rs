@@ -49,6 +49,8 @@ pub(super) enum Error {
     Duplicate,
     /// The record was changed after the user last saw it.
     Stale,
+    /// What is being taken back has been changed again since.
+    Outdated,
     /// What was uploaded as a picture isn't one the panel takes.
     NotAPicture,
     /// The app's own code couldn't load a page.
@@ -68,6 +70,7 @@ impl From<Failure> for Error {
             Failure::OutsideRows => Self::OutsideRows,
             Failure::Duplicate => Self::Duplicate,
             Failure::Stale => Self::Stale,
+            Failure::Outdated => Self::Outdated,
             Failure::Rejected(message) => Self::ActionFailed(message),
             Failure::InUse { by, count } => Self::InUse { by, count },
             Failure::InUseHidden => Self::InUseHidden,
@@ -97,7 +100,9 @@ impl Error {
             | Self::NotAPicture
             | Self::OutsideRows
             | Self::Duplicate => StatusCode::UNPROCESSABLE_ENTITY,
-            Self::InUse { .. } | Self::InUseHidden | Self::Stale => StatusCode::CONFLICT,
+            Self::InUse { .. } | Self::InUseHidden | Self::Stale | Self::Outdated => {
+                StatusCode::CONFLICT
+            }
             Self::Database(_) | Self::Storage(_) | Self::PageFailed => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
@@ -149,6 +154,7 @@ impl Error {
             Self::OutsideRows => text("errors.outside_rows"),
             Self::Duplicate => text("errors.duplicate"),
             Self::Stale => text("errors.stale"),
+            Self::Outdated => text("history.outdated"),
             Self::InUse { by, count } => lang.messages.t(
                 "errors.in_use",
                 &[

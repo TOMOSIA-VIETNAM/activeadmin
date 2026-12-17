@@ -174,12 +174,77 @@ that line reads "Account".
 
 Each record's page then lists its last 50 events: created, edited (with the old
 and new values), or an action run on it. A password is only noted as changed.
-Only what's done through the panel is recorded, and deleting a record keeps its
-rows in the table, though there's no page left to show them.
+Deleting a record keeps its events in the table; the [audit log](#audit-log)
+shows them. What your own code changes is recorded only if it
+[says so](#changes-made-by-your-own-code).
 
 Records with UUID ids need `subject_id` to be a string column. The command makes
 it one; a table made by an earlier version has a number there, so change its
 type first.
+
+### Undoing an edit
+
+An edit in the history has an **Undo** button for users who may edit the record.
+It puts back the fields that edit changed, as a new edit: the same permissions,
+validations and hooks apply, and the history gets the change and a line saying
+it was an undo.
+
+It only goes through while those fields still hold what the edit left there. If
+someone has changed one of them since, the panel says so and nothing is saved,
+so an undo never takes a later edit with it. Other fields can have changed.
+
+There is no button on an edit that touched a password, a file, rich text, a
+location or a field the user can't both see and edit. To bring back a whole
+record as it was, use [versions](#versions).
+
+### Audit log
+
+One page with what happened across all resources, newest first, to filter by
+person, resource, event and day:
+
+```rust
+Station::new("My App")
+    .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+    .audit_log(|ctx, pid| async move { is_auditor(&ctx, &pid).await })
+```
+
+Without `audit_log` there is no such page. Someone it allows still sees only
+events of resources they may read, about rows they may reach, with the fields
+they may see. A deleted record has no row left to check, so its events are shown
+only to users whose `rows` is `Rows::All`, and not at all on a resource with an
+`authorize_record` rule.
+
+### What deleted records held
+
+A deletion is noted without the record's values. To keep them in the history:
+
+```rust
+Station::new("My App")
+    .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+    .keep_deleted_values()
+```
+
+Think about it before turning this on: deleting a record then no longer removes
+its data from your database. Passwords are never kept. Records that go to the
+trash are still there, so nothing extra is kept for them.
+
+### Changes made by your own code
+
+The panel only sees what goes through it. A job or an endpoint of yours that
+changes records can add to the same history:
+
+```rust
+use stationmaster::Change;
+
+Change::new("products", product.id, "update") // the database table, the row
+    .by("price-sync")                         // a user's pid, or the job's name
+    .field("price", old_price, new_price)
+    .record::<admin_changes::Entity, admin_changes::ActiveModel>(&ctx.db)
+    .await?;
+```
+
+The action is `create`, `update` or `delete`. Use `.secret("column")` for a
+column whose values shouldn't be kept.
 
 ## Versions
 

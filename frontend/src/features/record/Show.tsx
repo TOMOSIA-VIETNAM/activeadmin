@@ -248,7 +248,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           onError={onError}
         />
       )}
-      {row && resource.history && <History resource={resource} record={row} id={id} version={row} onError={onError} />}
+      {row && resource.history && <History resource={resource} record={row} id={id} version={row} onReverted={load} onError={onError} />}
     </>
   );
 }

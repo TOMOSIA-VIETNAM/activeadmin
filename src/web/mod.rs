@@ -4,6 +4,7 @@
 mod actions;
 mod assets;
 mod associations;
+mod audit;
 mod auth;
 mod breadcrumbs;
 mod bulk;
@@ -151,7 +152,12 @@ pub(crate) fn router(
         )
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
+        .route("/history", get(audit::show))
         .route("/resources/{name}/{id}/history", get(history::show))
+        .route(
+            "/resources/{name}/{id}/history/{event}/revert",
+            post(history::revert),
+        )
         .route("/resources/{name}/{id}/restore", post(records::restore))
         .route("/resources/{name}/{id}/versions", get(versions::list))
         .route(

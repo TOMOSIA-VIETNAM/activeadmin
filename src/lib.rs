@@ -52,6 +52,7 @@ pub use card::{
 pub use csp::Csp;
 pub use dashboard::Dashboard;
 pub use editor::Editor;
+pub use history::Change;
 pub use id::Id;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use page::{Page, PageRequest};

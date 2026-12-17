@@ -49,6 +49,11 @@ impl Resource {
 
     /// Whether user `pid` may do `action` to `record`, as far as the record
     /// goes: what they may do with the resource is asked separately.
+    /// Whether what may be done depends on the record itself.
+    pub(crate) fn has_record_rule(&self) -> bool {
+        self.record_rule.is_some()
+    }
+
     pub(crate) async fn allows_record(
         &self,
         ctx: &AppContext,
