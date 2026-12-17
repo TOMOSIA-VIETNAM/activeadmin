@@ -103,7 +103,11 @@ pub struct Station {
     pub(crate) user_name: Option<history::UserName>,
     pub(crate) authorize: Authorize,
     status_page: Option<Authorize>,
+    /// Set by [`Station::field_defaults`].
+    field_defaults: Option<FieldDefaults>,
 }
+
+type FieldDefaults = Box<dyn Fn(crate::Kind, crate::Field) -> crate::Field + Send + Sync>;
 
 impl Station {
     pub fn new(title: &str) -> Self {
@@ -141,7 +145,29 @@ impl Station {
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
             status_page: None,
+            field_defaults: None,
         }
+    }
+
+    /// Settings every field of a kind starts with, so they needn't be repeated.
+    /// The closure gets each field and its kind and returns the field to use.
+    /// A field that opts out with [`Field::no_defaults`] is left alone.
+    /// Defaults are checked like any other declaration: `mount` refuses one
+    /// that doesn't suit a field it reaches, so match on the kind.
+    ///
+    /// ```ignore
+    /// Station::new("App").field_defaults(|kind, f| match kind {
+    ///     Kind::Datetime => f.sortable(),
+    ///     _ => f,
+    /// })
+    /// ```
+    #[must_use]
+    pub fn field_defaults(
+        mut self,
+        defaults: impl Fn(crate::Kind, crate::Field) -> crate::Field + Send + Sync + 'static,
+    ) -> Self {
+        self.field_defaults = Some(Box::new(defaults));
+        self
     }
 
     /// Open a record when someone clicks a noninteractive part of its list
@@ -674,6 +700,21 @@ impl Station {
             resource.apply_discovery().map_err(|error| {
                 Error::Message(format!("admin resource `{}`: {error}", resource.name))
             })?;
+        }
+        if let Some(defaults) = self.field_defaults.take() {
+            for resource in &mut self.resources {
+                resource.fields = std::mem::take(&mut resource.fields)
+                    .into_iter()
+                    .map(|field| {
+                        if field.no_defaults {
+                            field
+                        } else {
+                            let kind = field.kind;
+                            defaults(kind, field)
+                        }
+                    })
+                    .collect();
+            }
         }
         self.check_declarations()?;
         let editor_links = self.editor_links(&ctx.environment)?;
