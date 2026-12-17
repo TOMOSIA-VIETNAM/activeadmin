@@ -23,6 +23,22 @@ To list those rows on the target's own page, add `has_many` to it:
 That list has a **New** button, which opens the form with this record already
 chosen and locked, as long as the field is on the form.
 
+### Pick many-to-many records from two lists
+
+Add `.dual_list()` to a `many_to_many` field to show **Available** and
+**Chosen** lists instead of checkboxes. Available has a search box that asks
+the server, so it works for a table too large to tick through. Select one or
+several (arrow keys, Shift or Ctrl) and use **Add the selected** or **Remove the
+selected**; a double click moves one. `mount` refuses `dual_list` on any other
+field.
+
+```rust
+Field::many_to_many::<product_tags::Entity, product_tags::ActiveModel>(
+    "tags", "tags", "name", ("product_id", "tag_id"),
+)
+.dual_list()
+```
+
 ### Attach and detach existing records
 
 Use `.has_many_attachable("products", "category_id")` on the parent.
