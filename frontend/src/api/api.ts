@@ -210,6 +210,8 @@ export type Resource = {
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
   defer_filters: boolean;
+  /** A person can add conditions on the filterable fields. */
+  dynamic_filters: boolean;
   refresh_every_ms?: number | null;
   empty_state: { title: string; text: string | null } | null;
   /** Whether the menu lists it. */

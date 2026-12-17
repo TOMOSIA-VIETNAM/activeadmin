@@ -418,6 +418,12 @@ impl Resource {
         if let Some(wrong) = self.wrong_filters() {
             return Err(wrong.to_string());
         }
+        if self.dynamic_filters && self.singleton {
+            return Err("`dynamic_filters` is for a list".into());
+        }
+        if self.dynamic_filters && !self.fields.iter().any(|f| f.filterable && f.can_filter()) {
+            return Err("`dynamic_filters` needs a filterable field".into());
+        }
         Ok(())
     }
 }

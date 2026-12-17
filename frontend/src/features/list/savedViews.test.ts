@@ -34,6 +34,13 @@ test('leaves out anything it does not know', () => {
   assert.equal(usableQuery('cards=1&x=1&page=4', resource), '');
 });
 
+test('keeps a dynamic condition on a filterable field', () => {
+  const open = { ...resource, dynamic_filters: true };
+  const query = 'df.0.field=price&df.0.op=from&df.0.value=3&df.1.field=secret&df.1.op=contains&df.1.value=x&df.2.field=price&df.2.op=nope&df.2.value=1';
+  assert.equal(usableQuery(query, open), 'df.0.field=price&df.0.op=from&df.0.value=3');
+  assert.equal(usableQuery(query, resource), '');
+});
+
 test('keeps a date only where the list has a date bar', () => {
   const dated = { ...resource, date_hierarchy: 'created_at' };
   assert.equal(usableQuery('date=2026-03', dated), 'date=2026-03');

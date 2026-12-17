@@ -288,6 +288,16 @@ list:
   clear_all: "Clear all"
   remove_filter: "Remove filter %{label}"
   filters: Filters
+  add_condition: Add condition
+  condition_field: Field
+  condition_operator: Condition
+  condition_value: Value
+  op_contains: contains
+  op_is: is
+  op_null: is empty
+  op_not_null: is not empty
+  op_from: from
+  op_to: to
   facet_option: "%{label} (%{count})"
   search: Search
   all: All

@@ -163,6 +163,8 @@ pub struct Resource {
     pub(crate) countless: bool,
     /// Set by [`Resource::defer_filters`].
     pub(crate) defer_filters: bool,
+    /// Set by [`Resource::dynamic_filters`].
+    pub(crate) dynamic_filters: bool,
     /// Set by [`Resource::refresh_every`].
     pub(crate) refresh_every: Option<std::time::Duration>,
     /// Set by [`Resource::empty_state`]: a title and perhaps a description.
@@ -253,6 +255,7 @@ impl Resource {
             callouts: Vec::new(),
             empty: None,
             defer_filters: false,
+            dynamic_filters: false,
             refresh_every: None,
             global_search: true,
             hidden_from_menu: false,
@@ -355,6 +358,22 @@ impl Resource {
     #[must_use]
     pub fn defer_filters(mut self) -> Self {
         self.defer_filters = true;
+        self
+    }
+
+    /// Let a person add conditions on the filterable fields, besides the
+    /// filters declared on those fields.
+    ///
+    /// Each condition is a field, an operator and a value. Conditions combine
+    /// with and, and with the declared filters. The value is a bound
+    /// parameter. See `docs/lists.md`.
+    ///
+    /// ```ignore
+    /// products::resource().dynamic_filters()
+    /// ```
+    #[must_use]
+    pub fn dynamic_filters(mut self) -> Self {
+        self.dynamic_filters = true;
         self
     }
 
