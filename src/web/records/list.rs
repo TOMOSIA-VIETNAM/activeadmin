@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use super::show::{add_labels, present, show, ShowOptions};
 use crate::web::{auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState};
 use crate::{
-    resource::relations::{self},
+    resource::relations::{self, AssocAction},
     Action, Id, Resource, ResourceCardContext, Rows, View,
 };
 
@@ -60,10 +60,14 @@ pub(in crate::web) async fn related_one(
     Path((name, id, child, key)): Path<(String, String, String, String)>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
-    if !parent
+    let relation = parent
         .has_one
         .iter()
-        .any(|link| link.resource == child && link.key == key)
+        .find(|link| link.resource == child && link.key == key)
+        .ok_or(Error::NotFound)?;
+    if !relation
+        .permits(&state.ctx, &admin.pid, AssocAction::View)
+        .await
     {
         return Err(Error::NotFound);
     }
@@ -109,13 +113,17 @@ pub(in crate::web) async fn related_one(
     } else {
         false
     };
-    let can_create = if can_write {
+    let open = if can_write {
         let mut occupied = resource.everything();
         occupied.filters.push(restrict);
         resource.repo.count(&state.ctx.db, &occupied).await? == 0
     } else {
         false
     };
+    let can_create = open
+        && relation
+            .permits(&state.ctx, &admin.pid, AssocAction::Create)
+            .await;
     Ok(Json(json!({ "record": null, "can_create": can_create })))
 }
 
@@ -260,10 +268,14 @@ async fn related_query<'a>(
     params: &HashMap<String, String>,
 ) -> Result<(Cow<'a, Resource>, crate::repo::Query), Error> {
     let parent = admin.resource(state, name, Action::Read).await?;
-    if !parent
+    let relation = parent
         .has_many
         .iter()
-        .any(|m| m.resource == child && m.key == key)
+        .find(|relation| relation.resource == child && relation.key == key)
+        .ok_or(Error::NotFound)?;
+    if !relation
+        .permits(&state.ctx, &admin.pid, AssocAction::View)
+        .await
     {
         return Err(Error::NotFound);
     }

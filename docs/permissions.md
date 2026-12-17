@@ -92,6 +92,16 @@ sent. A field they may not edit is like a `readonly` one.
 When such a user creates a record, a column that can't be empty needs a default
 from the database or from [`before_save`](records.md#hooks).
 
+## Associations
+
+A `has_many` or `has_one` follows the child resource's permissions.
+[`.authorize_association`](relations.md#association-permissions) can narrow
+that one association: view, create, attach, detach, and destroy. It never
+grants something the child resource already refuses. A denied view is treated
+as if the association were not declared. Create and destroy here cover the
+association panel and nested rows; the child resource's own New and Delete
+pages stay on the child's permissions.
+
 ## Roles in the database
 
 To give people roles without changing code, keep them in a table:

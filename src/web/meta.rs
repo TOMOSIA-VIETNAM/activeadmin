@@ -1,11 +1,13 @@
 //! What the interface needs to draw itself.
 
+use std::borrow::Cow;
+
 use axum::{extract::State, http::HeaderMap, Json};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
-use crate::resource::{relations, Resource, Tally};
+use crate::resource::{relations, relations::AssocAction, Resource, Tally};
 use crate::Action;
 use crate::{SaveDestination, View};
 
@@ -116,25 +118,8 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 shown
             })
             .collect();
-        let has_many: Vec<_> = r
-            .has_many
-            .iter()
-            .filter(|m| {
-                readable.iter().any(|other| {
-                    other.name == m.resource && other.fields.iter().any(|f| f.key == m.key)
-                })
-            })
-            .collect();
-        let has_one: Vec<_> = r
-            .has_one
-            .iter()
-            .filter(|link| {
-                readable.iter().any(|other| {
-                    other.name == link.resource
-                        && other.fields.iter().any(|field| field.key == link.key)
-                })
-            })
-            .collect();
+        let has_many = shown_associations(&admin, &state, &r.has_many, &readable).await;
+        let has_one = shown_associations(&admin, &state, &r.has_one, &readable).await;
         let mut actions = Vec::new();
         let mut row_actions = Vec::new();
         for (at, action) in r.actions.iter().enumerate() {
@@ -437,6 +422,52 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "resources": resources,
         "dashboard": dashboard,
     }))
+}
+
+/// Associations this user may see, with the actions a rule still allows.
+async fn shown_associations(
+    admin: &Admin,
+    state: &StationState,
+    relations: &[relations::HasMany],
+    readable: &[Cow<'_, Resource>],
+) -> Vec<Value> {
+    let mut shown = Vec::new();
+    for relation in relations {
+        let listed = readable.iter().any(|other| {
+            other.name == relation.resource
+                && other.fields.iter().any(|field| field.key == relation.key)
+        });
+        if !listed
+            || !relation
+                .permits(&state.ctx, &admin.pid, AssocAction::View)
+                .await
+        {
+            continue;
+        }
+        let mut entry = json!({
+            "resource": relation.resource,
+            "key": relation.key,
+        });
+        if relation.lazy {
+            entry["lazy"] = true.into();
+        }
+        if relation.attachable {
+            entry["attachable"] = true.into();
+        }
+        if let Some(nested) = relation.nested {
+            entry["nested"] = json!({ "limit": nested.limit });
+        }
+        if relation.rule.is_some() {
+            entry["can"] = json!({
+                "create": relation.permits(&state.ctx, &admin.pid, AssocAction::Create).await,
+                "attach": relation.permits(&state.ctx, &admin.pid, AssocAction::Attach).await,
+                "detach": relation.permits(&state.ctx, &admin.pid, AssocAction::Detach).await,
+                "destroy": relation.permits(&state.ctx, &admin.pid, AssocAction::Destroy).await,
+            });
+        }
+        shown.push(entry);
+    }
+    shown
 }
 
 /// Where a figure leads: the list of what's counted if it can be filtered down

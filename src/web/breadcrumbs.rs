@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
-use crate::{Action, Id};
+use crate::{resource::relations::AssocAction, Action, Id};
 
 #[derive(Deserialize)]
 pub(super) struct Child {
@@ -23,12 +23,16 @@ pub(super) async fn parent(
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
     let child = admin.resource(&state, &child, Action::Read).await?;
-    if !parent
+    let relation = parent
         .has_many
         .iter()
         .chain(&parent.has_one)
-        .any(|m| m.resource == child.name && m.key == key)
-        || !child.fields.iter().any(|field| field.key == key)
+        .find(|link| link.resource == child.name && link.key == key)
+        .ok_or(Error::NotFound)?;
+    if !child.fields.iter().any(|field| field.key == key)
+        || !relation
+            .permits(&state.ctx, &admin.pid, AssocAction::View)
+            .await
     {
         return Err(Error::NotFound);
     }
@@ -45,7 +49,11 @@ pub(super) async fn parent(
         if Id::from_json(&row[&key]) != Some(id) {
             return Err(Error::NotFound);
         }
-    } else if !admin.may(&state, &child, Action::Create).await {
+    } else if !admin.may(&state, &child, Action::Create).await
+        || !relation
+            .permits(&state.ctx, &admin.pid, AssocAction::Create)
+            .await
+    {
         return Err(Error::NotFound);
     }
 

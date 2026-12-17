@@ -19,7 +19,7 @@ import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import AttachDialog from './AttachDialog';
 import { remember } from './browse';
-import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
+import { type NoticeContent, ApiError, endpoint, type AssociationAccess, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
 import DynamicFilters from './DynamicFilters';
@@ -52,7 +52,7 @@ type Props = {
   headingInPanel?: boolean;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
-  related?: { url: string; key: string; from: string; id: string; trail: string[]; attachable?: boolean };
+  related?: { url: string; key: string; from: string; id: string; trail: string[]; attachable?: boolean; can?: AssociationAccess };
 };
 
 /** Where the bar for picked rows goes on a narrow screen. */
@@ -190,17 +190,21 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
   const base = href(resource.name);
   // A new related record needs the form to take the foreign key.
+  const permitted = (action: keyof AssociationAccess) => related?.can?.[action] !== false;
   const canAdd =
     !trashed &&
     resource.can.create &&
+    permitted('create') &&
     (!related || resource.fields.some((f) => f.key === related.key && f.on_form && !f.readonly));
   const newPage = related
     ? withTrail(`${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`, related.trail)
     : `${base}/new`;
   // What can be done with what's in the trash.
-  const bin = { restore: resource.can.update, delete: resource.can.delete };
+  const mayDestroy = permitted('destroy');
+  const canDelete = resource.can.delete && mayDestroy;
+  const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
-  const selectable = trashed ? bin.restore || bin.delete : bulk || resource.can.delete || actionsOn(resource, 'index').length > 0;
+  const selectable = trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index').length > 0;
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -506,15 +510,17 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
 
   const { dialog, ask } = useConfirm();
   const [attaching, setAttaching] = useState(false);
-  const association = related?.attachable && resource.can.update && resource.fields.some((field) =>
+  const linkable = related?.attachable && resource.can.update && resource.fields.some((field) =>
     field.key === related.key && !field.readonly && field.on_form) ? related : undefined;
+  const canAttach = Boolean(linkable && permitted('attach'));
+  const canDetach = Boolean(linkable && permitted('detach'));
   const detach = (row: Row) => {
-    if (!association) return;
+    if (!linkable || !canDetach) return;
     ask({
       label: t('related_panel.detach'),
       text: t('related_panel.confirm_detach', { id: row.id }),
       onYes: () => {
-        request(`${association.url}/members/${encodeURIComponent(row.id)}`, 'DELETE')
+        request(`${linkable.url}/members/${encodeURIComponent(row.id)}`, 'DELETE')
           .then(() => forget(row, t('related_panel.detached')))
           .catch(onError);
       },
@@ -582,13 +588,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         togglePage: () => setPicked((chosen) => pick(chosen, rows, !allSelected)),
       } : undefined}
       onForget={forget}
+      deletable={mayDestroy}
       onRemove={remove}
       columnSearch={columnDraft}
       onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
       onSaved={() => setVersion((v) => v + 1)}
       onActionDone={refreshAfterAction}
-      rowAction={association ? (row) => (row._can ?? resource.can).update
-        && !row._held_by && !row._locked?.includes(association.key) && !row._hidden?.includes(association.key)
+      rowAction={canDetach && linkable ? (row) => (row._can ?? resource.can).update
+        && !row._held_by && !row._locked?.includes(linkable.key) && !row._hidden?.includes(linkable.key)
         && <button type="button" className="btn-icon w-auto px-2 pointer-coarse:w-auto"
           aria-label={t('related_panel.detach_record', { id: row.id })} onClick={() => detach(row)}>
           {t('related_panel.detach')}
@@ -617,7 +624,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
-      {attaching && association && <AttachDialog url={association.url} resource={resource.label}
+      {attaching && canAttach && linkable && <AttachDialog url={linkable.url} resource={resource.label}
         onClose={() => setAttaching(false)} onError={onError} onDone={() => {
           setAttaching(false);
           refreshAfterAction(t('related_panel.attached'));
@@ -635,7 +642,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
-        relatedAction={association && <button type="button" className="btn" onClick={() => setAttaching(true)}>
+        relatedAction={canAttach && <button type="button" className="btn" onClick={() => setAttaching(true)}>
           {t('related_panel.attach')}
         </button>}
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
@@ -765,7 +772,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                 <>
                   {bulk && !many && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
                   <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={many ? resource.actions.filter((a) => a.background).map((a) => a.key) : runnable} rows={judged} onDone={done} onError={onError} />
-                  {resource.can.delete && !many && (
+                  {canDelete && !many && (
                     <BulkDelete resource={resource} ids={selected} row={picked.length === 1 ? picked[0] : undefined} onDone={done} onError={onError} />
                   )}
                 </>

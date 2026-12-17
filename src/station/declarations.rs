@@ -417,6 +417,9 @@ impl Station {
         if resource.misplaced_link_hooks {
             return Err("link callbacks must follow a has_many_attachable declaration".into());
         }
+        if resource.misplaced_association {
+            return Err("authorize_association must follow a has_many or has_one".into());
+        }
         for field in resource.fields.iter().filter(|field| field.can_create) {
             let usable = field.kind == Kind::BelongsTo
                 && field.writable()

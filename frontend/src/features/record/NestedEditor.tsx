@@ -15,6 +15,8 @@ type Group = {
   limit: number;
   rows: Child[];
   more?: boolean;
+  canCreate: boolean;
+  canDestroy: boolean;
 };
 type SentRow = { id?: Row['id']; values?: Values; delete?: boolean };
 type SentGroup = { resource: string; key: string; rows: SentRow[] };
@@ -52,6 +54,8 @@ export function useNestedForms(resource: Resource, resources: Resource[], id: st
     return [{
       key: `${relation.resource}.${relation.key}`, foreignKey: relation.key,
       resource: target, limit: relation.nested.limit, rows: [],
+      canCreate: relation.can?.create !== false,
+      canDestroy: relation.can?.destroy !== false,
     }];
   }));
   const [loading, setLoading] = useState(Boolean(id && groups.length));
@@ -148,7 +152,7 @@ export function NestedEditors({ state, saving, onBusy, onError }: {
           ? rows.map((current) => current.key === row.key ? { ...current, removed: !current.removed } : current)
           : rows.filter((current) => current.key !== row.key))}
       />)}
-      {group.resource.can.create && !group.more && canAddRow(group) && (
+      {group.resource.can.create && group.canCreate && !group.more && canAddRow(group) && (
         <button type="button" className="btn" onClick={() => state.add(group)}>
           {t('nested.add', { resource: group.resource.label })}
         </button>
@@ -166,7 +170,7 @@ function ChildRow({ group, row, errors, update, remove, onBusy, onError }: {
   const stored = row.stored;
   const allowed = stored?._can ?? group.resource.can;
   const editable = !stored || (allowed.update && !stored._held_by);
-  const removable = !stored || (allowed.delete && !stored._held_by);
+  const removable = !stored || (allowed.delete && group.canDestroy && !stored._held_by);
   const recordUrl = endpoint(group.resource, stored?.id);
   const localErrors = Object.fromEntries(Object.entries(errors).flatMap(([key, message]) =>
     key.startsWith(`${prefix}.`) ? [[key.slice(prefix.length + 1), message]] : []));

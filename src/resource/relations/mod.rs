@@ -1,12 +1,15 @@
 //! Foreign keys: naming what they point to, keeping them valid, and following
 //! them backwards.
 
+mod auth;
 mod hooks;
 mod incoming;
 mod many;
 mod nested;
 mod offered;
 
+pub use auth::AssocAction;
+pub(crate) use auth::{AssocRule, RelationEnd};
 pub(crate) use hooks::LinkHooks;
 pub(crate) use incoming::incoming;
 pub(crate) use many::Link;
@@ -69,6 +72,9 @@ pub(crate) struct HasMany {
     pub nested: Option<Nested>,
     #[serde(skip)]
     pub hooks: LinkHooks,
+    /// Set by [`Resource::authorize_association`](crate::Resource::authorize_association).
+    #[serde(skip)]
+    pub(crate) rule: Option<AssocRule>,
 }
 
 /// Whether `field` is a foreign key into the table of `resource`.

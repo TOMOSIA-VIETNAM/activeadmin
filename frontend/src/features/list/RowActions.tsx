@@ -15,6 +15,8 @@ type Props = {
   trail: string[];
   /** What may be done to a row in the trash. */
   bin: { restore: boolean; delete: boolean };
+  /** False when this list may not offer Delete. */
+  deletable?: boolean;
   /** Told when a row in the trash was restored or deleted for good. */
   onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
@@ -26,7 +28,7 @@ type Props = {
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
+export default function RowActions({ resource, row, base, trail, bin, deletable = true, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
   const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
   const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
@@ -75,7 +77,7 @@ export default function RowActions({ resource, row, base, trail, bin, onForget, 
         </Tip>
       )}
       {extra}
-      {(row._can ?? resource.can).delete && (
+      {deletable && (row._can ?? resource.can).delete && (
         <Tip text={t('actions.delete')}>
           <button
             type="button"

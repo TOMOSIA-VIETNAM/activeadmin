@@ -62,7 +62,7 @@ pub use list::{
     Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, Summary,
 };
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
-pub use relations::Choosing;
+pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
 
@@ -89,8 +89,11 @@ pub struct Resource {
     pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) has_one: Vec<HasMany>,
+    /// The association [`Resource::authorize_association`] applies to.
+    pub(crate) last_relation: Option<relations::RelationEnd>,
     pub(crate) misplaced_nested: bool,
     pub(crate) misplaced_link_hooks: bool,
+    pub(crate) misplaced_association: bool,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) cards: Vec<crate::Card>,
     pub(crate) action_dividers: Vec<usize>,
@@ -234,8 +237,10 @@ impl Resource {
             section_nav: false,
             has_many: Vec::new(),
             has_one: Vec::new(),
+            last_relation: None,
             misplaced_nested: false,
             misplaced_link_hooks: false,
+            misplaced_association: false,
             actions: Vec::new(),
             cards: Vec::new(),
             action_dividers: Vec::new(),
@@ -507,7 +512,9 @@ impl Resource {
             attachable: false,
             nested: None,
             hooks: Default::default(),
+            rule: None,
         });
+        self.last_relation = Some(relations::RelationEnd::One);
         self
     }
 
@@ -519,7 +526,9 @@ impl Resource {
             attachable,
             nested: None,
             hooks: Default::default(),
+            rule: None,
         });
+        self.last_relation = Some(relations::RelationEnd::Many);
         self
     }
 
