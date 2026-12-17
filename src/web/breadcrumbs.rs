@@ -26,6 +26,7 @@ pub(super) async fn parent(
     if !parent
         .has_many
         .iter()
+        .chain(&parent.has_one)
         .any(|m| m.resource == child.name && m.key == key)
         || !child.fields.iter().any(|field| field.key == key)
     {

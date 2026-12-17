@@ -83,6 +83,7 @@ pub struct Resource {
     pub(crate) sections: Vec<section::Section>,
     pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
+    pub(crate) has_one: Vec<HasMany>,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) cards: Vec<crate::Card>,
     pub(crate) action_dividers: Vec<usize>,
@@ -209,6 +210,7 @@ impl Resource {
             sections: Vec::new(),
             section_nav: false,
             has_many: Vec::new(),
+            has_one: Vec::new(),
             actions: Vec::new(),
             cards: Vec::new(),
             action_dividers: Vec::new(),
@@ -408,6 +410,17 @@ impl Resource {
     #[must_use]
     pub fn has_many_lazy(self, resource: &str, key: &str) -> Self {
         self.related_list(resource, key, true)
+    }
+
+    /// Show one child record linked by its unique belongs-to field.
+    #[must_use]
+    pub fn has_one(mut self, resource: &str, key: &str) -> Self {
+        self.has_one.push(HasMany {
+            resource: resource.into(),
+            key: key.into(),
+            lazy: false,
+        });
+        self
     }
 
     fn related_list(mut self, resource: &str, key: &str, lazy: bool) -> Self {

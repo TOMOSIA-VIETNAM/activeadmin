@@ -20,6 +20,7 @@ import { recordFailure } from './recordFailure';
 import { listPage } from '../list/listUrl';
 import { withoutItemErrors } from '../../fields/values/repeater';
 import FieldGrid from './FieldGrid';
+import HasOnePanels from './HasOnePanels';
 import { rowClass } from './layout';
 import Sections from './Sections';
 import { follow, go, guard, href } from '../../app/route';
@@ -490,6 +491,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
           </div>
         </form>
       )}
+      {values && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
     </>
   );
 }

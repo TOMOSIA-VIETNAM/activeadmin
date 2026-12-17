@@ -19,6 +19,7 @@ import { holdDelete } from '../list/holdDelete';
 import { recordFailure } from './recordFailure';
 import List from '../list/List';
 import RelatedPanel from './RelatedPanel';
+import HasOnePanels from './HasOnePanels';
 import Neighbors from './Neighbors';
 import { listPage } from '../list/listUrl';
 import Callouts from '../../components/Callouts';
@@ -216,6 +217,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             </RelatedPanel>
           </section>
         ))}
+      {row && !row._trashed && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
       {row && resource.versions && (
         <Versions
           resource={resource}

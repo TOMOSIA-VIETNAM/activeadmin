@@ -533,7 +533,12 @@ impl Station {
             }
         }
         let mut associations = HashSet::new();
-        for many in &resource.has_many {
+        for (many, singular) in resource
+            .has_many
+            .iter()
+            .map(|many| (many, false))
+            .chain(resource.has_one.iter().map(|one| (one, true)))
+        {
             if !associations.insert((&many.resource, &many.key)) {
                 return Err(format!(
                     "association `{}.{}` is registered twice",
@@ -545,13 +550,21 @@ impl Station {
                     f.key == many.key
                         && f.kind == Kind::BelongsTo
                         && relations::points_at(&self.resources, f, resource)
+                        && (!singular
+                            || (!r.singleton
+                                && f.constraints
+                                    .unique
+                                    .as_ref()
+                                    .is_some_and(|unique| unique.within.is_none())))
                 })
             });
             if !matched {
                 return Err(format!(
-                    "`has_many` needs resource `{}` with a \
-                     `belongs_to` field `{}` pointing back",
-                    many.resource, many.key
+                    "`{}` needs resource `{}` with a {}`belongs_to` field `{}` pointing back",
+                    if singular { "has_one" } else { "has_many" },
+                    many.resource,
+                    if singular { "unique " } else { "" },
+                    many.key
                 ));
             }
         }

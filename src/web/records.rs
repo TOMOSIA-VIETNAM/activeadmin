@@ -16,7 +16,7 @@ use crate::{
         relations::{self, Wanted},
         Write,
     },
-    Action, Kind, Resource, ResourceCardContext, Rows, View,
+    Action, Id, Kind, Resource, ResourceCardContext, Rows, View,
 };
 
 type Input = Json<Map<String, Value>>;
@@ -48,6 +48,71 @@ pub(super) async fn related(
     let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
     let summary_fields = summaries_requested(&child, &params, Some(&key));
     page_of(&admin, &state, &child, query, false, &summary_fields).await
+}
+
+pub(super) async fn related_one(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+) -> Result<Json<Value>, Error> {
+    let parent = admin.resource(&state, &name, Action::Read).await?;
+    if !parent
+        .has_one
+        .iter()
+        .any(|link| link.resource == child && link.key == key)
+    {
+        return Err(Error::NotFound);
+    }
+    let id = parent.id(&id).ok_or(Error::NotFound)?;
+    let reach = admin.rows(&state, &parent).await;
+    let owner = parent
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    if parent.trashed(&owner) {
+        return Err(Error::NotFound);
+    }
+    let resource = admin.resource(&state, &child, Action::Read).await?;
+    let field = resource
+        .fields
+        .iter()
+        .find(|field| field.key == key)
+        .ok_or(Error::NotFound)?;
+    let restrict = (key.clone(), crate::repo::Filter::Equals(id.into()));
+    let reach = admin.rows(&state, &resource).await;
+    let mut query = resource.first_of(resource.live(&reach));
+    query.filters.push(restrict.clone());
+    let row = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?.pop();
+    if let Some(row) = row {
+        let id = Id::from_json(&row["id"]).ok_or(Error::NotFound)?;
+        let Json(record) = show(
+            admin,
+            State(state),
+            Path((child, id.to_string())),
+            Query(ShowOptions { cards: None }),
+        )
+        .await?;
+        return Ok(Json(json!({ "record": record, "can_create": false })));
+    }
+
+    let can_write = if admin.may(&state, &resource, Action::Create).await {
+        let writable = admin.resource(&state, &child, Action::Create).await?;
+        writable
+            .fields
+            .iter()
+            .any(|candidate| candidate.key == field.key && candidate.writable())
+    } else {
+        false
+    };
+    let can_create = if can_write {
+        let mut occupied = resource.everything();
+        occupied.filters.push(restrict);
+        resource.repo.count(&state.ctx.db, &occupied).await? == 0
+    } else {
+        false
+    };
+    Ok(Json(json!({ "record": null, "can_create": can_create })))
 }
 
 pub(super) async fn distribution(

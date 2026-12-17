@@ -457,6 +457,13 @@ discovered:
   price: "Price"
   status: "Status"
 
+has_one:
+  save_first: "Save this record before adding its related record."
+  empty: "No related record available"
+  create: "Create %{resource}"
+  view: "View %{resource}"
+  edit: "Edit %{resource}"
+
 values:
   indeterminate: "Not set"
   opens_new_tab: "Opens in a new tab"

@@ -70,6 +70,7 @@ mod filters;
 mod for_column;
 mod format;
 mod grouped_choices;
+mod has_one;
 mod heading;
 mod hidden_input;
 mod history;
