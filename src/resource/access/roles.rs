@@ -13,12 +13,20 @@ use serde_json::Value;
 
 use super::{Action, Gate, Rule};
 use crate::{
-    repo::{Query, Repo},
+    repo::{Holds, Query, Repo, TableSpec},
     Resource, Rows,
 };
 
-/// Columns the table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 4] = ["name", "superadmin", "permissions", "members"];
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin roles",
+    columns: &[
+        ("name", Holds::Text),
+        ("superadmin", Holds::Anything),
+        ("permissions", Holds::Json),
+        ("members", Holds::Json),
+    ],
+};
 
 /// How long what the table holds is trusted before it is read again, if no
 /// change was made through this server.

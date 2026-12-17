@@ -5,18 +5,21 @@ use sea_orm::DatabaseConnection;
 use serde_json::{Map, Value};
 
 use crate::{
-    repo::{Filter, Query, Repo},
+    repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
 };
 
-/// Columns the table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 5] = [
-    "resource",
-    "record_id",
-    "user_pid",
-    "snapshot",
-    "created_at",
-];
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin versions",
+    columns: &[
+        ("resource", Holds::Text),
+        ("record_id", Holds::Text),
+        ("user_pid", Holds::Text),
+        ("snapshot", Holds::Json),
+        ("created_at", Holds::Anything),
+    ],
+};
 
 /// Most a resource may keep of one record.
 pub(crate) const MOST: usize = 500;

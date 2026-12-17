@@ -7,19 +7,22 @@ use sea_orm::{DatabaseConnection, DbErr};
 use serde_json::{json, Map, Value};
 
 use crate::{
-    repo::{Filter, Query, Repo},
+    repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
 };
 
-/// Columns the history table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 6] = [
-    "subject_table",
-    "subject_id",
-    "action",
-    "user_pid",
-    "changes",
-    "created_at",
-];
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin history",
+    columns: &[
+        ("subject_table", Holds::Anything),
+        ("subject_id", Holds::Anything),
+        ("action", Holds::Anything),
+        ("user_pid", Holds::Anything),
+        ("changes", Holds::Anything),
+        ("created_at", Holds::Anything),
+    ],
+};
 
 /// Most entries shown for one record.
 const SHOWN: u64 = 50;

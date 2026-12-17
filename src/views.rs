@@ -6,19 +6,22 @@ use sea_orm::DatabaseConnection;
 use serde_json::{json, Map, Value};
 
 use crate::{
-    repo::{Filter, Query, Repo},
+    repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
 };
 
-/// Columns the table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 6] = [
-    "resource",
-    "name",
-    "owner_pid",
-    "shared",
-    "query",
-    "columns",
-];
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin saved views",
+    columns: &[
+        ("resource", Holds::Text),
+        ("name", Holds::Text),
+        ("owner_pid", Holds::Text),
+        ("shared", Holds::Anything),
+        ("query", Holds::Text),
+        ("columns", Holds::Json),
+    ],
+};
 
 /// Longest name, and longest address, a view may have.
 pub(crate) const MAX_NAME: usize = 80;

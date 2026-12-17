@@ -21,6 +21,13 @@
 - Inside `resource/`, code sits with what it's about: `field/` (kinds,
   validation, uploads, rich text), `list/` (filters, scopes, paging, export),
   `relations/` (foreign keys, many-to-many) and `access/` (who may reach what).
+- **The core doesn't depend on the optional features.** `resource/`, `write/`
+  and `repo/` know nothing of history, versions, saved views, edit locks, MFA
+  or HTTP. `callout` and `card` are display parts of the core. A feature that
+  keeps records in the app's table declares it once as a `TableSpec` (`repo/table.rs`);
+  `mount` checks every such table the same way. Rules that join the station and
+  a feature (such as `lockable` needing `Station::locks`) stay in
+  `station/declarations.rs`.
 - Records are created, edited and deleted only through `write/`, which checks
   permissions, rows and fields, runs hooks and keeps the history. A new way of
   changing records calls it; it doesn't repeat those steps.

@@ -11,8 +11,19 @@ use hmac::{Hmac, Mac};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
-/// Columns the table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 5] = ["pid", "secret", "enabled", "recovery_codes", "last_step"];
+use crate::repo::{Holds, TableSpec};
+
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin mfa",
+    columns: &[
+        ("pid", Holds::Text),
+        ("secret", Holds::Text),
+        ("enabled", Holds::Anything),
+        ("recovery_codes", Holds::Json),
+        ("last_step", Holds::Anything),
+    ],
+};
 
 const STEP: u64 = 30;
 const DIGITS: u32 = 6;

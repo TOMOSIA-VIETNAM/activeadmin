@@ -13,6 +13,6 @@ pub(super) use fields::Gate;
 pub use permission::Action;
 pub(super) use permission::Rule;
 pub(super) use record::RecordRule;
-pub(crate) use roles::{Role, Roles, COLUMNS as ROLE_COLUMNS};
+pub(crate) use roles::{Role, Roles, TABLE as ROLE_TABLE};
 pub(super) use rows::RowRule;
 pub use rows::Rows;

@@ -276,5 +276,7 @@ pub(crate) trait Links: Send + Sync {
 }
 
 mod sea;
+mod table;
 
 pub(crate) use sea::{SeaLinks, SeaRepo};
+pub(crate) use table::{Holds, TableSpec};
