@@ -165,62 +165,26 @@ impl Station {
     }
 
     fn check_roles(&self) -> Result<()> {
-        let Some(roles) = &self.roles else {
-            return Ok(());
-        };
-        let repo = &roles.repo;
-        if let Some(column) = std::iter::once("id")
-            .chain(crate::resource::ROLE_COLUMNS)
-            .find(|c| repo.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!("admin roles: no column `{column}`")));
+        match &self.roles {
+            Some(roles) => Self::check_table(&crate::resource::ROLE_TABLE, &*roles.repo),
+            None => Ok(()),
         }
-        for (column, wrong) in [
-            ("name", !repo.is_text("name")),
-            ("permissions", !repo.is_json("permissions")),
-            ("members", !repo.is_json("members")),
-        ] {
-            if wrong {
-                return Err(Error::Message(format!(
-                    "admin roles: `{column}` is not the kind of column it needs"
-                )));
-            }
-        }
-        Ok(())
     }
 
     fn check_mfa(&self) -> Result<()> {
-        let Some(mfa) = &self.mfa else {
-            if self.mfa_required {
-                return Err(Error::Message(
-                    "admin station: `require_mfa` needs `mfa`, the table to keep the secrets in"
-                        .to_string(),
-                ));
-            }
-            return Ok(());
-        };
-        if let Some(column) = std::iter::once("id")
-            .chain(crate::mfa::COLUMNS)
-            .find(|c| mfa.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!("admin mfa: no column `{column}`")));
+        match &self.mfa {
+            Some(mfa) => Self::check_table(&crate::mfa::TABLE, &**mfa),
+            None if self.mfa_required => Err(Error::Message(
+                "admin station: `require_mfa` needs `mfa`, the table to keep the secrets in"
+                    .to_string(),
+            )),
+            None => Ok(()),
         }
-        for (column, wrong) in [
-            ("pid", !mfa.is_text("pid")),
-            ("secret", !mfa.is_text("secret")),
-            ("recovery_codes", !mfa.is_json("recovery_codes")),
-        ] {
-            if wrong {
-                return Err(Error::Message(format!(
-                    "admin mfa: `{column}` is not the kind of column it needs"
-                )));
-            }
-        }
-        Ok(())
     }
 
+    /// `lockable` needs the table of locks, and a time that makes sense.
     fn check_edit_locks(&self) -> Result<()> {
-        use crate::edit_locks::{COLUMNS, LONGEST, SHORTEST};
+        use crate::edit_locks::{LONGEST, SHORTEST};
         for resource in &self.resources {
             let Some(time) = resource.lockable else {
                 continue;
@@ -238,33 +202,13 @@ impl Station {
                 )));
             }
         }
-        let Some(locks) = &self.edit_locks else {
-            return Ok(());
-        };
-        if let Some(column) = std::iter::once("id")
-            .chain(COLUMNS)
-            .find(|c| locks.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!("admin locks: no column `{column}`")));
+        match &self.edit_locks {
+            Some(locks) => Self::check_table(&crate::edit_locks::TABLE, &**locks),
+            None => Ok(()),
         }
-        let wrong = ["resource", "record_id", "owner_pid"]
-            .into_iter()
-            .find(|c| !locks.is_text(c))
-            .map(|c| (c, "a text"))
-            .or_else(|| {
-                locks
-                    .time_zoned("expires_at")
-                    .is_none_or(|zoned| !zoned)
-                    .then_some(("expires_at", "a timestamp with a time zone"))
-            });
-        if let Some((column, needs)) = wrong {
-            return Err(Error::Message(format!(
-                "admin locks: `{column}` needs {needs} column"
-            )));
-        }
-        Ok(())
     }
 
+    /// `versions` needs the table of versions, and a count that makes sense.
     fn check_versions(&self) -> Result<()> {
         for resource in &self.resources {
             let Some(most) = resource.versions else {
@@ -284,59 +228,20 @@ impl Station {
                 )));
             }
         }
-        let Some(versions) = &self.versions else {
-            return Ok(());
-        };
-        if let Some(column) = std::iter::once("id")
-            .chain(crate::versions::COLUMNS)
-            .find(|c| versions.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!(
-                "admin versions: no column `{column}`"
-            )));
+        match &self.versions {
+            Some(versions) => Self::check_table(&crate::versions::TABLE, &**versions),
+            None => Ok(()),
         }
-        let wrong = ["resource", "record_id", "user_pid"]
-            .into_iter()
-            .find(|c| !versions.is_text(c))
-            .map(|c| (c, "a text"))
-            .or_else(|| (!versions.is_json("snapshot")).then_some(("snapshot", "a JSON")));
-        if let Some((column, needs)) = wrong {
-            return Err(Error::Message(format!(
-                "admin versions: `{column}` needs {needs} column"
-            )));
-        }
-        Ok(())
     }
 
     fn check_saved_views(&self) -> Result<()> {
-        let Some(views) = &self.saved_views else {
-            return Ok(());
-        };
-        if let Some(column) = std::iter::once("id")
-            .chain(crate::views::COLUMNS)
-            .find(|c| views.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!(
-                "admin saved views: no column `{column}`"
-            )));
+        match &self.saved_views {
+            Some(views) => Self::check_table(&crate::views::TABLE, &**views),
+            None => Ok(()),
         }
-        let wrong = [
-            ("resource", "a text"),
-            ("name", "a text"),
-            ("owner_pid", "a text"),
-            ("query", "a text"),
-        ]
-        .into_iter()
-        .find(|(column, _)| !views.is_text(column))
-        .or_else(|| (!views.is_json("columns")).then_some(("columns", "a JSON")));
-        if let Some((column, needs)) = wrong {
-            return Err(Error::Message(format!(
-                "admin saved views: `{column}` needs {needs} column"
-            )));
-        }
-        Ok(())
     }
 
+    /// The recent-actions card needs history, and a UUID id needs room in it.
     fn check_history(&self) -> Result<()> {
         let Some(history) = &self.history else {
             if self
@@ -350,14 +255,7 @@ impl Station {
             }
             return Ok(());
         };
-        if let Some(column) = std::iter::once("id")
-            .chain(history::COLUMNS)
-            .find(|c| history.nullable(c).is_none())
-        {
-            return Err(Error::Message(format!(
-                "admin history: no column `{column}`"
-            )));
-        }
+        Self::check_table(&history::TABLE, &**history)?;
         let uuid = self.resources.iter().find(|r| r.repo.is_uuid("id"));
         if let Some(resource) = uuid.filter(|_| !history.is_text("subject_id")) {
             return Err(Error::Message(format!(
@@ -367,6 +265,10 @@ impl Station {
             )));
         }
         Ok(())
+    }
+
+    fn check_table(spec: &crate::repo::TableSpec, table: &dyn crate::repo::Repo) -> Result<()> {
+        spec.check(table).map_err(Error::Message)
     }
 
     /// A field that names a component has a script to draw it.

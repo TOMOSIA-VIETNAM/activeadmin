@@ -13,12 +13,20 @@ use serde_json::{Map, Value};
 
 use crate::{
     history::UserName,
-    repo::{Filter, Query, Repo, Written},
+    repo::{Filter, Holds, Query, Repo, TableSpec, Written},
     Id, Rows,
 };
 
-/// Columns the table must have, besides `id`.
-pub(crate) const COLUMNS: [&str; 4] = ["resource", "record_id", "owner_pid", "expires_at"];
+/// The table this feature keeps its records in.
+pub(crate) const TABLE: TableSpec = TableSpec {
+    what: "admin locks",
+    columns: &[
+        ("resource", Holds::Text),
+        ("record_id", Holds::Text),
+        ("owner_pid", Holds::Text),
+        ("expires_at", Holds::Zoned),
+    ],
+};
 
 /// Shortest and longest time a lock may be kept without a sign of life.
 pub(crate) const SHORTEST: Duration = Duration::from_secs(10);
