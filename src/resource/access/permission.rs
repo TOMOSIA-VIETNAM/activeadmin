@@ -24,7 +24,9 @@ pub(crate) type Rule = Arc<
 impl Resource {
     /// Limit what each user may do here, given their `pid`. This only narrows
     /// [`Station::authorize`](crate::Station::authorize), which still decides
-    /// who gets into the panel. Without it, everyone let in may do everything.
+    /// who gets into the panel. Without it, everyone let in may do everything,
+    /// unless the panel has
+    /// [`explicit_authorization`](crate::Station::explicit_authorization).
     ///
     /// ```ignore
     /// // Everyone may look, only owners may change things.
@@ -42,6 +44,18 @@ impl Resource {
             Box::pin(rule(ctx, pid, action))
         }));
         self
+    }
+
+    /// Whether there is no rule about who may use this, and if so and `close`,
+    /// make the rule that nobody may.
+    pub(crate) fn close_if_unruled(&mut self, close: bool) -> bool {
+        if self.rule.is_some() {
+            return false;
+        }
+        if close {
+            self.rule = Some(Arc::new(|_, _, _| Box::pin(async { false })));
+        }
+        true
     }
 
     /// Whether user `pid` may do `action`. Anything but reading also needs

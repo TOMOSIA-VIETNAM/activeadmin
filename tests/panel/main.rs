@@ -66,6 +66,7 @@ mod dynamic_filters;
 mod edit_locks;
 mod editor_links;
 mod empty_state;
+mod explicit_authorization;
 mod export;
 mod extended_options;
 mod external_image;
