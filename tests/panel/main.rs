@@ -50,6 +50,7 @@ mod country;
 mod counts;
 mod csp;
 mod custom_views;
+mod dashboard_controls;
 mod dashboards;
 mod date_hierarchy;
 mod datetime;

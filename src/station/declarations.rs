@@ -177,10 +177,40 @@ impl Station {
                     board.key
                 )));
             }
+            if let Some(controls) = &board.controls {
+                controls
+                    .check(&self.resources)
+                    .and_then(|()| Self::check_reloaded_cards(&board.cards, controls))
+                    .map_err(|reason| {
+                        Error::Message(format!("dashboard `{}`: {reason}", board.key))
+                    })?;
+            }
             Self::check_page_ranges(&board.cards, &board.ranges)
                 .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
             Self::check_card_set(&board.cards, &self.resources, false)
                 .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
+        }
+        Ok(())
+    }
+
+    fn check_reloaded_cards(
+        cards: &[crate::Card],
+        controls: &crate::DashboardControls,
+    ) -> std::result::Result<(), String> {
+        if !controls.reloads() {
+            return Ok(());
+        }
+        for card in cards {
+            let key = &card.key;
+            if key.is_empty()
+                || !key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+            {
+                return Err(format!(
+                    "card `{key}` reloads with the controls, so it needs a key of letters, digits, '-' or '_'"
+                ));
+            }
         }
         Ok(())
     }

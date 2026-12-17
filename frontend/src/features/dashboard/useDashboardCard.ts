@@ -2,13 +2,17 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, type Card, request } from '../../api/api';
 import { t } from '../../lib/i18n';
 
-/** `pageRange` is the range picked for the whole dashboard, given to the cards that follow it. */
-export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard', pageRange?: string) {
+/**
+ * `pageRange` is the range picked for the whole dashboard, given to the cards that follow it.
+ * A new `reloads` loads the card again, past its cache.
+ */
+export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard', pageRange?: string, reloads = 0) {
   const tile = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(!card.pending);
   const [result, setResult] = useState<Partial<Card>>();
   const [run, setRun] = useState({ range: card.range, force: false, revision: 0 });
   const [busy, setBusy] = useState(false);
+  const [reloaded, setReloaded] = useState(reloads);
   const dashboard = onError !== undefined;
   const report = useEffectEvent((error: unknown) => onError?.(error));
 
@@ -16,6 +20,11 @@ export function useDashboardCard(card: Card, onError?: (error: unknown) => void,
   if (pageRange !== undefined && pageRange !== run.range) {
     setResult({ data: undefined, error: undefined, pending: true });
     setRun((previous) => ({ range: pageRange, force: false, revision: previous.revision + 1 }));
+  }
+
+  if (reloads !== reloaded) {
+    setReloaded(reloads);
+    setRun((previous) => ({ ...previous, force: true, revision: previous.revision + 1 }));
   }
 
   useEffect(() => {

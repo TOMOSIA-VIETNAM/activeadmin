@@ -6,6 +6,11 @@ use loco_rs::app::AppContext;
 
 use crate::Card;
 
+mod controls;
+
+pub(crate) use controls::Control;
+pub use controls::DashboardControls;
+
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 
@@ -32,6 +37,7 @@ pub struct Dashboard {
     /// Each label and the index of the first card in its group.
     pub(crate) dividers: Vec<(usize, String)>,
     pub(crate) ranges: crate::card::Ranges,
+    pub(crate) controls: Option<DashboardControls>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
 }
@@ -50,6 +56,7 @@ impl Dashboard {
             cards: Vec::new(),
             dividers: Vec::new(),
             ranges: Default::default(),
+            controls: None,
             rule: None,
         }
     }
@@ -115,6 +122,21 @@ impl Dashboard {
     #[must_use]
     pub fn initial_range(mut self, range: &str) -> Self {
         self.ranges.initial = Some(range.to_string());
+        self
+    }
+
+    /// Buttons and links beside the heading.
+    ///
+    /// ```ignore
+    /// Dashboard::new("sales", "Sales").controls(|c| {
+    ///     c.refresh()
+    ///         .action("products", "sync")
+    ///         .link("Reports", "/reports")
+    /// })
+    /// ```
+    #[must_use]
+    pub fn controls(mut self, build: impl FnOnce(DashboardControls) -> DashboardControls) -> Self {
+        self.controls = Some(build(self.controls.take().unwrap_or_default()));
         self
     }
 

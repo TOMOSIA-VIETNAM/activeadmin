@@ -79,7 +79,7 @@ impl Resource {
     }
 }
 
-fn public_address(address: &str) -> bool {
+pub(crate) fn public_address(address: &str) -> bool {
     if address.contains('\\')
         || address
             .chars()
