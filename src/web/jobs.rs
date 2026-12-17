@@ -223,6 +223,8 @@ pub(super) fn start(
                 break;
             }
             let context = ActionContext {
+                state: Value::Null,
+                files: HashMap::new(),
                 ctx: state.ctx.clone(),
                 user_pid: admin.pid.clone(),
                 locale: locale.clone(),

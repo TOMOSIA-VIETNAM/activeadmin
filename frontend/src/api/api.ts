@@ -536,6 +536,7 @@ export type ActionDone = {
   download?: { name: string; data: string };
   /** Queued rather than run: the job to follow. */
   job?: Job;
+  next?: { token: string; action: CustomAction; count: number };
 };
 
 /** Save a file sent inside a reply. */

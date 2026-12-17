@@ -91,7 +91,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
 | [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
-| [Actions and bulk changes](docs/actions.md) | [Action icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
+| [Actions and bulk changes](docs/actions.md) | [Multi-step actions and inputs](docs/actions.md#multi-step-actions-and-inputs), [action icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, a [menu](docs/customization.md#menu), field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |

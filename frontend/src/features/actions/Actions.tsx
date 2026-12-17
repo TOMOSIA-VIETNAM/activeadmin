@@ -1,8 +1,6 @@
-import { type ReactNode, type ToggleEvent, useId, useRef, useState } from 'react';
-import ActionForm from './ActionForm';
-import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type NoticeContent, type Row, saveSent } from '../../api/api';
-import { follow as open } from '../../app/route';
-import { follow } from '../../lib/jobs';
+import { type ReactNode, type ToggleEvent, useId, useRef } from 'react';
+import { type CustomAction, type Resource, type Id, type NoticeContent, type Row } from '../../api/api';
+import useActionFlow from './useActionFlow';
 import Icon, { MenuIcon } from '../../components/Icon';
 import { t } from '../../lib/i18n';
 
@@ -41,27 +39,10 @@ function ActionLabel({ action }: { action: CustomAction }) {
 
 /** A single action is a button. Multiple actions share a popup. */
 export default function Actions({ resource, ids = [], standalone, confirm, view, only, rows, onDone, onError, last }: Props) {
-  const [running, setRunning] = useState(false);
-  const [asking, setAsking] = useState<CustomAction>();
+  const { choose: openAction, running, form } = useActionFlow(onError, onDone);
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
-
-  /** Rejects if the run fails, so a form can show what was wrong. */
-  const run = (action: CustomAction, input: Record<string, unknown>, confirmation = '') => {
-    setRunning(true);
-    const body = { ids, input, confirmation };
-    return request<ActionDone>(`${endpoint(resource)}/actions/${action.key}`, 'POST', body)
-      .then(({ message, feedback, redirect, download, job }) => {
-        setAsking(undefined);
-        if (job) follow(job);
-        if (download) saveSent(download);
-        const notice = feedback?.length ? feedback : message;
-        onDone(notice);
-        if (redirect) open(redirect, notice);
-      })
-      .finally(() => setRunning(false));
-  };
 
   // The chosen records, less those it would skip.
   const count = (key: string) =>
@@ -74,10 +55,8 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
   const disabled = running || nothing;
   const first = offered[0];
 
-  const choose = (action: CustomAction) => {
-    if (confirm || action.confirm || action.fields.length > 0) setAsking(action);
-    else run(action, {}).catch(onError);
-  };
+  const choose = (action: CustomAction) =>
+    openAction({ resource, action, ids, count: count(action.key), confirm });
 
   const place = (event: ToggleEvent<HTMLDivElement>) => {
     const at = trigger.current?.getBoundingClientRect();
@@ -148,18 +127,7 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
           </div>
         </>
       )}
-      {asking && !nothing && (
-        <ActionForm
-          key={asking.key}
-          action={asking}
-          confirm={confirm}
-          count={count(asking.key)}
-          running={running}
-          onRun={(input, confirmation) => run(asking, input, confirmation)}
-          onCancel={() => setAsking(undefined)}
-          onError={onError}
-        />
-      )}
+      {form}
     </>
   );
 }

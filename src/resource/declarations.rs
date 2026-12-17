@@ -257,6 +257,40 @@ impl Resource {
             ));
         }
         for action in &self.actions {
+            if action.background
+                && (action.follow_up
+                    || !action.next_actions.is_empty()
+                    || action.fields.iter().any(Field::holds_files))
+            {
+                return Err(format!(
+                    "action `{}`: steps and file inputs require a foreground action",
+                    action.key
+                ));
+            }
+            if action.follow_up
+                && !self
+                    .actions
+                    .iter()
+                    .any(|other| other.next_actions.contains(&action.key))
+            {
+                return Err(format!(
+                    "action `{}`: follow_up needs an incoming then_action",
+                    action.key
+                ));
+            }
+            let mut next = HashSet::new();
+            for key in &action.next_actions {
+                if key == &action.key
+                    || !next.insert(key)
+                    || !self.actions.iter().any(|other| {
+                        &other.key == key
+                            && other.follow_up
+                            && other.standalone == action.standalone
+                    })
+                {
+                    return Err(format!("action `{}`: then_action needs a distinct follow_up action of the same selection type, got `{key}`", action.key));
+                }
+            }
             if action
                 .icon
                 .as_ref()
@@ -283,8 +317,9 @@ impl Resource {
                 ));
             }
             if let Some(field) = action.fields.iter().find(|f| {
-                f.target.is_some()
-                    || f.holds_files()
+                (f.target.is_some() && f.kind != Kind::BelongsTo)
+                    || f.kind == Kind::Files
+                    || (f.kind == Kind::File && (f.default.is_some() || f.readonly))
                     || matches!(f.kind, Kind::Computed | Kind::Aggregate)
             }) {
                 return Err(format!(

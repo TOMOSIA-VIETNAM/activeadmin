@@ -32,6 +32,53 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
     }))
 }
 
+pub(super) fn action_data(
+    messages: &crate::i18n::Messages,
+    r: &Resource,
+    action: &crate::CustomAction,
+) -> Value {
+    let fields: Vec<_> = action.fields.iter().map(|f| messages.field(r, f)).collect();
+    let mut shown = json!({
+        "key": action.key,
+        "label": messages.action_label(r, &action.key, &action.label),
+        "confirm": action.confirm,
+        "fields": fields,
+    });
+    if let Some(icon) = &action.icon {
+        shown["icon"] = icon.as_str().into();
+    }
+    if action.standalone {
+        shown["standalone"] = true.into();
+    }
+    if action.destructive {
+        shown["destructive"] = true.into();
+    }
+    if action.background {
+        shown["background"] = true.into();
+    }
+    if let Some(text) = &action.confirm_text {
+        shown["confirm_text"] = text.as_str().into();
+    }
+    let text =
+        |section: &str, written: &str| messages.action_text(r, section, &action.key, written);
+    if let Some(written) = &action.description {
+        shown["description"] = text("action_descriptions", written).into();
+    }
+    if let Some(written) = &action.confirm_label {
+        shown["confirm_label"] = text("action_confirm_labels", written).into();
+    }
+    if action.wide {
+        shown["wide"] = true.into();
+    }
+    if action.closes_on_backdrop {
+        shown["closes_on_backdrop"] = true.into();
+    }
+    if let Some(view) = action.view {
+        shown["view"] = if view == View::Show { "show" } else { "index" }.into();
+    }
+    shown
+}
+
 fn save_destination(destination: &SaveDestination) -> Value {
     match destination {
         SaveDestination::View(View::Index) => json!("index"),
@@ -124,52 +171,14 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         let mut actions = Vec::new();
         let mut row_actions = Vec::new();
         for (at, action) in r.actions.iter().enumerate() {
-            if admin.may(&state, r, action.requires).await
+            if !action.follow_up
+                && admin.may(&state, r, action.requires).await
                 && action.allows(&state.ctx, &admin.pid).await
             {
-                let fields: Vec<_> = action.fields.iter().map(|f| messages.field(r, f)).collect();
-                let mut shown = json!({
-                    "key": action.key,
-                    "label": messages.action_label(r, &action.key, &action.label),
-                    "confirm": action.confirm,
-                    "fields": fields,
-                });
+                let mut shown = action_data(messages, r, action);
                 let group = r.action_dividers.partition_point(|start| *start <= at);
                 if group > 0 {
                     shown["group"] = group.into();
-                }
-                if let Some(icon) = &action.icon {
-                    shown["icon"] = icon.as_str().into();
-                }
-                if action.standalone {
-                    shown["standalone"] = true.into();
-                }
-                if action.destructive {
-                    shown["destructive"] = true.into();
-                }
-                if action.background {
-                    shown["background"] = true.into();
-                }
-                if let Some(text) = &action.confirm_text {
-                    shown["confirm_text"] = text.as_str().into();
-                }
-                let text = |section: &str, written: &str| {
-                    messages.action_text(r, section, &action.key, written)
-                };
-                if let Some(written) = &action.description {
-                    shown["description"] = text("action_descriptions", written).into();
-                }
-                if let Some(written) = &action.confirm_label {
-                    shown["confirm_label"] = text("action_confirm_labels", written).into();
-                }
-                if action.wide {
-                    shown["wide"] = true.into();
-                }
-                if action.closes_on_backdrop {
-                    shown["closes_on_backdrop"] = true.into();
-                }
-                if let Some(view) = action.view {
-                    shown["view"] = if view == View::Show { "show" } else { "index" }.into();
                 }
                 if r.row_actions.contains(&action.key) {
                     row_actions.push(&action.key);

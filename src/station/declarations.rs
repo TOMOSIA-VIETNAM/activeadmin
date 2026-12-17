@@ -337,7 +337,7 @@ impl Station {
                 resource
                     .actions
                     .iter()
-                    .filter(|action| action.standalone)
+                    .filter(|action| action.standalone && !action.follow_up)
                     .map(|action| action.key.as_str())
                     .collect(),
             );
@@ -539,6 +539,25 @@ impl Station {
     /// What a field or a `has_many` points at is there, and points back.
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
         resource.check_reference_targets(&self.resources)?;
+        for action in &resource.actions {
+            for field in &action.fields {
+                if let Some(target) = &field.target {
+                    let usable =
+                        relations::find(&self.resources, &target.resource).is_some_and(|other| {
+                            other.repo.nullable(&target.display).is_some()
+                                && !other.fields.iter().any(|candidate| {
+                                    candidate.key == target.display
+                                        && (matches!(candidate.kind, Kind::Hidden | Kind::Password)
+                                            || candidate.show_when.is_some())
+                                })
+                                && !(other.repo.custom() && field.choices.is_some())
+                        });
+                    if !usable {
+                        return Err(format!("action `{}`: field `{}` needs a readable target resource and display column", action.key, field.key));
+                    }
+                }
+            }
+        }
         if resource.misplaced_nested {
             return Err("nested must follow a has_many that has no nested declaration".into());
         }

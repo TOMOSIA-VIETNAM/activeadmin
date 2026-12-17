@@ -156,7 +156,10 @@ impl Resource {
             let Some(action) = self.actions.iter().find(|action| &action.key == key) else {
                 return Err(format!("`row_action` names an unregistered action `{key}`"));
             };
-            if action.standalone || !matches!(action.view, None | Some(crate::View::Index)) {
+            if action.standalone
+                || action.follow_up
+                || !matches!(action.view, None | Some(crate::View::Index))
+            {
                 return Err(format!(
                     "`row_action` needs a record action on the index: `{key}`"
                 ));

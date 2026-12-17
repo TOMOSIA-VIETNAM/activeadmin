@@ -75,12 +75,15 @@ impl Resource {
     /// Use it for what the user reads and sends. Whatever must cover every
     /// column, such as cleaning up after a delete, needs the resource itself.
     pub(crate) async fn for_user(&self, ctx: &AppContext, pid: &str) -> Cow<'_, Resource> {
-        let asked = self.actions.iter().flat_map(|a| &a.fields);
+        let mut asked = self.actions.iter().flat_map(|a| &a.fields);
         if self
             .fields
             .iter()
             .all(|f| f.see.is_none() && f.edit.is_none() && f.file_rule.is_none())
-            && self.fields.iter().chain(asked).all(|f| f.source.is_none())
+            && self.fields.iter().all(|f| f.source.is_none())
+            && asked.all(|f| {
+                f.source.is_none() && f.see.is_none() && f.edit.is_none() && f.file_rule.is_none()
+            })
             && self
                 .filters
                 .iter()
@@ -124,9 +127,23 @@ impl Resource {
             theirs.fields.push(field);
         }
         for action in &mut theirs.actions {
-            for field in &mut action.fields {
+            let mut visible = Vec::new();
+            for mut field in action.fields.drain(..) {
+                if let Some(gate) = &field.see {
+                    if !gate.passes(ctx, pid).await {
+                        continue;
+                    }
+                }
+                if let Some(gate) = &field.edit {
+                    field.readonly |= !gate.passes(ctx, pid).await;
+                }
+                if let Some(rule) = &field.file_rule {
+                    field.denied_files = rule.denied(ctx, pid).await;
+                }
                 field.fill_choices(ctx, pid, None).await;
+                visible.push(field);
             }
+            action.fields = visible;
         }
         let mut filters = Vec::new();
         for mut filter in theirs.filters.drain(..) {
