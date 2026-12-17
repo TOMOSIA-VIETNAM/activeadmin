@@ -75,6 +75,7 @@ mod field_defaults;
 mod field_hints;
 mod field_rules;
 mod fields;
+mod file_permissions;
 mod files;
 mod filter_choices;
 mod filters;

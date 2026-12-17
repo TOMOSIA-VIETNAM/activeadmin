@@ -56,12 +56,13 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
       {value.length > 0 && (
         <ul className="mb-1 flex flex-wrap gap-3 text-sm">
           {value.map((path) => {
-            const source = picked[path] ?? savedUrl?.(path);
+            const source = picked[path] ?? (field.denied_files?.includes('download') ? undefined : savedUrl?.(path));
+            const removable = !!picked[path] || !field.denied_files?.includes('delete');
             return (
               <li key={path} className="flex items-center gap-2">
                 {source && imageType(path) && <Picture source={source} path={path} />}
                 <span className="font-medium">{fileName(path)}</span>
-                <button
+                {removable && <button
                   type="button"
                   className="cursor-pointer text-slate-500 hover:text-red-600"
                   aria-label={`${t('form.remove_file')} ${fileName(path)}`}
@@ -71,13 +72,13 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
                   }}
                 >
                   ✕
-                </button>
+                </button>}
               </li>
             );
           })}
         </ul>
       )}
-      <div className="relative flex flex-wrap items-center gap-3 text-sm">
+      {!field.denied_files?.includes('upload') && <div className="relative flex flex-wrap items-center gap-3 text-sm">
         {/* The browser's own control speaks its own language and forgets the saved files. */}
         <input
           id={field.key}
@@ -97,7 +98,7 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
           {t('form.choose_files')}
         </label>
         {uploading && <span className="text-slate-500">{t('form.uploading')}</span>}
-      </div>
+      </div>}
       {refused && <FieldError message={refused} />}
     </>
   );

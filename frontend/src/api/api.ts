@@ -16,6 +16,8 @@ export type Field = {
   pictures: boolean;
   /** What a `file` field takes: types and extensions. */
   accept?: string[];
+  /** What this user may not do with the field's files. */
+  denied_files?: ('upload' | 'download' | 'delete')[];
   /** The biggest file a `file` field takes, in bytes, if it says. */
   max_size?: number;
   key: string;

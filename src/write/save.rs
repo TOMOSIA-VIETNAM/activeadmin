@@ -124,6 +124,7 @@ impl<'a> Actor<'a> {
             None => Cow::Borrowed(&*resource),
         };
         let mut input = self.checked(&form, sent, Write::Create, None).await?;
+        self.check_files(&form, &input, None)?;
         let links = take_links(whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
@@ -425,6 +426,7 @@ impl<'a> Actor<'a> {
         let mut input = self
             .checked(&resource, &input, write, Some(&before))
             .await?;
+        self.check_files(&resource, &input, Some(&before))?;
         self.unsuited_unseen(&resource, whole, &input, &before)
             .await?;
         let links = take_links(whole, &mut input);

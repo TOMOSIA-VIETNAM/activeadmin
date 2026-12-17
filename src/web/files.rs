@@ -18,7 +18,7 @@ use crate::{
         picture::{self, Picture},
         safe_name,
     },
-    Action, Field, Resource,
+    Action, Field, FileAction, Resource,
 };
 
 #[derive(Deserialize)]
@@ -54,7 +54,11 @@ pub(super) async fn upload(
         return Err(Error::NotAllowed);
     }
     // Nothing to upload to a field this user can't change.
-    if resource.fields.iter().any(|f| f.key == field && f.readonly) {
+    if resource
+        .fields
+        .iter()
+        .any(|f| f.key == field && (f.readonly || f.denies(FileAction::Upload)))
+    {
         return Err(Error::NotAllowed);
     }
     if let Some(field) = resource.fields.iter().find(|f| f.key == field) {
@@ -165,6 +169,10 @@ pub(super) async fn download(
     let declared = declared
         .filter(|f| f.holds_files())
         .ok_or(Error::NotFound)?;
+    // Before the record is looked at, so the answer says nothing about it.
+    if declared.denies(FileAction::Download) {
+        return Err(Error::NotAllowed);
+    }
     let reach = admin.rows(&state, resource).await;
     let row = resource
         .repo
