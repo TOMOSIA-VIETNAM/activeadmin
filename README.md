@@ -7,6 +7,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
   with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
   and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [column alignment](docs/lists.md#column-alignment-and-attributes) and [columns per scope](docs/lists.md#columns-per-scope)
 - [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages
+- [Field discovery](docs/fields.md#discovering-fields) declares fields from SeaORM column metadata
 - [Computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) orders rows in the database
 - [Field options](docs/fields.md#options-for-booleans-text-dates-and-selects) configure calendars, booleans, HTML text, and enum choices
 - [Array fields](docs/fields.md#arrays) display records in paged tables

@@ -133,6 +133,10 @@ impl Messages {
         if field.kind == crate::Kind::Preview && field.label.is_empty() {
             return self.get_or(&key, &self.t("preview.label", &[]));
         }
+        if field.discovered {
+            let fallback = self.get_or(&format!("discovered.{}", field.key), &field.label);
+            return self.get_or(&key, &fallback);
+        }
         self.get_or(&key, &field.label)
     }
 

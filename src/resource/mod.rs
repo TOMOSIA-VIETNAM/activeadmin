@@ -9,8 +9,10 @@ mod drafts;
 mod versions;
 pub(crate) use drafts::{DRAFT, PUBLISHED};
 pub(crate) use list::hierarchy::{days_in, Span};
+mod discover;
 pub(crate) mod discreet;
 mod duplicate;
+pub use discover::Discover;
 mod field;
 pub(crate) use field::hidden::HiddenValue;
 mod hooks;
@@ -77,6 +79,7 @@ pub struct Resource {
     pub(crate) icon: Option<String>,
     pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
+    discover: Option<Discover>,
     pub(crate) sections: Vec<section::Section>,
     pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
@@ -202,6 +205,7 @@ impl Resource {
             icon: None,
             discreet: Vec::new(),
             fields: Vec::new(),
+            discover: None,
             sections: Vec::new(),
             section_nav: false,
             has_many: Vec::new(),
