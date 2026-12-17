@@ -56,8 +56,8 @@ pub use resource::Summary;
 pub use resource::{
     Action, ActionContext, ActionResult, Align, Breakpoint, CheckboxOption, Choice, Choosing,
     CustomAction, CustomFilter, DatePickerOptions, Deletion, Discover, Discreet, DiscreetLink,
-    Errors, ExportFormat, Field, Kind, Language, LocationStorage, Protocol, Resource, RowControls,
-    Rows, Saved, Saving, Target, Tone, View, Width,
+    Errors, ExportFormat, Field, FieldActionContext, Kind, Language, LocationStorage, Protocol,
+    Resource, RowControls, Rows, Saved, Saving, Target, Tone, View, Width,
 };
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};

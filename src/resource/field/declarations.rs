@@ -8,6 +8,7 @@ impl Resource {
         self.check_summaries()?;
         self.check_distributions()?;
         self.check_copyable()?;
+        self.check_affix_actions()?;
         self.check_field_hints()?;
         self.check_null_values()?;
         self.check_derivations()?;
