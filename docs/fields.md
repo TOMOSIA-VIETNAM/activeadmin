@@ -853,6 +853,25 @@ Labels come from column names (`category_id` reads "Category"). Fields on
 `NOT NULL` columns are required unless marked `optional`; checkboxes never are.
 See [CONVENTIONS.md](../CONVENTIONS.md).
 
+## Defaults for every field of a kind
+
+Say it once on the station instead of on each field:
+
+```rust
+Station::new("App").field_defaults(|kind, field| match kind {
+    Kind::Datetime => field.sortable(),
+    Kind::BelongsTo => field.searchable(),
+    _ => field,
+})
+```
+
+The closure runs once per field, at `mount`, after the field was declared, and
+returns the field to use. A field that should keep only what is written on it
+says `.no_defaults()`. Defaults are checked like any declaration, so `mount`
+refuses one that doesn't suit a field it reaches (for example `searchable` on a
+password): match on the kind. Authorization, `rows` and history apply as
+before.
+
 ## Rules across fields
 
 `validate`, on the resource, sees the whole record as it would be after saving:

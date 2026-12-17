@@ -252,6 +252,9 @@ pub struct Field {
     #[serde(skip)]
     pub(crate) optional: bool,
     pub readonly: bool,
+    /// Set by [`Field::no_defaults`].
+    #[serde(skip)]
+    pub(crate) no_defaults: bool,
     /// `editable` on a kind that doesn't take it.
     #[serde(skip)]
     pub(crate) misused_editable: bool,
@@ -445,6 +448,7 @@ impl Field {
             required: false,
             optional: false,
             readonly: false,
+            no_defaults: false,
             misused_editable: false,
             misused_multiple: false,
             look: look::Look::default(),
@@ -673,6 +677,14 @@ impl Field {
     #[must_use]
     pub fn readonly(mut self) -> Self {
         self.readonly = true;
+        self
+    }
+
+    /// Skip what [`Station::field_defaults`](crate::Station::field_defaults) sets, keeping only what is
+    /// declared on this field.
+    #[must_use]
+    pub fn no_defaults(mut self) -> Self {
+        self.no_defaults = true;
         self
     }
 
