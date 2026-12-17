@@ -17,7 +17,7 @@ use super::{Actor, Failure};
 use crate::{
     repo::{Filter, Query},
     resource::{relations, FieldOrder, Through},
-    Action, Field, Id, Resource, Rows,
+    Action, Field, Id, Kind, Resource, Rows,
 };
 
 /// What a save asks to change on the record a `through` field follows.
@@ -168,7 +168,8 @@ impl Actor<'_> {
     }
 
     /// Make `query` ask the database for what other records hold, where it
-    /// names a `through` field: to order by, to filter by and to search in.
+    /// names a `through` field or a searchable `belongs_to`: to order by, to
+    /// filter by and to search in.
     ///
     /// Each is a test on the table of the record followed, with the rows this
     /// user may reach, so a record they can't reach is as good as blank. A
@@ -207,9 +208,6 @@ impl Actor<'_> {
             };
             query.order_values.insert(key.clone(), value);
         }
-        if resource.fields.iter().all(|f| f.through.is_none()) {
-            return Ok(());
-        }
         let backend = self.ctx.db.get_database_backend();
         // The rows pointing at one of the records that pass `filter`.
         let pointing = |through: &Through, ids| {
@@ -238,9 +236,10 @@ impl Actor<'_> {
                 .filters
                 .push((name, Filter::Matches(pointing(through, ids))));
         }
-        if let Some((text, _)) = &query.search {
+        let text = query.search.as_ref().map(|(text, _)| text.clone());
+        if let Some(text) = text {
             let searched = resource.fields.iter().filter(|f| f.searchable);
-            for field in searched.filter(|f| f.through.is_some()) {
+            for field in searched.clone().filter(|f| f.through.is_some()) {
                 let Some((through, linked, among)) = self.reached(resource, &field.key).await
                 else {
                     continue;
@@ -250,6 +249,36 @@ impl Actor<'_> {
                     .repo
                     .ids_where(backend, &through.column, &contains, &among)?;
                 query.search_also.push(pointing(through, ids));
+            }
+            let in_column = |key: &str, ids| {
+                let column = (Alias::new(&table), Alias::new(key));
+                Condition::all().add(Expr::col(column).in_subquery(ids))
+            };
+            for field in searched.filter(|f| f.kind == Kind::BelongsTo) {
+                let Some(target) = &field.target else {
+                    continue;
+                };
+                let Some(linked) = self.display_target(field).await else {
+                    continue;
+                };
+                let reach = self.rows(linked).await;
+                let among = linked.listed(linked.live(&reach));
+                let contains = Filter::Contains(text.clone());
+                let ids = linked
+                    .repo
+                    .ids_where(backend, &target.display, &contains, &among)?;
+                query.search_also.push(in_column(field.column_name(), ids));
+            }
+            // A query with nowhere left to look must not come back as every row.
+            let nowhere = query
+                .search
+                .as_ref()
+                .is_some_and(|(_, columns)| columns.is_empty())
+                && query.search_also.is_empty();
+            if nowhere {
+                query
+                    .search_also
+                    .push(Condition::all().add(Expr::val(1).eq(0)));
             }
         }
         Ok(())

@@ -388,9 +388,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             pages.push(entry);
         }
     }
-    let search = readable
-        .iter()
-        .any(|r| r.global_search && r.fields.iter().any(|f| f.searchable));
+    let search = readable.iter().any(|r| r.global_search && r.searches());
     let user = match &state.station.user_name {
         Some(name) => name(state.ctx.clone(), admin.pid.clone()).await,
         None => None,

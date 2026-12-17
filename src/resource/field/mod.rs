@@ -718,7 +718,9 @@ impl Field {
         self
     }
 
-    /// Include this field in the search box. Use on text columns.
+    /// Include this field in the search box. A text column is matched as it is
+    /// stored. A `belongs_to` is matched by its display column, among the
+    /// records the user may read.
     #[must_use]
     pub fn searchable(mut self) -> Self {
         self.searchable = true;

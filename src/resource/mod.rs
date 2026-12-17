@@ -120,6 +120,8 @@ pub struct Resource {
     pub(crate) count_scopes: bool,
     /// Set by [`Resource::list_where`].
     list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
+    /// Set by [`Resource::search_with`].
+    search_with: Option<list::SearchWith>,
     /// Set by [`Resource::hide_from_menu`].
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
@@ -255,6 +257,7 @@ impl Resource {
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
+            search_with: None,
             default_scope: None,
             without_all: false,
             count_scopes: false,
