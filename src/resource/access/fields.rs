@@ -79,7 +79,7 @@ impl Resource {
         if self
             .fields
             .iter()
-            .all(|f| f.see.is_none() && f.edit.is_none())
+            .all(|f| f.see.is_none() && f.edit.is_none() && f.file_rule.is_none())
             && self.fields.iter().chain(asked).all(|f| f.source.is_none())
             && self
                 .filters
@@ -116,6 +116,9 @@ impl Resource {
             let mut field = field.clone();
             if let Some(gate) = &field.edit {
                 field.readonly |= !gate.passes(ctx, pid).await;
+            }
+            if let Some(rule) = &field.file_rule {
+                field.denied_files = rule.denied(ctx, pid).await;
             }
             field.fill_choices(ctx, pid, None).await;
             theirs.fields.push(field);

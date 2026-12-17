@@ -40,7 +40,7 @@ use crate::{
     Id,
 };
 
-pub use access::{Action, Rows};
+pub use access::{Action, FileAction, Rows};
 pub(crate) use access::{Role, Roles, ROLE_TABLE};
 pub use checks::Errors;
 pub(crate) use custom_action::MOST_RECORDS_IN_BACKGROUND;

@@ -94,6 +94,36 @@ Add `pub mod clean_uploads;` to `src/tasks/mod.rs` and
 schedule. Don't share the storage with another database: its files would look
 unused.
 
+### Who may upload, download or delete
+
+A file field follows its resource: who may read a record may download its files,
+and who may edit it may add and remove them. To narrow that for one field:
+
+```rust
+use stationmaster::{Field, FileAction};
+
+Field::file("contract").authorize_files(|ctx, pid, action| async move {
+    match action {
+        FileAction::Upload => true,
+        FileAction::Download | FileAction::Delete => is_legal(&ctx, &pid).await,
+    }
+})
+```
+
+- `Upload`: storing a file, and putting one in a record.
+- `Download`: fetching a file, including the preview of a picture. Without it the
+  user sees the file's name only.
+- `Delete`: taking a file out of a record, however the save arrives: the form, an
+  inline edit or the API. Replacing a file needs both `Delete` and `Upload`.
+
+A refused upload or download answers 403, a refused save 422 naming the field.
+The panel leaves out the buttons the user can't use.
+
+This is about the files of a field. Deleting the record itself is for
+`Action::Delete` to allow, and takes its files along. A field the user shouldn't
+know of at all wants `visible_if`. If another resource on the same table shows
+the column, give its field the rule too.
+
 ## Rich text
 
 ```rust

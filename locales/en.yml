@@ -638,6 +638,8 @@ errors:
   locked: "%{field} can't be changed on this record"
   through_moved: "%{field} can't be changed along with %{link}: save one, then the other"
   through_unavailable: "%{field} can't be changed: there is no %{link} to change it on"
+  file_upload_not_allowed: "You can't add files to %{field}"
+  file_delete_not_allowed: "You can't remove files from %{field}"
   file_too_big: "%{field} can be at most %{size}"
   not_in_steps: "%{field} must be in steps of %{step}"
   file_type: "%{field} must be one of: %{types}"

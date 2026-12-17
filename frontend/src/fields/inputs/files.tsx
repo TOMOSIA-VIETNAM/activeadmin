@@ -14,7 +14,11 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
   const [refused, setRefused] = useState('');
   const path = typeof value === 'string' ? value : '';
   // A new upload isn't on the record yet, so preview the file that was picked.
-  const source = picked?.path === path ? picked.file : savedUrl;
+  const fresh = picked?.path === path;
+  const denied = (action: 'upload' | 'download' | 'delete') => !!field.denied_files?.includes(action);
+  const source = fresh ? picked?.file : denied('download') ? undefined : savedUrl;
+  // A file just picked isn't the record's yet, so it can be taken off again.
+  const kept = !!path && !fresh && denied('delete');
 
   const pick = (file: File) => {
     setRefused('');
@@ -44,6 +48,7 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
         {source && imageType(path) && <Picture source={source} path={path} />}
         {path && <span className="font-medium">{fileName(path)}</span>}
         {/* The browser's own control speaks its own language and forgets the saved file. */}
+        {!denied('upload') && !kept && <>
         <input
           id={field.key}
           type="file"
@@ -62,8 +67,9 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
         >
           {t(path ? 'form.replace_file' : 'form.choose_file')}
         </label>
+        </>}
         {uploading && <span className="text-slate-400">{t('form.uploading')}</span>}
-        {path && !field.required && (
+        {path && !field.required && !kept && (
           <button type="button" className="cursor-pointer text-red-600 hover:underline" onClick={() => { setRefused(''); onChange(null); }}>
             {t('form.remove_file')}
           </button>

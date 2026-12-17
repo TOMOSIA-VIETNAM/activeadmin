@@ -91,6 +91,16 @@ impl Resource {
         if self.repo.integer_range("id").is_none() && !self.repo.is_uuid("id") {
             return Err("`id` must be an integer or a UUID".to_string());
         }
+        if let Some(field) = self
+            .fields
+            .iter()
+            .find(|f| f.file_rule.is_some() && !f.holds_files())
+        {
+            return Err(format!(
+                "field `{}`: `authorize_files` is for `Field::file` and `Field::files`",
+                field.key
+            ));
+        }
         if let Some(wrong) = self.bad_fields() {
             return Err(wrong.to_string());
         }

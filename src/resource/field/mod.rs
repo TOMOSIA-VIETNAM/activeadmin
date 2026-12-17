@@ -441,6 +441,12 @@ pub struct Field {
     /// Set by [`Field::editable_if`].
     #[serde(skip)]
     pub(crate) edit: Option<Gate>,
+    /// Set by [`Field::authorize_files`].
+    #[serde(skip)]
+    pub(crate) file_rule: Option<crate::resource::access::FileRule>,
+    /// What `file_rule` refuses the user this field was prepared for.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) denied_files: Vec<crate::resource::FileAction>,
 }
 
 impl Field {
@@ -551,6 +557,8 @@ impl Field {
             hide_if_blank: false,
             see: None,
             edit: None,
+            file_rule: None,
+            denied_files: Vec::new(),
         }
     }
 
