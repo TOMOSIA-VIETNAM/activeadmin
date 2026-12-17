@@ -469,6 +469,11 @@ reference:
   choose_type: "Choose a type"
   record: "Related record"
 
+quick_create:
+  add: "Create a record for %{field}"
+  title: "Create %{resource}"
+  unavailable: "The record was created and is unavailable for this field."
+
 values:
   indeterminate: "Not set"
   opens_new_tab: "Opens in a new tab"

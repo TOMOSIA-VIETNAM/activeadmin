@@ -96,6 +96,7 @@ export type Field = {
   summaries?: Summary[];
   summarizable?: boolean;
   link_to_record?: boolean;
+  can_create?: boolean;
   field_order?: 'computed' | 'display';
   copyable?: boolean;
   visible_from?: 'sm' | 'md' | 'lg' | 'xl' | 'two_xl';

@@ -326,6 +326,8 @@ pub struct Field {
     pub(crate) copyable: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) link_to_record: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) can_create: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) field_order: Option<FieldOrder>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -480,6 +482,7 @@ impl Field {
             on_preview: false,
             copyable: false,
             link_to_record: false,
+            can_create: false,
             field_order: None,
             visible_from: None,
             toggleable: false,
@@ -633,6 +636,14 @@ impl Field {
             display: display.to_string(),
         });
         field
+    }
+
+    /// Open the target resource's New form from a belongs-to dropdown.
+    /// The user still needs permission to create records on the target.
+    #[must_use]
+    pub fn can_create(mut self) -> Self {
+        self.can_create = true;
+        self
     }
 
     /// Replace the label made from the column name.

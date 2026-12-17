@@ -201,3 +201,17 @@ Choose a type, then pick or search for a record of that type. The list and
 record detail link to the selected resource. The panel applies resource,
 display field and row permissions when it offers a choice, reads a link,
 or accepts a change.
+
+
+## Quick creation
+
+```rust
+Field::belongs_to("category_id", "categories", "name").can_create()
+```
+
+The editable belongs-to field shows an add button to users who may read and
+create records in the target resource. It opens that resource's New form
+in a dialog and keeps the source form open. After a successful save the
+dropdown selects the new record if it fits the field's available choices.
+The target's usual field permissions, validation, hooks, and create rules
+apply.

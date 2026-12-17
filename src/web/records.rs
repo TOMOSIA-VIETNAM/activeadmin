@@ -782,6 +782,8 @@ pub(super) struct Asked {
     q: String,
     /// Or the ids to name, separated by commas.
     ids: Option<String>,
+    /// Name one newly saved record only if it matches the field's choice scope.
+    created: Option<String>,
     /// The record being chosen for, if it's one that exists.
     record: Option<String>,
     /// Everything there is, as a filter needs, not only what may be chosen.
@@ -915,6 +917,16 @@ pub(super) async fn options(
         }
         _ => None,
     };
+    if let Some(created) = asked.created {
+        let id = other.id(&created).ok_or(Error::NotFound)?;
+        let mut reach = other.listed(other.live(reach));
+        if let Some(condition) = narrowed {
+            reach = reach.and(condition);
+        }
+        let choices =
+            relations::choices(&state.ctx.db, all, target, &reach, Wanted::These(vec![id])).await?;
+        return Ok(Json(choices));
+    }
     let wanted = match asked.ids {
         Some(ids) => Wanted::These(
             ids.split(',')

@@ -1,12 +1,13 @@
 import Callouts from '../../components/Callouts';
 import PageTitle from '../../components/PageTitle';
+import Dialog from '../../components/Dialog';
 import DiscreetInformation from './DiscreetInformation';
 import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { ApiError, endpoint, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, endpoint, type Choice, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
 import FieldError from '../../components/FieldError';
 import DerivedInput from '../../fields/widgets/DerivedInput';
 import { FieldCaption, FieldHelp, NullValueHelp } from '../../fields/widgets/FieldHints';
@@ -38,6 +39,18 @@ type Props = {
    */
   start?: URLSearchParams;
   onError: (e: unknown) => void;
+  embedded?: {
+    onSave: (row: Row) => Promise<void>;
+    onCancel: () => void;
+    onSaving: (saving: boolean) => void;
+  };
+};
+
+type QuickCreate = {
+  resource: Resource;
+  field: string;
+  choicesUrl: string;
+  select: (id: string) => void;
 };
 
 const jsonText = (value: unknown) => (value === null ? '' : JSON.stringify(value, null, 2));
@@ -130,7 +143,7 @@ const readOnlyPreview = (field: Field) => field.kind === 'record_link' || (field
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
-export default function Form({ resource, resources, query, id, start, onError }: Props) {
+export default function Form({ resource, resources, query, id, start, onError, embedded }: Props) {
   // A value of another record can only be changed on a record that exists.
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form && !(f.through && !id));
   const base = href(resource.name);
@@ -157,6 +170,13 @@ export default function Form({ resource, resources, query, id, start, onError }:
   // Why a save was refused, when it isn't about one field.
   const [refusal, setRefusal] = useState('');
   const [saving, setSaving] = useState(false);
+  const [quickCreate, setQuickCreate] = useState<QuickCreate>();
+  const [quickSaving, setQuickSaving] = useState(false);
+  const formElement = useRef<HTMLFormElement>(null);
+  const attachForm = useCallback((node: HTMLFormElement | null) => {
+    formElement.current = node;
+    focusField(node);
+  }, []);
   const { dialog, ask } = useConfirm();
   const [uploads, setUploads] = useState(0);
   // Files as they were loaded: sending one back unchanged isn't needed.
@@ -183,11 +203,12 @@ export default function Form({ resource, resources, query, id, start, onError }:
   const live = !!id && !!saved?._published;
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
-  useEffect(() => guard(() => unsaved.current()), []);
+  useEffect(() => embedded ? undefined : guard(() => unsaved.current()), [!!embedded]);
 
   const saveButton = useRef<HTMLButtonElement>(null);
   // ⌘S / Ctrl S saves, in place of the browser saving the page.
   useEffect(() => {
+    if (embedded) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
       e.preventDefault();
@@ -249,6 +270,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
   /** Save what's in the form over `version` of the record. */
   const save = (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
+    embedded?.onSaving(true);
     setErrors({});
     setRefusal('');
     setTheirs(undefined);
@@ -266,7 +288,9 @@ export default function Form({ resource, resources, query, id, start, onError }:
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
-        if (another) {
+        if (embedded) {
+          return embedded.onSave(row);
+        } else if (another) {
           go(nextForm(), t('form.created_continue'), { revisit: true });
         } else {
           follow(savedPage(row), recordMessage(resource.name, id ? 'updated' : 'created'), { revisit: true });
@@ -289,7 +313,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
         const first = shown.find((f) => e.fields[f.key]);
         if (first) {
           setTimeout(() => {
-            const input = document.getElementById(first.key);
+            const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(first.key)}`);
             input?.scrollIntoView({ block: 'center' });
             input?.focus({ preventScroll: true });
           });
@@ -299,7 +323,10 @@ export default function Form({ resource, resources, query, id, start, onError }:
         const detail = wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message;
         setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
       })
-      .finally(() => setSaving(false));
+      .finally(() => {
+        setSaving(false);
+        embedded?.onSaving(false);
+      });
   };
 
   const confirmSave = (version?: unknown, another = false, publish?: boolean) => {
@@ -347,25 +374,63 @@ export default function Form({ resource, resources, query, id, start, onError }:
       ? t('form.duplicate_title', { title })
       : t('form.new_title', { resource: resource.label });
 
+  const selectedNewRecord = async (row: Row) => {
+    if (!quickCreate) return;
+    const { choicesUrl, field, select } = quickCreate;
+    const params = new URLSearchParams({ created: String(row.id) });
+    const url = `${choicesUrl}${choicesUrl.includes('?') ? '&' : '?'}${params}`;
+    try {
+      const choices = await request<Choice[]>(url);
+      if (choices.some((choice) => String(choice.id) === String(row.id))) {
+        select(String(row.id));
+        setErrors((current) => {
+          const next = { ...current };
+          delete next[field];
+          return next;
+        });
+      } else {
+        setErrors((current) => ({ ...current, [field]: t('quick_create.unavailable') }));
+      }
+    } catch (error) {
+      onError(error);
+    } finally {
+      setQuickCreate(undefined);
+    }
+  };
+
   return (
     <>
-      <Crumbs
-        links={
-          resource.singleton
-            ? []
-            : [
-                ...related.links,
-                { href: listPage(resource.name), label: resource.label },
-                ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
-              ]
-        }
-        current={resource.singleton ? resource.label : t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
-      />
-      <PageTitle text={heading} />
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
-        {id && <DiscreetInformation row={saved} />}
-      </div>
+      {!embedded && <>
+        <Crumbs
+          links={
+            resource.singleton
+              ? []
+              : [
+                  ...related.links,
+                  { href: listPage(resource.name), label: resource.label },
+                  ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
+                ]
+          }
+          current={resource.singleton ? resource.label : t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
+        />
+        <PageTitle text={heading} />
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
+          {id && <DiscreetInformation row={saved} />}
+        </div>
+      </>}
+      {quickCreate && (
+        <Dialog formless wide preventCancel={quickSaving} title={t('quick_create.title', { resource: quickCreate.resource.label })}
+          onCancel={() => setQuickCreate(undefined)}>
+          <Form
+            resource={quickCreate.resource}
+            resources={resources}
+            query=""
+            onError={onError}
+            embedded={{ onSave: selectedNewRecord, onCancel: () => setQuickCreate(undefined), onSaving: setQuickSaving }}
+          />
+        </Dialog>
+      )}
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {dialog}
       {lock.heldBy !== undefined && (
@@ -375,7 +440,7 @@ export default function Form({ resource, resources, query, id, start, onError }:
         </div>
       )}
       {values && (
-        <form ref={focusField} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
+        <form ref={attachForm} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
           {hiddenInputs.map((field) => (
             <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
           ))}
@@ -422,6 +487,10 @@ export default function Form({ resource, resources, query, id, start, onError }:
                             onChange={(v) =>
                               setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
                             }
+                            onQuickCreate={embedded ? undefined : (name, choicesUrl, select) => {
+                              const target = resources.find((resource) => resource.name === name && resource.can.create);
+                              if (target) setQuickCreate({ resource: target, field: f.key, choicesUrl, select });
+                            }}
                             choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
                             uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                             savedUrl={
@@ -476,7 +545,8 @@ export default function Form({ resource, resources, query, id, start, onError }:
             </p>
           )}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
-            {!resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
+            {embedded ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
+              : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
             <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
               {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')}
             </button>
@@ -485,13 +555,13 @@ export default function Form({ resource, resources, query, id, start, onError }:
                 {live ? t('drafts.unpublish') : t('drafts.publish')}
               </button>
             )}
-            {!id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+            {!embedded && !id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
               {t('form.save_and_create_another')}
             </button>}
           </div>
         </form>
       )}
-      {values && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
+      {!embedded && values && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
     </>
   );
 }

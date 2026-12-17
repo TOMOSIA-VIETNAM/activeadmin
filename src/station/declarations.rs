@@ -390,6 +390,18 @@ impl Station {
     /// What a field or a `has_many` points at is there, and points back.
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
         resource.check_reference_targets(&self.resources)?;
+        for field in resource.fields.iter().filter(|field| field.can_create) {
+            let usable = field.kind == Kind::BelongsTo
+                && field.writable()
+                && field
+                    .target
+                    .as_ref()
+                    .and_then(|target| relations::find(&self.resources, &target.resource))
+                    .is_some_and(|target| !target.singleton);
+            if !usable {
+                return Err(format!("field `{}`: can_create needs an editable belongs_to targeting a resource with a New form", field.key));
+            }
+        }
         for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
             let found = self
                 .resources
@@ -740,6 +752,15 @@ impl Resource {
         self.check_areas()?;
         self.check_arrays()?;
         self.check_reference_fields()?;
+        if self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .any(|field| field.can_create)
+        {
+            return Err("can_create belongs on a resource record form".into());
+        }
         self.check_extended_options()?;
         self.check_field_orders()?;
         self.check_hidden_inputs()?;
