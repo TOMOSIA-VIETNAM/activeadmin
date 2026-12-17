@@ -700,3 +700,21 @@ ID and visible list values. Covers accept HTTP or HTTPS image URLs.
 Users can move between Table and Grid while keeping the current search,
 filters, page, and selection. The chosen layout is included in the list URL
 when it differs from the resource default.
+
+## Map view
+
+Show the current page of records on a map above the list:
+
+```rust
+places::resource()
+    .field(Field::location(("latitude", "longitude")))
+    .map(("latitude", "longitude"))
+    .default_map()
+```
+
+You can also pass a location field key such as `.map("location")`. A
+column pair must be declared through a location field or two numeric fields.
+Use `.title("name")` with a readable text field to name the markers.
+Clicking a marker opens that record. Search, filters, pagination, and
+selection use the same list, and only complete, valid coordinates visible
+to the reader produce markers. The map uses OpenStreetMap tiles.

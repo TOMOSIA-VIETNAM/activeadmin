@@ -244,6 +244,10 @@ list:
   layout: List layout
   view_grid: Grid
   view_table: Table
+  view_map: Map
+  map_open: "Open %{name}"
+  map_count: "Mapped records on this page: %{count}"
+  map_empty: No records on this page have visible coordinates.
   column_alignment:
     left: Left-aligned column
     center: Centered column

@@ -319,6 +319,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }
+        if r.map.is_some() {
+            metadata["map"] = json!({ "default": r.default_map });
+        }
         metadata["has_one"] = json!(has_one);
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
