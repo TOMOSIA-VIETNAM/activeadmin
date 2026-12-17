@@ -138,6 +138,7 @@ pub(crate) fn router(
         .route("/jobs/{id}/file", get(jobs::file))
         .route("/resources/{name}/bulk", post(bulk::edit))
         .route("/resources/{name}/bulk-delete", post(bulk::delete))
+        .route("/resources/{name}/delete-impact", post(bulk::delete_impact))
         .route(
             "/resources/{name}/uploads/{field}",
             post(files::upload).layer(DefaultBodyLimit::max(biggest)),

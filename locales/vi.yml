@@ -312,6 +312,12 @@ list:
   in_trash: Bản ghi này đang ở trong thùng rác.
   viewing_trash: Bạn đang xem các bản ghi trong thùng rác.
   leave_trash: "Quay lại %{resource}"
+delete_impact:
+  loading: Đang kiểm tra bản ghi liên quan…
+  unavailable: Chưa kiểm tra được bản ghi liên quan. Liên kết sẽ được kiểm tra khi bạn xác nhận.
+  referenced: Bản ghi liên quan có thể cản trở việc xóa.
+  count: "%{resource} (%{count})"
+  restricted: Một số bản ghi liên quan nằm ngoài phạm vi truy cập của bạn.
 nested:
   add: "Thêm vào %{resource}"
   new: Bản ghi mới

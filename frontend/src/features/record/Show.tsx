@@ -16,6 +16,7 @@ import History from './History';
 import Versions from './Versions';
 import { recordMessage, t } from '../../lib/i18n';
 import { holdDelete } from '../list/holdDelete';
+import { deleteImpact } from '../list/deleteImpact';
 import { recordFailure } from './recordFailure';
 import List from '../list/List';
 import RelatedPanel from './RelatedPanel';
@@ -79,6 +80,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     ask({
       label: t('actions.delete'),
       text: t(question, { id, name: heading }),
+      details: deleteImpact(resource, [id]),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');

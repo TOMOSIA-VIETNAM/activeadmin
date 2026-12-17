@@ -71,6 +71,28 @@ pub(super) struct Selected {
     ids: Vec<Id>,
 }
 
+#[derive(Deserialize)]
+pub(super) struct Impact {
+    ids: Vec<Id>,
+    #[serde(default)]
+    forever: bool,
+}
+
+pub(super) async fn delete_impact(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+    Json(Impact { ids, forever }): Json<Impact>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Delete).await?;
+    let ids = selection(&resource, ids)?;
+    let impact = admin
+        .actor(&state)
+        .delete_impact(&name, &ids, forever)
+        .await?;
+    Ok(Json(json!(impact)))
+}
+
 /// Delete each record, or move it to the trash, and say which couldn't go.
 pub(super) async fn delete(
     admin: Admin,

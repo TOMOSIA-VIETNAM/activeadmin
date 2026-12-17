@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
 import useConfirm from '../../components/useConfirm';
+import { deleteImpact } from './deleteImpact';
 import { endpoint, type Id, request, type Resource, shortId, titleOf } from '../../api/api';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from '../record/recordFailure';
@@ -56,6 +57,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
         ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { id: ids[0], name: name ?? titleOf(resource, ids[0]), count: ids.length })
         : t('list.confirm_restore_selected', { count: ids.length }),
       danger: gone,
+      details: gone ? deleteImpact(resource, ids, true) : undefined,
       onYes: () => run(gone),
     });
   };

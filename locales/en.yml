@@ -312,6 +312,12 @@ list:
   in_trash: This record is in the trash.
   viewing_trash: You are looking at records in the trash.
   leave_trash: "Back to %{resource}"
+delete_impact:
+  loading: Checking related records…
+  unavailable: Could not check related records. Any remaining links will be checked when you confirm.
+  referenced: Related records may prevent deletion.
+  count: "%{resource} (%{count})"
+  restricted: Some related records are outside your access.
 nested:
   add: "Add to %{resource}"
   new: New record

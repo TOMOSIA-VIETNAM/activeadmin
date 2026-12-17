@@ -227,3 +227,14 @@ as a version, so going back can be undone.
 
 `mount` refuses `versions` without `Station::versions`, a number outside 1 to
 500, and a table without those columns.
+
+## Deletion confirmation
+
+Before permanently deleting one or more records, the panel shows how many
+records point to the selection through declared `belongs_to` or many-to-many
+fields. Each referring row counts once per table. The count covers the
+records and fields the administrator can read. The panel reports additional
+restricted dependencies without their counts or resource names.
+
+The check also runs before **Delete forever** in the trash. The delete
+operation checks the current links again when confirmed.

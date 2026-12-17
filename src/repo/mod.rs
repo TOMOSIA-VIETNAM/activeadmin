@@ -289,6 +289,8 @@ pub(crate) trait Links: Send + Sync {
     fn keys(&self) -> (&str, &str);
     /// A subquery selecting the target IDs linked to this owner.
     fn linked_ids(&self, owner: Id) -> Result<SelectStatement, DbErr>;
+    /// A subquery selecting owners linked to any of these targets.
+    fn owners_linked_to(&self, targets: &[Id]) -> Result<SelectStatement, DbErr>;
     /// Join rows for one page of target IDs, keyed by the linked target.
     async fn attributes(
         &self,

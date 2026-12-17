@@ -90,7 +90,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Lists and search](docs/lists.md) | Search, filters, scopes, [row controls](docs/lists.md#row-controls), [row density](docs/lists.md#row-density), [record previews](docs/lists.md#record-previews), mobile cards, [record links](docs/lists.md#open-records-from-a-list), editing in place and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | [Action icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
-| [Hooks, trash and history](docs/records.md) | Run code around changes, undo deleting (a [message with Undo](docs/records.md#undo-a-delete), or a trash), see who did what. |
+| [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
 | [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |

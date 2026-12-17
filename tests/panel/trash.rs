@@ -102,6 +102,25 @@ async fn total(app: &App, url: &str) -> u64 {
 }
 
 #[tokio::test]
+async fn trash_preview_counts_dependencies_for_permanent_deletion() {
+    let app = app(folders(), notes()).await;
+    let (folder, id) = made(&app, FOLDERS, json!({"name":"Folder"})).await;
+    made(&app, NOTES, json!({"title":"Note","folder_id":id})).await;
+    let path = format!("{FOLDERS}/delete-impact");
+    assert_eq!(
+        app.post(&path, json!({"ids":[id]})).await.1,
+        json!({"items":[],"restricted":false})
+    );
+    assert_eq!(app.delete(&folder).await.0, StatusCode::NO_CONTENT);
+    let (code, impact) = app.post(&path, json!({"ids":[id],"forever":true})).await;
+    assert_eq!(code, StatusCode::OK, "{impact}");
+    assert_eq!(
+        impact,
+        json!({"items":[{"resource":"Notes","count":1}],"restricted":false})
+    );
+}
+
+#[tokio::test]
 async fn deleting_moves_a_record_to_the_trash_and_back() {
     let app = app(folders(), notes()).await;
     let (url, _) = made(&app, FOLDERS, json!({ "name": "Work" })).await;
