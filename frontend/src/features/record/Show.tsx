@@ -107,12 +107,12 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     );
   }
 
-  const relatedSections = resource.has_many.flatMap(({ resource: name, key, lazy, attachable }) => {
+  const relatedSections = resource.has_many.flatMap(({ resource: name, key, lazy, attachable, can }) => {
     const child = resources.find((r) => r.name === name);
     if (!child) return [];
     const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
     const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
-    return [{ child, name, key, lazy, attachable, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+    return [{ child, name, key, lazy, attachable, can, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
   });
 
   const deletable = !row?._trashed && can?.delete;
@@ -215,7 +215,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       )}
       {row && <Slots resource={resource} place="show_after_fields" subject={row} />}
       {row &&
-        relatedSections.map(({ child, name, key, id: anchor, lazy, attachable }) => (
+        relatedSections.map(({ child, name, key, id: anchor, lazy, attachable, can }) => (
           <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
             <RelatedPanel
               lazy={lazy}
@@ -224,7 +224,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             >
               <List
                 resource={child}
-                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed }}
+                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed, can }}
                 headingInPanel={lazy}
                 onError={onError}
               />

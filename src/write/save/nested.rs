@@ -10,7 +10,11 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure, New, Planned, Write};
-use crate::{repo::Written, resource::relations, Action, Id, Resource, Rows};
+use crate::{
+    repo::Written,
+    resource::relations::{self, AssocAction},
+    Action, Id, Resource, Rows,
+};
 
 #[derive(Deserialize)]
 struct Group {
@@ -122,12 +126,26 @@ impl<'a> Actor<'a> {
         }
         for (group_index, group) in groups.into_iter().enumerate() {
             let group_path = format!("_nested.{group_index}");
-            let options = parent
+            let relation = parent
                 .has_many
                 .iter()
                 .find(|relation| relation.resource == group.resource && relation.key == group.key)
-                .and_then(|relation| relation.nested)
                 .ok_or_else(|| self.nested_error(&group_path, "nested.invalid"))?;
+            let Some(options) = relation.nested else {
+                return Err(self.nested_error(&group_path, "nested.invalid"));
+            };
+            if !relation
+                .permits(self.ctx, self.pid, AssocAction::View)
+                .await
+            {
+                return Err(Failure::NotAllowed);
+            }
+            let may_create = relation
+                .permits(self.ctx, self.pid, AssocAction::Create)
+                .await;
+            let may_destroy = relation
+                .permits(self.ctx, self.pid, AssocAction::Destroy)
+                .await;
             let allowed = self.resource(&group.resource, Action::Read).await?;
             if !allowed.fields.iter().any(|field| field.key == group.key) {
                 return Err(Failure::NotAllowed);
@@ -142,6 +160,9 @@ impl<'a> Actor<'a> {
             }
             for (index, input) in group.rows.into_iter().enumerate() {
                 let path = format!("{group_path}.{index}");
+                if (input.delete && !may_destroy) || (input.id.is_none() && !may_create) {
+                    return Err(Failure::NotAllowed);
+                }
                 if let Some(id) = input.id {
                     if !touched.insert((allowed.repo.table(), id)) {
                         return Err(self.nested_error(&path, "nested.invalid"));

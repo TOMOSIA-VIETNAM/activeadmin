@@ -85,14 +85,40 @@ The New and Edit forms can add, edit, and remove rows of that association.
 Removing an existing row marks it for deletion when the parent is saved.
 The parent and its submitted child rows are written in one transaction.
 Validation messages point to the corresponding row and field. The editor displays up to the configured number
-of rows, between 1 and 100. It uses each resource's normal permissions and
-row scopes.
+of rows, between 1 and 100. It uses each resource's normal permissions,
+row scopes, and any [association rule](#association-permissions).
 
 The child must declare an editable `belongs_to` to this parent resource.
 The editor fills that foreign key itself. The parent and child must use
 the standard transactional save path. Configure independent custom saves,
 custom child deletes, or editable through fields on forms outside this
 nested editor.
+
+### Association permissions
+
+`.authorize_association` follows a `has_many` or `has_one` and can refuse
+view, create, attach, detach, or destroy for that association. It never
+grants a permission the child resource already refuses. Calling it anywhere
+else is rejected when the panel mounts.
+
+A refused view is answered like a missing association: the panel is left out
+of the metadata and its URLs are not found. Create hides the association's
+New button and refuses new nested rows. Attach and detach are checked on
+the member routes. Destroy hides delete on that related list and refuses
+nested removal. Creating or deleting the child from its own resource still
+follows the child's permissions.
+
+```rust
+use stationmaster::AssocAction;
+
+categories::resource()
+    .has_many_attachable("products", "category_id")
+    .authorize_association(|_ctx, pid, action| async move {
+        pid == "admin" || matches!(action, AssocAction::View)
+    })
+```
+
+The same method follows `has_one`.
 
 ## Limit what can be chosen
 

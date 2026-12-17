@@ -153,7 +153,22 @@ export type Field = {
 
 type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
 
-export type HasMany = { resource: string; key: string; lazy?: boolean; attachable?: boolean; nested?: { limit: number } };
+/** What an association rule still allows. Missing means the child resource decides. */
+export type AssociationAccess = {
+  create: boolean;
+  attach: boolean;
+  detach: boolean;
+  destroy: boolean;
+};
+
+export type HasMany = {
+  resource: string;
+  key: string;
+  lazy?: boolean;
+  attachable?: boolean;
+  nested?: { limit: number };
+  can?: AssociationAccess;
+};
 export type CustomAction = {
   icon?: string;
   group?: number;

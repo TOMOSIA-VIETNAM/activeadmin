@@ -41,6 +41,8 @@ type Props = {
     togglePage: () => void;
   };
   bin: { restore: boolean; delete: boolean };
+  /** False when this related list may not delete its rows. */
+  deletable?: boolean;
   onForget: (row: Row, message?: string) => void;
   onRemove: (row: Row) => void;
   onSaved: () => void;
@@ -99,7 +101,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch, onDistribution,
-  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, grid, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
+  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
   const mouse = useMouse();
@@ -130,7 +132,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} extra={rowAction?.(row)} />
+    <RowActions {...{ resource, row, base, trail, bin, deletable, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} extra={rowAction?.(row)} />
   );
   const value = (field: Field, row: Row) => {
     if (field.kind === 'preview') return <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />;
