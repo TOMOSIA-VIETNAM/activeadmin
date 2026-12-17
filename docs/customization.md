@@ -234,6 +234,43 @@ Resource-backed tables and lists check current row permissions even on a cache
 hit. Failed loads can be retried. Loading declarations with invalid durations
 or range options fail when the panel mounts.
 
+### One range for a whole dashboard
+
+Declare the ranges on the dashboard to get a single picker above its cards.
+Every `dashboard_*` card without `.ranges(...)` of its own loads with the range
+picked there: `Card::dashboard_value`, `dashboard_bars`, `dashboard_line`,
+`dashboard_area`, `dashboard_column`, `dashboard_stacked`, `dashboard_pie` and
+`dashboard_donut`.
+
+```rust
+use stationmaster::{Card, Dashboard, Station};
+
+Station::new("Shop").dashboard(
+    Dashboard::new("sales", "Sales")
+        .ranges(&[("week", "Last 7 days"), ("month", "Last 30 days")])
+        .initial_range("month")
+        .card(Card::dashboard_value("orders", "Orders", |selection| async move {
+            let range = selection.range.as_deref().unwrap_or("month");
+            count_orders(&selection.app.db, range).await
+        }))
+        .card(Card::dashboard_bars("channels", "By channel", |selection| async move {
+            let range = selection.range.as_deref().unwrap_or("month");
+            orders_by_channel(&selection.app.db, range).await
+        })),
+);
+```
+
+On the front page the same two are `Station::card_ranges` and
+`Station::initial_card_range`. A card with its own `.ranges(...)` keeps its own
+picker, and cards that don't read a range are left alone.
+
+The picked range is kept in the address (`?range=week`), so the page can be
+reloaded or sent to someone. A range in the address that is no longer offered
+falls back to the initial one. Translate a label under
+`dashboards.<dashboard-key>.ranges.<range-key>`, or `dashboard_ranges.<range-key>`
+on the front page. The panel refuses to mount if ranges are declared and no
+card reads them.
+
 ### My recent actions
 
 Add `Card::recent_actions()` to a station that already configures

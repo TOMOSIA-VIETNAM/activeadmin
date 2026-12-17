@@ -8,7 +8,7 @@ use std::{
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, CardRow, Rows, Station};
+use stationmaster::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
 
 use crate::support::{self, context, products_resource, App};
 
@@ -233,4 +233,130 @@ async fn cache_failures_can_retry_and_invalid_loading_is_refused_at_mount() {
         matches!(&result, Err(error) if error.to_string().contains("need a dashboard card")),
         "{result:?}"
     );
+}
+
+fn echo(key: &str) -> Card {
+    Card::dashboard_value(key, key, |ctx| async move {
+        Ok(ctx.range.unwrap_or_else(|| "none".into()))
+    })
+}
+
+const PERIODS: &[(&str, &str)] = &[("week", "Week"), ("month", "Month")];
+
+#[tokio::test]
+async fn cards_without_ranges_of_their_own_follow_the_dashboard() {
+    let board = Dashboard::new("sales", "Sales")
+        .ranges(PERIODS)
+        .initial_range("month")
+        .card(echo("orders").cache_for(Duration::from_secs(60)))
+        .card(echo("own").ranges(&[("day", "Day")]))
+        .card(Card::value("plain", "Plain", |_| async { Ok(7) }))
+        .card(Card::dashboard_bars("bars", "Bars", |ctx| async move {
+            Ok(vec![(ctx.range.unwrap(), 1.0)])
+        }))
+        .card(Card::dashboard_line("line", "Line", |ctx| async move {
+            Ok(vec![ChartSeries::new(
+                "Sales",
+                vec![(ctx.range.unwrap(), 1.0)],
+            )])
+        }));
+    let app = mount(Station::new("Test").dashboard(board)).await;
+    let url = "/admin/api/dashboards/sales";
+
+    for (query, range) in [
+        ("", "month"),
+        ("?range=week", "week"),
+        ("?range=gone", "month"),
+    ] {
+        let (status, page) = app.get(&format!("{url}{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert_eq!(page["range"], range);
+        assert_eq!(
+            page["ranges"],
+            json!([{ "key": "week", "label": "Week" }, { "key": "month", "label": "Month" }])
+        );
+        let cards = &page["cards"];
+        assert_eq!(cards[0]["data"]["value"], range);
+        assert_eq!(cards[0]["range"], range);
+        assert!(cards[0].get("ranges").is_none());
+        assert_eq!(cards[1]["data"]["value"], "day");
+        assert_eq!(cards[2]["data"]["value"], 7);
+        assert!(cards[2].get("range").is_none());
+        assert_eq!(cards[3]["data"]["bars"][0]["label"], range);
+        assert_eq!(cards[4]["data"]["chart"]["labels"], json!([range]));
+    }
+
+    let (status, card) = app.get(&format!("{url}/orders?range=week")).await;
+    assert_eq!(status, StatusCode::OK, "{card}");
+    assert_eq!(card["data"]["value"], "week");
+    for path in ["orders?range=day", "own?range=week", "plain?range=week"] {
+        let (status, body) = app.get(&format!("{url}/{path}")).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn the_front_page_has_ranges_too() {
+    let app = mount(
+        Station::new("Test")
+            .card_ranges(PERIODS)
+            .initial_card_range("month")
+            .card(echo("orders").lazy()),
+    )
+    .await;
+    let (_, page) = app.get(DASHBOARD).await;
+    assert_eq!(page["range"], "month");
+    assert_eq!(page["cards"][0]["pending"], true);
+    assert_eq!(page["cards"][0]["range"], "month");
+    let (_, card) = app.get(&format!("{DASHBOARD}/orders?range=week")).await;
+    assert_eq!(card["data"]["value"], "week");
+}
+
+#[tokio::test]
+async fn the_picker_is_left_out_when_no_visible_card_follows_it() {
+    let app = mount(
+        Station::new("Test")
+            .card_ranges(PERIODS)
+            .card(echo("hidden").authorize(|_, _| async { false }))
+            .card(Card::value("plain", "Plain", |_| async { Ok(7) })),
+    )
+    .await;
+    let (_, page) = app.get(DASHBOARD).await;
+    assert!(page.get("ranges").is_none(), "{page}");
+}
+
+#[tokio::test]
+async fn wrong_dashboard_ranges_are_refused_at_mount() {
+    let ctx = context().await;
+    let board = || Dashboard::new("sales", "Sales");
+    for (station, reason) in [
+        (
+            Station::new("Test").dashboard(board().ranges(&[]).card(echo("a"))),
+            "unique keys",
+        ),
+        (
+            Station::new("Test").dashboard(board().initial_range("week").card(echo("a"))),
+            "initial_range",
+        ),
+        (
+            Station::new("Test").dashboard(board().ranges(PERIODS).card(Card::value(
+                "a",
+                "A",
+                |_| async { Ok(1) },
+            ))),
+            "a card that reads them",
+        ),
+        (
+            Station::new("Test")
+                .card_ranges(PERIODS)
+                .card(echo("two words")),
+            "needs a key",
+        ),
+    ] {
+        let result = station.mount(Router::new(), &ctx);
+        assert!(
+            matches!(&result, Err(error) if error.to_string().contains(reason)),
+            "{reason}: {result:?}"
+        );
+    }
 }

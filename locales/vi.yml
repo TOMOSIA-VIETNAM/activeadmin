@@ -173,6 +173,7 @@ dashboard:
   refresh_card: "Làm mới"
   refresh_labeled: "Làm mới %{label}"
   card_range: "Khoảng thời gian cho %{label}"
+  range: "Khoảng thời gian"
   invalid_range: "Chọn một khoảng thời gian có sẵn."
   recent_actions: "Thao tác gần đây của tôi"
   recent_actions_empty: "Chưa có thao tác gần đây."

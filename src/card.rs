@@ -16,6 +16,7 @@ use crate::{Density, Tone};
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
 pub use loading::DashboardCardContext;
+pub(crate) use loading::Ranges;
 pub use metric::MetricFormat;
 pub use records::CardRow;
 pub(crate) use records::{ListCard, TableCard};
@@ -23,7 +24,7 @@ pub use resource::ResourceCardContext;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type ValueLoad = dyn Fn(AppContext) -> Boxed<Result<Value, String>> + Send + Sync;
-type BarsLoad = dyn Fn(AppContext) -> Boxed<Result<Vec<Bar>, String>> + Send + Sync;
+type BarsLoad = dyn Fn(DashboardCardContext) -> Boxed<Result<Vec<Bar>, String>> + Send + Sync;
 type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
 
 #[derive(Clone)]
@@ -99,6 +100,24 @@ impl Card {
     pub fn bars<F, Fut>(key: &str, label: &str, load: F) -> Self
     where
         F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
+    {
+        Self::bars_from(key, label, move |ctx| load(ctx.app))
+    }
+
+    /// [`Card::bars`], with the viewer, locale and selected range available to
+    /// its loader.
+    pub fn dashboard_bars<F, Fut>(key: &str, label: &str, load: F) -> Self
+    where
+        F: Fn(DashboardCardContext) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
+    {
+        Self::bars_from(key, label, load).taking_range()
+    }
+
+    fn bars_from<F, Fut>(key: &str, label: &str, load: F) -> Self
+    where
+        F: Fn(DashboardCardContext) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
     {
         Self::new(

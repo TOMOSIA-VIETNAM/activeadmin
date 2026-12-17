@@ -27,8 +27,70 @@ pub(crate) struct Loading {
     pub(crate) ttl: Option<Duration>,
     pub(crate) manual: bool,
     pub(crate) lazy: bool,
-    pub(crate) ranges: Option<Vec<(String, String)>>,
-    pub(crate) initial_range: Option<String>,
+    /// Whether the loader is given a [`DashboardCardContext`] to read a range from.
+    pub(crate) takes_range: bool,
+    pub(crate) ranges: Ranges,
+}
+
+/// The ranges a picker offers, on one card or on a whole dashboard.
+#[derive(Clone, Default)]
+pub(crate) struct Ranges {
+    pub(crate) options: Option<Vec<(String, String)>>,
+    pub(crate) initial: Option<String>,
+}
+
+impl Ranges {
+    pub(crate) fn set(&mut self, ranges: &[(&str, &str)]) {
+        self.options = Some(
+            ranges
+                .iter()
+                .map(|(key, label)| (key.to_string(), label.to_string()))
+                .collect(),
+        );
+    }
+
+    pub(crate) fn declared(&self) -> bool {
+        self.options.is_some() || self.initial.is_some()
+    }
+
+    pub(crate) fn check(&self) -> Result<(), String> {
+        if let Some(ranges) = &self.options {
+            let mut keys = HashSet::new();
+            if ranges.is_empty()
+                || ranges.iter().any(|(key, label)| {
+                    key.is_empty()
+                        || !key
+                            .bytes()
+                            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+                        || label.trim().is_empty()
+                        || !keys.insert(key)
+                })
+            {
+                return Err("`ranges` needs options with unique keys (letters, digits, '-' or '_') and labels".into());
+            }
+        }
+        if let Some(initial) = &self.initial {
+            if self
+                .options
+                .as_ref()
+                .is_none_or(|ranges| ranges.iter().all(|(key, _)| key != initial))
+            {
+                return Err("`initial_range` must name a declared range".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// The requested range if it is offered, else the one shown first.
+    pub(crate) fn pick(&self, requested: Option<&str>) -> Option<&str> {
+        let ranges = self.options.as_ref()?;
+        let named =
+            |wanted: Option<&str>| ranges.iter().find(|(key, _)| Some(key.as_str()) == wanted);
+        named(requested)
+            .or_else(|| named(self.initial.as_deref()))
+            .or_else(|| ranges.first())
+            .map(|(key, _)| key.as_str())
+    }
 }
 
 impl Loading {
@@ -43,12 +105,11 @@ impl Loading {
                 || self.ttl.is_some()
                 || self.manual
                 || self.lazy
-                || self.ranges.is_some()
-                || self.initial_range.is_some())
+                || self.ranges.declared())
         {
             return Err("card loading and refresh options need a dashboard card".into());
         }
-        if (self.interval.is_some() || self.manual || self.lazy || self.ranges.is_some())
+        if (self.interval.is_some() || self.manual || self.lazy || self.ranges.options.is_some())
             && (key.is_empty()
                 || !key
                     .bytes()
@@ -76,48 +137,33 @@ impl Loading {
         {
             return Err("`cache_for` needs a positive, representable duration".into());
         }
-        if let Some(ranges) = &self.ranges {
-            if !matches!(source, Source::DashboardValue(_)) {
-                return Err("`ranges` needs `Card::dashboard_value`".into());
-            }
-            let mut keys = HashSet::new();
-            if ranges.is_empty()
-                || ranges.iter().any(|(key, label)| {
-                    key.is_empty()
-                        || !key
-                            .bytes()
-                            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
-                        || label.trim().is_empty()
-                        || !keys.insert(key)
-                })
-            {
-                return Err("`ranges` needs options with unique keys (letters, digits, '-' or '_') and labels".into());
-            }
+        if self.ranges.options.is_some() && !self.takes_range {
+            return Err(
+                "`ranges` needs a card that reads the range, such as `Card::dashboard_value`"
+                    .into(),
+            );
         }
-        if let Some(initial) = &self.initial_range {
-            if self
-                .ranges
-                .as_ref()
-                .is_none_or(|ranges| ranges.iter().all(|(key, _)| key != initial))
-            {
-                return Err("`initial_range` must name a declared range".into());
-            }
-        }
+        self.ranges.check()?;
         Ok(())
     }
+    /// The range this card loads with: from its own picker if it has one, else
+    /// from its dashboard's if the card reads a range at all.
+    pub(crate) fn range<'a>(
+        &'a self,
+        page: &'a Ranges,
+        requested: Option<&str>,
+    ) -> Option<&'a str> {
+        if self.ranges.options.is_some() {
+            self.ranges.pick(requested)
+        } else if self.takes_range {
+            page.pick(requested)
+        } else {
+            None
+        }
+    }
 
-    pub(crate) fn range(&self, requested: Option<&str>) -> Option<&str> {
-        let ranges = self.ranges.as_ref()?;
-        ranges
-            .iter()
-            .find(|(key, _)| Some(key.as_str()) == requested)
-            .or_else(|| {
-                ranges
-                    .iter()
-                    .find(|(key, _)| Some(key) == self.initial_range.as_ref())
-            })
-            .or_else(|| ranges.first())
-            .map(|(key, _)| key.as_str())
+    pub(crate) fn follows(&self, page: &Ranges) -> bool {
+        self.takes_range && self.ranges.options.is_none() && page.options.is_some()
     }
 }
 
@@ -138,6 +184,12 @@ impl Card {
                 Box::pin(async move { loading.await.map(Into::into) })
             })),
         )
+        .taking_range()
+    }
+
+    pub(super) fn taking_range(mut self) -> Self {
+        self.loading.takes_range = true;
+        self
     }
 
     /// Add a control that reruns this card's query immediately.
@@ -169,22 +221,18 @@ impl Card {
         self
     }
 
-    /// The dashboard value's selectable range keys and display labels.
+    /// This card's own selectable range keys and display labels. A card
+    /// without them follows its dashboard's ranges, if there are any.
     #[must_use]
     pub fn ranges(mut self, ranges: &[(&str, &str)]) -> Self {
-        self.loading.ranges = Some(
-            ranges
-                .iter()
-                .map(|(key, label)| (key.to_string(), label.to_string()))
-                .collect(),
-        );
+        self.loading.ranges.set(ranges);
         self
     }
 
     /// Select this declared range first. Otherwise the first range is used.
     #[must_use]
     pub fn initial_range(mut self, range: &str) -> Self {
-        self.loading.initial_range = Some(range.to_string());
+        self.loading.ranges.initial = Some(range.to_string());
         self
     }
 }

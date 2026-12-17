@@ -3,9 +3,10 @@ use std::{collections::HashMap, future::Future, sync::Arc};
 use loco_rs::app::AppContext;
 use serde::Serialize;
 
-use super::{Boxed, Card, Source};
+use super::{Boxed, Card, DashboardCardContext, Source};
 
-pub(crate) type ChartLoad = dyn Fn(AppContext) -> Boxed<Result<Chart, String>> + Send + Sync;
+pub(crate) type ChartLoad =
+    dyn Fn(DashboardCardContext) -> Boxed<Result<Chart, String>> + Send + Sync;
 
 /// A named series of (category, value) pairs for a dashboard chart.
 pub struct ChartSeries {
@@ -94,7 +95,7 @@ impl Chart {
 }
 
 macro_rules! chart_card {
-    ($(#[$doc:meta])* $method:ident, $kind:ident, $data:ty, $series:expr) => {
+    ($(#[$doc:meta])* $method:ident, $ranged:ident, $kind:ident, $data:ty, $series:expr) => {
         $(#[$doc])*
         pub fn $method<F, Fut>(key: &str, label: &str, load: F) -> Self
         where
@@ -102,9 +103,22 @@ macro_rules! chart_card {
             Fut: Future<Output = Result<$data, String>> + Send + 'static,
         {
             Self::new(key, label, Source::Chart(Arc::new(move |ctx| {
+                let loading = load(ctx.app);
+                Box::pin(async move { Chart::new(ChartKind::$kind, ($series)(loading.await?)) })
+            })))
+        }
+
+        #[doc = concat!("[`Card::", stringify!($method), "`], with the viewer, locale and selected range available to its loader.")]
+        pub fn $ranged<F, Fut>(key: &str, label: &str, load: F) -> Self
+        where
+            F: Fn(DashboardCardContext) -> Fut + Send + Sync + 'static,
+            Fut: Future<Output = Result<$data, String>> + Send + 'static,
+        {
+            Self::new(key, label, Source::Chart(Arc::new(move |ctx| {
                 let loading = load(ctx);
                 Box::pin(async move { Chart::new(ChartKind::$kind, ($series)(loading.await?)) })
             })))
+            .taking_range()
         }
     };
 }
@@ -113,6 +127,7 @@ impl Card {
     chart_card!(
         /// A line chart with one or more named series. Missing points leave gaps.
         line,
+        dashboard_line,
         Line,
         Vec<ChartSeries>,
         std::convert::identity
@@ -120,6 +135,7 @@ impl Card {
     chart_card!(
         /// A line chart with the area between each series and zero filled in.
         area,
+        dashboard_area,
         Area,
         Vec<ChartSeries>,
         std::convert::identity
@@ -127,6 +143,7 @@ impl Card {
     chart_card!(
         /// Vertical columns grouped by category.
         column,
+        dashboard_column,
         Column,
         Vec<ChartSeries>,
         std::convert::identity
@@ -134,6 +151,7 @@ impl Card {
     chart_card!(
         /// Vertical columns stacked by category. Negative values stack below zero.
         stacked,
+        dashboard_stacked,
         Stacked,
         Vec<ChartSeries>,
         std::convert::identity
@@ -141,6 +159,7 @@ impl Card {
     chart_card!(
         /// A pie chart of (label, value) pairs with nonnegative values.
         pie,
+        dashboard_pie,
         Pie,
         Vec<(String, f64)>,
         |points| vec![ChartSeries::new("", points)]
@@ -148,6 +167,7 @@ impl Card {
     chart_card!(
         /// A pie chart with a hollow center.
         donut,
+        dashboard_donut,
         Donut,
         Vec<(String, f64)>,
         |points| vec![ChartSeries::new("", points)]

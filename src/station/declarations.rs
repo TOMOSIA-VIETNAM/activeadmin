@@ -123,6 +123,8 @@ impl Station {
                 "admin `card_divider` {label:?} {wrong}"
             )));
         }
+        Self::check_page_ranges(&self.cards, &self.card_ranges)
+            .map_err(|reason| Error::Message(format!("admin `card_ranges`: {reason}")))?;
         Self::check_card_set(&self.cards, &self.resources, false)
             .map_err(|reason| Error::Message(format!("admin {reason}")))
     }
@@ -168,8 +170,41 @@ impl Station {
                     board.key
                 )));
             }
+            Self::check_page_ranges(&board.cards, &board.ranges)
+                .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
             Self::check_card_set(&board.cards, &self.resources, false)
                 .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
+        }
+        Ok(())
+    }
+
+    fn check_page_ranges(
+        cards: &[crate::Card],
+        ranges: &crate::card::Ranges,
+    ) -> std::result::Result<(), String> {
+        ranges.check()?;
+        if ranges.options.is_none() {
+            return Ok(());
+        }
+        let mut followed = false;
+        for card in cards.iter().filter(|card| card.loading.follows(ranges)) {
+            let key = &card.key;
+            if key.is_empty()
+                || !key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+            {
+                return Err(format!(
+                    "card `{key}` reloads with the range, so it needs a key of letters, digits, '-' or '_'"
+                ));
+            }
+            followed = true;
+        }
+        if !followed {
+            return Err(
+                "ranges need a card that reads them: a `dashboard_*` card without ranges of its own"
+                    .into(),
+            );
         }
         Ok(())
     }

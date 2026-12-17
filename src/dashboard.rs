@@ -31,6 +31,7 @@ pub struct Dashboard {
     pub(crate) cards: Vec<Card>,
     /// Each label and the index of the first card in its group.
     pub(crate) dividers: Vec<(usize, String)>,
+    pub(crate) ranges: crate::card::Ranges,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
 }
@@ -48,6 +49,7 @@ impl Dashboard {
             icon: None,
             cards: Vec::new(),
             dividers: Vec::new(),
+            ranges: Default::default(),
             rule: None,
         }
     }
@@ -89,6 +91,30 @@ impl Dashboard {
     #[must_use]
     pub fn card_divider(mut self, label: &str) -> Self {
         self.dividers.push((self.cards.len(), label.to_string()));
+        self
+    }
+
+    /// Ranges picked once for the whole dashboard, as keys and labels. Every
+    /// `dashboard_*` card without ranges of its own loads with the one picked.
+    /// Translate a label under `dashboards.sales.ranges.week`.
+    ///
+    /// ```ignore
+    /// Dashboard::new("sales", "Sales")
+    ///     .ranges(&[("week", "Last 7 days"), ("month", "Last 30 days")])
+    ///     .card(Card::dashboard_value("orders", "Orders", |selection| async move {
+    ///         count_orders(&selection.app.db, selection.range.as_deref()).await
+    ///     }))
+    /// ```
+    #[must_use]
+    pub fn ranges(mut self, ranges: &[(&str, &str)]) -> Self {
+        self.ranges.set(ranges);
+        self
+    }
+
+    /// Select this declared range first. Otherwise the first range is used.
+    #[must_use]
+    pub fn initial_range(mut self, range: &str) -> Self {
+        self.ranges.initial = Some(range.to_string());
         self
     }
 
