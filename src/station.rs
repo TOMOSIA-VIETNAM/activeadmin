@@ -69,6 +69,8 @@ pub struct Station {
     pub(crate) cards: Vec<Card>,
     /// Each label and the index of the first card in its group.
     pub(crate) card_dividers: Vec<(usize, String)>,
+    /// Set by [`Station::card_ranges`].
+    pub(crate) card_ranges: crate::card::Ranges,
     /// Set by [`Station::dashboard`].
     pub(crate) dashboards: Vec<Dashboard>,
     pub(crate) pages: Vec<Page>,
@@ -133,6 +135,7 @@ impl Station {
             density: Ok(Density::default()),
             cards: Vec::new(),
             card_dividers: Vec::new(),
+            card_ranges: Default::default(),
             dashboards: Vec::new(),
             pages: Vec::new(),
             menu: None,
@@ -355,6 +358,22 @@ impl Station {
     pub fn card_divider(mut self, label: &str) -> Self {
         self.card_dividers
             .push((self.cards.len(), label.to_string()));
+        self
+    }
+
+    /// Ranges picked once for all the cards on the front page, like
+    /// [`Dashboard::ranges`]. Translate a label under `dashboard_ranges.week`.
+    #[must_use]
+    pub fn card_ranges(mut self, ranges: &[(&str, &str)]) -> Self {
+        self.card_ranges.set(ranges);
+        self
+    }
+
+    /// Select this range of [`Station::card_ranges`] first. Otherwise the first
+    /// range is used.
+    #[must_use]
+    pub fn initial_card_range(mut self, range: &str) -> Self {
+        self.card_ranges.initial = Some(range.to_string());
         self
     }
 

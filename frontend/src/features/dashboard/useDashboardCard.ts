@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, type Card, request } from '../../api/api';
 import { t } from '../../lib/i18n';
 
-export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard') {
+/** `pageRange` is the range picked for the whole dashboard, given to the cards that follow it. */
+export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard', pageRange?: string) {
   const tile = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(!card.pending);
   const [result, setResult] = useState<Partial<Card>>();
@@ -10,6 +11,12 @@ export function useDashboardCard(card: Card, onError?: (error: unknown) => void,
   const [busy, setBusy] = useState(false);
   const dashboard = onError !== undefined;
   const report = useEffectEvent((error: unknown) => onError?.(error));
+
+  // A lazy card that hasn't been seen yet only takes note: it still waits to be seen.
+  if (pageRange !== undefined && pageRange !== run.range) {
+    setResult({ data: undefined, error: undefined, pending: true });
+    setRun((previous) => ({ range: pageRange, force: false, revision: previous.revision + 1 }));
+  }
 
   useEffect(() => {
     if (visible || !tile.current) return;

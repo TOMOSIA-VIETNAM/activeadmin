@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, totals, StationState};
 use crate::{
-    card::{ListCard, Source, TableCard},
+    card::{ListCard, Ranges, Source, TableCard},
     resource::relations,
     Action, Card, DashboardCardContext, Id, Resource, ResourceCardContext, View,
 };
@@ -32,15 +32,27 @@ fn reply(payload: Value) -> DashboardReply {
 
 /// The visible dashboard cards in declaration order. Lazy cards initially
 /// contribute only their metadata.
-pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> DashboardReply {
-    let cards = listed(
-        &admin,
-        &state,
-        &state.station.cards,
-        &state.station.card_dividers,
-    )
-    .await;
-    reply(json!({ "cards": cards }))
+pub(super) async fn show(
+    admin: Admin,
+    State(state): State<StationState>,
+    Query(request): Query<CardRequest>,
+) -> DashboardReply {
+    let station = &state.station;
+    let page = Page {
+        key: None,
+        cards: &station.cards,
+        dividers: &station.card_dividers,
+        ranges: &station.card_ranges,
+    };
+    reply(listed(&admin, &state, page, request).await)
+}
+
+/// The front page or a named dashboard.
+struct Page<'a> {
+    key: Option<&'a str>,
+    cards: &'a [Card],
+    dividers: &'a [(usize, String)],
+    ranges: &'a Ranges,
 }
 
 /// One named dashboard. Missing, or hidden from this user, is the same answer.
@@ -48,41 +60,64 @@ pub(super) async fn named(
     admin: Admin,
     State(state): State<StationState>,
     Path(key): Path<String>,
+    Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
     let board = open(&admin, &state, &key).await?;
-    let cards = listed(&admin, &state, &board.cards, &board.dividers).await;
-    Ok(reply(json!({ "cards": cards })))
+    let page = Page {
+        key: Some(&board.key),
+        cards: &board.cards,
+        dividers: &board.dividers,
+        ranges: &board.ranges,
+    };
+    Ok(reply(listed(&admin, &state, page, request).await))
 }
 
+/// A range in the address that isn't offered any more falls back to the
+/// initial one, so an old bookmark still opens.
 async fn listed(
     admin: &Admin,
     state: &StationState,
-    cards: &[Card],
-    dividers: &[(usize, String)],
-) -> Vec<Value> {
+    page: Page<'_>,
+    request: CardRequest,
+) -> Value {
+    let asked = request.range.as_deref();
     let mut shown = Vec::new();
-    let mut dividers = dividers.iter().peekable();
+    let mut followed = false;
+    let mut dividers = page.dividers.iter().peekable();
     let mut divider = None;
-    for (at, card) in cards.iter().enumerate() {
+    for (at, card) in page.cards.iter().enumerate() {
         if dividers.peek().is_some_and(|(start, _)| *start == at) {
             divider = dividers.next().map(|(_, label)| label);
         }
         let Some(resource) = visible(admin, state, card).await else {
             continue;
         };
-        let range = card.loading.range(None);
+        let follows = card.loading.follows(page.ranges);
+        followed |= follows;
+        let range = card.loading.range(page.ranges, asked.filter(|_| follows));
         let data = if card.loading.lazy {
             None
         } else {
             Some(load(admin, state, card, resource, range, false).await)
         };
         let mut one = dashboard_card(admin, card, range, data);
+        if follows {
+            one["range"] = json!(range);
+        }
         if let Some(label) = divider.take() {
             one["divider"] = admin.lang.messages.card_divider_label(label).into();
         }
         shown.push(one);
     }
-    shown
+    let mut reply = json!({ "cards": shown });
+    if let Some(options) = page.ranges.options.as_ref().filter(|_| followed) {
+        let messages = &admin.lang.messages;
+        reply["ranges"] = options.iter().map(|(key, label)|
+            json!({ "key": key, "label": messages.dashboard_range(page.key, key, label) })
+        ).collect();
+        reply["range"] = json!(page.ranges.pick(asked));
+    }
+    reply
 }
 
 async fn open<'a>(
@@ -113,7 +148,16 @@ pub(super) async fn card(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    one(&admin, &state, &state.station.cards, &key, request, false).await
+    let station = &state.station;
+    one(
+        &admin,
+        &state,
+        (&station.cards, &station.card_ranges),
+        &key,
+        request,
+        false,
+    )
+    .await
 }
 
 pub(super) async fn refresh(
@@ -122,7 +166,16 @@ pub(super) async fn refresh(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    one(&admin, &state, &state.station.cards, &key, request, true).await
+    let station = &state.station;
+    one(
+        &admin,
+        &state,
+        (&station.cards, &station.card_ranges),
+        &key,
+        request,
+        true,
+    )
+    .await
 }
 
 pub(super) async fn named_card(
@@ -132,7 +185,15 @@ pub(super) async fn named_card(
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
     let board = open(&admin, &state, &dashboard).await?;
-    one(&admin, &state, &board.cards, &key, request, false).await
+    one(
+        &admin,
+        &state,
+        (&board.cards, &board.ranges),
+        &key,
+        request,
+        false,
+    )
+    .await
 }
 
 pub(super) async fn named_refresh(
@@ -142,13 +203,21 @@ pub(super) async fn named_refresh(
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
     let board = open(&admin, &state, &dashboard).await?;
-    one(&admin, &state, &board.cards, &key, request, true).await
+    one(
+        &admin,
+        &state,
+        (&board.cards, &board.ranges),
+        &key,
+        request,
+        true,
+    )
+    .await
 }
 
 async fn one(
     admin: &Admin,
     state: &StationState,
-    cards: &[Card],
+    (cards, page): (&[Card], &Ranges),
     key: &str,
     request: CardRequest,
     force: bool,
@@ -162,7 +231,7 @@ async fn one(
         return Err(Error::NotFound);
     }
     let asked = request.range.as_deref();
-    let range = card.loading.range(asked);
+    let range = card.loading.range(page, asked);
     if asked.is_some() && range != asked {
         let message = admin.lang.messages.t("dashboard.invalid_range", &[]);
         return Err(Error::Invalid(serde_json::Map::from_iter([(
@@ -221,7 +290,7 @@ fn dashboard_card(
     if card.loading.manual {
         shown["refresh_button"] = true.into();
     }
-    if let Some(ranges) = &card.loading.ranges {
+    if let Some(ranges) = &card.loading.ranges.options {
         let ranges: Vec<_> = ranges.iter().map(|(key, label)|
             json!({ "key": key, "label": admin.lang.messages.card_range(&card.key, key, label) })
         ).collect();
@@ -309,6 +378,12 @@ async fn load(
     let messages = &admin.lang.messages;
     let empty = || messages.card_empty(&card.key, card.empty_message.as_deref());
     let density = card.density.unwrap_or(state.density);
+    let selection = || DashboardCardContext {
+        app: state.ctx.clone(),
+        user_pid: admin.pid.clone(),
+        locale: admin.lang.code.clone(),
+        range: range.map(str::to_owned),
+    };
     match &card.source {
         Source::RecentActions => {
             let items = recent::load(admin, state)
@@ -328,27 +403,19 @@ async fn load(
         }
         Source::DashboardValue(load) => {
             policy
-                .read(async {
-                    let selection = DashboardCardContext {
-                        app: state.ctx.clone(),
-                        user_pid: admin.pid.clone(),
-                        locale: admin.lang.code.clone(),
-                        range: range.map(str::to_owned),
-                    };
-                    metric(state, card, load(selection).await).await
-                })
+                .read(async { metric(state, card, load(selection()).await).await })
                 .await
         }
         Source::ResourceValue(_) => Err("a resource card needs Index or Show".into()),
         Source::Bars(load) => {
             policy
-                .read(async { Ok(json!({ "bars": load(state.ctx.clone()).await? })) })
+                .read(async { Ok(json!({ "bars": load(selection()).await? })) })
                 .await
         }
         Source::Chart(load) => {
             policy
                 .read(async {
-                    let chart = load(state.ctx.clone()).await?;
+                    let chart = load(selection()).await?;
                     let mut data = json!({ "chart": chart, "empty": empty() });
                     if !card.colors.is_empty() {
                         data["colors"] = json!(card.colors);

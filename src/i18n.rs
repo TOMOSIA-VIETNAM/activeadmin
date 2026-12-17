@@ -107,6 +107,15 @@ impl Messages {
         self.get_or(&format!("cards.{card}.ranges.{range}"), label)
     }
 
+    /// `dashboards.{key}.ranges.{range}`, or `dashboard_ranges.{range}` on the
+    /// front page, else the label written in code.
+    pub fn dashboard_range(&self, dashboard: Option<&str>, range: &str, label: &str) -> String {
+        match dashboard {
+            Some(key) => self.get_or(&format!("dashboards.{key}.ranges.{range}"), label),
+            None => self.get_or(&format!("dashboard_ranges.{range}"), label),
+        }
+    }
+
     pub fn card_divider_label(&self, label: &str) -> String {
         self.get_or(&format!("card_dividers.{label}"), label)
     }

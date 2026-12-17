@@ -173,6 +173,7 @@ dashboard:
   refresh_card: "Refresh"
   refresh_labeled: "Refresh %{label}"
   card_range: "Range for %{label}"
+  range: "Time range"
   invalid_range: "Choose one of the available ranges."
   recent_actions: "My recent actions"
   recent_actions_empty: "No recent actions."
