@@ -177,4 +177,18 @@ async fn mount_rejects_incomplete_or_invalid_preview_declarations() {
             .to_string();
         assert!(error.contains("preview"), "{error}");
     }
+
+    let singleton =
+        Resource::singleton::<products::Entity, products::ActiveModel>("product", "Product")
+            .field(Field::preview())
+            .field(Field::text("name").show_on_preview());
+    let error = Station::new("Test")
+        .resource(singleton)
+        .mount(Router::new(), &ctx)
+        .expect_err("mounted")
+        .to_string();
+    assert!(
+        error.contains("singleton") && error.contains("preview"),
+        "{error}"
+    );
 }

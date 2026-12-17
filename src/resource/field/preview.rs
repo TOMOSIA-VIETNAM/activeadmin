@@ -42,6 +42,9 @@ impl Resource {
             }
         }
         if let Some(field) = trigger {
+            if self.singleton {
+                return Err("a singleton has no list for a record preview".into());
+            }
             if self.title.as_deref() == Some(field.key.as_str())
                 || self.sort.iter().any(|(key, _)| key == &field.key)
             {

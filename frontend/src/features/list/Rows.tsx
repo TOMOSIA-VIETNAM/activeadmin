@@ -243,7 +243,7 @@ export default function Rows({
                   {grid ? <>{locked(row)}</> : showIdentifier && <>{row._title ? (
                     <a href={rowUrl(row)} className="min-w-0 font-medium text-brand-600 hover:underline" aria-description={describeLink(row)}>{String(row._title)}</a>
                   ) : recordLink(row)}{locked(row)}</>}
-                  {!grid && preview && !row._hidden?.includes(preview.key) && value(preview, row)}
+                  {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
               </div>
