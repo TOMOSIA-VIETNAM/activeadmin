@@ -282,6 +282,7 @@ list:
   clear_all: "Clear all"
   remove_filter: "Remove filter %{label}"
   filters: Filters
+  facet_option: "%{label} (%{count})"
   search: Search
   all: All
   from: From

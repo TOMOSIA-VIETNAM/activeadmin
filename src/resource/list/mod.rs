@@ -5,6 +5,7 @@ mod bulk;
 mod custom_filter;
 mod distribution;
 mod export;
+mod facets;
 mod filter;
 mod grid;
 pub(crate) mod hierarchy;

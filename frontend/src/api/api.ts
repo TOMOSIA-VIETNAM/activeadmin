@@ -78,6 +78,8 @@ export type Field = {
   /** A many-to-many picked from Available and Chosen lists. */
   dual_list?: boolean;
   filterable: boolean;
+  /** Its filter shows how many rows each choice would leave. */
+  facets?: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;
   filter_when?: FilterWhen;

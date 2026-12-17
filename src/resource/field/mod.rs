@@ -329,6 +329,9 @@ pub struct Field {
     pub(crate) summaries: Vec<crate::Summary>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) summarizable: bool,
+    /// Set by [`Field::facets`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) facets: bool,
     #[serde(skip)]
     pub(crate) on_preview: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -499,6 +502,7 @@ impl Field {
             index_data: std::collections::BTreeMap::new(),
             summaries: Vec::new(),
             summarizable: false,
+            facets: false,
             on_preview: false,
             copyable: false,
             link_to_record: false,

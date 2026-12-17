@@ -22,6 +22,7 @@ import { remember } from './browse';
 import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
+import { facetSearch, type FacetCounts } from './facets';
 import { edgeOfDay } from '../../lib/datetime';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from '../record/recordFailure';
@@ -56,6 +57,7 @@ const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 ma
 
 export default function List({ resource, onError, related, headingInPanel }: Props) {
   const [loaded, setData] = useState<Page>();
+  const [facetResult, setFacetResult] = useState<{ key: string; counts: FacetCounts }>();
   const [distribution, setDistribution] = useState<string>();
   // Rows deleted but still to be taken back aren't shown, nor counted.
   const held = useHeld();
@@ -275,9 +277,12 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     let timer: ReturnType<typeof setTimeout> | undefined;
     let displayedPage = data?.page;
     const asked = params();
+    const facetKey = facetSearch(asked);
+    const hasFacets = filterable.some((field) => field.facets);
+    const base = related?.url ?? endpoint(resource);
     if (!related) asked.set('cards', '1');
     if (columns.some((field) => field.summaries?.length)) asked.set('summaries', '1');
-    const url = `${related?.url ?? endpoint(resource)}?${asked}`;
+    const url = `${base}?${asked}`;
     asked.delete('cards');
     asked.delete('summaries');
     const shown = address().toString();
@@ -288,6 +293,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       let denied = false;
       try {
         if (background && !canRefresh()) return;
+        // Alongside the list, so the counts are ready when it is. A failure
+        // here is reported only once the list itself has loaded.
+        const facetTask = hasFacets
+          ? request<FacetCounts>(`${base}/facets${facetKey ? `?${facetKey}` : ''}`).then(
+              (counts) => ({ counts }) as const,
+              (error: unknown) => ({ error }) as const,
+            )
+          : undefined;
         const next = await request<Page>(url);
         // An older response or a refresh arriving during editing can't replace the list.
         if (stale || (background && !canRefresh())) return;
@@ -311,6 +324,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
             total: next.total,
             more: next.more,
             ids: next.rows.map((r) => r.id),
+          });
+        }
+        if (facetTask) {
+          void facetTask.then((outcome) => {
+            if (stale) return;
+            if ('counts' in outcome) setFacetResult({ key: facetKey, counts: outcome.counts });
+            else onError(outcome.error);
           });
         }
       } catch (error) {
@@ -505,6 +525,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [exporting, setExporting] = useState(false);
 
   const hasFilters = filterable.length > 0 || resource.filters.length > 0;
+  const facetCounts = facetResult?.key === facetSearch(params()) ? facetResult.counts : undefined;
   const toolbar = searchable || hasFilters;
   // What can be done with the picked rows lies over the search and filters.
   const covered = toolbar && selectable && selected.length > 0;
@@ -664,7 +685,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                     if (resource.defer_filters) applyFilters();
                   }}
                 >
-                  <Filters resource={resource} fields={filterable} values={resource.defer_filters ? draft : filters} onChange={filterBy} onError={onError} />
+                  <Filters
+                    resource={resource}
+                    fields={filterable}
+                    values={resource.defer_filters ? draft : filters}
+                    counts={facetCounts}
+                    onChange={filterBy}
+                    onError={onError}
+                  />
                   {resource.defer_filters && (
                     <button type="submit" className="btn-primary">{t('list.apply_filters')}</button>
                   )}
