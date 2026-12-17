@@ -27,6 +27,32 @@ The same title heads the browser tab, followed by the name of the app:
 `Mouse #3 — Admin`. A list says `Products — Admin`, a form `Edit: Mouse #3`,
 and the dashboard, a custom page and an error say their own heading.
 
+## Cover images and avatars
+
+Declare which fields supply the images on a record's Show page:
+
+```rust
+products::resource()
+    .field(Field::external_image("photo"))
+    .field(Field::file("banner").accept(&["image/*"]))
+    .avatar("photo")
+    .cover("banner")
+    .record_images_on_index()
+```
+
+The avatar appears beside the heading, and the cover is a wide banner under
+it. `record_images_on_index` also shows them in tables and cards. A grid's
+own cover takes precedence on its cards.
+
+Use an external image or text field holding an absolute HTTP(S) URL, or a
+single file field holding an image. Mount checks the declared source fields
+and requires a list when images are enabled on the index. A missing value or
+unavailable image is omitted. Images follow the source field's user and
+record visibility. Uploaded images also require permission to download,
+and the panel uses thumbnails in lists when available. You can hide a
+source from the ordinary detail fields with `hide_on_show` or from its
+list column with `hide_on_index` and still display it as a cover or avatar.
+
 ## Record heading details
 
 Show a record ID, timestamps or links next to the title on Show and Edit:

@@ -15,6 +15,7 @@ import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
 import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch, pinnedColumn } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
+import RecordPicture from '../record/RecordPicture';
 import { type Reorder, useRowReorder } from './RowReorder';
 import RowMenu, { useMouse } from './RowMenu';
 import { withTrail } from '../record/relatedTrail';
@@ -110,6 +111,10 @@ export default function Rows({
   const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
+  const picture = (row: Row, kind: 'avatar' | 'cover', className: string) => {
+    const image = row._images?.[kind];
+    return image && <RecordPicture image={image} recordUrl={endpoint(resource, row.id)} kind={kind} className={className} />;
+  };
   const describeLink = (row: Row) => t('list.open_record', { id: row.id });
   const hasFieldLink = columns.some((field) => field.link_to_record);
   const recordLink = (row: Row) => (
@@ -245,6 +250,7 @@ export default function Rows({
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
+                  {picture(row, 'avatar', 'size-9 shrink-0 rounded-full object-cover')}
                   {grid ? <>{locked(row)}</> : showIdentifier && <>{row._title ? (
                     <a href={rowUrl(row)} className="min-w-0 font-medium text-brand-600 hover:underline" aria-description={describeLink(row)}>{String(row._title)}</a>
                   ) : recordLink(row)}{locked(row)}</>}
@@ -252,10 +258,12 @@ export default function Rows({
                 </div>
                 {reorder ? <div className="flex flex-wrap items-center gap-1">{rowReorder.controls(row, index)}{actions(row)}</div> : actions(row)}
               </div>
+              {!grid && picture(row, 'cover', 'my-2 h-28 w-full rounded-md object-cover')}
               {grid && <a href={rowUrl(row)} className="block space-y-2 rounded-md py-2 text-slate-900 hover:text-brand-700"
                 aria-description={describeLink(row)}>
-                {row._grid?.cover && <img src={row._grid.cover} alt="" loading="lazy" referrerPolicy="no-referrer"
-                  className="aspect-video w-full rounded-md bg-slate-100 object-cover" />}
+                {row._grid?.cover ? <img src={row._grid.cover} alt="" loading="lazy" referrerPolicy="no-referrer"
+                  className="aspect-video w-full rounded-md bg-slate-100 object-cover" />
+                  : picture(row, 'cover', 'aspect-video w-full rounded-md object-cover')}
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="min-w-0 font-semibold wrap-anywhere">{row._grid?.title.trim() || `#${shortId(row.id)}`}</h3>
                   {row._grid?.badge && <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{row._grid.badge}</span>}
@@ -298,6 +306,10 @@ export default function Rows({
   const controls = (row: Row, index: number) => (
     <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
       {toneLabel(row)}
+      {row._images && <span className="mr-2 inline-flex items-center gap-1 align-middle">
+        {picture(row, 'avatar', 'size-7 rounded-full object-cover')}
+        {picture(row, 'cover', 'h-7 w-12 rounded object-cover')}
+      </span>}
       {rowReorder.controls(row, index)}
       {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>

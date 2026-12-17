@@ -21,6 +21,7 @@ mod list;
 mod lock;
 mod prefill;
 mod public_page;
+mod record_images;
 pub(crate) mod relations;
 mod save_destination;
 mod section;
@@ -74,6 +75,7 @@ pub struct Resource {
     pub(crate) label: String,
     pub(crate) description: Option<String>,
     public_page: Option<public_page::PublicPage>,
+    record_images: record_images::RecordImages,
     /// The column that names a record.
     pub(crate) title: Option<String>,
     pub(crate) editor_source: Option<std::path::PathBuf>,
@@ -226,6 +228,7 @@ impl Resource {
             label: label.to_string(),
             description: None,
             public_page: None,
+            record_images: record_images::RecordImages::default(),
             title: None,
             editor_source: None,
             group: None,

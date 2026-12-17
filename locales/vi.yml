@@ -247,6 +247,9 @@ lock:
   held: "Có người khác đang sửa bản ghi này."
   take_over: Tiếp quản
   locked_by: "%{name} đang sửa"
+record_image:
+  avatar: Ảnh đại diện bản ghi
+  cover: Ảnh bìa bản ghi
 row_tone:
   neutral: Trung tính
   info: Thông tin
