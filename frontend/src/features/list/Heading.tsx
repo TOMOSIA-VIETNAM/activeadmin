@@ -23,13 +23,14 @@ type Props = {
   /** The menu of saved views, if the app keeps them. */
   viewsMenu?: ReactNode;
   relatedAction?: ReactNode;
+  layoutMenu?: ReactNode;
   /** Told when an action that doesn't need rows has run. */
   onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, relatedAction, onDone, onError }: Props) {
+export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
   return (
     <>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -63,6 +64,7 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
           </button>
         )}
         {viewsMenu}
+        {layoutMenu}
         {columnsMenu}
         {!related && resource.exportable && (
           <button type="button" className="btn" onClick={onExport}>

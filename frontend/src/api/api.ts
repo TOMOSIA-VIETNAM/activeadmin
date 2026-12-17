@@ -221,6 +221,7 @@ export type Resource = {
   confirm_on_save?: boolean;
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;
+  grid?: { default: boolean } | null;
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
@@ -339,6 +340,7 @@ export type DiscreetItem =
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
 export type Row = {
+  _grid?: { title: string; body?: string | null; cover?: string | null; badge?: string | null };
   _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */

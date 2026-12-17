@@ -29,6 +29,7 @@ type Props = {
   onColumnSearch: (key: string, value: string) => void;
   rows?: Row[];
   cards: boolean;
+  grid?: boolean;
   empty: ReactNode;
   marked: Order[];
   onSort: (key: string, adding: boolean) => void;
@@ -98,7 +99,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch, onDistribution,
-  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
+  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, grid, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
   const mouse = useMouse();
@@ -192,7 +193,7 @@ export default function Rows({
   ));
 
   if (cards) {
-    const fields = (scoped ? columns : cardColumns(columns, resource.mobile_card ?? []))
+    const fields = (grid || scoped ? columns : cardColumns(columns, resource.mobile_card ?? []))
       .filter((field) => field.kind !== 'preview');
     const distributions = onDistribution && fields.filter((field) => field.summarizable).map((field) => (
       <DistributionButton key={field.key} field={field} onOpen={onDistribution} labeled />
@@ -225,20 +226,30 @@ export default function Rows({
             )}
           </div>
         )}
-        <ul className="space-y-2 bg-slate-50 p-2">
+        <ul className={grid ? 'grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2 bg-slate-50 p-2'}>
           {rows.map((row) => (
             <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowNavigation(row)}>
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
-                  {showIdentifier && <>{row._title ? (
+                  {grid ? <>{locked(row)}</> : showIdentifier && <>{row._title ? (
                     <a href={rowUrl(row)} className="min-w-0 font-medium text-brand-600 hover:underline" aria-description={describeLink(row)}>{String(row._title)}</a>
                   ) : recordLink(row)}{locked(row)}</>}
-                  {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
+                  {!grid && preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
               </div>
-              {groupedColumns(fields.filter((field) => !row._hidden?.includes(field.key)), headings).map((group) => (
+              {grid && <a href={rowUrl(row)} className="block space-y-2 rounded-md py-2 text-slate-900 hover:text-brand-700"
+                aria-description={describeLink(row)}>
+                {row._grid?.cover && <img src={row._grid.cover} alt="" loading="lazy" referrerPolicy="no-referrer"
+                  className="aspect-video w-full rounded-md bg-slate-100 object-cover" />}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="min-w-0 font-semibold wrap-anywhere">{row._grid?.title.trim() || `#${shortId(row.id)}`}</h3>
+                  {row._grid?.badge && <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{row._grid.badge}</span>}
+                </div>
+                {row._grid?.body && <p className="text-sm whitespace-pre-line wrap-anywhere text-slate-600">{row._grid.body}</p>}
+              </a>}
+              {!grid && groupedColumns(fields.filter((field) => !row._hidden?.includes(field.key)), headings).map((group) => (
                 <div key={group.fields[0].key}>
                   {group.heading && (
                     <div role="heading" aria-level={2} className="border-b border-slate-100 py-2 text-sm font-semibold text-slate-700">

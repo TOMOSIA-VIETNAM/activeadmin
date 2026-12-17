@@ -17,6 +17,7 @@ impl Resource {
         self.check_layout()?;
         self.check_discreet()?;
         self.check_list_layout()?;
+        self.check_grid()?;
         self.check_callouts()?;
         self.check_public_page()?;
         self.check_empty_state()?;

@@ -241,6 +241,9 @@ lock:
   take_over: Tiếp quản
   locked_by: "%{name} đang sửa"
 list:
+  layout: Bố cục danh sách
+  view_grid: Lưới
+  view_table: Bảng
   column_alignment:
     left: Cột căn trái
     center: Cột căn giữa
