@@ -25,6 +25,7 @@ impl Resource {
         self.check_map()?;
         self.check_callouts()?;
         self.check_public_page()?;
+        self.check_record_images()?;
         self.check_empty_state()?;
         self.check_save_destinations()?;
         self.check_deferred_filters()?;

@@ -438,6 +438,7 @@ async fn page_of(
         .map(|row| {
             let marker = layout_data.then(|| resource.map_marker(&row)).flatten();
             let mut shown = present(resource, row, View::Index);
+            resource.add_record_images(&mut shown, View::Index);
             if let Some(tone) = resource
                 .row_tone
                 .as_ref()

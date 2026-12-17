@@ -376,8 +376,11 @@ export type DiscreetItem =
 
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
+export type RecordImage = string | { field: string; path: string };
+
 export type Row = {
   _tone?: Tone;
+  _images?: { avatar?: RecordImage; cover?: RecordImage };
   _grid?: { title: string; body?: string | null; cover?: string | null; badge?: string | null };
   _map?: { point: [number, number]; label?: string | null };
   _public_url?: string;

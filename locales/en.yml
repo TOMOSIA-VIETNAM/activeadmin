@@ -247,6 +247,9 @@ lock:
   held: "Someone else is editing this record."
   take_over: Take over
   locked_by: "Being edited by %{name}"
+record_image:
+  avatar: Record avatar
+  cover: Record cover image
 row_tone:
   neutral: Neutral
   info: Information

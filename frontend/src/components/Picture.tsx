@@ -21,7 +21,13 @@ export const thumbnailOf = (url: string) => `${url}${url.includes('?') ? '&' : '
  * A preview of an image file: one just picked, or one fetched from `source`
  * (an `<img src>` couldn't send the token). Shows nothing if it can't load.
  */
-export default function Picture({ source, path, large }: { source: string | Blob; path: string; large?: boolean }) {
+export default function Picture({ source, path, large, alt, className }: {
+  source: string | Blob;
+  path: string;
+  large?: boolean;
+  alt?: string;
+  className?: string;
+}) {
   const [src, setSrc] = useState<string>();
 
   useEffect(() => {
@@ -45,5 +51,7 @@ export default function Picture({ source, path, large }: { source: string | Blob
 
   if (!src) return null;
   const size = large ? 'max-h-64 max-w-full' : 'size-7 object-cover';
-  return <img src={src} alt={path.split('/').pop()} className={`rounded-md border border-slate-200 ${size}`} />;
+  return <img src={src} alt={alt ?? path.split('/').pop()}
+    className={className ?? `rounded-md border border-slate-200 ${size}`}
+    onError={() => setSrc(undefined)} />;
 }

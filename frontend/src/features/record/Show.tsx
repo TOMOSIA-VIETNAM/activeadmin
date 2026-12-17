@@ -2,6 +2,7 @@ import { ResourceCards } from '../dashboard/Dashboard';
 import PageTitle from '../../components/PageTitle';
 import Icon from '../../components/Icon';
 import DiscreetInformation from './DiscreetInformation';
+import RecordPicture from './RecordPicture';
 import Crumbs from '../../components/Crumbs';
 import EditorLink from '../../components/EditorLink';
 import { useEffect, useState } from 'react';
@@ -50,6 +51,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
   const related = useRelatedBreadcrumbs(resource.name, id, query, resources);
   const back = related.parent ?? list;
   const heading = titleOf(resource, id, row);
+  const recordUrl = endpoint(resource, id);
   // Nothing is offered until it's known what this record allows.
   const can = row && (row._can ?? resource.can);
 
@@ -125,7 +127,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         <div>
           <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
           <PageTitle text={heading} />
-          <h1 className="text-xl font-semibold">{heading}</h1>
+          <div className="flex items-center gap-3">
+            <RecordPicture image={row?._images?.avatar} recordUrl={recordUrl} kind="avatar" className="size-12 rounded-full object-cover" />
+            <h1 className="text-xl font-semibold">{heading}</h1>
+          </div>
         </div>
         <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
@@ -183,6 +188,8 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           )}
         </div>
       </div>
+      <RecordPicture image={row?._images?.cover} recordUrl={recordUrl} kind="cover" large
+        className="mb-4 h-36 w-full rounded-lg object-cover sm:h-56" />
       {resource.description && <p className="mb-3 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
       {dialog}
       <Notice message={notice} />
@@ -205,7 +212,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
                 {(f, stacked) => (
                   <div className={`${rowClass(stacked)} text-sm`}>
                     <dt className="font-medium text-slate-500"><FieldCaption field={f} /></dt>
-                    <dd><Value field={f} row={row} recordUrl={endpoint(resource, id)} large copy="detail" /></dd>
+                    <dd><Value field={f} row={row} recordUrl={recordUrl} large copy="detail" /></dd>
                   </div>
                 )}
               </FieldGrid>

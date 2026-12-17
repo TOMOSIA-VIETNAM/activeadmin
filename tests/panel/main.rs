@@ -121,6 +121,7 @@ mod public_page;
 mod quick_create;
 mod radio;
 mod reactive_fields;
+mod record_images;
 mod record_link_field;
 mod record_links;
 mod record_rules;

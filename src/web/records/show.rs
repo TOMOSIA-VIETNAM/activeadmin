@@ -138,6 +138,7 @@ pub(in crate::web) async fn show(
         .as_ref()
         .map(|(status, _)| row[status.as_str()] == crate::resource::PUBLISHED);
     let mut row = present(resource, row, View::Show);
+    resource.add_record_images(&mut row, View::Show);
     if let Some(published) = published {
         row["_published"] = published.into();
     }
