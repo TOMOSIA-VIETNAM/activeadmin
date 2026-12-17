@@ -34,6 +34,7 @@ mod mfa;
 mod page;
 mod repo;
 mod resource;
+mod slot;
 mod station;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -63,5 +64,6 @@ pub use resource::{
     Errors, ExportFormat, Field, FieldActionContext, Kind, Language, LocationStorage, Protocol,
     Resource, RowControls, Rows, Saved, Saving, Target, Tone, View, Width,
 };
+pub use slot::Slot;
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};

@@ -82,6 +82,8 @@ pub struct Resource {
     pub(crate) icon: Option<String>,
     pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
+    /// App-drawn content, in declaration order, placed beside the built-in page.
+    pub(crate) slots: Vec<(crate::Slot, String)>,
     discover: Option<Discover>,
     pub(crate) sections: Vec<section::Section>,
     pub(crate) section_nav: bool,
@@ -226,6 +228,7 @@ impl Resource {
             icon: None,
             discreet: Vec::new(),
             fields: Vec::new(),
+            slots: Vec::new(),
             discover: None,
             sections: Vec::new(),
             section_nav: false,
@@ -417,6 +420,24 @@ impl Resource {
     #[must_use]
     pub fn hide_from_global_search(mut self) -> Self {
         self.global_search = false;
+        self
+    }
+
+    /// Draw the app's own content at `place`, from the script registered as
+    /// `key`:
+    ///
+    /// ```js
+    /// stationmaster.slot('product-chart', {
+    ///   render(el, subject) { el.textContent = subject.name ?? ''; },
+    /// });
+    /// ```
+    ///
+    /// On a list, `subject` is `{ rows, page, total, total_pages, more }`.
+    /// On a record page or a form, it is the record. Register the script with
+    /// [`Station::script`](crate::Station::script).
+    #[must_use]
+    pub fn slot(mut self, place: crate::Slot, key: &str) -> Self {
+        self.slots.push((place, key.to_string()));
         self
     }
 

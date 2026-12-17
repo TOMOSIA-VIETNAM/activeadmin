@@ -317,6 +317,13 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             },
         });
         metadata["dynamic_filters"] = json!(r.dynamic_filters);
+        if !r.slots.is_empty() {
+            metadata["slots"] = json!(r
+                .slots
+                .iter()
+                .map(|(place, key)| json!({ "place": place.place(), "key": key }))
+                .collect::<Vec<_>>());
+        }
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }

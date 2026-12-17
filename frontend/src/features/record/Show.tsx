@@ -33,6 +33,7 @@ import TrashButtons from '../list/TrashButtons';
 import { go, href } from '../../app/route';
 import { withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
+import Slots from '../slots/Slots';
 
 type Props = { resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void };
 
@@ -192,6 +193,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           {t('list.in_trash')}
         </p>
       )}
+      {row && <Slots resource={resource} place="show_before_fields" subject={row} />}
       {row && (
         <Sections
           resource={resource}
@@ -211,6 +213,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           )}
         />
       )}
+      {row && <Slots resource={resource} place="show_after_fields" subject={row} />}
       {row &&
         relatedSections.map(({ child, name, key, id: anchor, lazy, attachable }) => (
           <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">

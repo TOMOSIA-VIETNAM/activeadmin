@@ -53,6 +53,7 @@ impl Station {
                 Error::Message(format!("admin resource `{}`: {wrong}", resource.name))
             };
             resource.check().map_err(found_in)?;
+            self.check_slots(resource).map_err(found_in)?;
             Self::check_card_set(&resource.cards, &self.resources, true).map_err(found_in)?;
             self.check_components(resource).map_err(found_in)?;
             self.check_relations(resource).map_err(found_in)?;
@@ -184,6 +185,35 @@ impl Station {
             }
             card.check(resources, on_resource)
                 .map_err(|reason| format!("card `{}`: {reason}", card.key))?;
+        }
+        Ok(())
+    }
+
+    fn check_slots(&self, resource: &Resource) -> std::result::Result<(), String> {
+        let mut seen = HashSet::new();
+        for (place, key) in &resource.slots {
+            let plain = !key.is_empty()
+                && key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if !plain {
+                return Err(format!(
+                    "slot `{key}` needs a key of letters, digits, `-` and `_`"
+                ));
+            }
+            if !seen.insert((*place, key.as_str())) {
+                return Err(format!("slot `{key}` is added twice"));
+            }
+            if resource.singleton && place.on_index() {
+                return Err(format!(
+                    "slot `{key}` is for a list, and this resource is a singleton"
+                ));
+            }
+            if self.scripts.is_empty() {
+                return Err(format!(
+                    "slot `{key}` has nothing to draw it: add a script with `Station::script`"
+                ));
+            }
         }
         Ok(())
     }

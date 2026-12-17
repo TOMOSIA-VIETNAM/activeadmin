@@ -29,6 +29,7 @@ import Sections from './Sections';
 import { follow, go, guard, href } from '../../app/route';
 import { formTrail, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
+import Slots from '../slots/Slots';
 
 type Props = {
   resource: Resource;
@@ -469,6 +470,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
           {hiddenInputs.map((field) => (
             <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
           ))}
+          {values && <Slots resource={resource} place="form_before_fields" subject={id ? (saved ?? values) : values} />}
           <Sections
             resource={resource}
             fields={shown}
@@ -542,6 +544,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
               </FieldGrid>
             )}
           />
+          {values && <Slots resource={resource} place="form_after_fields" subject={id ? (saved ?? values) : values} />}
           <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
           {theirs && (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

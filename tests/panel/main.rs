@@ -135,6 +135,7 @@ mod search;
 mod select_from;
 mod singleton;
 mod slider;
+mod slots;
 mod sort_expression;
 mod sorting;
 mod stamp;
