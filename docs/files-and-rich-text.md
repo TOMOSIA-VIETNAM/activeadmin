@@ -124,6 +124,21 @@ This is about the files of a field. Deleting the record itself is for
 know of at all wants `visible_if`. If another resource on the same table shows
 the column, give its field the rule too.
 
+### Thumbnails and the lightbox
+
+Lists and forms show a small version of an uploaded picture, at most 160 pixels
+on its longer side, so a page of photos doesn't download every original. On the
+record's page the picture is shown from the original, and a click opens it over
+the page, with a button to download it.
+
+A thumbnail is made the first time someone sees it and kept in your storage
+under `stationmaster-thumbnails/`, so pictures uploaded earlier get one too. It
+is deleted with its file, and needs the same permission to download. There is
+nothing to set up, and no system library to install.
+
+PNG, JPEG, GIF (its first frame) and WebP are scaled. AVIF, pictures too large
+to decode safely and files the panel didn't upload are shown from the original.
+
 ## Rich text
 
 ```rust

@@ -14,6 +14,9 @@ const TYPES: Record<string, string> = {
 /** The type of a picture the browser can show, going by the file's name. */
 export const imageType = (path: string): string | undefined => TYPES[path.split('.').pop()!.toLowerCase()];
 
+/** Where to fetch the small version of the file at `url`. */
+export const thumbnailOf = (url: string) => `${url}${url.includes('?') ? '&' : '?'}thumb=1`;
+
 /**
  * A preview of an image file: one just picked, or one fetched from `source`
  * (an `<img src>` couldn't send the token). Shows nothing if it can't load.
@@ -24,7 +27,7 @@ export default function Picture({ source, path, large }: { source: string | Blob
   useEffect(() => {
     let url: string | undefined;
     let gone = false;
-    const load = typeof source === 'string' ? blobOf(source) : Promise.resolve(source);
+    const load = typeof source === 'string' ? blobOf(large ? source : thumbnailOf(source)) : Promise.resolve(source);
     load
       .then((blob) => {
         if (gone) return;
@@ -38,7 +41,7 @@ export default function Picture({ source, path, large }: { source: string | Blob
       if (url) URL.revokeObjectURL(url);
       setSrc(undefined);
     };
-  }, [source, path]);
+  }, [source, path, large]);
 
   if (!src) return null;
   const size = large ? 'max-h-64 max-w-full' : 'size-7 object-cover';

@@ -16,7 +16,7 @@ use super::{auth::Admin, error::Error, StationState};
 use crate::{
     resource::{
         picture::{self, Picture},
-        safe_name,
+        safe_name, thumbnail,
     },
     Action, Field, FileAction, Resource,
 };
@@ -154,6 +154,8 @@ pub(super) async fn picture(
 pub(super) struct Wanted {
     /// Which of the field's files, when it holds several.
     path: Option<String>,
+    /// A small version, if the file is a picture that has one.
+    thumb: Option<u8>,
 }
 
 /// A file a record holds in `field`.
@@ -161,7 +163,7 @@ pub(super) async fn download(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, field)): Path<(String, String, String)>,
-    Query(Wanted { path }): Query<Wanted>,
+    Query(Wanted { path, thumb }): Query<Wanted>,
 ) -> Result<impl IntoResponse, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
@@ -186,12 +188,20 @@ pub(super) async fn download(
         None => held.first().copied(),
     };
     let path = path.ok_or(Error::NotFound)?;
-    let content: Vec<u8> = state
-        .ctx
-        .storage
-        .download(StoragePath::new(path))
-        .await
-        .map_err(|e| Error::Storage(e.to_string()))?;
+    let small = match thumb {
+        Some(_) if resource.is_upload(&field, path) => thumbnail::of(&state.ctx, path).await,
+        _ => None,
+    };
+    // Without a thumbnail, the file itself does.
+    let content: Vec<u8> = match small {
+        Some(thumbnail) => thumbnail,
+        None => state
+            .ctx
+            .storage
+            .download(StoragePath::new(path))
+            .await
+            .map_err(|e| Error::Storage(e.to_string()))?,
+    };
     let filename = path.rsplit('/').next().unwrap_or("file");
     // Always a download, never something the browser renders: an uploaded
     // page must not run as part of the panel.

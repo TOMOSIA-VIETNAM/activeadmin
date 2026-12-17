@@ -154,6 +154,9 @@ bulk:
   hint: Tick what to change. The rest stays as it is.
   saved: "Saved %{count}."
   failed: "%{count} couldn't be saved: %{reasons}"
+files:
+  enlarge: "Enlarge %{name}"
+  download: "Download"
 configuration:
   title: "Configuration status"
   runtime: "Runtime configuration"

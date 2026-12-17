@@ -542,3 +542,5 @@ impl Resource {
         text.parse().ok().filter(|id| self.takes(*id))
     }
 }
+
+pub(crate) use field::thumbnail;

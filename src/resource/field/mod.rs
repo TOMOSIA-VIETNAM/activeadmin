@@ -50,6 +50,7 @@ mod rules;
 mod slider;
 mod sort_expression;
 mod source;
+pub(crate) mod thumbnail;
 pub(crate) use sort_expression::FieldOrder;
 mod stamp;
 mod stars;
