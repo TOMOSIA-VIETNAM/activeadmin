@@ -529,6 +529,8 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  link_refused: Không thể gắn liên kết cho bản ghi.
+  unlink_refused: Không thể gỡ liên kết của bản ghi.
   hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
   reference: "%{field} cần một bản ghi khả dụng và loại tương ứng."
   array_readonly: "%{field} được tính toán và không nhận giá trị."

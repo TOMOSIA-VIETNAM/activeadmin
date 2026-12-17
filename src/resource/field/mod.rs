@@ -376,6 +376,8 @@ pub struct Field {
     pub(crate) constraints: Constraints,
     #[serde(skip)]
     pub(crate) link: Option<Link>,
+    #[serde(skip)]
+    pub(crate) link_hooks: crate::resource::relations::LinkHooks,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) association_table: bool,
     /// Set by [`Field::dual_list`].
@@ -518,6 +520,7 @@ impl Field {
             rules: Rules::default(),
             constraints: Constraints::default(),
             link: None,
+            link_hooks: Default::default(),
             association_table: false,
             dual_list: false,
             pivot_fields: Vec::new(),

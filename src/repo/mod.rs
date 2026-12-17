@@ -274,8 +274,13 @@ pub(crate) trait Repo: Send + Sync {
     async fn delete(&self, db: &DatabaseTransaction, id: Id, rows: &Rows) -> Result<bool, DbErr>;
 }
 
-/// The join table of a many-to-many: each row ties an `owner` id to an `other`
-/// id.
+/// What changed when replacing the target IDs of a many-to-many.
+pub(crate) struct LinkChanges {
+    pub(crate) added: Vec<Id>,
+    pub(crate) removed: Vec<Id>,
+}
+
+/// The join table of a many-to-many: each row ties an `owner` id to an `other` id.
 #[async_trait]
 pub(crate) trait Links: Send + Sync {
     /// Whether the join table has both columns.
@@ -294,7 +299,7 @@ pub(crate) trait Links: Send + Sync {
     /// Insert one link with its declared attributes.
     async fn attach(
         &self,
-        db: &DatabaseConnection,
+        db: &DatabaseTransaction,
         owner: Id,
         target: Id,
         input: Map<String, Value>,
@@ -302,13 +307,13 @@ pub(crate) trait Links: Send + Sync {
     /// Update only the supplied attributes on an existing link.
     async fn edit(
         &self,
-        db: &DatabaseConnection,
+        db: &DatabaseTransaction,
         owner: Id,
         target: Id,
         input: Map<String, Value>,
     ) -> Result<bool, DbErr>;
     /// Remove a link without deleting either record.
-    async fn detach(&self, db: &DatabaseConnection, owner: Id, target: Id) -> Result<bool, DbErr>;
+    async fn detach(&self, db: &DatabaseTransaction, owner: Id, target: Id) -> Result<bool, DbErr>;
     /// The `(owner, other)` pairs of these owners.
     async fn of(&self, db: &DatabaseConnection, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr>;
     /// Make `owner` linked to exactly `others`.
@@ -317,8 +322,12 @@ pub(crate) trait Links: Send + Sync {
         self.set_in(&transaction, owner, others).await?;
         transaction.commit().await
     }
-    async fn set_in(&self, db: &DatabaseTransaction, owner: Id, others: &[Id])
-        -> Result<(), DbErr>;
+    async fn set_in(
+        &self,
+        db: &DatabaseTransaction,
+        owner: Id,
+        others: &[Id],
+    ) -> Result<LinkChanges, DbErr>;
     /// Remove every link `owner` holds.
     async fn clear(&self, db: &DatabaseTransaction, owner: Id) -> Result<(), DbErr>;
     /// How many rows link to `other`.

@@ -10,7 +10,10 @@ use super::{
 };
 use crate::{
     repo::Written,
-    resource::{relations, Choices, Link, Write},
+    resource::{
+        relations::{self, HasMany},
+        Choices, Write,
+    },
     Action, Field, Id, Kind, Resource, Rows,
 };
 use sea_orm::{DatabaseTransaction, TransactionTrait};
@@ -18,7 +21,7 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 mod nested;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
-type Links<'a> = Vec<(&'a Link, Vec<Id>)>;
+type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
 
 struct New<'a> {
     resource: Cow<'a, Resource>,
@@ -63,6 +66,16 @@ impl<'a> Actor<'a> {
             return self.create_with_children(name, input, nested).await;
         }
         let mut plan = self.plan_create(name, input, None).await?;
+        if plan
+            .links
+            .iter()
+            .any(|(field, _)| field.link_hooks.configured())
+        {
+            let transaction = self.ctx.db.begin().await?;
+            let row = self.create_in(&mut plan, &transaction).await?;
+            transaction.commit().await?;
+            return self.finish_create(plan, row).await;
+        }
         let columns: Vec<String> = plan.input.keys().cloned().collect();
         let row = match plan
             .resource
@@ -150,18 +163,42 @@ impl<'a> Actor<'a> {
             .await
             .map_err(|error| self.write_failed(plan.whole, &columns, error))?
             .ok_or(Failure::OutsideRows)?;
-        Self::links_in(transaction, &row, &mut plan.links).await?;
+        self.links_in(transaction, &row, &mut plan.links).await?;
         Ok(row)
     }
 
     async fn links_in(
+        &self,
         transaction: &DatabaseTransaction,
         row: &Value,
         links: &mut Links<'_>,
     ) -> Result<(), Failure> {
         let id = Id::from_json(&row["id"]).ok_or(Failure::NotFound)?;
-        for (link, ids) in links.drain(..) {
-            link.0.set_in(transaction, id, &ids).await?;
+        for (field, ids) in links.drain(..) {
+            let link = field.link.as_ref().ok_or(Failure::NotFound)?;
+            let changed = link.0.set_in(transaction, id, &ids).await?;
+            for other in changed.removed {
+                self.association_callback(
+                    transaction,
+                    &field.link_hooks,
+                    &field.key,
+                    id,
+                    other,
+                    false,
+                )
+                .await?;
+            }
+            for other in changed.added {
+                self.association_callback(
+                    transaction,
+                    &field.link_hooks,
+                    &field.key,
+                    id,
+                    other,
+                    true,
+                )
+                .await?;
+            }
         }
         Ok(())
     }
@@ -214,7 +251,18 @@ impl<'a> Actor<'a> {
     async fn apply_update(&self, mut plan: Planned<'a>) -> Result<Value, Failure> {
         let edits = std::mem::take(&mut plan.edits);
         if edits.is_empty() {
-            let row = self.write_one(&plan).await?;
+            let row = if plan
+                .links
+                .iter()
+                .any(|(field, _)| field.link_hooks.configured())
+            {
+                let transaction = self.ctx.db.begin().await?;
+                let row = self.update_in(&mut plan, &transaction).await?;
+                transaction.commit().await?;
+                row
+            } else {
+                self.write_one(&plan).await?
+            };
             return self.finish_update(plan, row).await;
         }
         let mut plans = Vec::new();
@@ -231,7 +279,7 @@ impl<'a> Actor<'a> {
             plans.push(linked);
         }
         plans.push(plan);
-        let rows = self.write_together(&plans, &edits).await?;
+        let rows = self.write_together(&mut plans, &edits).await?;
         let mut saved = None;
         for (plan, row) in plans.into_iter().zip(rows) {
             saved = Some(self.finish_update(plan, row).await?);
@@ -239,46 +287,64 @@ impl<'a> Actor<'a> {
         saved.ok_or(Failure::NotFound)
     }
 
-    /// Set a child's foreign key, or clear it if it still points to this parent.
-    pub(crate) async fn change_link(
+    /// Change the foreign keys in one transaction, together with the
+    /// callbacks for any links that actually change.
+    pub(crate) async fn change_links(
         &self,
-        resource: &str,
-        child: &str,
-        key: &str,
+        relation: &HasMany,
+        children: &[String],
         parent: Id,
         attach: bool,
     ) -> Result<(), Failure> {
+        let key = &relation.key;
         let value = if attach { parent.into() } else { Value::Null };
-        let input = Map::from_iter([(key.to_string(), value)]);
-        let from = (!attach).then_some(parent);
-        let plan = self
-            .plan_update(resource, child, &input, Write::Patch, Some((key, from)))
-            .await?;
-        self.apply_update(plan).await?;
-        Ok(())
-    }
-
-    /// Set the foreign key of several children to this parent, in one
-    /// transaction: if one is refused, none is attached.
-    pub(crate) async fn attach_links(
-        &self,
-        resource: &str,
-        children: &[String],
-        key: &str,
-        parent: Id,
-    ) -> Result<(), Failure> {
-        let input = Map::from_iter([(key.to_string(), parent.into())]);
+        let input = Map::from_iter([(key.clone(), value)]);
         let mut plans = Vec::new();
         for child in children {
             plans.push(
-                self.plan_update(resource, child, &input, Write::Patch, Some((key, None)))
-                    .await?,
+                self.plan_update(
+                    &relation.resource,
+                    child,
+                    &input,
+                    Write::Patch,
+                    Some((key, (!attach).then_some(parent))),
+                )
+                .await?,
             );
         }
-        if plans.is_empty() {
-            return Ok(());
+        let transaction = self.ctx.db.begin().await?;
+        let mut rows = Vec::new();
+        for plan in &mut plans {
+            let row = self.update_in(plan, &transaction).await?;
+            let previous = Id::from_json(&plan.before[key]);
+            let current = Id::from_json(&row[key]);
+            if previous != current {
+                if let Some(previous) = previous {
+                    self.association_callback(
+                        &transaction,
+                        &relation.hooks,
+                        key,
+                        previous,
+                        plan.id,
+                        false,
+                    )
+                    .await?;
+                }
+                if let Some(current) = current {
+                    self.association_callback(
+                        &transaction,
+                        &relation.hooks,
+                        key,
+                        current,
+                        plan.id,
+                        true,
+                    )
+                    .await?;
+                }
+            }
+            rows.push(row);
         }
-        let rows = self.write_together(&plans, &[]).await?;
+        transaction.commit().await?;
         for (plan, row) in plans.into_iter().zip(rows) {
             self.finish_update(plan, row).await?;
         }
@@ -447,58 +513,59 @@ impl<'a> Actor<'a> {
     /// is the record that asked.
     async fn write_together(
         &self,
-        plans: &[Planned<'a>],
+        plans: &mut [Planned<'a>],
         edits: &[Edit],
     ) -> Result<Vec<Value>, Failure> {
-        let asking = &plans[plans.len() - 1];
+        let (asking, linked) = plans.split_last_mut().ok_or(Failure::NotFound)?;
         let transaction = self.ctx.db.begin().await?;
         let mut rows = Vec::new();
-        for (at, plan) in plans.iter().enumerate() {
-            // What went wrong is the asking field's, when it's the other
-            // record that went wrong.
-            let blame = |failure| match edits.get(at) {
-                Some(edit) => self.through_failure(&asking.resource, edit, failure),
-                None => failure,
-            };
-            if plan.input.is_empty() {
-                rows.push(None);
-                continue;
-            }
-            let columns: Vec<String> = plan.input.keys().cloned().collect();
-            // Leaving early drops the transaction, which undoes what's in it.
-            let written = plan
-                .resource
-                .repo
-                .update_in(
-                    &transaction,
-                    plan.id,
-                    plan.input.clone(),
-                    &plan.reach,
-                    &plan.expected,
-                )
-                .await
-                .map_err(|e| blame(self.write_failed(plan.whole, &columns, e)))?;
-            rows.push(Some(match written {
-                Written::Saved(row) => row,
-                Written::NotFound => return Err(blame(Failure::NotFound)),
-                Written::Outside => return Err(blame(Failure::OutsideRows)),
-                Written::Stale => return Err(blame(Failure::Stale)),
-            }));
+        for (plan, edit) in linked.iter_mut().zip(edits) {
+            rows.push(
+                self.update_in(plan, &transaction)
+                    .await
+                    .map_err(|failure| self.through_failure(&asking.resource, edit, failure))?,
+            );
         }
+        rows.push(self.update_in(asking, &transaction).await?);
         transaction.commit().await?;
-        let mut stored = Vec::new();
-        for (plan, row) in plans.iter().zip(rows) {
-            stored.push(match row {
-                Some(row) => row,
-                None => plan
-                    .resource
-                    .repo
-                    .find(&self.ctx.db, plan.id, &plan.reach)
-                    .await?
-                    .ok_or(Failure::NotFound)?,
-            });
+        Ok(rows)
+    }
+
+    async fn update_in(
+        &self,
+        plan: &mut Planned<'a>,
+        transaction: &DatabaseTransaction,
+    ) -> Result<Value, Failure> {
+        let columns = plan.input.keys().cloned().collect::<Vec<_>>();
+        if plan.expected.is_empty()
+            && plan
+                .links
+                .iter()
+                .any(|(field, _)| field.link_hooks.configured())
+        {
+            // Serialize link reads and callbacks for concurrent saves of the same record.
+            plan.expected.push(("id".into(), plan.id.into()));
         }
-        Ok(stored)
+        let saved = plan
+            .resource
+            .repo
+            .update_in(
+                transaction,
+                plan.id,
+                std::mem::take(&mut plan.input),
+                &plan.reach,
+                &plan.expected,
+            )
+            .await
+            .map_err(|error| self.write_failed(plan.whole, &columns, error))?;
+        let row = match saved {
+            Written::Saved(row) => row,
+            Written::NotFound => return Err(Failure::NotFound),
+            Written::Outside => return Err(Failure::OutsideRows),
+            Written::Stale => return Err(Failure::Stale),
+        };
+        self.links_in(transaction, &row, &mut plan.links).await?;
+        Ok(row)
     }
 
     /// What follows a saved edit: links, files let go of, history, hooks.
@@ -737,7 +804,8 @@ impl<'a> Actor<'a> {
         links: Links<'_>,
     ) -> Result<Value, Failure> {
         if let Some(id) = Id::from_json(&row["id"]) {
-            for (link, ids) in links {
+            for (field, ids) in links {
+                let link = field.link.as_ref().ok_or(Failure::NotFound)?;
                 link.0.set(&self.ctx.db, id, &ids).await?;
             }
         }
@@ -762,10 +830,10 @@ fn take_links<'a>(resource: &'a Resource, input: &mut Map<String, Value>) -> Lin
         .fields
         .iter()
         .filter_map(|field| {
-            let link = field.link.as_ref()?;
+            field.link.as_ref()?;
             let value = input.remove(&field.key)?;
             let ids = value.as_array()?.iter().filter_map(Id::from_json).collect();
-            Some((link, ids))
+            Some((field, ids))
         })
         .collect()
 }

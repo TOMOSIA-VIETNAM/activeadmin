@@ -295,6 +295,9 @@ impl Station {
         if resource.misplaced_nested {
             return Err("nested must follow a has_many that has no nested declaration".into());
         }
+        if resource.misplaced_link_hooks {
+            return Err("link callbacks must follow a has_many_attachable declaration".into());
+        }
         for field in resource.fields.iter().filter(|field| field.can_create) {
             let usable = field.kind == Kind::BelongsTo
                 && field.writable()
@@ -487,6 +490,9 @@ impl Station {
             .map(|many| (many, false))
             .chain(resource.has_one.iter().map(|one| (one, true)))
         {
+            if many.hooks.configured() && !many.attachable {
+                return Err("link callbacks need a has_many_attachable association".into());
+            }
             if !associations.insert((&many.resource, &many.key)) {
                 return Err(format!(
                     "association `{}.{}` is registered twice",

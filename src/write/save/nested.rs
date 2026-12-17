@@ -258,34 +258,6 @@ impl<'a> Actor<'a> {
         })
     }
 
-    async fn update_in(
-        &self,
-        plan: &mut Planned<'a>,
-        transaction: &DatabaseTransaction,
-    ) -> Result<Value, Failure> {
-        let columns = plan.input.keys().cloned().collect::<Vec<_>>();
-        let saved = plan
-            .resource
-            .repo
-            .update_in(
-                transaction,
-                plan.id,
-                std::mem::take(&mut plan.input),
-                &plan.reach,
-                &plan.expected,
-            )
-            .await
-            .map_err(|error| self.write_failed(plan.whole, &columns, error))?;
-        let row = match saved {
-            Written::Saved(row) => row,
-            Written::NotFound => return Err(Failure::NotFound),
-            Written::Outside => return Err(Failure::OutsideRows),
-            Written::Stale => return Err(Failure::Stale),
-        };
-        Self::links_in(transaction, &row, &mut plan.links).await?;
-        Ok(row)
-    }
-
     async fn write_children(
         &self,
         parent: Id,

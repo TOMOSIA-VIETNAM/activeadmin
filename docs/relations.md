@@ -247,6 +247,34 @@ the attributes of that link. **Detach** removes the join row. Changing a link
 requires Update permission on the parent and read access to the linked
 record. A field's `.choices_where()` also limits which records can be attached.
 
+### Run callbacks when links change
+
+Add `.on_link()` or `.on_unlink()` to an editable many-to-many field, or
+after `.has_many_attachable(...)` on a parent resource:
+
+```rust
+categories::resource()
+    .has_many_attachable("products", "category_id")
+    .on_link(|transaction, pid, category, product| {
+        Box::pin(async move {
+            record_attachment(transaction, pid, category, product)
+                .await
+                .map_err(|error| error.to_string())
+        })
+    })
+```
+
+A callback receives the database transaction, the administrator's PID, the
+parent ID, and the linked record ID. It runs after its link changes and
+before commit. Use that transaction for database writes. Returning an
+error rolls back the request, including earlier writes in a batch. Returning
+a locale key displays the application's translation.
+
+For many-to-many fields, callbacks run for link changes made in the form or
+the association table. For an attachable has-many, they run when using the
+association panel. Moving a child calls the unlink callback for its former
+parent and the link callback for its new parent.
+
 ## Has one
 
 ```rust
