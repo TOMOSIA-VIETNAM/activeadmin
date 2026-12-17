@@ -17,6 +17,36 @@ impl Resource {
         self.check_areas()?;
         self.check_arrays()?;
         self.check_reference_fields()?;
+        for field in self
+            .fields
+            .iter()
+            .filter(|field| field.link_hooks.configured())
+        {
+            if field.link.is_none()
+                || field.readonly
+                || (!field.on_form && !field.association_table)
+            {
+                return Err(format!(
+                    "field `{}`: link callbacks need an editable many-to-many field",
+                    field.key
+                ));
+            }
+            if field.on_form && self.saves_itself() {
+                return Err(format!(
+                    "field `{}`: link callbacks require the standard transactional save",
+                    field.key
+                ));
+            }
+        }
+        if self
+            .actions
+            .iter()
+            .flat_map(|action| &action.fields)
+            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .any(|field| field.link_hooks.configured())
+        {
+            return Err("link callbacks belong on a resource many-to-many field".into());
+        }
         if self
             .actions
             .iter()

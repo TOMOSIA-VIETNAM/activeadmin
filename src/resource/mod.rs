@@ -86,6 +86,7 @@ pub struct Resource {
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) has_one: Vec<HasMany>,
     pub(crate) misplaced_nested: bool,
+    pub(crate) misplaced_link_hooks: bool,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) cards: Vec<crate::Card>,
     pub(crate) action_dividers: Vec<usize>,
@@ -218,6 +219,7 @@ impl Resource {
             has_many: Vec::new(),
             has_one: Vec::new(),
             misplaced_nested: false,
+            misplaced_link_hooks: false,
             actions: Vec::new(),
             cards: Vec::new(),
             action_dividers: Vec::new(),
@@ -445,6 +447,7 @@ impl Resource {
             lazy: false,
             attachable: false,
             nested: None,
+            hooks: Default::default(),
         });
         self
     }
@@ -456,6 +459,7 @@ impl Resource {
             lazy,
             attachable,
             nested: None,
+            hooks: Default::default(),
         });
         self
     }

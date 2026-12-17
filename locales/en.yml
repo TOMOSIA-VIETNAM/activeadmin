@@ -529,6 +529,8 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  link_refused: The record could not be linked.
+  unlink_refused: The record could not be unlinked.
   hidden_value: "%{field} has an invalid hidden value."
   reference: "%{field} needs an available record and its type."
   array_readonly: "%{field} is computed and does not accept a value."

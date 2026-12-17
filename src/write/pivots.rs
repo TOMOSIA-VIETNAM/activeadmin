@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use sea_orm::{
     sea_query::{Alias, Expr},
-    ExprTrait,
+    ExprTrait, TransactionTrait,
 };
 use serde_json::{Map, Value};
 
@@ -173,19 +173,21 @@ impl<'a> Actor<'a> {
                 .check_input(values, self.messages, write, None)
                 .map_err(Failure::Invalid)
         };
-        let changed = match action {
+        if attaching
+            && link
+                .0
+                .attributes(db, pivot.owner_id, &[target_id])
+                .await?
+                .contains_key(&target_id)
+        {
+            return Err(Failure::Duplicate);
+        }
+        let transaction = db.begin().await?;
+        let change = match action {
             PivotWrite::Attach(input) => {
                 let values = validate(&input, Write::Create)?;
-                if link
-                    .0
-                    .attributes(db, pivot.owner_id, &[target_id])
-                    .await?
-                    .contains_key(&target_id)
-                {
-                    return Err(Failure::Duplicate);
-                }
                 link.0
-                    .attach(db, pivot.owner_id, target_id, values)
+                    .attach(&transaction, pivot.owner_id, target_id, values)
                     .await
                     .map_err(|error| {
                         self.write_failed(
@@ -194,17 +196,42 @@ impl<'a> Actor<'a> {
                             error,
                         )
                     })?;
-                true
+                Some(true)
             }
             PivotWrite::Edit(input) => {
                 let values = validate(&input, Write::Patch)?;
-                link.0.edit(db, pivot.owner_id, target_id, values).await?
+                if !link
+                    .0
+                    .edit(&transaction, pivot.owner_id, target_id, values)
+                    .await?
+                {
+                    return Err(Failure::NotFound);
+                }
+                None
             }
-            PivotWrite::Detach => link.0.detach(db, pivot.owner_id, target_id).await?,
+            PivotWrite::Detach => {
+                if !link
+                    .0
+                    .detach(&transaction, pivot.owner_id, target_id)
+                    .await?
+                {
+                    return Err(Failure::NotFound);
+                }
+                Some(false)
+            }
         };
-        if !changed {
-            return Err(Failure::NotFound);
+        if let Some(linked) = change {
+            self.association_callback(
+                &transaction,
+                &pivot.field.link_hooks,
+                &pivot.field.key,
+                pivot.owner_id,
+                target_id,
+                linked,
+            )
+            .await?;
         }
+        transaction.commit().await?;
         self.note(&pivot.owner, pivot.owner_id, "update", None)
             .await;
         Ok(())

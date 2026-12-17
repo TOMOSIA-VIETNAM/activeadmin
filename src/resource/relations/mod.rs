@@ -1,10 +1,12 @@
 //! Foreign keys: naming what they point to, keeping them valid, and following
 //! them backwards.
 
+mod hooks;
 mod many;
 mod nested;
 mod offered;
 
+pub(crate) use hooks::LinkHooks;
 pub(crate) use many::Link;
 pub use nested::Nested;
 pub(crate) use offered::ChoiceRule;
@@ -63,6 +65,8 @@ pub(crate) struct HasMany {
     pub attachable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nested: Option<Nested>,
+    #[serde(skip)]
+    pub hooks: LinkHooks,
 }
 
 /// Whether `field` is a foreign key into the table of `resource`.

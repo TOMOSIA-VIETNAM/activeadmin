@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
-use crate::{Action, Id, Kind, Resource};
+use crate::{resource::relations::HasMany, Action, Id, Kind, Resource};
 
 #[derive(Deserialize)]
 pub(super) struct Association {
@@ -30,13 +30,16 @@ impl Association {
         &self,
         admin: &'a Admin,
         state: &'a StationState,
-    ) -> Result<(Id, Cow<'a, Resource>), Error> {
+    ) -> Result<(Id, Cow<'a, Resource>, HasMany), Error> {
         let parent = admin.resource(state, &self.name, Action::Read).await?;
-        if !parent.has_many.iter().any(|relation| {
-            relation.attachable && relation.resource == self.child && relation.key == self.key
-        }) {
-            return Err(Error::NotFound);
-        }
+        let association = parent
+            .has_many
+            .iter()
+            .find(|relation| {
+                relation.attachable && relation.resource == self.child && relation.key == self.key
+            })
+            .ok_or(Error::NotFound)?
+            .clone();
         let parent_id = parent.id(&self.id).ok_or(Error::NotFound)?;
         let rows = admin.rows(state, &parent).await;
         parent
@@ -53,7 +56,7 @@ impl Association {
         {
             return Err(Error::NotAllowed);
         }
-        Ok((parent_id, child))
+        Ok((parent_id, child, association))
     }
 }
 
@@ -76,7 +79,7 @@ pub(super) async fn options(
     Query(search): Query<Search>,
 ) -> Result<Json<Value>, Error> {
     let limit = search.limit.unwrap_or(PAGE).clamp(1, MOST);
-    let (parent, child) = relation.editable(&admin, &state).await?;
+    let (parent, child, _) = relation.editable(&admin, &state).await?;
     let rows = admin.rows(&state, &child).await;
     let key = Alias::new(&relation.key);
     let not_here = Condition::any()
@@ -146,16 +149,10 @@ pub(super) async fn change(
         child,
         key,
     };
-    let (parent, _) = relation.editable(&admin, &state).await?;
+    let (parent, _, association) = relation.editable(&admin, &state).await?;
     admin
         .actor(&state)
-        .change_link(
-            &relation.child,
-            &member,
-            &relation.key,
-            parent,
-            method == Method::PUT,
-        )
+        .change_links(&association, &[member], parent, method == Method::PUT)
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -187,10 +184,10 @@ pub(super) async fn attach_many(
         child,
         key,
     };
-    let (parent, _) = relation.editable(&admin, &state).await?;
+    let (parent, _, association) = relation.editable(&admin, &state).await?;
     admin
         .actor(&state)
-        .attach_links(&relation.child, &ids, &relation.key, parent)
+        .change_links(&association, &ids, parent, true)
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }

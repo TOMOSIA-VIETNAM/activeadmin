@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use crate::{resource::HiddenValue, Id, Rows, Summary};
 
-use super::{Filter, Links, Query, Repo, Written};
+use super::{Filter, LinkChanges, Links, Query, Repo, Written};
 
 pub(crate) struct SeaRepo<E, A>(pub PhantomData<fn() -> (E, A)>);
 
@@ -885,7 +885,7 @@ where
 
     async fn attach(
         &self,
-        db: &DatabaseConnection,
+        db: &DatabaseTransaction,
         owner: Id,
         target: Id,
         mut input: Map<String, Value>,
@@ -902,7 +902,7 @@ where
 
     async fn edit(
         &self,
-        db: &DatabaseConnection,
+        db: &DatabaseTransaction,
         owner: Id,
         target: Id,
         input: Map<String, Value>,
@@ -926,7 +926,7 @@ where
         Ok(true)
     }
 
-    async fn detach(&self, db: &DatabaseConnection, owner: Id, target: Id) -> Result<bool, DbErr> {
+    async fn detach(&self, db: &DatabaseTransaction, owner: Id, target: Id) -> Result<bool, DbErr> {
         let deleted = E::delete_many()
             .filter(column::<E>(&self.owner)?.eq(owner))
             .filter(column::<E>(&self.other)?.eq(target))
@@ -944,7 +944,7 @@ where
         db: &DatabaseTransaction,
         owner: Id,
         others: &[Id],
-    ) -> Result<(), DbErr> {
+    ) -> Result<LinkChanges, DbErr> {
         let current: Vec<Id> = self
             .pairs(db, &[owner])
             .await?
@@ -959,11 +959,16 @@ where
         if !removed.is_empty() {
             E::delete_many()
                 .filter(column::<E>(&self.owner)?.eq(owner))
-                .filter(column::<E>(&self.other)?.is_in(removed))
+                .filter(column::<E>(&self.other)?.is_in(removed.iter().copied()))
                 .exec(db)
                 .await?;
         }
-        for other in others.iter().filter(|id| !current.contains(id)) {
+        let added = others
+            .iter()
+            .copied()
+            .filter(|id| !current.contains(id))
+            .collect::<Vec<_>>();
+        for other in &added {
             let mut input = Map::new();
             input.insert(self.owner.clone(), owner.into());
             input.insert(self.other.clone(), (*other).into());
@@ -973,7 +978,7 @@ where
             }
             active.insert(db).await?;
         }
-        Ok(())
+        Ok(LinkChanges { added, removed })
     }
 
     async fn clear(&self, db: &DatabaseTransaction, owner: Id) -> Result<(), DbErr> {
