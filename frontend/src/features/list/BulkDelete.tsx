@@ -1,7 +1,7 @@
 import Icon from '../../components/Icon';
 import useConfirm from '../../components/useConfirm';
 import { useState } from 'react';
-import { endpoint, type Id, request, type Resource, shortId, titleOf } from '../../api/api';
+import { endpoint, type Id, request, type Resource, type Row, shortId, titleOf } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { holdDelete } from './holdDelete';
 
@@ -9,6 +9,8 @@ type Props = {
   resource: Resource;
   /** The records to delete. */
   ids: Id[];
+  /** The record itself, when there is only one. */
+  row?: Row;
   /** Called after deleting, with what to say about it. */
   onDone: (message: string) => void;
   onError: (e: unknown) => void;
@@ -17,7 +19,7 @@ type Props = {
 type Result = { deleted: number; failed: { id: Id; message: string }[] };
 
 /** Delete every selected record, or move it to the trash. */
-export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
+export default function BulkDelete({ resource, ids, row, onDone, onError }: Props) {
   const [running, setRunning] = useState(false);
 
   const { dialog, ask } = useConfirm();
@@ -41,9 +43,11 @@ export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
 
   const confirm = () => {
     const one = ids.length === 1;
+    // `id` is for apps whose own translations of these questions use it.
+    const values = { id: shortId(ids[0]), name: titleOf(resource, ids[0], row), count: ids.length };
     const question = resource.trash
-      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', { name: titleOf(resource, ids[0]), count: ids.length })
-      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', { name: titleOf(resource, ids[0]), count: ids.length });
+      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', values)
+      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', values);
     ask({ label: t('actions.delete'), text: question, danger: true, onYes: run });
   };
 

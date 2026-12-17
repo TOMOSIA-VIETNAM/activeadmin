@@ -15,9 +15,10 @@ let station = Station::new("Shop")
 ```
 
 Use `RowControls::right()` for the right edge and `.floating(false)` to
-scroll the controls with the other columns. With `.on_hover()`, a mouse
-hover or keyboard focus reveals the controls. Touch devices and mobile
-record cards keep them visible.
+scroll the controls with the other columns. With `.on_hover()`, the controls
+sit behind a `⋯` button that appears on mouse hover or keyboard focus and
+opens them on a click. Touch devices and mobile record cards keep the
+controls visible.
 
 Use `.row_action("publish")` on a resource that registers the `publish`
 action with `Resource::action`. The button runs the action on that record

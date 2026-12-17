@@ -77,7 +77,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
     ask({
       label: t('actions.delete'),
-      text: t(question, { name: heading }),
+      text: t(question, { id, name: heading }),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');

@@ -15,6 +15,7 @@ import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
 import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
+import RowMenu, { useMouse } from './RowMenu';
 import { withTrail } from '../record/relatedTrail';
 
 type Props = {
@@ -92,6 +93,7 @@ export default function Rows({
   resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
+  const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
   const describeLink = (row: Row) => t('list.open_record', { id: row.id });
@@ -259,12 +261,11 @@ export default function Rows({
   const controlsClass = resource.row_controls?.floating === false
     ? ''
     : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
-  const onHover = resource.row_controls?.on_hover;
-  const hover = onHover ? 'row-controls-on-hover' : '';
-  const reveal = onHover ? `row-controls-cell ${controlsLeft ? 'row-controls-left' : 'row-controls-right'}` : '';
+  // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
+  const tucked = resource.row_controls?.on_hover && mouse;
   const controls = (row: Row) => (
-    <td className={`${controlsClass} ${reveal} whitespace-nowrap bg-white px-3 py-1 group-hover/row:bg-slate-50 ${controlsLeft ? 'text-left' : 'text-right'}`}>
-      <div className={hover}>{actions(row)}</div>
+    <td className={`${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+      {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>
   );
 

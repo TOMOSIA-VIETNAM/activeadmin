@@ -76,52 +76,6 @@ body {
   @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  /* A narrow cell marked with dots; the controls open over the row from it. */
-  .row-controls-cell {
-    width: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0 !important;
-
-    &:not(.sticky) {
-      position: relative;
-    }
-    &::before {
-      content: "⋯";
-      display: block;
-      text-align: center;
-      color: var(--color-slate-400);
-      opacity: 0;
-    }
-  }
-  tr:hover > .row-controls-cell::before {
-    opacity: 1;
-  }
-  .row-controls-on-hover {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    margin-block: auto;
-    height: fit-content;
-    width: max-content;
-    padding: 0.125rem 0.375rem;
-    border: 1px solid var(--color-slate-200);
-    border-radius: 0.5rem;
-    background: white;
-    box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
-  }
-  .row-controls-left > .row-controls-on-hover {
-    left: 0.25rem;
-  }
-  .row-controls-right > .row-controls-on-hover {
-    right: 0.25rem;
-  }
-  .row-controls-cell:not(:hover, :focus-within) > .row-controls-on-hover:not(:has(dialog[open], :popover-open)) {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
 /* A pinned column casts a shadow while there are columns hidden under it. */
 /* Drawn beside the cell: a collapsed table doesn't paint a cell's box-shadow. */
 [data-more-left] :is(td, th).sticky.left-0::after,

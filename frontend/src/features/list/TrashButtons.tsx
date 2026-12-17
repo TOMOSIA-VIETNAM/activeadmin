@@ -53,7 +53,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
     ask({
       label: t(gone ? 'actions.delete_forever' : 'actions.restore'),
       text: gone
-        ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { name: name ?? titleOf(resource, ids[0]), count: ids.length })
+        ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { id: ids[0], name: name ?? titleOf(resource, ids[0]), count: ids.length })
         : t('list.confirm_restore_selected', { count: ids.length }),
       danger: gone,
       onYes: () => run(gone),

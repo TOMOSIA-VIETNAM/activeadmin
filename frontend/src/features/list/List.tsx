@@ -456,7 +456,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
     ask({
       label: t('actions.delete'),
-      text: t(question, { name: titleOf(resource, row.id, row) }),
+      text: t(question, { id: row.id, name: titleOf(resource, row.id, row) }),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');
@@ -594,13 +594,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
             {tooMany && <span className="text-red-700">{t('list.too_many_selected', { max: reach })}</span>}
             <fieldset disabled={tooMany} className="contents">
               {trashed ? (
-                <TrashButtons resource={resource} ids={selected} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
+                <TrashButtons resource={resource} ids={selected} name={picked.length === 1 ? titleOf(resource, picked[0].id, picked[0]) : undefined} can={bin} onDone={(_, message) => done(message ?? '')} onError={onError} />
               ) : (
                 <>
                   {bulk && !many && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
                   <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={many ? resource.actions.filter((a) => a.background).map((a) => a.key) : runnable} rows={judged} onDone={done} onError={onError} />
                   {resource.can.delete && !many && (
-                    <BulkDelete resource={resource} ids={selected} onDone={done} onError={onError} />
+                    <BulkDelete resource={resource} ids={selected} row={picked.length === 1 ? picked[0] : undefined} onDone={done} onError={onError} />
                   )}
                 </>
               )}
