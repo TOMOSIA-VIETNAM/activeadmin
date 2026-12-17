@@ -37,7 +37,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 
 use crate::{
-    repo::{Repo, SeaRepo},
+    repo::{ArrayRepo, Repo, SeaRepo, SourceRepo},
     Id,
 };
 
@@ -67,8 +67,8 @@ pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
 
-/// One admin page over a database table, which must have an `id` column: an
-/// integer or a UUID. Several resources may share a table.
+/// One admin page over a table or custom source. Records have an integer or
+/// UUID `id`. Several resources may share a table.
 #[derive(Clone)]
 pub struct Resource {
     pub(crate) name: String,
@@ -202,6 +202,22 @@ pub struct Resource {
 }
 
 impl Resource {
+    /// Read records from a source defined by the app, without a SeaORM entity.
+    /// The source may also opt in to creating, updating or deleting records.
+    pub fn custom(name: &str, label: &str, source: impl crate::CustomRepo) -> Self {
+        Self::from_repo(name, label, Arc::new(SourceRepo::new(name, source)))
+    }
+
+    /// Browse a fixed array of records through the normal list and Show pages.
+    pub fn array(
+        name: &str,
+        label: &str,
+        columns: Vec<crate::SourceColumn>,
+        records: Vec<serde_json::Value>,
+    ) -> Self {
+        Self::custom(name, label, ArrayRepo { columns, records })
+    }
+
     /// `name` appears in URLs, `label` in the interface.
     ///
     /// ```ignore

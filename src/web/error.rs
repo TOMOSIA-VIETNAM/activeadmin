@@ -55,6 +55,7 @@ pub(super) enum Error {
     NotAPicture,
     /// The app's own code couldn't load a page.
     PageFailed,
+    SourceUnavailable,
     /// The app's storage refused.
     Storage(String),
     Database(DbErr),
@@ -74,14 +75,19 @@ impl From<Failure> for Error {
             Failure::Rejected(message) => Self::ActionFailed(message),
             Failure::InUse { by, count } => Self::InUse { by, count },
             Failure::InUseHidden => Self::InUseHidden,
-            Failure::Database(error) => Self::Database(error),
+            Failure::Database(error) => Self::from(error),
         }
     }
 }
 
 impl From<DbErr> for Error {
     fn from(err: DbErr) -> Self {
-        Self::Database(err)
+        match err {
+            DbErr::Custom(message) if message == crate::repo::SOURCE_UNAVAILABLE => {
+                Self::SourceUnavailable
+            }
+            other => Self::Database(other),
+        }
     }
 }
 
@@ -93,6 +99,7 @@ impl Error {
             Self::Locked => StatusCode::TOO_MANY_REQUESTS,
             Self::Forbidden | Self::NotAllowed | Self::RecordNotAllowed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
+            Self::SourceUnavailable => StatusCode::BAD_GATEWAY,
             Self::Invalid(_)
             | Self::BadSelection
             | Self::TooManyRows(_)
@@ -150,6 +157,7 @@ impl Error {
             Self::Database(_) => text("errors.database"),
             Self::Storage(_) => text("errors.storage"),
             Self::PageFailed => text("errors.page_failed"),
+            Self::SourceUnavailable => text("errors.source_unavailable"),
             Self::NotAPicture => text("errors.not_a_picture"),
             Self::OutsideRows => text("errors.outside_rows"),
             Self::Duplicate => text("errors.duplicate"),

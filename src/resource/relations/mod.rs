@@ -79,9 +79,11 @@ pub(crate) struct HasMany {
 
 /// Whether `field` is a foreign key into the table of `resource`.
 pub(crate) fn points_at(resources: &[Resource], field: &Field, resource: &Resource) -> bool {
-    field.target.as_ref().is_some_and(|t| {
-        find(resources, &t.resource).is_some_and(|r| r.repo.table() == resource.repo.table())
-    })
+    !resource.repo.custom()
+        && field.target.as_ref().is_some_and(|t| {
+            find(resources, &t.resource)
+                .is_some_and(|r| !r.repo.custom() && r.repo.table() == resource.repo.table())
+        })
 }
 
 pub(crate) fn find<'a>(resources: &'a [Resource], name: &str) -> Option<&'a Resource> {

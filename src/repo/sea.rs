@@ -13,7 +13,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{resource::HiddenValue, Id, Rows, Summary};
+use crate::{Id, Rows, Summary};
 
 use super::{Filter, LinkChanges, Links, Query, Repo, Written};
 
@@ -317,95 +317,6 @@ where
 
     fn table(&self) -> String {
         E::default().table_name().to_string()
-    }
-
-    fn integer_range(&self, name: &str) -> Option<(i128, i128)> {
-        let column = E::Column::from_str(name).ok()?;
-        let range = match column.def().get_column_type() {
-            ColumnType::TinyInteger => (i8::MIN.into(), i8::MAX.into()),
-            ColumnType::SmallInteger => (i16::MIN.into(), i16::MAX.into()),
-            ColumnType::Integer => (i32::MIN.into(), i32::MAX.into()),
-            ColumnType::BigInteger => (i64::MIN.into(), i64::MAX.into()),
-            ColumnType::TinyUnsigned => (0, u8::MAX.into()),
-            ColumnType::SmallUnsigned => (0, u16::MAX.into()),
-            ColumnType::Unsigned => (0, u32::MAX.into()),
-            ColumnType::BigUnsigned => (0, u64::MAX.into()),
-            _ => return None,
-        };
-        Some(range)
-    }
-
-    fn is_uuid(&self, name: &str) -> bool {
-        is_uuid_column::<E>(name)
-    }
-
-    fn hidden_value(&self, name: &str) -> Option<HiddenValue> {
-        if self.integer_range(name).is_some() {
-            return Some(HiddenValue::Integer);
-        }
-        match E::Column::from_str(name).ok()?.def().get_column_type() {
-            ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text => {
-                Some(HiddenValue::Text)
-            }
-            ColumnType::Boolean => Some(HiddenValue::Boolean),
-            ColumnType::Uuid => Some(HiddenValue::Uuid),
-            _ => None,
-        }
-    }
-
-    fn is_text(&self, name: &str) -> bool {
-        E::Column::from_str(name).is_ok_and(|c| {
-            matches!(
-                c.def().get_column_type(),
-                ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text
-            )
-        })
-    }
-
-    fn is_time(&self, name: &str) -> bool {
-        E::Column::from_str(name)
-            .is_ok_and(|c| matches!(c.def().get_column_type(), ColumnType::Time))
-    }
-
-    fn is_json(&self, name: &str) -> bool {
-        E::Column::from_str(name).is_ok_and(|c| {
-            matches!(
-                c.def().get_column_type(),
-                ColumnType::Json | ColumnType::JsonBinary
-            )
-        })
-    }
-
-    fn time_zoned(&self, name: &str) -> Option<bool> {
-        match E::Column::from_str(name).ok()?.def().get_column_type() {
-            ColumnType::TimestampWithTimeZone => Some(true),
-            ColumnType::DateTime | ColumnType::Timestamp => Some(false),
-            _ => None,
-        }
-    }
-
-    fn is_float(&self, name: &str) -> bool {
-        E::Column::from_str(name).is_ok_and(|c| {
-            matches!(
-                c.def().get_column_type(),
-                ColumnType::Float | ColumnType::Double
-            )
-        })
-    }
-
-    fn is_numeric(&self, name: &str) -> bool {
-        self.integer_range(name).is_some()
-            || self.is_float(name)
-            || E::Column::from_str(name).is_ok_and(|column| {
-                matches!(column.def().get_column_type(), ColumnType::Decimal(_))
-            })
-    }
-
-    fn groups_as_text(&self, name: &str) -> bool {
-        self.is_text(name)
-            || E::Column::from_str(name).is_ok_and(|column| {
-                matches!(column.def().get_column_type(), ColumnType::Enum { .. })
-            })
     }
 
     async fn distribution(

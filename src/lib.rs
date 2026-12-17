@@ -56,6 +56,7 @@ pub use history::Change;
 pub use id::Id;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use page::{Page, PageRequest};
+pub use repo::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};
 pub use resource::relations::Nested;
 pub use resource::GridCard;
 pub use resource::MapLocation;
