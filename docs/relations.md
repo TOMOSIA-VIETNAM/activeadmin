@@ -26,13 +26,20 @@ chosen and locked, as long as the field is on the form.
 ### Attach and detach existing records
 
 Use `.has_many_attachable("products", "category_id")` on the parent.
-**Attach** opens a searchable picker of existing products. A product linked
-to another category moves to this one. **Detach** clears the category without
+**Attach** opens a searchable list of existing products with a checkbox
+each: tick as many as you like (up to 500) and attach them together. The
+records are saved in one transaction, so if one is refused (a rule, a lock, a
+permission) none is attached. The list shows 50 at a time; **Load more** shows
+the next 50. A product linked to another category moves to this one. **Detach** clears the category without
 deleting the product. Set `.title("name")` on products to offer names in the
 picker. The picker also searches by ID.
 
 The child must declare an editable `belongs_to` on a nullable column and
-use the standard save path. Both operations require read access to the
+use the standard save path. `POST .../has_many/products/category_id/members` with `{"ids": ["1", "2"]}`
+attaches several at once; `GET .../options?q=...&limit=100` returns
+`{"choices": [...], "more": true}`.
+
+Both operations require read access to the
 parent and child and permission to update the child. The update follows
 the child's validation, save hooks, and history settings.
 

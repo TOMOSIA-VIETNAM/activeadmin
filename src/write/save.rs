@@ -163,6 +163,33 @@ impl<'a> Actor<'a> {
         Ok(())
     }
 
+    /// Set the foreign key of several children to this parent, in one
+    /// transaction: if one is refused, none is attached.
+    pub(crate) async fn attach_links(
+        &self,
+        resource: &str,
+        children: &[String],
+        key: &str,
+        parent: Id,
+    ) -> Result<(), Failure> {
+        let input = Map::from_iter([(key.to_string(), parent.into())]);
+        let mut plans = Vec::new();
+        for child in children {
+            plans.push(
+                self.plan_update(resource, child, &input, Write::Patch, Some((key, None)))
+                    .await?,
+            );
+        }
+        if plans.is_empty() {
+            return Ok(());
+        }
+        let rows = self.write_together(&plans, &[]).await?;
+        for (plan, row) in plans.into_iter().zip(rows) {
+            self.finish_update(plan, row).await?;
+        }
+        Ok(())
+    }
+
     /// Check an edit of record `id` and work out what to write, without
     /// writing anything.
     async fn plan_update(
