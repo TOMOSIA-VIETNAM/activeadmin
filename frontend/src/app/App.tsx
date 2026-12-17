@@ -191,14 +191,26 @@ export default function App() {
         </div>
         {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
-          <Menu meta={meta} current={current} narrow={narrow} />
+          <Menu meta={meta} current={current} narrow={narrow} onError={onError} onDone={setSaid} />
           <div className="mt-4 border-t border-slate-200 pt-2 md:mt-auto">
-            <UserMenu user={meta.user} narrow={narrow} onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined} onSignOut={() => mayLeave() && logout()} />
+            <UserMenu user={meta.user} links={meta.profile} narrow={narrow} onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined} onSignOut={() => mayLeave() && logout()} />
           </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:px-6 md:py-4">
         <div className="mx-auto max-w-[96rem]">
+          {meta.header && meta.header.length > 0 && (
+            <div className="mb-3 flex flex-wrap justify-end gap-x-3 gap-y-1">
+              {meta.header.map((item) => (
+                <a key={item.href} href={item.href} className="text-sm font-medium text-slate-600 hover:text-slate-900"
+                  target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}
+                  aria-description={item.external ? t('values.opens_new_tab') : undefined}>
+                  {item.label}{item.external && <span aria-hidden="true"> ↗</span>}
+                  {item.hotkey && <kbd className="ml-1 text-[10px] text-slate-400">{item.hotkey}</kbd>}
+                </a>
+              ))}
+            </div>
+          )}
           {error && (
             <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}

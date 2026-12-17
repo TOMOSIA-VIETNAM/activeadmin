@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
+use crate::menu::{Face, Item, Link, MenuEntry, Section};
 use crate::resource::{relations, relations::AssocAction, Resource, Tally};
 use crate::Action;
 use crate::{SaveDestination, View};
@@ -405,7 +406,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         })),
         None => None,
     };
-    Json(json!({
+    let mut body = json!({
         "mfa": two_step,
         "roles": super::roles::manages(&state, &admin.pid).await,
         "status_page": state.station.shows_status(&state.ctx, &admin.pid).await,
@@ -421,7 +422,266 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "dashboards": dashboards,
         "resources": resources,
         "dashboard": dashboard,
-    }))
+    });
+    if state.station.menu.is_some() {
+        body["menu"] = sidebar(&admin, &state, &readable, &body).await;
+    }
+    if state.station.profile_menu.is_some() || state.station.header_menu.is_some() {
+        let messages = &admin.lang.messages;
+        if let Some(menu) = &state.station.profile_menu {
+            body["profile"] = bar(&admin, &state, messages, menu.links()).await;
+        }
+        if let Some(menu) = &state.station.header_menu {
+            body["header"] = bar(&admin, &state, messages, menu.links()).await;
+        }
+    }
+    Json(body)
+}
+
+/// The declared sidebar, with anything this user may not see left out.
+async fn sidebar(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+) -> Value {
+    let Some(menu) = &state.station.menu else {
+        return Value::Array(Vec::new());
+    };
+    let messages = &admin.lang.messages;
+    let mut shown = Vec::new();
+    for entry in menu.entries() {
+        match entry {
+            MenuEntry::Link(link) => {
+                if let Some(row) = link_row(admin, state, readable, body, messages, link).await {
+                    shown.push(row);
+                }
+            }
+            MenuEntry::Section(section) => {
+                if let Some(heading) =
+                    heading(admin, state, readable, body, messages, section).await
+                {
+                    shown.push(heading);
+                }
+            }
+        }
+    }
+    json!(shown)
+}
+
+async fn heading(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+    messages: &crate::i18n::Messages,
+    section: &Section,
+) -> Option<Value> {
+    if !section.shown(&state.ctx, &admin.pid).await {
+        return None;
+    }
+    let mut items = Vec::new();
+    for item in &section.items {
+        if let Some(row) = item_row(admin, state, readable, body, messages, item).await {
+            items.push(row);
+        }
+    }
+    if items.is_empty() {
+        return None;
+    }
+    let mut heading = json!({
+        "key": section.label,
+        "label": messages.group_label(&section.label),
+        "items": items,
+    });
+    if section.nested {
+        heading["group"] = true.into();
+    }
+    if let Some(icon) = &section.icon {
+        heading["icon"] = icon.as_str().into();
+    }
+    if section.collapsed {
+        heading["collapsed"] = true.into();
+    }
+    Some(heading)
+}
+
+fn item_row<'a>(
+    admin: &'a Admin,
+    state: &'a StationState,
+    readable: &'a [Cow<'a, Resource>],
+    body: &'a Value,
+    messages: &'a crate::i18n::Messages,
+    item: &'a Item,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Value>> + Send + 'a>> {
+    Box::pin(async move { item_row_inner(admin, state, readable, body, messages, item).await })
+}
+
+async fn item_row_inner(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+    messages: &crate::i18n::Messages,
+    item: &Item,
+) -> Option<Value> {
+    if !item.shown(&state.ctx, &admin.pid).await {
+        return None;
+    }
+    if let Some(group) = item.group() {
+        return heading(admin, state, readable, body, messages, group).await;
+    }
+    if let Some(key) = item.slot() {
+        return Some(json!({ "slot": key }));
+    }
+    if let Some(link) = item.link() {
+        return link_row(admin, state, readable, body, messages, link).await;
+    }
+    let present = item
+        .resource()
+        .is_some_and(|name| readable.iter().any(|resource| resource.name == name))
+        || item.page().is_some_and(|key| listed(body, "pages", key))
+        || item
+            .dashboard()
+            .is_some_and(|key| listed(body, "dashboards", key))
+        || item
+            .action()
+            .is_some_and(|(resource, key)| listed_action(body, resource, key));
+    if !present {
+        return None;
+    }
+    let mut row = json!({});
+    if let Some(name) = item.resource() {
+        row["resource"] = name.into();
+    } else if let Some(key) = item.page() {
+        row["page"] = key.into();
+    } else if let Some(key) = item.dashboard() {
+        row["dashboard"] = key.into();
+    } else if let Some((resource, key)) = item.action() {
+        row["resource"] = resource.into();
+        row["action"] = key.into();
+    }
+    adorn(
+        admin,
+        state,
+        readable,
+        body,
+        messages,
+        &mut row,
+        item.face(),
+    )
+    .await;
+    Some(row)
+}
+
+async fn link_row(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+    messages: &crate::i18n::Messages,
+    link: &Link,
+) -> Option<Value> {
+    if !link.shown(&state.ctx, &admin.pid).await {
+        return None;
+    }
+    let mut row = link_item(messages, link);
+    adorn(
+        admin,
+        state,
+        readable,
+        body,
+        messages,
+        &mut row,
+        Some(&link.face),
+    )
+    .await;
+    Some(row)
+}
+
+async fn adorn(
+    admin: &Admin,
+    state: &StationState,
+    readable: &[Cow<'_, Resource>],
+    body: &Value,
+    messages: &crate::i18n::Messages,
+    row: &mut Value,
+    face: Option<&Face>,
+) {
+    let Some(face) = face else { return };
+    if let Some(icon) = &face.icon {
+        row["icon"] = icon.as_str().into();
+    }
+    if let Some(color) = &face.color {
+        row["color"] = color.as_str().into();
+    }
+    if let Some(hotkey) = &face.hotkey {
+        row["hotkey"] = hotkey.as_str().into();
+    }
+    if face.children.is_empty() {
+        return;
+    }
+    let mut children = Vec::new();
+    for child in &face.children {
+        if let Some(row) = item_row(admin, state, readable, body, messages, child).await {
+            children.push(row);
+        }
+    }
+    if !children.is_empty() {
+        row["items"] = json!(children);
+    }
+}
+
+async fn bar(
+    admin: &Admin,
+    state: &StationState,
+    messages: &crate::i18n::Messages,
+    links: &[Link],
+) -> Value {
+    let mut shown = Vec::new();
+    for link in links {
+        if link.shown(&state.ctx, &admin.pid).await {
+            let mut row = link_item(messages, link);
+            if let Some(icon) = &link.face.icon {
+                row["icon"] = icon.as_str().into();
+            }
+            if let Some(color) = &link.face.color {
+                row["color"] = color.as_str().into();
+            }
+            if let Some(hotkey) = &link.face.hotkey {
+                row["hotkey"] = hotkey.as_str().into();
+            }
+            shown.push(row);
+        }
+    }
+    json!(shown)
+}
+
+fn listed_action(body: &Value, resource: &str, key: &str) -> bool {
+    body["resources"].as_array().is_some_and(|rows| {
+        rows.iter().any(|row| {
+            row["name"] == resource
+                && row["actions"].as_array().is_some_and(|actions| {
+                    actions
+                        .iter()
+                        .any(|action| action["key"] == key && action["standalone"] == true)
+                })
+        })
+    })
+}
+
+fn listed(body: &Value, key: &str, name: &str) -> bool {
+    body[key]
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|row| row["key"] == name))
+}
+
+fn link_item(messages: &crate::i18n::Messages, link: &crate::menu::Link) -> Value {
+    json!({
+        "label": messages.menu_label(&link.label),
+        "href": link.href,
+        "external": link.external,
+    })
 }
 
 /// Associations this user may see, with the actions a rule still allows.

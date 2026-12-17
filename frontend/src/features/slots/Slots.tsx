@@ -26,6 +26,11 @@ export default function Slots({ resource, place, subject }: { resource: Resource
   );
 }
 
+/** A menu slot. The script registered `name` under `window.stationmaster.slots`. */
+export function MenuSlot({ name }: { name: string }) {
+  return <SlotHost name={name} place="menu" resource="" subject={null} stamp="menu" />;
+}
+
 function SlotHost({ name, place, resource, subject, stamp }: {
   name: string;
   place: string;

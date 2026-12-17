@@ -523,13 +523,86 @@ by accident. Your own scripts still have to be files (`.script(..)`), not code
 written into a page. A component that adds a `<style>` element has to give it
 the nonce (`document.querySelector('meta[name="csp-nonce"]').content`).
 
+## Menu
+
+Leave the menu alone and it lists every resource, page and dashboard. Resources
+and pages with the same `.group("Shop")` share a heading, in the order they
+were declared. `.hide_from_menu()` drops a resource from that list without
+removing its pages.
+
+To choose the order, add outside links, or start a heading folded:
+
+```rust
+use stationmaster::{Menu, MenuBar, MenuTarget, Station};
+
+Station::new("Shop")
+    .menu(
+        Menu::new()
+            .section("Shop", |section| {
+                section
+                    .icon("store")
+                    .group("Catalog", |group| {
+                        group
+                            .resource("products")
+                            .icon("box")
+                            .color("success")
+                            .hotkey("g p")
+                            .with(|items| {
+                                items.link("Published", "/admin/products", MenuTarget::Here)
+                            })
+                            .action("products", "export")
+                    })
+                    .collapsed()
+            })
+            .link("Docs", "https://example.com/docs", MenuTarget::External)
+            .visible(|_ctx, pid| async move { pid == "admin" }),
+    )
+    .profile_menu(MenuBar::new().link("Account", "/account", MenuTarget::Here))
+    .header_menu(
+        MenuBar::new().link("Docs", "https://example.com/docs", MenuTarget::External),
+    )
+```
+
+A heading starts open. `.collapsed()` starts it folded; the browser remembers
+what each person opens or closes after that, and the heading of the page they
+are on stays open. A `.group` folds on its own and cannot contain another
+group. `.with` nests items under the preceding link, resource, page or
+dashboard; the parent stays a link to its own page, and those items do not
+nest again.
+
+`.icon` before any item is the heading's picture. After an item, it is that
+item's, and it replaces the resource's own icon. `.color` tints that icon
+with a panel tone: `neutral`, `info`, `success`, `warning` or `danger`.
+`.hotkey("g p")` is g, then p, from anywhere that is not a text field. The
+same shortcut cannot be used twice.
+
+`.action` runs a resource's standalone action in the same dialog the list
+uses. `.slot` is a place the app's script draws, registered like a
+[slot](#slots) under `window.stationmaster.slots`.
+`.visible` after an item hides that item. After a section or a top-level
+link, it hides the whole thing. A heading with nothing left that this person
+may see is left out.
+
+Someone who may not read a resource, open a page or dashboard, or run an
+action, does not see that item. The page itself is unchanged: a missing menu
+entry is not a lock. Translate a heading with `groups.Shop` and a link's
+words with `menu.Docs`. `mount` refuses an empty menu, a repeated resource,
+page, dashboard or shortcut, a group inside a group, a link that is not an
+`http`/`https` address or a path starting with `/`, a color that is not a
+tone, and `.visible` with nothing before it.
+
+`.profile_menu` adds links to the account menu, above the language and
+sign-out. `.header_menu` adds links along the top of the page. Both hold
+links only.
+
 ## What the panel remembers
 
 The browser keeps how the panel looks for next time, nothing about the data:
 
 - whether the sidebar is down to its icons;
 - which menu groups are folded (click a group's heading; the group of the page
-  being looked at stays open, so it can be found);
+  being looked at stays open, so it can be found). A heading declared
+  [collapsed](#menu) starts that way until the person opens it;
 - the tab last opened on each resource's forms and pages.
 
 A notice that an action leaves ("Repriced 1") stays until the user leaves the
