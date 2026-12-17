@@ -288,6 +288,16 @@ list:
   remove_filter: "Bỏ bộ lọc %{label}"
   clear_filters: "Xoá bộ lọc"
   filters: Bộ lọc
+  add_condition: Thêm điều kiện
+  condition_field: Cột
+  condition_operator: Điều kiện
+  condition_value: Giá trị
+  op_contains: chứa
+  op_is: là
+  op_null: trống
+  op_not_null: có giá trị
+  op_from: từ
+  op_to: đến
   facet_option: "%{label} (%{count})"
   search: Tìm kiếm
   all: Tất cả

@@ -205,6 +205,27 @@ whatever the case (on SQLite, only for unaccented letters). Filters
 combine with each other and with search. In the API they're `f.` parameters:
 `?f.status=draft&f.price.from=10&f.created_at.to=2026-01-31`.
 
+### Conditions a person adds
+
+```rust
+products::resource().dynamic_filters()
+```
+
+The filter panel can add a condition on any filterable field, on top of the
+filters declared above. Each one is a field, an operator and, when the
+operator needs it, a value. Conditions combine with each other and with the
+declared filters: every one of them has to match. Up to eight.
+
+What an operator can be follows the field. Text matches `contains`. A
+dropdown, tag or relation matches `is`. A number or a date matches `from` or
+`to`, the same bounds as a range. Every one of them also matches `null` and
+`not_null`. A value is a bound parameter, so what was typed is never part of
+the query text. In the API, condition `0` is
+`?df.0.field=name&df.0.op=contains&df.0.value=cable`.
+
+Mount rejects `dynamic_filters()` when the resource has no filterable field,
+or when it is a singleton and has no list.
+
 ### Several options, and defaults
 
 ```rust

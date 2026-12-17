@@ -27,9 +27,15 @@ export function keptQuery(search: string): string {
  * search by what this user can't see, or is on a tab they don't have; those
  * parts are left out rather than failing the list.
  */
-export function usableQuery(query: string, resource: Pick<Resource, 'fields' | 'scopes' | 'trash' | 'page_sizes' | 'date_hierarchy'>): string {
+export function usableQuery(
+  query: string,
+  resource: Pick<Resource, 'fields' | 'scopes' | 'trash' | 'page_sizes' | 'date_hierarchy'> & {
+    dynamic_filters?: boolean;
+  },
+): string {
   const field = (key: string) => resource.fields.find((f) => f.key === key);
   const kept = new URLSearchParams();
+  const slots = new Map<number, { field?: string; op?: string; value?: string }>();
   for (const [name, value] of new URLSearchParams(query)) {
     if (name === 'q') kept.set(name, value);
     else if (name === 'per_page') {
@@ -47,7 +53,24 @@ export function usableQuery(query: string, resource: Pick<Resource, 'fields' | '
       if (field(name.slice(2))?.searchable_individually) kept.set(name, value);
     } else if (name.startsWith('f.')) {
       if (field(name.slice(2).split('.')[0])?.filterable) kept.set(name, value);
+    } else if (resource.dynamic_filters) {
+      const match = /^df\.(\d+)\.(field|op|value)$/.exec(name);
+      if (!match) continue;
+      const index = Number(match[1]);
+      const slot = slots.get(index) ?? {};
+      slot[match[2] as 'field' | 'op' | 'value'] = value;
+      slots.set(index, slot);
     }
+  }
+  const ops = new Set(['contains', 'is', 'null', 'not_null', 'from', 'to']);
+  let next = 0;
+  for (const index of [...slots.keys()].sort((a, b) => a - b)) {
+    const slot = slots.get(index);
+    if (!slot?.field || !slot.op || !ops.has(slot.op) || !field(slot.field)?.filterable) continue;
+    kept.set(`df.${next}.field`, slot.field);
+    kept.set(`df.${next}.op`, slot.op);
+    if (slot.value) kept.set(`df.${next}.value`, slot.value);
+    next += 1;
   }
   return kept.toString();
 }

@@ -316,6 +316,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        metadata["dynamic_filters"] = json!(r.dynamic_filters);
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }

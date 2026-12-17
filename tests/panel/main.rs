@@ -59,6 +59,7 @@ mod display;
 mod drafts;
 mod dual_list;
 mod duplicate;
+mod dynamic_filters;
 mod edit_locks;
 mod editor_links;
 mod empty_state;

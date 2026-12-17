@@ -1,8 +1,10 @@
 //! Narrowing the list to rows where a column equals a chosen value, holds
-//! what was typed, or lies in a range. Also reads the app's own filters (`custom_filter.rs`).
+//! what was typed, or lies in a range. Also reads the app's own filters (`custom_filter.rs`)
+//! and conditions a person adds (`df.{n}.field`, `op`, `value`).
 //!
 //! To make another kind of field filterable, give it an arm in [`how`] and an
-//! input in the interface (`frontend/src/features/list/Filters.tsx`).
+//! input in the interface (`frontend/src/features/list/Filters.tsx`, and the
+//! operators in `frontend/src/features/list/dynamic.ts`).
 
 use crate::Id;
 use std::collections::HashMap;
@@ -21,6 +23,12 @@ use crate::{i18n::Messages, repo};
 /// A filter's query parameter is this followed by the column: `f.status=draft`.
 const PREFIX: &str = "f.";
 
+/// A condition a person added: `df.0.field`, `df.0.op`, `df.0.value`.
+const DYNAMIC: &str = "df.";
+
+/// How many such conditions one list accepts.
+const MAX_CONDITIONS: usize = 8;
+
 /// Reads a filter's text as a column value, or `None` if it makes no sense.
 type Parser = fn(&Field, &str) -> Option<Value>;
 
@@ -36,6 +44,34 @@ enum How {
     Tag,
     /// `f.published_at=true`: whether there is a value at all.
     Present,
+}
+
+/// One added condition, once it has been read.
+enum Dynamic {
+    Apply(repo::Filter),
+    /// A blank value: the condition is not applied.
+    Skip,
+}
+
+#[derive(Clone)]
+struct Slot {
+    field: Option<String>,
+    op: Option<String>,
+    value: Option<String>,
+}
+
+/// Whether this kind of field has this operator.
+fn op_fits(kind: Kind, op: &str) -> bool {
+    if matches!(op, "null" | "not_null") {
+        return how(kind).is_some();
+    }
+    matches!(
+        (how(kind), op),
+        (Some(How::Contains), "contains")
+            | (Some(How::Tag), "is")
+            | (Some(How::Equals(_)), "is")
+            | (Some(How::Range), "from" | "to")
+    )
 }
 
 /// `None` for kinds that can't be filtered.
@@ -232,11 +268,162 @@ impl Resource {
                 errors.insert(key.to_string(), message.into());
             }
         }
+        self.read_dynamic(params, messages, &mut filters, &mut errors);
         if errors.is_empty() {
             Ok(filters)
         } else {
             Err(errors)
         }
+    }
+
+    /// Conditions a person added. A blank value is left out. Anything else that
+    /// cannot be applied is an error, so the list is not shown unfiltered.
+    fn read_dynamic(
+        &self,
+        params: &HashMap<String, String>,
+        messages: &Messages,
+        filters: &mut Vec<(String, repo::Filter)>,
+        errors: &mut Map<String, serde_json::Value>,
+    ) {
+        let names: Vec<_> = params
+            .keys()
+            .filter(|name| name.starts_with(DYNAMIC))
+            .cloned()
+            .collect();
+        if names.is_empty() {
+            return;
+        }
+        if !self.dynamic_filters {
+            self.dynamic_error(messages, errors, "df");
+            return;
+        }
+        let mut slots = vec![
+            Slot {
+                field: None,
+                op: None,
+                value: None,
+            };
+            MAX_CONDITIONS
+        ];
+        let mut used = [false; MAX_CONDITIONS];
+        let mut broken = false;
+        for name in &names {
+            let rest = &name[DYNAMIC.len()..];
+            let Some((index_text, part)) = rest.split_once('.') else {
+                self.dynamic_error(messages, errors, name);
+                broken = true;
+                continue;
+            };
+            let Ok(index) = index_text.parse::<usize>() else {
+                self.dynamic_error(messages, errors, name);
+                broken = true;
+                continue;
+            };
+            if index.to_string() != index_text || index >= MAX_CONDITIONS {
+                self.dynamic_error(messages, errors, name);
+                broken = true;
+                continue;
+            }
+            let text = params[name.as_str()].clone();
+            let slot = &mut slots[index];
+            match part {
+                "field" => slot.field = Some(text.trim().to_string()),
+                "op" => slot.op = Some(text.trim().to_string()),
+                "value" => slot.value = Some(text.trim().to_string()),
+                _ => {
+                    self.dynamic_error(messages, errors, name);
+                    broken = true;
+                    continue;
+                }
+            }
+            used[index] = true;
+        }
+        if broken {
+            return;
+        }
+        let Some(last) = used.iter().rposition(|on| *on) else {
+            return;
+        };
+        for index in 0..=last {
+            if !used[index] {
+                self.dynamic_error(messages, errors, &format!("df.{index}"));
+                continue;
+            }
+            let slot = &slots[index];
+            let (Some(key), Some(op)) = (&slot.field, &slot.op) else {
+                self.dynamic_error(messages, errors, &format!("df.{index}"));
+                continue;
+            };
+            if key.is_empty() || op.is_empty() {
+                self.dynamic_error(messages, errors, &format!("df.{index}"));
+                continue;
+            }
+            let Some(field) = self.fields.iter().find(|f| f.key == *key && f.filterable) else {
+                let message = messages.t("errors.invalid", &[("field", key)]);
+                errors.insert(format!("df.{index}.field"), message.into());
+                continue;
+            };
+            match self.dynamic_filter(field, op, slot.value.as_deref().unwrap_or("")) {
+                Some(Dynamic::Apply(filter)) => filters.push((key.clone(), filter)),
+                Some(Dynamic::Skip) => {}
+                None => {
+                    let label = messages.field_label(self, field);
+                    let message = messages.t("errors.invalid", &[("field", &label)]);
+                    errors.insert(format!("df.{index}.op"), message.into());
+                }
+            }
+        }
+    }
+
+    fn dynamic_error(
+        &self,
+        messages: &Messages,
+        errors: &mut Map<String, serde_json::Value>,
+        key: &str,
+    ) {
+        let message = messages.t("errors.invalid", &[("field", key)]);
+        errors.insert(key.to_string(), message.into());
+    }
+
+    /// One condition, or `None` when this field has no such operator or the
+    /// value is not one it accepts. An empty value is skipped.
+    fn dynamic_filter(&self, field: &Field, op: &str, text: &str) -> Option<Dynamic> {
+        if !op_fits(field.kind, op) {
+            return None;
+        }
+        if matches!(op, "null" | "not_null") {
+            return Some(Dynamic::Apply(repo::Filter::Present(op == "not_null")));
+        }
+        if text.is_empty() {
+            return Some(Dynamic::Skip);
+        }
+        let filter = match (how(field.kind)?, op) {
+            (How::Contains, "contains") => Some(repo::Filter::Contains(text.to_string())),
+            (How::Tag, "is") => Some(repo::Filter::Contains(json!(text).to_string())),
+            (How::Equals(_), "is")
+                if field.kind == Kind::BelongsTo && !self.ids_fit(&field.key, text, false) =>
+            {
+                None
+            }
+            (How::Equals(parse), "is") => parse(field, text).map(repo::Filter::Equals),
+            (How::Range, "from" | "to") => {
+                let upper = op == "to";
+                let bound = match field.kind {
+                    Kind::Number | Kind::Money => self.number(field, text)?,
+                    Kind::Date => json!(is_date(text).then_some(text)?),
+                    Kind::Time => json!(time_bound(text, upper)?),
+                    Kind::Datetime => json!(instant(text, upper)?),
+                    _ => return None,
+                };
+                Some(if upper {
+                    repo::Filter::To(bound)
+                } else {
+                    repo::Filter::From(bound)
+                })
+            }
+            _ => None,
+        };
+        filter.map(Dynamic::Apply)
     }
 
     fn column_filter(&self, field: &Field, end: Option<&str>, text: &str) -> Option<repo::Filter> {

@@ -6,11 +6,11 @@ const say = (label: string, count: number) => `${label} (${count})`;
 
 test('keeps the narrowing and drops the page', () => {
   const params = new URLSearchParams(
-    'page=2&per_page=25&sort=name&q=tea&f.status=draft&scope=live&trashed=1&s.name=Hot&date=2026&cards=1&summaries=1',
+    'page=2&per_page=25&sort=name&q=tea&f.status=draft&scope=live&trashed=1&s.name=Hot&date=2026&cards=1&summaries=1&df.0.field=name&df.0.op=contains&df.0.value=tea',
   );
   assert.equal(
     facetSearch(params),
-    'date=2026&f.status=draft&q=tea&s.name=Hot&scope=live&trashed=1',
+    'date=2026&df.0.field=name&df.0.op=contains&df.0.value=tea&f.status=draft&q=tea&s.name=Hot&scope=live&trashed=1',
   );
 });
 

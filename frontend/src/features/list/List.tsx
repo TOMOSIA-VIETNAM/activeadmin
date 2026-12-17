@@ -22,6 +22,8 @@ import { remember } from './browse';
 import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
+import DynamicFilters from './DynamicFilters';
+import { conditionPhrase, needsValue, readConditions, sentValue, writeConditions, MAX_CONDITIONS, type DynamicCondition } from './dynamic';
 import { facetSearch, type FacetCounts } from './facets';
 import { edgeOfDay } from '../../lib/datetime';
 import { recordMessage, t } from '../../lib/i18n';
@@ -111,6 +113,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   // A filter that waits on another one that isn't set is not there: its value is left out.
   const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
   const filters = useMemo(() => shownOnly(waits, chosen), [waits, chosen]);
+  const [conditions, setConditions] = useState<DynamicCondition[]>(() =>
+    resource.dynamic_filters ? readConditions(start) : [],
+  );
   // The tab a list opens on; the trash shows everything.
   const usualScope = (inTrash: boolean) => (inTrash ? '' : (resource.default_scope ?? ''));
   const [scope, setScope] = useState(() => {
@@ -242,6 +247,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         : value;
       all.set(`f.${key}`, sent);
     }
+    writeConditions(all, conditions, (condition) => {
+      const field = resource.fields.find((item) => item.key === condition.field);
+      return sentValue(condition, field?.kind, edgeOfDay);
+    });
     if (scope) all.set('scope', scope);
     if (trashed) all.set('trashed', '1');
     if (date) all.set('date', date);
@@ -265,12 +274,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     if (trashed) kept.set('trashed', '1');
     if (date) kept.set('date', date);
     for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
+    writeConditions(kept, conditions, (condition) => (needsValue(condition.op) ? condition.value : ''));
     return kept;
   };
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, scope, trashed, date, layout]);
+  }, [query, filters, conditions, scope, trashed, date, layout]);
 
   useEffect(() => {
     let stale = false;
@@ -359,14 +369,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, scope, trashed, date, version, interval, related?.url]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
     listing.current++;
     setPicked([]);
     setFound(undefined);
-  }, [query.q, query.columnSearch, filters, scope, trashed, date]);
+  }, [query.q, query.columnSearch, filters, conditions, scope, trashed, date]);
 
   // Until a column is clicked, the list is in the resource's own order.
   const order = query.sort ? readOrder(query.sort) : resource.sort;
@@ -418,6 +428,15 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   };
   const clearAppliedFilters = () => {
     setFilters({});
+    setConditions([]);
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const addCondition = (condition: DynamicCondition) => {
+    setConditions((now) => (now.length >= MAX_CONDITIONS ? now : [...now, condition]));
+    setQuery((c) => ({ ...c, page: 1 }));
+  };
+  const removeCondition = (index: number) => {
+    setConditions((now) => now.filter((_, at) => at !== index));
     setQuery((c) => ({ ...c, page: 1 }));
   };
 
@@ -543,7 +562,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
-  const applied = appliedCount(filters);
+  const applied = appliedCount(filters) + conditions.length;
 
   const displayRows = (
     <Rows
@@ -696,6 +715,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                   {resource.defer_filters && (
                     <button type="submit" className="btn-primary">{t('list.apply_filters')}</button>
                   )}
+                  {resource.dynamic_filters && (
+                    <DynamicFilters
+                      resource={resource}
+                      full={conditions.length >= MAX_CONDITIONS}
+                      onAdd={addCondition}
+                      onError={onError}
+                    />
+                  )}
                 </form>
               </>
             )}
@@ -742,7 +769,20 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         {resource.date_hierarchy && !related && (
           <DateHierarchy resource={resource} date={date} others={apartFromDate()} version={version} onPick={showDate} onError={onError} />
         )}
-        <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
+        <FilterChips
+          resource={resource}
+          fields={filterable}
+          values={filters}
+          conditions={conditions.flatMap((condition, index) => {
+            const field = resource.fields.find((item) => item.key === condition.field);
+            if (!field) return [];
+            return [{ index, label: field.label, text: conditionPhrase(field, condition, t) }];
+          })}
+          onRemove={removeFilters}
+          onRemoveCondition={removeCondition}
+          onClear={clearAppliedFilters}
+          onError={onError}
+        />
         {mapView && data && (
           <Suspense fallback={<p role="status" className="p-3">{t('app.loading')}</p>}>
             <ListMap resource={resource} rows={data.rows} />
