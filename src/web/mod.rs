@@ -154,6 +154,10 @@ pub(crate) fn router(
             post(locks::take).delete(locks::release),
         )
         .route(
+            "/resources/{name}/{id}/has_one/{child}/{key}",
+            get(records::related_one),
+        )
+        .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
         )

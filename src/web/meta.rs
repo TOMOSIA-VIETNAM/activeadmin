@@ -83,6 +83,16 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 })
             })
             .collect();
+        let has_one: Vec<_> = r
+            .has_one
+            .iter()
+            .filter(|link| {
+                readable.iter().any(|other| {
+                    other.name == link.resource
+                        && other.fields.iter().any(|field| field.key == link.key)
+                })
+            })
+            .collect();
         let mut actions = Vec::new();
         let mut row_actions = Vec::new();
         for (at, action) in r.actions.iter().enumerate() {
@@ -264,6 +274,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        metadata["has_one"] = json!(has_one);
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
         if let Some(key) = &r.date_hierarchy {

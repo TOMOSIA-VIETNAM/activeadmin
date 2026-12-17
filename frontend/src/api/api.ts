@@ -220,6 +220,7 @@ export type Resource = {
   sections: { label: string; tab: boolean; side: boolean }[];
   section_nav?: boolean;
   has_many: HasMany[];
+  has_one?: HasMany[];
   after_create?: SaveDestination | null;
   after_update?: SaveDestination | null;
   scopes: { key: string; label: string; columns?: string[] }[];

@@ -160,3 +160,23 @@ Field::many_to_many::<product_tags::Entity, product_tags::ActiveModel>(
 The form shows a checkbox per record, with a search box once there are many. A
 linked record can't be deleted; deleting
 the one that declares the field removes its links.
+
+
+## Has one
+
+```rust
+categories::resource().has_one("profiles", "category_id")
+profiles::resource().field(Field::belongs_to("category_id", "categories", "name").unique())
+```
+
+A has-one panel displays the child's Show fields on the parent's Show and
+Edit pages. It links to the child's Show and Edit pages when authorized.
+When the relationship is empty and creation is allowed, the panel opens
+the child's normal New form with its parent filled in. On the parent's
+New form, save the parent first.
+
+Declare the child's foreign key as an unscoped `unique` belongs-to field,
+and add a database unique constraint on the foreign key so concurrent
+writes cannot create two children. The panel respects target resource
+permissions, field visibility, and row scopes. A linked child that is
+outside the reader's scope prevents adding a second one.
