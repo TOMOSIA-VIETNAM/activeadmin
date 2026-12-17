@@ -133,7 +133,8 @@ export default function App() {
   const page = () => {
     if (at.page === 'dashboard') return <><Crumbs current={t('app.dashboard')} /><Dashboard resources={meta.resources} onError={onError} /></>;
     if (at.page === 'board') {
-      const board = meta.dashboards.find((item) => item.key === at.key)!;
+      const board = meta.dashboards?.find((item) => item.key === at.key);
+      if (!board) return <NotFoundPage />;
       return <><Crumbs current={board.label} /><Dashboard key={board.key} resources={meta.resources} onError={onError} title={board.label} description={board.description} cardsPath={`/admin/api/dashboards/${encodeURIComponent(board.key)}`} /></>;
     }
     if (at.page === 'status') return <StatusPage onError={onError} />;

@@ -287,7 +287,7 @@ export type BreadcrumbLink = { label: string; href: string };
 export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
 /** A dashboard besides the front page. */
 export type PanelDashboard = { key: string; label: string; description: string | null; group: string | null; icon: string | null };
-export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };
