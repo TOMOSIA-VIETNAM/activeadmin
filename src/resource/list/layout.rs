@@ -85,6 +85,20 @@ impl Field {
 }
 
 impl Resource {
+    /// Offer an application-defined layout on this resource's list.
+    #[must_use]
+    pub fn view_type(mut self, key: &str) -> Self {
+        self.view_types.push(key.to_string());
+        self
+    }
+
+    /// Open the list in this previously enabled application layout.
+    #[must_use]
+    pub fn default_view_type(mut self, key: &str) -> Self {
+        self.default_view_type = Some(key.to_string());
+        self
+    }
+
     /// Override the station's row control layout for this resource.
     #[must_use]
     pub fn row_controls(mut self, controls: RowControls) -> Self {

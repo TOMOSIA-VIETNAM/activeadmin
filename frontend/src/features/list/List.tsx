@@ -6,6 +6,7 @@ import FilterChips from './FilterChips';
 import Heading from './Heading';
 import Pager from './Pager';
 import Rows from './Rows';
+import CustomListView from './CustomListView';
 import { cardColumns, useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
@@ -42,7 +43,6 @@ import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } fr
 
 const ListMap = lazy(() => import('./ListMap'));
 
-type Layout = 'table' | 'grid' | 'map';
 type Props = {
   resource: Resource;
   headingInPanel?: boolean;
@@ -64,10 +64,12 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [loading, setLoading] = useState(true);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
-  const defaultLayout = resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table';
-  const [layout, setLayout] = useState<Layout>(() => {
+  const custom = resource.custom_views?.items ?? [];
+  const defaultLayout = resource.custom_views?.default ?? (resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
+  const [layout, setLayout] = useState(() => {
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
+      || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
   });
   const [search, setSearch] = useState(start.get('q') ?? '');
@@ -252,7 +254,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map) && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
@@ -512,13 +514,64 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const offerMap = !!resource.map && !related && !trashed;
   const grid = offerGrid && layout === 'grid';
   const mapView = offerMap && layout === 'map';
-  const layouts: Layout[] = ['table'];
-  if (offerGrid) layouts.push('grid');
-  if (offerMap) layouts.push('map');
+  const layouts = [{ key: 'table', label: t('list.view_table') }];
+  if (offerGrid) layouts.push({ key: 'grid', label: t('list.view_grid') });
+  if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
+  if (!related && !trashed) layouts.push(...custom);
+  const customView = !related && !trashed && custom.find((item) => item.key === layout);
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
   const applied = appliedCount(filters);
+
+  const displayRows = (
+    <Rows
+      {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
+      grid={grid}
+      scoped={scopedColumns !== undefined}
+      trail={related?.trail}
+      rows={data?.rows}
+      summaries={hidden.size ? undefined : data?.summaries}
+      onDistribution={hidden.size ? undefined : setDistribution}
+      onSort={sortBy}
+      selection={selectable ? {
+        ids: selected,
+        all: allSelected,
+        toggle,
+        togglePage: () => setPicked((chosen) => pick(chosen, rows, !allSelected)),
+      } : undefined}
+      onForget={forget}
+      onRemove={remove}
+      columnSearch={columnDraft}
+      onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
+      onSaved={() => setVersion((v) => v + 1)}
+      onActionDone={refreshAfterAction}
+      rowAction={association ? (row) => (row._can ?? resource.can).update
+        && !row._held_by && !row._locked?.includes(association.key) && !row._hidden?.includes(association.key)
+        && <button type="button" className="btn-icon w-auto px-2 pointer-coarse:w-auto"
+          aria-label={t('related_panel.detach_record', { id: row.id })} onClick={() => detach(row)}>
+          {t('related_panel.detach')}
+        </button> : undefined}
+      empty={(
+        <div className="px-4 py-12 text-center text-slate-500">
+          {resource.empty_state && !narrowed && !trashed ? (
+            <>
+              <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
+              {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
+              <div className="mt-3" />
+            </>
+          ) : (
+            <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+          )}
+          {narrowed ? (
+            <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
+          ) : (
+            canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
+          )}
+        </div>
+      )}
+    />
+  );
 
   return (
     <>
@@ -547,9 +600,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
         layoutMenu={layouts.length > 1 ? (
           <div role="group" className="flex gap-1" aria-label={t('list.layout')}>
-            {layouts.map((mode) => <button type="button" key={mode}
-              className={layout === mode ? 'btn-primary' : 'btn'} aria-pressed={layout === mode}
-              onClick={() => setLayout(mode)}>{t(`list.view_${mode}`)}</button>)}
+            {layouts.map(({ key, label }) => <button type="button" key={key}
+              className={layout === key ? 'btn-primary' : 'btn'} aria-pressed={layout === key}
+              onClick={() => setLayout(key)}>{label}</button>)}
           </div>
         ) : undefined}
         columnsMenu={mayChoose && !grid ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
@@ -668,52 +721,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           </Suspense>
         )}
         {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
-        <Rows
-          {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
-          grid={grid}
-          scoped={scopedColumns !== undefined}
-          trail={related?.trail}
-          rows={data?.rows}
-          summaries={hidden.size ? undefined : data?.summaries}
-          onDistribution={hidden.size ? undefined : setDistribution}
-          onSort={sortBy}
-          selection={selectable ? {
-            ids: selected,
-            all: allSelected,
-            toggle,
-            togglePage: () => setPicked((chosen) => pick(chosen, rows, !allSelected)),
-          } : undefined}
-          onForget={forget}
-          onRemove={remove}
-          columnSearch={columnDraft}
-          onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
-          onSaved={() => setVersion((v) => v + 1)}
-          onActionDone={refreshAfterAction}
-          rowAction={association ? (row) => (row._can ?? resource.can).update
-            && !row._held_by && !row._locked?.includes(association.key) && !row._hidden?.includes(association.key)
-            && <button type="button" className="btn-icon w-auto px-2 pointer-coarse:w-auto"
-              aria-label={t('related_panel.detach_record', { id: row.id })} onClick={() => detach(row)}>
-              {t('related_panel.detach')}
-            </button> : undefined}
-          empty={(
-            <div className="px-4 py-12 text-center text-slate-500">
-              {resource.empty_state && !narrowed && !trashed ? (
-                <>
-                  <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
-                  {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
-                  <div className="mt-3" />
-                </>
-              ) : (
-                <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
-              )}
-              {narrowed ? (
-                <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
-              ) : (
-                canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
-              )}
-            </div>
-          )}
-        />
+        {customView && data ? (
+          <CustomListView key={customView.key} kind={customView.key} resource={resource.name} data={data}>
+            {displayRows}
+          </CustomListView>
+        ) : displayRows}
         {data && (
           <Pager
             resource={resource}

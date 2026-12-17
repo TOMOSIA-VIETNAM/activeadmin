@@ -47,6 +47,7 @@ mod copyable;
 mod country;
 mod counts;
 mod csp;
+mod custom_views;
 mod date_hierarchy;
 mod datetime;
 mod deferred_filters;

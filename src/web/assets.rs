@@ -53,6 +53,8 @@ const REGISTRY: &str = "window.stationmaster = {
   field(name, component) { this.fields[name] = component; },
   pages: {},
   page(key, page) { this.pages[key] = page; },
+  views: Object.create(null),
+  view(key, view) { this.views[key] = view; },
 };
 ";
 

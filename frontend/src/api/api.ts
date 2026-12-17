@@ -223,6 +223,7 @@ export type Resource = {
   mobile_card?: string[] | null;
   grid?: { default: boolean } | null;
   map?: { default: boolean } | null;
+  custom_views?: { items: { key: string; label: string }[]; default: string | null };
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */

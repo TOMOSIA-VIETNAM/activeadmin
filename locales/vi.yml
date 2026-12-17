@@ -241,6 +241,7 @@ lock:
   take_over: Tiếp quản
   locked_by: "%{name} đang sửa"
 list:
+  custom_view_unavailable: Không thể hiển thị kiểu xem tùy chỉnh này.
   layout: Bố cục danh sách
   view_grid: Lưới
   view_table: Bảng
