@@ -381,6 +381,10 @@ form:
   markdown_empty: Chưa có gì để xem trước
   remove_tag: "Gỡ %{tag}"
   type_to_search: Gõ để tìm…
+  dual_available: Có sẵn
+  dual_chosen: Đã chọn
+  dual_add: Thêm các mục đã chọn
+  dual_remove: Bỏ các mục đã chọn
   no_matches: Không tìm thấy
   match_count: "Số kết quả: %{count}"
   uploading: Đang tải lên…

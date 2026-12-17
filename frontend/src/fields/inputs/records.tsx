@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { selectedReference } from '../values/reference';
 import type { Id } from '../../api/api';
-import { useChoices, useMatches, useNamed } from '../values/choices';
+import { nameOf, useChoices, useMatches, useNamed } from '../values/choices';
 import { t } from '../../lib/i18n';
 import Icon from '../../components/Icon';
 import RecordSelect from '../widgets/RecordSelect';
@@ -116,4 +116,67 @@ function Checks({ field, value, onChange, choicesUrl, onError }: InputProps) {
   );
 }
 
-export const manyToMany: Take = (props) => <Checks {...props} />;
+/**
+ * Two lists, Available and Chosen. Available is searched on the server, so it
+ * suits a table too large to tick through. Each list is a native multiple
+ * select: arrow keys and Shift or Ctrl pick several, and the buttons (or a
+ * double click) move what is picked.
+ */
+function DualList({ field, value, onChange, choicesUrl, onError }: InputProps) {
+  const { first } = useChoices(choicesUrl, onError);
+  const [text, setText] = useState('');
+  const matches = useMatches(choicesUrl, text, onError);
+  const [toAdd, setToAdd] = useState<string[]>([]);
+  const [toRemove, setToRemove] = useState<string[]>([]);
+  const chosen = (Array.isArray(value) ? value : []).map(String);
+  const name = useNamed(choicesUrl, first ? chosen : [], [...(first ?? []), ...(matches ?? [])], onError);
+
+  if (!first) return <p className="py-2 text-sm text-slate-400">{t('app.loading')}</p>;
+  const available = (matches ?? first).filter((c) => !chosen.includes(String(c.id)));
+  const picked = (e: React.ChangeEvent<HTMLSelectElement>) => [...e.target.selectedOptions].map((o) => o.value);
+  const add = (ids: string[]) => {
+    onChange([...chosen, ...ids.filter((id) => !chosen.includes(id))]);
+    setToAdd([]);
+  };
+  const remove = (ids: string[]) => {
+    onChange(chosen.filter((id) => !ids.includes(id)));
+    setToRemove([]);
+  };
+  const list = 'input h-48 w-full';
+  return (
+    <div id={field.key} className="grid gap-2 md:grid-cols-[1fr_auto_1fr] md:items-center">
+      <div className="space-y-1">
+        <label htmlFor={`${field.key}-available`} className="text-sm">{t('form.dual_available')}</label>
+        <input
+          type="search"
+          className="input"
+          aria-label={`${field.label}: ${t('form.type_to_search')}`}
+          placeholder={t('form.type_to_search')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+        />
+        <select id={`${field.key}-available`} multiple className={list} value={toAdd} onChange={(e) => setToAdd(picked(e))}>
+          {available.map((c) => (
+            <option key={String(c.id)} value={String(c.id)} onDoubleClick={() => add([String(c.id)])}>{nameOf(c)}</option>
+          ))}
+        </select>
+        {matches?.length === 0 && <p className="text-sm text-slate-400">{t('form.no_matches')}</p>}
+      </div>
+      <div className="flex gap-2 md:flex-col">
+        <button type="button" className="btn" disabled={!toAdd.length} onClick={() => add(toAdd)}>{t('form.dual_add')} →</button>
+        <button type="button" className="btn" disabled={!toRemove.length} onClick={() => remove(toRemove)}>← {t('form.dual_remove')}</button>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={`${field.key}-chosen`} className="text-sm">{t('form.dual_chosen')} ({chosen.length})</label>
+        <select id={`${field.key}-chosen`} multiple className={`${list} md:mt-[2.375rem]`} value={toRemove} onChange={(e) => setToRemove(picked(e))}>
+          {chosen.map((id) => (
+            <option key={id} value={id} onDoubleClick={() => remove([id])}>{name(id)}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+export const manyToMany: Take = (props) => (props.field.dual_list ? <DualList {...props} /> : <Checks {...props} />);

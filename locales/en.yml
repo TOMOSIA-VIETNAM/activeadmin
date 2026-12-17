@@ -381,6 +381,10 @@ form:
   remove_tag: "Remove %{tag}"
   leave: Leave without saving? Your changes will be lost.
   type_to_search: Type to search…
+  dual_available: Available
+  dual_chosen: Chosen
+  dual_add: Add the selected
+  dual_remove: Remove the selected
   no_matches: Nothing matches
   match_count: "Matches: %{count}"
   uploading: Uploading…

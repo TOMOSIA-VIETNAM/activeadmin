@@ -73,6 +73,8 @@ export type Field = {
   sortable: boolean;
   searchable: boolean;
   searchable_individually?: boolean;
+  /** A many-to-many picked from Available and Chosen lists. */
+  dual_list?: boolean;
   filterable: boolean;
   /** Whether its filter takes several options, separated by commas. */
   filter_many: boolean;

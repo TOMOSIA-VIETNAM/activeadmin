@@ -62,6 +62,16 @@ impl Field {
         field
     }
 
+    /// Pick the linked records from two lists, **Available** and **Chosen**,
+    /// instead of a list of checkboxes. Available is searched on the server,
+    /// so it suits a table too large to list. Only on a
+    /// [`many_to_many`](Field::many_to_many) field that is on the form.
+    #[must_use]
+    pub fn dual_list(mut self) -> Self {
+        self.dual_list = true;
+        self
+    }
+
     /// Browse linked records in a paginated table on the record's Show page.
     #[must_use]
     pub fn as_association_table(mut self) -> Self {

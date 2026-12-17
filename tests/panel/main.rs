@@ -55,6 +55,7 @@ mod discover;
 mod discreet;
 mod display;
 mod drafts;
+mod dual_list;
 mod duplicate;
 mod edit_locks;
 mod editor_links;

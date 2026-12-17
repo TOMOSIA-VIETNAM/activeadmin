@@ -35,6 +35,19 @@ impl Resource {
         {
             return Err("an association table belongs on a resource Show page".into());
         }
+        if let Some(field) = self
+            .fields
+            .iter()
+            .chain(self.actions.iter().flat_map(|action| &action.fields))
+            .find(|field| {
+                field.dual_list && (field.kind != Kind::ManyToMany || field.association_table)
+            })
+        {
+            return Err(format!(
+                "field `{}`: `dual_list` needs a many_to_many field that is on the form",
+                field.key
+            ));
+        }
         self.check_extended_options()?;
         self.check_field_orders()?;
         self.check_hidden_inputs()?;
