@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Dashboard, Menu, Page, Resource, RowControls,
+    web, Card, Dashboard, Menu, MenuBar, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -74,6 +74,10 @@ pub struct Station {
     pub(crate) pages: Vec<Page>,
     /// Set by [`Station::menu`]. Absent, the menu is built from each resource.
     pub(crate) menu: Option<Menu>,
+    /// Set by [`Station::profile_menu`].
+    pub(crate) profile_menu: Option<MenuBar>,
+    /// Set by [`Station::header_menu`].
+    pub(crate) header_menu: Option<MenuBar>,
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
@@ -132,6 +136,8 @@ impl Station {
             dashboards: Vec::new(),
             pages: Vec::new(),
             menu: None,
+            profile_menu: None,
+            header_menu: None,
             breadcrumbs: None,
             scripts: Vec::new(),
             view_types: Vec::new(),
@@ -391,6 +397,34 @@ impl Station {
     #[must_use]
     pub fn menu(mut self, menu: Menu) -> Self {
         self.menu = Some(menu);
+        self
+    }
+
+    /// Links in the account menu, above the language and sign-out. Sign-out
+    /// stays. A link someone may not see is left out.
+    ///
+    /// ```ignore
+    /// .profile_menu(
+    ///     MenuBar::new().link("Account", "/account", MenuTarget::Here),
+    /// )
+    /// ```
+    #[must_use]
+    pub fn profile_menu(mut self, menu: MenuBar) -> Self {
+        self.profile_menu = Some(menu);
+        self
+    }
+
+    /// Links along the top of the page, in this order. An `http` link opens
+    /// in a new tab.
+    ///
+    /// ```ignore
+    /// .header_menu(
+    ///     MenuBar::new().link("Docs", "https://example.com", MenuTarget::External),
+    /// )
+    /// ```
+    #[must_use]
+    pub fn header_menu(mut self, menu: MenuBar) -> Self {
+        self.header_menu = Some(menu);
         self
     }
 

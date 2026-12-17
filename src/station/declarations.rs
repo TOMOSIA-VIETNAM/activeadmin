@@ -4,7 +4,7 @@
 //! Each check says what is wrong, in words that name the field or action; the
 //! one place that knows which resource it was found in adds that.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use loco_rs::{Error, Result};
 
@@ -244,9 +244,9 @@ impl Station {
     }
 
     fn check_menu(&self) -> Result<()> {
-        let Some(menu) = &self.menu else {
+        if self.menu.is_none() && self.profile_menu.is_none() && self.header_menu.is_none() {
             return Ok(());
-        };
+        }
         let resources = self
             .resources
             .iter()
@@ -258,8 +258,32 @@ impl Station {
             .iter()
             .map(|board| board.key.as_str())
             .collect();
-        menu.check(&resources, &pages, &dashboards)
-            .map_err(|error| Error::Message(format!("admin station: {error}")))
+        let mut actions: HashMap<&str, HashSet<&str>> = HashMap::new();
+        for resource in &self.resources {
+            actions.insert(
+                resource.name.as_str(),
+                resource
+                    .actions
+                    .iter()
+                    .filter(|action| action.standalone)
+                    .map(|action| action.key.as_str())
+                    .collect(),
+            );
+        }
+        let mut hotkeys = HashSet::new();
+        if let Some(menu) = &self.menu {
+            menu.check(&resources, &pages, &dashboards, &actions, &mut hotkeys)
+                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+        }
+        if let Some(menu) = &self.profile_menu {
+            menu.check("profile", &mut hotkeys)
+                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+        }
+        if let Some(menu) = &self.header_menu {
+            menu.check("header", &mut hotkeys)
+                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+        }
+        Ok(())
     }
 
     fn check_roles(&self) -> Result<()> {

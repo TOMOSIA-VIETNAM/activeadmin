@@ -304,11 +304,15 @@ export type BreadcrumbLink = { label: string; href: string };
 export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
 /** A dashboard besides the front page. */
 export type PanelDashboard = { key: string; label: string; description: string | null; group: string | null; icon: string | null };
-/** One declared sidebar entry: a heading, or a link that stands on its own. */
-export type MenuRef = { resource?: string; page?: string; dashboard?: string; label?: string; href?: string; external?: boolean };
-export type MenuSection = { key: string; label: string; collapsed?: boolean; items: MenuRef[] };
+/** One declared sidebar entry: a heading's item, a nested group, or a link on its own. */
+export type MenuRef = {
+  resource?: string; page?: string; dashboard?: string; label?: string; href?: string; external?: boolean;
+  icon?: string | null; color?: Tone; hotkey?: string; action?: string; slot?: string;
+  group?: boolean; key?: string; collapsed?: boolean; items?: MenuRef[];
+};
+export type MenuSection = { key: string; label: string; icon?: string | null; collapsed?: boolean; items: MenuRef[] };
 export type MenuNode = MenuSection | MenuRef;
-export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[] };
+export type Meta = { title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };

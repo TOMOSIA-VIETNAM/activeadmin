@@ -2,7 +2,9 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Action, Card, Dashboard, Menu, MenuTarget, Page, Station};
+use stationmaster::{
+    Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Station,
+};
 
 use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
 
@@ -110,6 +112,92 @@ async fn a_declared_menu_keeps_its_order_links_and_folds() {
 }
 
 #[tokio::test]
+async fn a_menu_nests_groups_actions_and_the_other_bars() {
+    let app = App {
+        router: Station::new("Test")
+            .resource(
+                products_resource().action(
+                    CustomAction::with_result("export", "Export", |_| async {
+                        Ok(ActionResult::success("Done"))
+                    })
+                    .standalone(),
+                ),
+            )
+            .resource(categories_resource())
+            .page(Page::new("reports", "Reports"))
+            .script("stationmaster.page('reports', { render() {} });")
+            .menu(Menu::new().section("Shop", |section| {
+                section
+                    .icon("store")
+                    .group("Catalog", |group| {
+                        group
+                            .resource("products")
+                            .icon("box")
+                            .color("success")
+                            .hotkey("g p")
+                            .with(|items| {
+                                items.link("Published", "/admin/products", MenuTarget::Here)
+                            })
+                            .action("products", "export")
+                            .slot("note")
+                    })
+                    .page("reports")
+            }))
+            .profile_menu(
+                MenuBar::new()
+                    .link("Account", "/account", MenuTarget::Here)
+                    .icon("user"),
+            )
+            .header_menu(
+                MenuBar::new()
+                    .link("Docs", "https://example.com/docs", MenuTarget::External)
+                    .hotkey("g d"),
+            )
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(
+        meta["menu"],
+        json!([{
+            "key": "Shop",
+            "label": "Shop",
+            "icon": "store",
+            "items": [
+                {
+                    "group": true,
+                    "key": "Catalog",
+                    "label": "Catalog",
+                    "items": [
+                        {
+                            "resource": "products",
+                            "icon": "box",
+                            "color": "success",
+                            "hotkey": "g p",
+                            "items": [{ "label": "Published", "href": "/admin/products", "external": false }]
+                        },
+                        { "resource": "products", "action": "export" },
+                        { "slot": "note" }
+                    ]
+                },
+                { "page": "reports" }
+            ]
+        }]),
+        "{}",
+        meta["menu"]
+    );
+    assert_eq!(
+        meta["profile"],
+        json!([{ "label": "Account", "href": "/account", "external": false, "icon": "user" }])
+    );
+    assert_eq!(
+        meta["header"],
+        json!([{ "label": "Docs", "href": "https://example.com/docs", "external": true, "hotkey": "g d" }])
+    );
+}
+
+#[tokio::test]
 async fn a_bad_menu_is_refused_at_mount() {
     let ctx = context().await;
     let base = || {
@@ -144,6 +232,42 @@ async fn a_bad_menu_is_refused_at_mount() {
         (
             Menu::new().link("Help", "https://example.com", MenuTarget::Here),
             "needs a path starting with /",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.hotkey("g")),
+            "hotkey must follow a menu item",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.resource("products").color("teal")),
+            "not a panel tone",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.resource("products").hotkey("Go")),
+            "needs one to three letters or digits",
+        ),
+        (
+            Menu::new().section("Shop", |section| {
+                section.group("Inner", |group| {
+                    group.group("Deeper", |deeper| deeper.resource("products"))
+                })
+            }),
+            "cannot sit inside a group",
+        ),
+        (
+            Menu::new().section("Shop", |section| {
+                section
+                    .group("Catalog", |group| group.resource("products"))
+                    .icon("box")
+            }),
+            "cannot have an icon",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.action("products", "export")),
+            "not standalone",
+        ),
+        (
+            Menu::new().section("Shop", |section| section.slot("")),
+            "menu slot needs a key",
         ),
     ] {
         let error = base()

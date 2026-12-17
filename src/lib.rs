@@ -53,7 +53,7 @@ pub use csp::Csp;
 pub use dashboard::Dashboard;
 pub use editor::Editor;
 pub use id::Id;
-pub use menu::{Menu, MenuTarget};
+pub use menu::{Menu, MenuBar, MenuTarget};
 pub use page::{Page, PageRequest};
 pub use resource::relations::Nested;
 pub use resource::GridCard;

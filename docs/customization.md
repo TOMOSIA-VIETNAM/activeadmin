@@ -533,30 +533,67 @@ removing its pages.
 To choose the order, add outside links, or start a heading folded:
 
 ```rust
-use stationmaster::{Menu, MenuTarget, Station};
+use stationmaster::{Menu, MenuBar, MenuTarget, Station};
 
-Station::new("Shop").menu(
-    Menu::new()
-        .section("Shop", |section| {
-            section.resource("products").page("reports").collapsed()
-        })
-        .link("Docs", "https://example.com/docs", MenuTarget::External)
-        .visible(|_ctx, pid| async move { pid == "admin" }),
-)
+Station::new("Shop")
+    .menu(
+        Menu::new()
+            .section("Shop", |section| {
+                section
+                    .icon("store")
+                    .group("Catalog", |group| {
+                        group
+                            .resource("products")
+                            .icon("box")
+                            .color("success")
+                            .hotkey("g p")
+                            .with(|items| {
+                                items.link("Published", "/admin/products", MenuTarget::Here)
+                            })
+                            .action("products", "export")
+                    })
+                    .collapsed()
+            })
+            .link("Docs", "https://example.com/docs", MenuTarget::External)
+            .visible(|_ctx, pid| async move { pid == "admin" }),
+    )
+    .profile_menu(MenuBar::new().link("Account", "/account", MenuTarget::Here))
+    .header_menu(
+        MenuBar::new().link("Docs", "https://example.com/docs", MenuTarget::External),
+    )
 ```
 
 A heading starts open. `.collapsed()` starts it folded; the browser remembers
 what each person opens or closes after that, and the heading of the page they
-are on stays open. `.visible` after an item hides that item. After a section
-or a top-level link, it hides the whole thing. A heading with nothing left
-that this person may see is left out.
+are on stays open. A `.group` folds on its own and cannot contain another
+group. `.with` nests items under the preceding link, resource, page or
+dashboard; the parent stays a link to its own page, and those items do not
+nest again.
 
-Someone who may not read a resource, or open a page or dashboard, does not
-see that item. The page itself is unchanged: a missing menu entry is not a
-lock. Translate a heading with `groups.Shop` and a link's words with
-`menu.Docs`. `mount` refuses an empty menu, a repeated resource, page or
-dashboard, a link that is not an `http`/`https` address or a path starting
-with `/`, and `.visible` with nothing before it.
+`.icon` before any item is the heading's picture. After an item, it is that
+item's, and it replaces the resource's own icon. `.color` tints that icon
+with a panel tone: `neutral`, `info`, `success`, `warning` or `danger`.
+`.hotkey("g p")` is g, then p, from anywhere that is not a text field. The
+same shortcut cannot be used twice.
+
+`.action` runs a resource's standalone action in the same dialog the list
+uses. `.slot` is a place the app's script draws, registered like a
+[slot](#slots) under `window.stationmaster.slots`.
+`.visible` after an item hides that item. After a section or a top-level
+link, it hides the whole thing. A heading with nothing left that this person
+may see is left out.
+
+Someone who may not read a resource, open a page or dashboard, or run an
+action, does not see that item. The page itself is unchanged: a missing menu
+entry is not a lock. Translate a heading with `groups.Shop` and a link's
+words with `menu.Docs`. `mount` refuses an empty menu, a repeated resource,
+page, dashboard or shortcut, a group inside a group, a link that is not an
+`http`/`https` address or a path starting with `/`, a color that is not a
+tone, and `.visible` with nothing before it.
+
+`.profile_menu` adds links to the account menu, above the language and
+sign-out. `.header_menu` adds links along the top of the page. Both hold
+links only.
 
 ## What the panel remembers
 

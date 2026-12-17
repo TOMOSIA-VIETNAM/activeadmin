@@ -14,12 +14,16 @@ export type Place =
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null; menu?: { resource?: string; items?: { resource?: string }[] }[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
+type MenuHome = { resource?: string; items?: MenuHome[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
 
-function menuHome(menu: NonNullable<Known['menu']>): string | undefined {
+function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
-    const found = (entry.items ?? [entry]).find((item) => item.resource);
-    if (found?.resource) return found.resource;
+    if (entry.resource) return entry.resource;
+    if (entry.items) {
+      const found = menuHome(entry.items);
+      if (found) return found;
+    }
   }
 }
 
