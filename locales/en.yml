@@ -312,6 +312,15 @@ list:
   in_trash: This record is in the trash.
   viewing_trash: You are looking at records in the trash.
   leave_trash: "Back to %{resource}"
+nested:
+  add: "Add to %{resource}"
+  new: New record
+  remove: Remove
+  undo: Undo removal
+  pending_delete: This record will be removed when you save.
+  more: "Showing the first %{limit} related records."
+  invalid: The related records are invalid.
+  limit: Too many related records were submitted.
 association_table:
   attach: Attach an existing record
   edit: Edit link

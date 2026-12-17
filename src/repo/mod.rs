@@ -221,6 +221,22 @@ pub(crate) trait Repo: Send + Sync {
         db: &DatabaseConnection,
         input: Map<String, Value>,
         rows: &Rows,
+    ) -> Result<Option<Value>, DbErr> {
+        let transaction = db.begin().await?;
+        let saved = self.create_in(&transaction, input, rows).await?;
+        if saved.is_some() {
+            transaction.commit().await?;
+        } else {
+            transaction.rollback().await?;
+        }
+        Ok(saved)
+    }
+    /// Insert within a caller's transaction. A refused row requires rollback.
+    async fn create_in(
+        &self,
+        transaction: &DatabaseTransaction,
+        input: Map<String, Value>,
+        rows: &Rows,
     ) -> Result<Option<Value>, DbErr>;
     /// Save only if every column in `expected` still holds the given value.
     async fn update(
@@ -296,7 +312,13 @@ pub(crate) trait Links: Send + Sync {
     /// The `(owner, other)` pairs of these owners.
     async fn of(&self, db: &DatabaseConnection, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr>;
     /// Make `owner` linked to exactly `others`.
-    async fn set(&self, db: &DatabaseConnection, owner: Id, others: &[Id]) -> Result<(), DbErr>;
+    async fn set(&self, db: &DatabaseConnection, owner: Id, others: &[Id]) -> Result<(), DbErr> {
+        let transaction = db.begin().await?;
+        self.set_in(&transaction, owner, others).await?;
+        transaction.commit().await
+    }
+    async fn set_in(&self, db: &DatabaseTransaction, owner: Id, others: &[Id])
+        -> Result<(), DbErr>;
     /// Remove every link `owner` holds.
     async fn clear(&self, db: &DatabaseTransaction, owner: Id) -> Result<(), DbErr>;
     /// How many rows link to `other`.

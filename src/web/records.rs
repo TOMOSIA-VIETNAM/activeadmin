@@ -209,6 +209,48 @@ async fn related_query<'a>(
     Ok((child, query))
 }
 
+pub(super) async fn nested_rows(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+) -> Result<Json<Value>, Error> {
+    let parent = admin.resource(&state, &name, Action::Read).await?;
+    let options = parent
+        .has_many
+        .iter()
+        .find(|relation| relation.resource == child && relation.key == key)
+        .and_then(|relation| relation.nested)
+        .ok_or(Error::NotFound)?;
+    let (resource, mut query) =
+        related_query(&admin, &state, &name, &id, &child, &key, &HashMap::new()).await?;
+    admin
+        .actor(&state)
+        .through_query(&resource, &mut query)
+        .await?;
+    let mut rows = resource
+        .repo
+        .rows(&state.ctx.db, &query, 0, u64::from(options.limit) + 1)
+        .await?;
+    let more = rows.len() > usize::from(options.limit);
+    rows.truncate(usize::from(options.limit));
+    let can = allowed(&admin, &state, &resource, &rows).await;
+    relations::load_links_for(&state.ctx.db, &resource, &mut rows, false).await?;
+    add_labels(&admin, &state, &resource, &mut rows).await?;
+    admin
+        .actor(&state)
+        .load_through(&resource, &mut rows)
+        .await?;
+    let mut rows = rows
+        .into_iter()
+        .map(|row| present(&resource, row, View::Show))
+        .collect::<Vec<_>>();
+    for (row, can) in rows.iter_mut().zip(can) {
+        row["_can"] = can;
+    }
+    super::locks::mark(&admin, &state, &resource, &mut rows).await?;
+    Ok(Json(json!({ "rows": rows, "more": more })))
+}
+
 /// What a list page asks for: page, search, sorting, filters and scope.
 pub(super) fn list_query(
     lang: &Lang,

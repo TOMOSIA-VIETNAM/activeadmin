@@ -149,7 +149,7 @@ export type Field = {
 
 type SaveDestination = 'index' | 'show' | 'edit' | { path: string };
 
-export type HasMany = { resource: string; key: string; lazy?: boolean; attachable?: boolean };
+export type HasMany = { resource: string; key: string; lazy?: boolean; attachable?: boolean; nested?: { limit: number } };
 export type CustomAction = {
   icon?: string;
   group?: number;

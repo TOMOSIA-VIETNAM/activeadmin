@@ -8,7 +8,7 @@ use sea_orm::{
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
     IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
-    QueryTrait, Select, TransactionTrait, TryIntoModel,
+    QueryTrait, Select, TryIntoModel,
 };
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
@@ -731,9 +731,9 @@ where
             .await
     }
 
-    async fn create(
+    async fn create_in(
         &self,
-        db: &DatabaseConnection,
+        transaction: &DatabaseTransaction,
         input: Map<String, Value>,
         rows: &Rows,
     ) -> Result<Option<Value>, DbErr> {
@@ -741,17 +741,14 @@ where
         for (column, value) in values::<E, A>(input, None)? {
             active.set(column, value);
         }
-        let transaction = db.begin().await?;
-        let row = to_json(&active.insert(&transaction).await?)?;
+        let row = to_json(&active.insert(transaction).await?)?;
         if !matches!(rows, Rows::All) {
             let id = Id::from_json(&row["id"])
                 .ok_or_else(|| DbErr::Custom("the new row has no id".into()))?;
-            if one::<E, _>(&transaction, id, rows).await?.is_none() {
-                transaction.rollback().await?;
+            if one::<E, _>(transaction, id, rows).await?.is_none() {
                 return Ok(None);
             }
         }
-        transaction.commit().await?;
         Ok(Some(row))
     }
 
@@ -776,6 +773,9 @@ where
         if expected.iter().any(|(name, value)| before[name] != *value) {
             return Ok(Written::Stale);
         }
+        if input.is_empty() {
+            return Ok(Written::Saved(before));
+        }
         let mut active: A = model.into_active_model();
         for (column, value) in values::<E, A>(input, Some(before))? {
             active.set(column, value);
@@ -788,7 +788,8 @@ where
     }
 
     async fn delete(&self, db: &DatabaseTransaction, id: Id, rows: &Rows) -> Result<bool, DbErr> {
-        let Some(model) = one::<E, _>(db, id, rows).await? else {
+        let select = within(E::find().filter(column::<E>("id")?.eq(id)), rows).lock_exclusive();
+        let Some(model) = select.one(db).await? else {
             return Ok(false);
         };
         let active: A = model.into_active_model();
@@ -809,6 +810,28 @@ where
 {
     fn for_owner(&self, owner: Id) -> Result<Select<E>, DbErr> {
         Ok(E::find().filter(column::<E>(&self.owner)?.eq(owner)))
+    }
+
+    async fn pairs(&self, db: &impl ConnectionTrait, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr>
+    where
+        E::Model: Serialize + Send + Sync,
+    {
+        let rows = E::find()
+            .filter(column::<E>(&self.owner)?.is_in(owners.iter().copied()))
+            .order_by(column::<E>(&self.other)?, Order::Asc)
+            .all(db)
+            .await?;
+        let mut pairs = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let row = to_json(row)?;
+            if let (Some(owner), Some(other)) = (
+                Id::from_json(&row[&self.owner]),
+                Id::from_json(&row[&self.other]),
+            ) {
+                pairs.push((owner, other));
+            }
+        }
+        Ok(pairs)
     }
 }
 
@@ -913,37 +936,31 @@ where
     }
 
     async fn of(&self, db: &DatabaseConnection, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr> {
-        let rows = E::find()
-            .filter(column::<E>(&self.owner)?.is_in(owners.iter().copied()))
-            .order_by(column::<E>(&self.other)?, Order::Asc)
-            .all(db)
-            .await?;
-        let mut pairs = Vec::with_capacity(rows.len());
-        for row in &rows {
-            let row = to_json(row)?;
-            if let (Some(owner), Some(other)) = (
-                Id::from_json(&row[&self.owner]),
-                Id::from_json(&row[&self.other]),
-            ) {
-                pairs.push((owner, other));
-            }
-        }
-        Ok(pairs)
+        self.pairs(db, owners).await
     }
 
-    async fn set(&self, db: &DatabaseConnection, owner: Id, others: &[Id]) -> Result<(), DbErr> {
-        let current: Vec<Id> = self.of(db, &[owner]).await?.iter().map(|p| p.1).collect();
+    async fn set_in(
+        &self,
+        db: &DatabaseTransaction,
+        owner: Id,
+        others: &[Id],
+    ) -> Result<(), DbErr> {
+        let current: Vec<Id> = self
+            .pairs(db, &[owner])
+            .await?
+            .iter()
+            .map(|p| p.1)
+            .collect();
         let removed: Vec<Id> = current
             .iter()
             .copied()
             .filter(|id| !others.contains(id))
             .collect();
-        let transaction = db.begin().await?;
         if !removed.is_empty() {
             E::delete_many()
                 .filter(column::<E>(&self.owner)?.eq(owner))
                 .filter(column::<E>(&self.other)?.is_in(removed))
-                .exec(&transaction)
+                .exec(db)
                 .await?;
         }
         for other in others.iter().filter(|id| !current.contains(id)) {
@@ -954,9 +971,9 @@ where
             for (column, value) in values::<E, A>(input, None)? {
                 active.set(column, value);
             }
-            active.insert(&transaction).await?;
+            active.insert(db).await?;
         }
-        transaction.commit().await
+        Ok(())
     }
 
     async fn clear(&self, db: &DatabaseTransaction, owner: Id) -> Result<(), DbErr> {

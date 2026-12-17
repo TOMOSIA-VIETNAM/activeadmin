@@ -27,20 +27,7 @@ impl<'a> Actor<'a> {
         }
         // Refuse to leave other rows pointing at nothing.
         let all = &self.station.resources;
-        let used = relations::used_by(&self.ctx.db, all, target, id).await?;
-        if let Some((by, count)) = used {
-            // The count covers every row, so only say it to someone who sees
-            // them all.
-            let sees_all = matches!(self.rows(by).await, Rows::All);
-            return Err(if sees_all && self.may(by, Action::Read).await {
-                Failure::InUse {
-                    by: Box::new(by.clone()),
-                    count,
-                }
-            } else {
-                Failure::InUseHidden
-            });
-        }
+        self.check_unused(target, id).await?;
         target
             .deleting(self.ctx, self.pid, &before)
             .await
@@ -82,7 +69,7 @@ impl<'a> Actor<'a> {
     }
 
     /// What follows a record being removed for good.
-    async fn gone(&self, target: &Resource, id: Id, before: &Value) {
+    pub(super) async fn gone(&self, target: &Resource, id: Id, before: &Value) {
         self.discard(target, before, None).await;
         let done = if target.trash.is_some() {
             "force_delete"
@@ -91,6 +78,23 @@ impl<'a> Actor<'a> {
         };
         self.note(target, id, done, None).await;
         target.deleted(self.ctx, self.pid, before).await;
+    }
+
+    pub(super) async fn check_unused(&self, target: &Resource, id: Id) -> Result<(), Failure> {
+        let all = &self.station.resources;
+        if let Some((by, count)) = relations::used_by(&self.ctx.db, all, target, id).await? {
+            // The count covers every row, so only say it to someone who sees them all.
+            let sees_all = matches!(self.rows(by).await, Rows::All);
+            return Err(if sees_all && self.may(by, Action::Read).await {
+                Failure::InUse {
+                    by: Box::new(by.clone()),
+                    count,
+                }
+            } else {
+                Failure::InUseHidden
+            });
+        }
+        Ok(())
     }
 
     /// Take record `id` of the resource called `name` out of the trash.
@@ -106,7 +110,7 @@ impl<'a> Actor<'a> {
 
     /// The record to delete or restore, if they may do `action` with it: its
     /// resource with every field, since this takes along what they can't see.
-    async fn doomed(
+    pub(super) async fn doomed(
         &self,
         name: &str,
         id: &str,

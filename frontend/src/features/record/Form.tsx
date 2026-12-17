@@ -2,6 +2,7 @@ import Callouts from '../../components/Callouts';
 import PageTitle from '../../components/PageTitle';
 import Dialog from '../../components/Dialog';
 import DiscreetInformation from './DiscreetInformation';
+import { NestedEditors, useNestedForms } from './NestedEditor';
 import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
@@ -179,6 +180,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   }, []);
   const { dialog, ask } = useConfirm();
   const [uploads, setUploads] = useState(0);
+  const nested = useNestedForms(resource, resources, id, onError);
   // Files as they were loaded: sending one back unchanged isn't needed.
   const [saved, setSaved] = useState<Row>();
   // The heading keeps the saved title while the user edits.
@@ -202,7 +204,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
   // Whether the record being edited is published, for a resource with drafts.
   const live = !!id && !!saved?._published;
   const unsaved = useRef<() => boolean>(() => false);
-  unsaved.current = () => !done.current && !!opened.current && !!values && differs(opened.current, values);
+  unsaved.current = () => !done.current && (nested.payload.length > 0
+    || (!!opened.current && !!values && differs(opened.current, values)));
   useEffect(() => embedded ? undefined : guard(() => unsaved.current()), [!!embedded]);
 
   const saveButton = useRef<HTMLButtonElement>(null);
@@ -272,12 +275,14 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setSaving(true);
     embedded?.onSaving(true);
     setErrors({});
+    nested.showErrors({});
     setRefusal('');
     setTheirs(undefined);
     const unchanged = (f: Field) =>
       (f.kind === 'file' || f.kind === 'files' || f.kind === 'location' || f.kind === 'belongs_to_any') &&
       saved && values?.[f.key] === saved[f.key];
     const body = { ...values };
+    if (nested.payload.length) body._nested = nested.payload;
     delete body._discreet;
     for (const field of resource.fields) {
       if (readOnlyPreview(field)) delete body[field.key];
@@ -307,8 +312,9 @@ export default function Form({ resource, resources, query, id, start, onError, e
         if (!(e instanceof ApiError && e.status === 422)) {
           return onError(recordFailure(resource.name, failure, e));
         }
-        const wrong = Object.entries(e.fields);
-        setErrors(e.fields);
+        const parentErrors = nested.showErrors(e.fields);
+        const wrong = Object.entries(parentErrors);
+        setErrors(parentErrors);
         // Take them to the first thing to put right, once its tab is open.
         const first = shown.find((f) => e.fields[f.key]);
         if (first) {
@@ -320,7 +326,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
         }
         // What isn't about an input on this form is said below it.
         const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
-        const detail = wrong.length ? unseen.map(([, message]) => message).join(', ') : e.message;
+        const detail = Object.keys(e.fields).length ? unseen.map(([, message]) => message).join(', ') : e.message;
         setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
       })
       .finally(() => {
@@ -330,7 +336,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   };
 
   const confirmSave = (version?: unknown, another = false, publish?: boolean) => {
-    if (!values || saving || uploads > 0) return;
+    if (!values || saving || uploads > 0 || nested.blocked) return;
     if (!resource.confirm_on_save) return save(version, another, publish);
     const overwrite = version !== undefined;
     ask({
@@ -515,6 +521,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
               </FieldGrid>
             )}
           />
+          <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
           {theirs && (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
@@ -533,7 +540,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                 >
                   {t('conflict.reload')}
                 </button>
-                <button type="button" className="btn" disabled={saving || uploads > 0} onClick={() => confirmSave(theirs._version)}>
+                <button type="button" className="btn" disabled={saving || uploads > 0 || nested.blocked} onClick={() => confirmSave(theirs._version)}>
                   {t('conflict.overwrite')}
                 </button>
               </div>
@@ -547,15 +554,15 @@ export default function Form({ resource, resources, query, id, start, onError, e
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             {embedded ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
               : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button ref={saveButton} type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
+            <button ref={saveButton} type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
               {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')}
             </button>
             {resource.drafts?.can_publish && (
-              <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
+              <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
                 {live ? t('drafts.unpublish') : t('drafts.publish')}
               </button>
             )}
-            {!embedded && !id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0}>
+            {!embedded && !id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0 || nested.blocked}>
               {t('form.save_and_create_another')}
             </button>}
           </div>

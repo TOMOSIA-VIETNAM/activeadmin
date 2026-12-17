@@ -85,6 +85,7 @@ pub struct Resource {
     pub(crate) section_nav: bool,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) has_one: Vec<HasMany>,
+    pub(crate) misplaced_nested: bool,
     pub(crate) actions: Vec<CustomAction>,
     pub(crate) cards: Vec<crate::Card>,
     pub(crate) action_dividers: Vec<usize>,
@@ -216,6 +217,7 @@ impl Resource {
             section_nav: false,
             has_many: Vec::new(),
             has_one: Vec::new(),
+            misplaced_nested: false,
             actions: Vec::new(),
             cards: Vec::new(),
             action_dividers: Vec::new(),
@@ -424,6 +426,16 @@ impl Resource {
         self.related_list(resource, key, true, false)
     }
 
+    /// Edit child records through the preceding `has_many` association.
+    #[must_use]
+    pub fn nested(mut self, options: relations::Nested) -> Self {
+        match self.has_many.last_mut() {
+            Some(current) if current.nested.is_none() => current.nested = Some(options),
+            _ => self.misplaced_nested = true,
+        }
+        self
+    }
+
     /// Show one child record linked by its unique belongs-to field.
     #[must_use]
     pub fn has_one(mut self, resource: &str, key: &str) -> Self {
@@ -432,6 +444,7 @@ impl Resource {
             key: key.into(),
             lazy: false,
             attachable: false,
+            nested: None,
         });
         self
     }
@@ -442,6 +455,7 @@ impl Resource {
             key: key.to_string(),
             lazy,
             attachable,
+            nested: None,
         });
         self
     }

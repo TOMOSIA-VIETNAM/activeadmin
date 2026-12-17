@@ -2,9 +2,11 @@
 //! them backwards.
 
 mod many;
+mod nested;
 mod offered;
 
 pub(crate) use many::Link;
+pub use nested::Nested;
 pub(crate) use offered::ChoiceRule;
 pub use offered::Choosing;
 
@@ -59,6 +61,8 @@ pub(crate) struct HasMany {
     pub lazy: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub attachable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nested: Option<Nested>,
 }
 
 /// Whether `field` is a foreign key into the table of `resource`.

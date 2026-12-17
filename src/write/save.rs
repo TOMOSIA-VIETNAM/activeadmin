@@ -13,10 +13,22 @@ use crate::{
     resource::{relations, Choices, Link, Write},
     Action, Field, Id, Kind, Resource, Rows,
 };
-use sea_orm::TransactionTrait;
+use sea_orm::{DatabaseTransaction, TransactionTrait};
+
+mod nested;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Link, Vec<Id>)>;
+
+struct New<'a> {
+    resource: Cow<'a, Resource>,
+    whole: &'a Resource,
+    input: Map<String, Value>,
+    inputs: Map<String, Value>,
+    links: Links<'a>,
+    reach: Rows,
+    published: Option<&'static str>,
+}
 
 /// An edit that's been checked and is ready to be written.
 struct Planned<'a> {
@@ -47,50 +59,128 @@ impl<'a> Actor<'a> {
         name: &str,
         input: &Map<String, Value>,
     ) -> Result<Value, Failure> {
-        let resource = &*self.resource(name, Action::Create).await?;
-        let whole = self.whole(resource)?;
-        let sent = input;
+        if let Some(nested) = input.get("_nested") {
+            return self.create_with_children(name, input, nested).await;
+        }
+        let mut plan = self.plan_create(name, input, None).await?;
+        let columns: Vec<String> = plan.input.keys().cloned().collect();
+        let row = match plan
+            .resource
+            .saved_by_app(self.ctx, self.pid, None, &plan.input, &plan.inputs)
+            .await
+        {
+            Some(id) => self.written(&plan.resource, id).await?,
+            None => plan
+                .resource
+                .repo
+                .create(&self.ctx.db, std::mem::take(&mut plan.input), &plan.reach)
+                .await
+                .map_err(|error| self.write_failed(plan.whole, &columns, error))?
+                .ok_or(Failure::OutsideRows)?,
+        };
+        self.finish_create(plan, row).await
+    }
+
+    async fn plan_create(
+        &self,
+        name: &str,
+        sent: &Map<String, Value>,
+        pending_parent: Option<&str>,
+    ) -> Result<New<'a>, Failure> {
+        let resource = self.resource(name, Action::Create).await?;
+        let whole = self.whole(&resource)?;
         // Whoever may reach it, there's room for one only.
         if whole.singleton && whole.repo.count(&self.ctx.db, &whole.everything()).await? > 0 {
             return Err(Failure::Rejected(
                 self.messages.t("errors.single_exists", &[]),
             ));
         }
-        let mut input = self.checked(resource, input, Write::Create, None).await?;
-        let links = take_links(resource, &mut input);
-        let inputs = take_virtual(resource, &mut input);
+        let form = match pending_parent {
+            Some(key) => {
+                if !resource
+                    .fields
+                    .iter()
+                    .any(|field| field.key == key && field.writable())
+                {
+                    return Err(Failure::RecordNotAllowed);
+                }
+                let mut form = resource.clone().into_owned();
+                form.fields.retain(|field| field.key != key);
+                Cow::Owned(form)
+            }
+            None => Cow::Borrowed(&*resource),
+        };
+        let mut input = self.checked(&form, sent, Write::Create, None).await?;
+        let links = take_links(whole, &mut input);
+        let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
-        drop_through(resource, &mut input);
+        drop_through(&resource, &mut input);
         let input = resource
             .saving(self.ctx, self.pid, None, input, &inputs)
             .await
-            .map_err(|e| self.refused(resource, e))?;
+            .map_err(|e| self.refused(&resource, e))?;
         self.check_unique(whole, &input, None).await?;
         let mut input = input;
         let published = self.publishing(whole, sent, &mut input, None).await?;
         if let Some(column) = &whole.lock {
             input.insert(column.clone(), whole.next_version(column, None));
         }
-        let reach = self.rows(resource).await;
-        let columns: Vec<String> = input.keys().cloned().collect();
-        let row = match resource
-            .saved_by_app(self.ctx, self.pid, None, &input, &inputs)
+        let reach = self.rows(&resource).await;
+        Ok(New {
+            resource,
+            whole,
+            input,
+            inputs,
+            links,
+            reach,
+            published,
+        })
+    }
+
+    async fn create_in(
+        &self,
+        plan: &mut New<'a>,
+        transaction: &DatabaseTransaction,
+    ) -> Result<Value, Failure> {
+        let columns = plan.input.keys().cloned().collect::<Vec<_>>();
+        let row = plan
+            .resource
+            .repo
+            .create_in(transaction, std::mem::take(&mut plan.input), &plan.reach)
             .await
-        {
-            Some(id) => self.written(resource, id).await?,
-            None => resource
-                .repo
-                .create(&self.ctx.db, input, &reach)
-                .await
-                .map_err(|e| self.write_failed(whole, &columns, e))?
-                .ok_or(Failure::OutsideRows)?,
-        };
+            .map_err(|error| self.write_failed(plan.whole, &columns, error))?
+            .ok_or(Failure::OutsideRows)?;
+        Self::links_in(transaction, &row, &mut plan.links).await?;
+        Ok(row)
+    }
+
+    async fn links_in(
+        transaction: &DatabaseTransaction,
+        row: &Value,
+        links: &mut Links<'_>,
+    ) -> Result<(), Failure> {
+        let id = Id::from_json(&row["id"]).ok_or(Failure::NotFound)?;
+        for (link, ids) in links.drain(..) {
+            link.0.set_in(transaction, id, &ids).await?;
+        }
+        Ok(())
+    }
+
+    async fn finish_create(&self, plan: New<'a>, row: Value) -> Result<Value, Failure> {
+        let New {
+            resource,
+            whole,
+            inputs,
+            links,
+            published,
+            ..
+        } = plan;
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
-            self.note(resource, id, "create", None).await;
+            self.note(&resource, id, "create", None).await;
             self.keep_version(whole, id, None, &row).await;
             if let Some(action) = published {
-                self.note(resource, id, action, None).await;
+                self.note(&resource, id, action, None).await;
             }
         }
         resource.saved(self.ctx, self.pid, None, &row, inputs).await;
@@ -112,6 +202,11 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
         write: Write,
     ) -> Result<Value, Failure> {
+        if let Some(nested) = input.get("_nested") {
+            return self
+                .update_with_children(name, id, input, write, nested)
+                .await;
+        }
         let plan = self.plan_update(name, id, input, write, None).await?;
         self.apply_update(plan).await
     }
