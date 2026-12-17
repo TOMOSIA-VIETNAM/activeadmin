@@ -31,9 +31,10 @@ export function TableSummaries({ columns, data, controlsLeft, selectable, showId
     <tfoot className="divide-y divide-slate-200 border-t border-slate-200 bg-slate-50 text-xs">
       {views.map((view) => (
         <tr key={view}>
-          {controlsLeft && <th scope="row" className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th>}
-          {selectable && <td />}
-          {showIdentifier && <td />}
+          {/* The label runs under the checkbox and the id: the controls' own column can be very narrow. */}
+          {controlsLeft && <th scope="row" colSpan={1 + Number(selectable) + Number(showIdentifier)} className="px-3 py-2 text-left">{t(`list_summary.${view}`)}</th>}
+          {!controlsLeft && selectable && <td />}
+          {!controlsLeft && showIdentifier && <td />}
           {columns.map((field) => (
             <td key={field.key} className={`${columnVisibility(field)} px-3 py-2 align-top`}>
               <dl><Figures field={field} data={data} view={view} /></dl>
