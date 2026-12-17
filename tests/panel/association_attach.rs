@@ -73,9 +73,12 @@ async fn attachment_moves_rows_and_detachment_clears_the_key() {
 
     let (code, choices) = app.get(&format!("{options}?q=Mouse")).await;
     assert_eq!(code, StatusCode::OK);
-    assert_eq!(choices, json!([{"id": product["id"], "label": "Mouse"}]));
     assert_eq!(
-        app.get(&format!("{options}?q=Protected")).await.1,
+        choices,
+        json!({"choices": [{"id": product["id"], "label": "Mouse"}], "more": false})
+    );
+    assert_eq!(
+        app.get(&format!("{options}?q=Protected")).await.1["choices"],
         json!([])
     );
 
@@ -99,7 +102,7 @@ async fn attachment_moves_rows_and_detachment_clears_the_key() {
     assert_eq!(code, StatusCode::NO_CONTENT, "{error}");
     assert_eq!(app.get(&product_url).await.1["category_id"], parent["id"]);
     assert_eq!(app.get(&related).await.1["rows"][0]["id"], product["id"]);
-    assert_eq!(app.get(&options).await.1, json!([]));
+    assert_eq!(app.get(&options).await.1["choices"], json!([]));
 
     let previous = format!(
         "{CATEGORIES}/{}/has_many/products/category_id/members/{}",
@@ -211,4 +214,84 @@ async fn detaching_a_record_does_not_clear_a_concurrent_move() {
     assert_eq!(detach, StatusCode::CONFLICT, "{detail}");
     let (_, saved) = app.get(&format!("{PRODUCTS}/{}", product["id"])).await;
     assert_eq!(saved["category_id"], destination["id"]);
+}
+
+#[tokio::test]
+async fn several_records_attach_together_or_not_at_all() {
+    let ctx = context().await;
+    let history = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
+    ctx.db.execute(&history).await.unwrap();
+    let app = App {
+        router: station().mount(Router::new(), &ctx).unwrap(),
+    };
+    let (_, parent) = app.post(CATEGORIES, json!({"name": "This"})).await;
+    let mut ids = Vec::new();
+    for name in ["A", "B", "C"] {
+        let (_, row) = app.post(PRODUCTS, json!({"name": name, "price": 1})).await;
+        ids.push(row["id"].clone());
+    }
+    let (_, protected) = app
+        .post(PRODUCTS, json!({"name": "Protected", "price": 1}))
+        .await;
+    let related = format!(
+        "{CATEGORIES}/{}/has_many/products/category_id",
+        parent["id"]
+    );
+    let members = format!("{related}/members");
+    let category_of = |id: Value| {
+        let app = &app;
+        async move { app.get(&format!("{PRODUCTS}/{id}")).await.1["category_id"].clone() }
+    };
+
+    // One refused record leaves the others where they were.
+    let both = json!({"ids": [ids[0].to_string(), protected["id"].to_string()]});
+    let (code, error) = app
+        .send("POST", &members, Some("admin"), Some(both), None)
+        .await;
+    assert_eq!(code, StatusCode::FORBIDDEN, "{error}");
+    assert_eq!(category_of(ids[0].clone()).await, Value::Null);
+
+    // Without permission nothing is attached.
+    let all: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
+    for pid in ["no_update", "read_only"] {
+        let (code, error) = app
+            .send("POST", &members, Some(pid), Some(json!({"ids": all})), None)
+            .await;
+        assert_eq!(code, StatusCode::FORBIDDEN, "{error}");
+    }
+    // None, or too many, is a bad selection.
+    for body in [
+        json!({"ids": []}),
+        json!({"ids": (1000..1501).map(|n| n.to_string()).collect::<Vec<_>>()}),
+    ] {
+        let (code, _) = app
+            .send("POST", &members, Some("admin"), Some(body), None)
+            .await;
+        assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    let repeated = json!({"ids": [all[0], all[1], all[0], all[2]]});
+    let (code, error) = app
+        .send("POST", &members, Some("admin"), Some(repeated), None)
+        .await;
+    assert_eq!(code, StatusCode::NO_CONTENT, "{error}");
+    for id in &ids {
+        assert_eq!(category_of(id.clone()).await, parent["id"]);
+    }
+    assert_eq!(
+        app.get(&related).await.1["rows"].as_array().unwrap().len(),
+        3
+    );
+    let history = app.get(&format!("{PRODUCTS}/{}/history", ids[0])).await.1;
+    assert_eq!(history[0]["action"], "update", "{history}");
+
+    // The picker offers a page at a time and says when there is more.
+    for name in ["D", "E"] {
+        app.post(PRODUCTS, json!({"name": name, "price": 1})).await;
+    }
+    let (_, page) = app.get(&format!("{related}/options?limit=1")).await;
+    assert_eq!(page["choices"].as_array().unwrap().len(), 1, "{page}");
+    assert_eq!(page["more"], true, "{page}");
+    let (_, page) = app.get(&format!("{related}/options?limit=3")).await;
+    assert_eq!(page["more"], false, "{page}");
 }

@@ -61,15 +61,21 @@ impl Association {
 pub(super) struct Search {
     q: Option<String>,
     ids: Option<String>,
+    /// How many to offer, in steps of a page; a longer list is asked for again.
+    limit: Option<u64>,
 }
+
+/// Most records offered at once, and attached in one go.
+const MOST: u64 = 500;
+const PAGE: u64 = 50;
 
 pub(super) async fn options(
     admin: Admin,
     State(state): State<StationState>,
     Path(relation): Path<Association>,
     Query(search): Query<Search>,
-) -> Result<Json<Vec<Value>>, Error> {
-    const LIMIT: u64 = 50;
+) -> Result<Json<Value>, Error> {
+    let limit = search.limit.unwrap_or(PAGE).clamp(1, MOST);
     let (parent, child) = relation.editable(&admin, &state).await?;
     let rows = admin.rows(&state, &child).await;
     let key = Alias::new(&relation.key);
@@ -95,20 +101,22 @@ pub(super) async fn options(
         })
         .unwrap_or("id");
     let db = &state.ctx.db;
-    let matches = if let Some(ids) = search.ids {
+    let mut matches = if let Some(ids) = search.ids {
         let ids = ids
             .split(',')
-            .take(LIMIT as usize)
+            .take(limit as usize)
             .filter_map(|id| child.id(id))
             .collect();
-        child.repo.pick(db, Some(ids), LIMIT, &offered).await?
+        child.repo.pick(db, Some(ids), limit, &offered).await?
     } else {
         let text = search.q.as_deref().unwrap_or_default().trim();
         child
             .repo
-            .matching(db, title, text, LIMIT, &offered)
+            .matching(db, title, text, limit + 1, &offered)
             .await?
     };
+    let more = matches.len() as u64 > limit;
+    matches.truncate(limit as usize);
     let mut choices = Vec::new();
     for row in matches {
         if child
@@ -123,7 +131,7 @@ pub(super) async fn options(
             choices.push(json!({ "id": row["id"], "label": row[title] }));
         }
     }
-    Ok(Json(choices))
+    Ok(Json(json!({ "choices": choices, "more": more })))
 }
 
 pub(super) async fn change(
@@ -148,6 +156,41 @@ pub(super) async fn change(
             parent,
             method == Method::PUT,
         )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub(super) struct Members {
+    ids: Vec<String>,
+}
+
+/// Attach several records at once: all of them, or none.
+pub(super) async fn attach_many(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Json(members): Json<Members>,
+) -> Result<StatusCode, Error> {
+    let mut ids = Vec::new();
+    for id in members.ids {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    if ids.is_empty() || ids.len() as u64 > MOST {
+        return Err(Error::BadSelection);
+    }
+    let relation = Association {
+        name,
+        id,
+        child,
+        key,
+    };
+    let (parent, _) = relation.editable(&admin, &state).await?;
+    admin
+        .actor(&state)
+        .attach_links(&relation.child, &ids, &relation.key, parent)
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }

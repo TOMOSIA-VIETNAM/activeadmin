@@ -188,6 +188,10 @@ pub(crate) fn router(
             put(associations::change).delete(associations::change),
         )
         .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members",
+            post(associations::attach_many),
+        )
+        .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",
             get(records::related_distribution),
         )

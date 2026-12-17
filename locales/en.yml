@@ -322,9 +322,12 @@ related_panel:
   reload: "Reload %{resource}"
   attach: Attach
   attach_title: "Attach existing %{resource}"
-  attach_help: "A record already linked to another parent will move here."
+  attach_help: "Tick the records to attach. One already linked to another parent will move here."
   find_record: Find an existing record
-  attached: Record attached.
+  attach_count: "Attach (%{count})"
+  nothing_to_attach: Nothing to attach.
+  load_more: Load more
+  attached: Records attached.
   detach: Detach
   detach_record: "Detach record #%{id}"
   confirm_detach: "Detach record #%{id} from this parent?"
