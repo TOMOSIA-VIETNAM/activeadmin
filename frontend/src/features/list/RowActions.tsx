@@ -1,4 +1,4 @@
-import { type NoticeContent, type Resource, type Row, shortId } from '../../api/api';
+import { type NoticeContent, type Resource, type Row, shortId, titleOf } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
@@ -38,6 +38,7 @@ export default function RowActions({ resource, row, base, trail, bin, onForget, 
       </Tip>
       <TrashButtons
         icons
+        name={titleOf(resource, row.id, row)}
         resource={resource}
         ids={[row.id]}
         can={row._can ?? bin}

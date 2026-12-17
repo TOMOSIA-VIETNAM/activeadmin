@@ -1,7 +1,7 @@
 import Icon from '../../components/Icon';
 import useConfirm from '../../components/useConfirm';
 import { useState } from 'react';
-import { endpoint, type Id, request, type Resource, shortId } from '../../api/api';
+import { endpoint, type Id, request, type Resource, shortId, titleOf } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { holdDelete } from './holdDelete';
 
@@ -42,8 +42,8 @@ export default function BulkDelete({ resource, ids, onDone, onError }: Props) {
   const confirm = () => {
     const one = ids.length === 1;
     const question = resource.trash
-      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', { id: shortId(ids[0]), count: ids.length })
-      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', { id: shortId(ids[0]), count: ids.length });
+      ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', { name: titleOf(resource, ids[0]), count: ids.length })
+      : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', { name: titleOf(resource, ids[0]), count: ids.length });
     ask({ label: t('actions.delete'), text: question, danger: true, onYes: run });
   };
 

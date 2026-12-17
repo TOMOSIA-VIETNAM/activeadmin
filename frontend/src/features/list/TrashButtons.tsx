@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
 import useConfirm from '../../components/useConfirm';
-import { endpoint, type Id, request, type Resource, shortId } from '../../api/api';
+import { endpoint, type Id, request, type Resource, shortId, titleOf } from '../../api/api';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from '../record/recordFailure';
 
@@ -17,10 +17,12 @@ type Props = {
   onError: (e: unknown) => void;
   /** Drawings only, for a table's row. */
   icons?: boolean;
+  /** What to call a single record when asking about it. */
+  name?: string;
 };
 
 /** Restore, and delete forever. */
-export default function TrashButtons({ resource, ids, can, onDone, onError, icons }: Props) {
+export default function TrashButtons({ resource, ids, can, onDone, onError, icons, name }: Props) {
   const [running, setRunning] = useState(false);
 
   const { dialog, ask } = useConfirm();
@@ -51,7 +53,7 @@ export default function TrashButtons({ resource, ids, can, onDone, onError, icon
     ask({
       label: t(gone ? 'actions.delete_forever' : 'actions.restore'),
       text: gone
-        ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { id: ids[0], count: ids.length })
+        ? t(one ? 'list.confirm_forever' : 'list.confirm_forever_selected', { name: name ?? titleOf(resource, ids[0]), count: ids.length })
         : t('list.confirm_restore_selected', { count: ids.length }),
       danger: gone,
       onYes: () => run(gone),

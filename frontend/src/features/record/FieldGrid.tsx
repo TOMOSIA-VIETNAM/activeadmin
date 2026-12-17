@@ -13,6 +13,18 @@ type Props = {
 
 /** A card's fields: a row each, or side by side where their widths allow. */
 export default function FieldGrid({ fields, side, children }: Props) {
+  // If one field under a heading needs its label above it, they all do.
+  const stacked = new Set<string>();
+  let group: Field[] = [];
+  const close = () => {
+    if (group.some(isStacked)) group.forEach((f) => stacked.add(f.key));
+    group = [];
+  };
+  for (const f of fields) {
+    if (f.kind === 'heading') close();
+    else group.push(f);
+  }
+  close();
   // Each cell ends in a rule; the last row's is pushed out of the card.
   return (
     <div className="-mb-px grid grid-cols-1 overflow-hidden sm:grid-cols-6">
@@ -23,7 +35,7 @@ export default function FieldGrid({ fields, side, children }: Props) {
         </div>
       ) : (
         <div key={f.key} className={`min-w-0 border-b border-slate-100 ${spanOf(f)}`}>
-          {children(f, side || isStacked(f))}
+          {children(f, side || stacked.has(f.key))}
         </div>
       ))}
     </div>

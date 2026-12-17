@@ -301,11 +301,11 @@ list:
   too_many_matching: "Có hơn %{max} mục khớp: hãy lọc bớt để chọn tất cả."
   page: "Trang %{page}/%{total}"
   actions: Thao tác
-  confirm_delete: "Xoá mục #%{id}?"
-  confirm_trash: "Chuyển mục #%{id} vào thùng rác?"
+  confirm_delete: "Xoá %{name}?"
+  confirm_trash: "Chuyển %{name} vào thùng rác?"
   confirm_delete_selected: "Xoá %{count} mục? Không thể hoàn tác."
   confirm_trash_selected: "Chuyển %{count} mục vào thùng rác?"
-  confirm_forever: "Xoá vĩnh viễn mục #%{id}? Không thể hoàn tác."
+  confirm_forever: "Xoá vĩnh viễn %{name}? Không thể hoàn tác."
   confirm_restore_selected: "Khôi phục %{count} mục?"
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
@@ -343,7 +343,7 @@ form:
   replace_file: "Đổi file khác"
   save_and_create_another: Lưu và tạo tiếp
   created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
-  new_title: "Thêm mới"
+  new_title: "Thêm mới: %{resource}"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…
   no_choice: Không chọn

@@ -47,7 +47,27 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
     '--card-cols-medium': Math.min(cols, 2),
     '--card-rows': rows,
   } as CSSProperties;
-  const controls = card.refresh_button || !!card.ranges?.length;
+  const controls = (card.refresh_button || !!card.ranges?.length) && (
+    <div className="flex flex-wrap items-center gap-2">
+      {!!card.ranges?.length && (
+        <select
+          className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+          aria-label={t('dashboard.card_range', { label })}
+          value={range}
+          disabled={busy}
+          onChange={(event) => reload(event.target.value, false)}
+        >
+          {card.ranges.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+        </select>
+      )}
+      {card.refresh_button && (
+        <button type="button" className="btn px-2 py-1 text-xs" disabled={busy} aria-label={t('dashboard.refresh_labeled', { label })} onClick={() => reload(range, true)}>
+          {t('dashboard.refresh_card')}
+        </button>
+      )}
+    </div>
+  );
+  const controlsBelow = data && 'value' in data;
   return (
     <section
       ref={tile}
@@ -56,34 +76,16 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
       style={style}
       className={`card min-w-0 p-4 sm:col-span-[var(--card-cols-medium)] lg:col-span-[var(--card-cols)] sm:row-span-[var(--card-rows)] ${rows > 1 ? 'sm:self-stretch' : ''} ${chart ? 'dashboard-chart' : ''}`}
     >
-      {(card.display_header !== false || controls) && (
+      {(card.display_header !== false || (controls && !controlsBelow)) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {card.display_header !== false && <Heading className={`min-w-0 text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
-          {controls && (
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              {!!card.ranges?.length && (
-                <select
-                  className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm"
-                  aria-label={t('dashboard.card_range', { label })}
-                  value={range}
-                  disabled={busy}
-                  onChange={(event) => reload(event.target.value, false)}
-                >
-                  {card.ranges.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
-                </select>
-              )}
-              {card.refresh_button && (
-                <button type="button" className="btn px-2 py-1 text-xs" disabled={busy} aria-label={t('dashboard.refresh_labeled', { label })} onClick={() => reload(range, true)}>
-                  {t('dashboard.refresh_card')}
-                </button>
-              )}
-            </div>
-          )}
+          {controls && !controlsBelow && <div className="ml-auto">{controls}</div>}
         </div>
       )}
       {shown.pending && <p className="mt-2 text-sm text-slate-500">{t('app.loading')}</p>}
       {shown.error && <p role="alert" className="mt-2 text-sm text-red-600">{shown.error}</p>}
       {data && 'value' in data && <Metric value={data.value} display={data.display} />}
+      {controls && controlsBelow && <div className="mt-3">{controls}</div>}
       {data && 'bars' in data && <Bars bars={data.bars} />}
       {data && 'recent_actions' in data && <RecentActions items={data.recent_actions} empty={data.empty} />}
       {data && 'table' in data && <RecordTable label={label} table={data.table} />}

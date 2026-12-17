@@ -1,4 +1,4 @@
-import { type ToggleEvent, useId, useRef, useState } from 'react';
+import { type ReactNode, type ToggleEvent, useId, useRef, useState } from 'react';
 import ActionForm from './ActionForm';
 import { type ActionDone, type CustomAction, endpoint, request, type Resource, type Id, type NoticeContent, type Row, saveSent } from '../../api/api';
 import { follow as open } from '../../app/route';
@@ -23,6 +23,8 @@ type Props = {
   /** Called after a successful run, with the message to show. */
   onDone: (message: NoticeContent) => void;
   onError: (e: unknown) => void;
+  /** A last line of the menu, under a rule. Only drawn when the actions share a popup. */
+  last?: ReactNode;
 };
 
 export const actionsOn = (resource: Resource, view: Props['view']) =>
@@ -38,7 +40,7 @@ function ActionLabel({ action }: { action: CustomAction }) {
 }
 
 /** A single action is a button. Multiple actions share a popup. */
-export default function Actions({ resource, ids = [], standalone, confirm, view, only, rows, onDone, onError }: Props) {
+export default function Actions({ resource, ids = [], standalone, confirm, view, only, rows, onDone, onError, last }: Props) {
   const [running, setRunning] = useState(false);
   const [asking, setAsking] = useState<CustomAction>();
   const menuId = useId();
@@ -137,6 +139,12 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
                 </button>
               </div>
             ))}
+            {last && (
+              <>
+                <hr className="my-1 border-slate-200" />
+                <div onClick={() => popup.current?.hidePopover()}>{last}</div>
+              </>
+            )}
           </div>
         </>
       )}

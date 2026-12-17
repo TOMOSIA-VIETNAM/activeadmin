@@ -16,7 +16,7 @@ import { holdDelete } from './holdDelete';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import { remember } from './browse';
-import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id } from '../../api/api';
+import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
 import Callouts from '../../components/Callouts';
 import Filters from './Filters';
 import { edgeOfDay } from '../../lib/datetime';
@@ -456,7 +456,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
     ask({
       label: t('actions.delete'),
-      text: t(question, { id: row.id }),
+      text: t(question, { name: titleOf(resource, row.id, row) }),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');
