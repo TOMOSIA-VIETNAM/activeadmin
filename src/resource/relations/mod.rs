@@ -109,11 +109,24 @@ pub(crate) async fn load_links(
     owner: &Resource,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
+    load_links_for(db, owner, rows, true).await
+}
+
+pub(crate) async fn load_links_for(
+    db: &DatabaseConnection,
+    owner: &Resource,
+    rows: &mut [Value],
+    include_tables: bool,
+) -> Result<(), DbErr> {
     let ids: Vec<Id> = rows.iter().filter_map(id_of).collect();
     if ids.is_empty() {
         return Ok(());
     }
-    for field in &owner.fields {
+    for field in owner
+        .fields
+        .iter()
+        .filter(|field| include_tables || !field.association_table)
+    {
         let Some(link) = &field.link else {
             continue;
         };

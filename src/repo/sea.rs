@@ -1,6 +1,6 @@
 //! The SeaORM implementation of [`Repo`] and [`Links`].
 
-use std::{marker::PhantomData, str::FromStr};
+use std::{collections::HashMap, marker::PhantomData, str::FromStr};
 
 use async_trait::async_trait;
 use sea_orm::{
@@ -803,6 +803,15 @@ pub(crate) struct SeaLinks<E, A> {
     pub entity: PhantomData<fn() -> (E, A)>,
 }
 
+impl<E: EntityTrait, A> SeaLinks<E, A>
+where
+    E::Column: FromStr,
+{
+    fn for_owner(&self, owner: Id) -> Result<Select<E>, DbErr> {
+        Ok(E::find().filter(column::<E>(&self.owner)?.eq(owner)))
+    }
+}
+
 #[async_trait]
 impl<E, A> Links for SeaLinks<E, A>
 where
@@ -813,6 +822,94 @@ where
 {
     fn has_columns(&self) -> bool {
         E::Column::from_str(&self.owner).is_ok() && E::Column::from_str(&self.other).is_ok()
+    }
+
+    fn keys(&self) -> (&str, &str) {
+        (&self.owner, &self.other)
+    }
+
+    fn linked_ids(&self, owner: Id) -> Result<SelectStatement, DbErr> {
+        Ok(self
+            .for_owner(owner)?
+            .select_only()
+            .column(column::<E>(&self.other)?)
+            .into_query())
+    }
+
+    async fn attributes(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        targets: &[Id],
+    ) -> Result<HashMap<Id, Value>, DbErr> {
+        if targets.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let rows = self
+            .for_owner(owner)?
+            .filter(column::<E>(&self.other)?.is_in(targets.iter().copied()))
+            .all(db)
+            .await?;
+        let mut attributes = HashMap::new();
+        for row in &rows {
+            let row = to_json(row)?;
+            if let Some(id) = Id::from_json(&row[&self.other]) {
+                attributes.insert(id, row);
+            }
+        }
+        Ok(attributes)
+    }
+
+    async fn attach(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        target: Id,
+        mut input: Map<String, Value>,
+    ) -> Result<(), DbErr> {
+        input.insert(self.owner.clone(), owner.into());
+        input.insert(self.other.clone(), target.into());
+        let mut active = A::new();
+        for (column, value) in values::<E, A>(input, None)? {
+            active.set(column, value);
+        }
+        active.insert(db).await?;
+        Ok(())
+    }
+
+    async fn edit(
+        &self,
+        db: &DatabaseConnection,
+        owner: Id,
+        target: Id,
+        input: Map<String, Value>,
+    ) -> Result<bool, DbErr> {
+        let Some(model) = self
+            .for_owner(owner)?
+            .filter(column::<E>(&self.other)?.eq(target))
+            .one(db)
+            .await?
+        else {
+            return Ok(false);
+        };
+        if !input.is_empty() {
+            let before = to_json(&model)?;
+            let mut active: A = model.into_active_model();
+            for (column, value) in values::<E, A>(input, Some(before))? {
+                active.set(column, value);
+            }
+            active.update(db).await?;
+        }
+        Ok(true)
+    }
+
+    async fn detach(&self, db: &DatabaseConnection, owner: Id, target: Id) -> Result<bool, DbErr> {
+        let deleted = E::delete_many()
+            .filter(column::<E>(&self.owner)?.eq(owner))
+            .filter(column::<E>(&self.other)?.eq(target))
+            .exec(db)
+            .await?;
+        Ok(deleted.rows_affected > 0)
     }
 
     async fn of(&self, db: &DatabaseConnection, owners: &[Id]) -> Result<Vec<(Id, Id)>, DbErr> {

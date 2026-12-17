@@ -19,6 +19,7 @@ import { holdDelete } from '../list/holdDelete';
 import { recordFailure } from './recordFailure';
 import List from '../list/List';
 import RelatedPanel from './RelatedPanel';
+import AssociationTable from './AssociationTable';
 import HasOnePanels from './HasOnePanels';
 import Neighbors from './Neighbors';
 import { listPage } from '../list/listUrl';
@@ -193,7 +194,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         <Sections
           resource={resource}
           relatedSections={relatedSections}
-          fields={resource.fields.filter((f) => f.on_show && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
+          fields={resource.fields.filter((f) => f.on_show && !f.association_table && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
           render={(fields, side) => (
             <dl>
               <FieldGrid fields={fields} side={side}>
@@ -225,6 +226,11 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             </RelatedPanel>
           </section>
         ))}
+      {row && resource.fields.flatMap((field) => {
+        if (!field.association_table || row._hidden?.includes(field.key)) return [];
+        const target = resources.find((resource) => resource.name === field.target?.resource);
+        return target ? [<AssociationTable key={`${id}/${field.key}`} {...{ field, resource, target, id, onError }} />] : [];
+      })}
       {row && !row._trashed && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
       {row && resource.versions && (
         <Versions

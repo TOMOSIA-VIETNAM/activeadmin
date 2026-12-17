@@ -376,6 +376,10 @@ pub struct Field {
     pub(crate) constraints: Constraints,
     #[serde(skip)]
     pub(crate) link: Option<Link>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) association_table: bool,
+    #[serde(skip)]
+    pub(crate) pivot_fields: Vec<Field>,
     /// Set by [`Field::count`] and [`Field::sum`].
     #[serde(skip)]
     pub(crate) tally: Option<Tally>,
@@ -511,6 +515,8 @@ impl Field {
             rules: Rules::default(),
             constraints: Constraints::default(),
             link: None,
+            association_table: false,
+            pivot_fields: Vec::new(),
             tally: None,
             through: None,
             column: None,

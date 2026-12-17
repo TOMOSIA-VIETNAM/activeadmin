@@ -21,6 +21,7 @@ export type Field = {
   key: string;
   label: string;
   kind: Kind;
+  association_table?: boolean;
   /** `group` is the heading a choice is listed under. */
   options: { value: string; label: string; group?: string }[];
   /** A `select` shown as radio buttons. */

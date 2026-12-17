@@ -6,12 +6,15 @@
 mod aftermath;
 mod delete;
 mod held;
+mod pivots;
 mod publish;
 mod references;
 mod save;
 mod through;
 mod unique;
 mod versions;
+
+pub(crate) use pivots::PivotWrite;
 
 use std::{borrow::Cow, collections::HashSet};
 

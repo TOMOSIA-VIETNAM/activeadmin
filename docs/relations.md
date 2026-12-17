@@ -174,6 +174,32 @@ The form shows a checkbox per record, with a search box once there are many. A
 linked record can't be deleted; deleting
 the one that declares the field removes its links.
 
+### Many-to-many tables and link attributes
+
+Use `.as_association_table()` to manage links in a searchable, paginated
+table on the parent record's Show page. This moves link editing from the
+parent form to the table. To store additional attributes on the join row,
+declare fields for those columns:
+
+```rust
+Field::many_to_many::<memberships::Entity, memberships::ActiveModel>(
+    "members", "users", "name", ("team_id", "user_id"),
+)
+.with_pivot_fields([
+    Field::select("role", &[("member", "Member"), ("admin", "Administrator")]),
+    Field::number("position"),
+])
+```
+
+The database should enforce uniqueness of the pair of foreign keys, for
+example by making the pair its primary key. Attribute names must match
+editable join columns other than the foreign keys. Supported inputs include
+text, textarea, email, numbers, booleans, static selects, dates and times.
+
+**Attach** saves the chosen record with its link attributes. **Edit** changes
+the attributes of that link. **Detach** removes the join row. Changing a link
+requires Update permission on the parent and read access to the linked
+record. A field's `.choices_where()` also limits which records can be attached.
 
 ## Has one
 
