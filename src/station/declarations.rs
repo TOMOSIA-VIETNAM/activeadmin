@@ -286,6 +286,47 @@ impl Station {
                 field.key
             ));
         }
+        let mut offered = HashSet::new();
+        for key in &resource.view_types {
+            if !offered.insert(key) {
+                return Err(format!("view type `{key}` is enabled twice"));
+            }
+            if !self.view_types.iter().any(|(name, _)| name == key) {
+                return Err(format!(
+                    "view type `{key}` is not registered with Station::view_type"
+                ));
+            }
+            if resource.singleton {
+                return Err("a singleton has no custom list layout".into());
+            }
+        }
+        if let Some(key) = &resource.default_view_type {
+            if !offered.contains(key) || resource.default_grid || resource.default_map {
+                return Err(format!(
+                    "default view type `{key}` needs an enabled view and must be the only default"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_view_types(&self) -> Result<()> {
+        if !self.view_types.is_empty() && self.scripts.is_empty() {
+            return Err(Error::Message("admin view types require a script".into()));
+        }
+        let mut declared = HashSet::new();
+        for (key, label) in &self.view_types {
+            let valid = key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                && key.bytes().all(|c| {
+                    c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-'
+                })
+                && !matches!(key.as_str(), "table" | "grid" | "map");
+            if !valid || label.trim().is_empty() || !declared.insert(key) {
+                return Err(Error::Message(format!(
+                    "admin view type `{key}`: expected a unique custom key and a label"
+                )));
+            }
+        }
         Ok(())
     }
 

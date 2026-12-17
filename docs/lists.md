@@ -718,3 +718,47 @@ Use `.title("name")` with a readable text field to name the markers.
 Clicking a marker opens that record. Search, filters, pagination, and
 selection use the same list, and only complete, valid coordinates visible
 to the reader produce markers. The map uses OpenStreetMap tiles.
+
+## Custom view types
+
+Register a key and a label with the station. Enable that key on each resource
+that offers it in the list layout switcher:
+
+```rust
+Station::new("Admin")
+    .script(include_str!("admin.js"))
+    .view_type("timeline", "Timeline")
+    .resource(products::resource().view_type("timeline"))
+```
+
+The application's `admin.js` registers the renderer. This example links to
+each visible record on the current page:
+
+```js
+stationmaster.view("timeline", {
+  render(el, rows, info) {
+    const list = document.createElement("ol");
+    for (const row of rows) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = info.href(row.id);
+      link.textContent = String(row.name ?? row.id);
+      item.append(link);
+      list.append(item);
+    }
+    el.append(list);
+  },
+});
+```
+
+The renderer receives a copy of the current page's filtered, sorted rows.
+The panel supplies search, filters, and pagination around the view. The
+third argument includes `page`, `total`, `total_pages`, `more`, `resource`,
+`locale`, and `href(id)`. A renderer can return a cleanup function to release
+listeners or other resources before the page changes or the user switches views.
+
+Use `.default_view_type("timeline")` on a resource to open its list in that
+view. Translate the switcher label with `view_types.timeline` in the app's
+locale files. The table appears with a message if the renderer is missing
+or fails. Mount validates registration keys, the script declaration, and each
+resource's enabled and default layouts.

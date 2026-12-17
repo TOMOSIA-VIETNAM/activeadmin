@@ -103,6 +103,8 @@ pub struct Resource {
     pub(crate) default_grid: bool,
     pub(crate) map: Option<list::MapSource>,
     pub(crate) default_map: bool,
+    pub(crate) view_types: Vec<String>,
+    pub(crate) default_view_type: Option<String>,
     pub(crate) row_controls: Option<RowControls>,
     pub(crate) row_actions: Vec<String>,
     /// Set by [`Resource::bulk_editable`].
@@ -239,6 +241,8 @@ impl Resource {
             default_grid: false,
             map: None,
             default_map: false,
+            view_types: Vec::new(),
+            default_view_type: None,
             row_controls: None,
             row_actions: Vec::new(),
             bulk: Vec::new(),

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { Field, Row } from '../api/api';
+import type { Field, Id, List, Row } from '../api/api';
 
 /** What an app registers with `stationmaster.field(name, ...)`. */
 export type Component = {
@@ -17,9 +17,22 @@ export type PageComponent = {
   ) => void | (() => void);
 };
 
+/** What an app registers with `stationmaster.view(key, ...)`. */
+export type ListViewComponent = {
+  render: (el: HTMLElement, rows: Row[], info: Pick<List, 'page' | 'total' | 'total_pages' | 'more'> & {
+    resource: string;
+    locale: string;
+    href: (id: Id) => string;
+  }) => void | (() => void);
+};
+
 declare global {
   interface Window {
-    stationmaster?: { fields: Record<string, Component>; pages: Record<string, PageComponent> };
+    stationmaster?: {
+      fields: Record<string, Component>;
+      pages: Record<string, PageComponent>;
+      views?: Record<string, ListViewComponent>;
+    };
   }
 }
 

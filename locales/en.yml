@@ -241,6 +241,7 @@ lock:
   take_over: Take over
   locked_by: "Being edited by %{name}"
 list:
+  custom_view_unavailable: This custom view could not be displayed.
   layout: List layout
   view_grid: Grid
   view_table: Table

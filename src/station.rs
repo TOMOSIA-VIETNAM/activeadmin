@@ -73,6 +73,7 @@ pub struct Station {
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
+    pub(crate) view_types: Vec<(String, String)>,
     pub(crate) style: Option<String>,
     /// Set by [`Station::csp`].
     pub(crate) csp: Option<crate::Csp>,
@@ -127,6 +128,7 @@ impl Station {
             pages: Vec::new(),
             breadcrumbs: None,
             scripts: Vec::new(),
+            view_types: Vec::new(),
             style: None,
             csp: None,
             history: None,
@@ -369,6 +371,14 @@ impl Station {
     #[must_use]
     pub fn script(mut self, javascript: &str) -> Self {
         self.scripts.push(javascript.to_string());
+        self
+    }
+
+    /// Register a list layout rendered by an app script. Resources opt in
+    /// with their own view_type declaration.
+    #[must_use]
+    pub fn view_type(mut self, key: &str, label: &str) -> Self {
+        self.view_types.push((key.to_string(), label.to_string()));
         self
     }
 
@@ -716,6 +726,7 @@ impl Station {
                     .collect();
             }
         }
+        self.check_view_types()?;
         self.check_declarations()?;
         let editor_links = self.editor_links(&ctx.environment)?;
         let repos: Vec<_> = self

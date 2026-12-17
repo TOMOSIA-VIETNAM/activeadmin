@@ -322,6 +322,15 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         if r.map.is_some() {
             metadata["map"] = json!({ "default": r.default_map });
         }
+        if !r.view_types.is_empty() {
+            let items = r.view_types.iter().filter_map(|key| {
+                let (_, label) = state.station.view_types.iter().find(|(name, _)| name == key)?;
+                let message = format!("view_types.{key}");
+                let local = messages.t(&message, &[]);
+                Some(json!({ "key": key, "label": if local == message { label } else { &local } }))
+            }).collect::<Vec<_>>();
+            metadata["custom_views"] = json!({ "items": items, "default": r.default_view_type });
+        }
         metadata["has_one"] = json!(has_one);
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();
