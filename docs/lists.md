@@ -26,6 +26,28 @@ alone in the main list, related lists and mobile cards. It uses the action's
 permissions, conditions, input and confirmation. At mount, each key must
 appear once and name a registered record action available on the index.
 
+## Manual record ordering
+
+Use an integer column to keep the list's order:
+
+```rust
+products::resource()
+    .field(Field::number("position").default(0))
+    .reorderable("position")
+```
+
+The list opens in ascending position order. In the main list's default order
+with search, filters and scopes cleared, drag a handle onto another record on
+the same page or use the up and down buttons. The update checks permission on
+each affected record, runs the usual save hooks and records changes in history
+when history is configured. All positions changed by a move save together.
+If the move encounters equal or missing positions, the current list is assigned
+consecutive positions before applying the move.
+
+Use a writable number field backed by an integer column other than the ID.
+Keep the column free of unique constraints so positions can be exchanged.
+Reordering works with the panel's built-in save path.
+
 ## Record previews
 
 Add a preview button to a resource list and mark the fields it shows:

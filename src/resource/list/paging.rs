@@ -77,6 +77,9 @@ impl Resource {
     /// The columns the list is sorted by to begin with, and whether each
     /// descends.
     pub(crate) fn starting_sort(&self) -> Vec<(String, bool)> {
+        if let Some(position) = &self.position {
+            return vec![(position.clone(), false)];
+        }
         if !self.sort.is_empty() {
             return self.sort.clone();
         }

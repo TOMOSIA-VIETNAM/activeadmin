@@ -253,6 +253,12 @@ row_tone:
   success: Thành công
   warning: Cảnh báo
   danger: Nguy hiểm
+reorder:
+  drag: "Kéo để di chuyển bản ghi #%{id}"
+  up: "Di chuyển bản ghi #%{id} lên"
+  down: "Di chuyển bản ghi #%{id} xuống"
+  saved: Đã lưu thứ tự bản ghi.
+  invalid: Không thể xếp các bản ghi vào vị trí đã chọn.
 list:
   custom_view_unavailable: Không thể hiển thị kiểu xem tùy chỉnh này.
   layout: Bố cục danh sách

@@ -11,5 +11,5 @@ pub(super) use list::{
 };
 pub(super) use show::{add_labels, present, preview, show, single};
 pub(super) use write::{
-    create, derive_field, field_action, modify, options, remove, replace, restore, saved,
+    create, derive_field, field_action, modify, options, remove, reorder, replace, restore, saved,
 };

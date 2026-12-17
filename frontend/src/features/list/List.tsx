@@ -60,6 +60,7 @@ const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 ma
 
 export default function List({ resource, onError, related, headingInPanel }: Props) {
   const [loaded, setData] = useState<Page>();
+  const [reordering, setReordering] = useState(false);
   const [facetResult, setFacetResult] = useState<{ key: string; counts: FacetCounts }>();
   const [distribution, setDistribution] = useState<string>();
   // Rows deleted but still to be taken back aren't shown, nor counted.
@@ -567,14 +568,40 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   if (!related && !trashed) layouts.push(...custom);
   const customView = !related && !trashed && custom.find((item) => item.key === layout);
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
+  const applied = appliedCount(filters) + conditions.length;
+  const position = resource.position;
+  const canReorder = position && !related && !trashed && !mapView && !customView &&
+    !scope && !query.q && !Object.values(query.columnSearch).some(Boolean) &&
+    !applied && !date && !query.sort && !hidden.size;
+  const moveRow = async (from: Id, to: Id) => {
+    if (!canReorder || !data || reordering || data.page !== query.page) return;
+    setReordering(true);
+    const size = Number(query.per_page);
+    try {
+      await request(`${endpoint(resource)}/reorder`, 'POST', {
+        from, to, page: data.page, ids: rows.map(row => row.id),
+        per_page: resource.page_sizes.includes(size) ? size : resource.per_page,
+      });
+      say(t('reorder.saved'));
+    } catch (error) {
+      if (error instanceof ApiError && error.status !== 401) {
+        say(error.fields[position] ?? error.message);
+      } else {
+        onError(error);
+      }
+    } finally {
+      setVersion(v => v + 1);
+      setReordering(false);
+    }
+  };
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
-  const applied = appliedCount(filters) + conditions.length;
 
   const displayRows = (
     <Rows
       {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
       grid={grid}
+      reorder={canReorder ? { busy: reordering, move: moveRow } : undefined}
       scoped={scopedColumns !== undefined}
       trail={related?.trail}
       rows={data?.rows}

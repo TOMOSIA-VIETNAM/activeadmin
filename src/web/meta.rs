@@ -351,6 +351,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             metadata["views"] = json!({ "share": update });
         }
         metadata["reorderable_columns"] = r.reorderable_columns.into();
+        if let Some(field) = r.position_field().filter(|_| update) {
+            metadata["position"] = field.key.clone().into();
+        }
         if let Some(description) = messages.resource_description(r) {
             metadata["description"] = description.into();
         }

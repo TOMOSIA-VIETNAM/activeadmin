@@ -19,6 +19,9 @@ use crate::{
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 mod nested;
+mod reorder;
+
+pub(crate) use reorder::MoveRecords;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
