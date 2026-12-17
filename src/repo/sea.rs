@@ -761,22 +761,20 @@ where
         id: Id,
         input: Map<String, Value>,
         rows: &Rows,
-        expected: Option<(&str, &Value)>,
+        expected: &[(String, Value)],
     ) -> Result<Written, DbErr> {
         let mut select = within(E::find().filter(column::<E>("id")?.eq(id)), rows);
         // Hold the row, so nobody changes it between the check and the write.
         // SQLite has one writer at a time and ignores this.
-        if expected.is_some() {
+        if !expected.is_empty() {
             select = select.lock_exclusive();
         }
         let Some(model) = select.one(transaction).await? else {
             return Ok(Written::NotFound);
         };
         let before = to_json(&model)?;
-        if let Some((name, value)) = expected {
-            if before[name] != *value {
-                return Ok(Written::Stale);
-            }
+        if expected.iter().any(|(name, value)| before[name] != *value) {
+            return Ok(Written::Stale);
         }
         let mut active: A = model.into_active_model();
         for (column, value) in values::<E, A>(input, Some(before))? {

@@ -284,7 +284,7 @@ pub(super) async fn replace(
     let changed = changes(Some(&before), &row);
     roles
         .repo
-        .update(&state.ctx.db, id, row, &Rows::All, None)
+        .update(&state.ctx.db, id, row, &Rows::All, &[])
         .await?;
     roles.forget();
     if !changed.is_empty() {

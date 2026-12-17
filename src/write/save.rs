@@ -32,8 +32,8 @@ struct Planned<'a> {
     inputs: Map<String, Value>,
     links: Links<'a>,
     reach: Rows,
-    /// A column, and what it must still hold.
-    expected: Option<(String, Value)>,
+    /// Columns and what they must still hold.
+    expected: Vec<(String, Value)>,
     /// What to change on other records, to be planned next.
     edits: Vec<Edit>,
     /// `publish` or `unpublish`, if the save changes that.
@@ -112,7 +112,11 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
         write: Write,
     ) -> Result<Value, Failure> {
-        let mut plan = self.plan_update(name, id, input, write).await?;
+        let plan = self.plan_update(name, id, input, write, None).await?;
+        self.apply_update(plan).await
+    }
+
+    async fn apply_update(&self, mut plan: Planned<'a>) -> Result<Value, Failure> {
         let edits = std::mem::take(&mut plan.edits);
         if edits.is_empty() {
             let row = self.write_one(&plan).await?;
@@ -125,6 +129,7 @@ impl<'a> Actor<'a> {
                 &edit.id.to_string(),
                 &edit.values,
                 Write::Patch,
+                None,
             ))
             .await
             .map_err(|failure| self.through_failure(&plan.resource, edit, failure))?;
@@ -139,6 +144,25 @@ impl<'a> Actor<'a> {
         saved.ok_or(Failure::NotFound)
     }
 
+    /// Set a child's foreign key, or clear it if it still points to this parent.
+    pub(crate) async fn change_link(
+        &self,
+        resource: &str,
+        child: &str,
+        key: &str,
+        parent: Id,
+        attach: bool,
+    ) -> Result<(), Failure> {
+        let value = if attach { parent.into() } else { Value::Null };
+        let input = Map::from_iter([(key.to_string(), value)]);
+        let from = (!attach).then_some(parent);
+        let plan = self
+            .plan_update(resource, child, &input, Write::Patch, Some((key, from)))
+            .await?;
+        self.apply_update(plan).await?;
+        Ok(())
+    }
+
     /// Check an edit of record `id` and work out what to write, without
     /// writing anything.
     async fn plan_update(
@@ -147,6 +171,7 @@ impl<'a> Actor<'a> {
         id: &str,
         sent: &Map<String, Value>,
         write: Write,
+        association: Option<(&str, Option<Id>)>,
     ) -> Result<Planned<'a>, Failure> {
         let base = self.resource(name, Action::Update).await?;
         // History and clean-up cover every field: a hook may write one the
@@ -154,11 +179,16 @@ impl<'a> Actor<'a> {
         let whole = self.whole(&base)?;
         let id = base.id(id).ok_or(Failure::NotFound)?;
         let reach = self.rows(&base).await;
+        let lookup = if matches!(association, Some((_, None))) {
+            Cow::Owned(base.listed(base.live(&reach)))
+        } else {
+            Cow::Borrowed(&reach)
+        };
         // What the record held before: to note what changed, and to clear out
         // files it lets go of.
         let mut before = base
             .repo
-            .find(&self.ctx.db, id, &reach)
+            .find(&self.ctx.db, id, &lookup)
             .await?
             .ok_or(Failure::NotFound)?;
         // What's in the trash is restored before it's changed.
@@ -170,14 +200,33 @@ impl<'a> Actor<'a> {
         relations::load_links(&self.ctx.db, whole, std::slice::from_mut(&mut before)).await?;
         self.load_through(&base, std::slice::from_mut(&mut before))
             .await?;
-        let expected = whole.lock.as_deref().and_then(|column| {
-            let seen = sent.get("_version").filter(|v| !v.is_null())?;
-            Some((column.to_string(), seen.clone()))
-        });
-        // Said before anything else: what's wrong with the input may not be,
-        // once they've seen the record as it is now.
-        if matches!(&expected, Some((column, seen)) if before[column.as_str()] != *seen) {
-            return Err(Failure::Stale);
+        let mut expected = Vec::new();
+        if let Some(column) = &whole.lock {
+            if let Some(seen) = sent.get("_version").filter(|v| !v.is_null()) {
+                // Report a stale form before validating its submitted values.
+                if before[column] != *seen {
+                    return Err(Failure::Stale);
+                }
+                expected.push((column.clone(), seen.clone()));
+            } else if association.is_some() {
+                expected.push((column.clone(), before[column].clone()));
+            }
+        }
+        if let Some((key, parent)) = association {
+            if parent.is_some_and(|parent| Id::from_json(&before[key]) != Some(parent)) {
+                return Err(Failure::NotFound);
+            }
+            if !base.fields.iter().any(|field| {
+                field.key == key
+                    && field.writable()
+                    && field
+                        .show_when
+                        .as_ref()
+                        .is_none_or(|when| when.holds(&before))
+            }) {
+                return Err(Failure::RecordNotAllowed);
+            }
+            expected.push((key.to_string(), before[key].clone()));
         }
         let (input, narrowed) = self.unlocked(&base, sent, &before)?;
         let narrowed = match narrowed {
@@ -197,6 +246,11 @@ impl<'a> Actor<'a> {
             .saving(self.ctx, self.pid, Some(&before), input, &inputs)
             .await
             .map_err(|e| self.refused(&resource, e))?;
+        if let Some((key, _)) = association {
+            if input.get(key).or_else(|| before.get(key)) != sent.get(key) {
+                return Err(Failure::RecordNotAllowed);
+            }
+        }
         self.check_unique(whole, &input, Some((id, &before)))
             .await?;
         let mut input = input;
@@ -247,13 +301,15 @@ impl<'a> Actor<'a> {
             return self.written(resource, id).await;
         }
         let columns: Vec<String> = input.keys().cloned().collect();
-        let expected = plan
-            .expected
-            .as_ref()
-            .map(|(column, seen)| (column.as_str(), seen));
         match resource
             .repo
-            .update(&self.ctx.db, *id, input.clone(), &plan.reach, expected)
+            .update(
+                &self.ctx.db,
+                *id,
+                input.clone(),
+                &plan.reach,
+                &plan.expected,
+            )
             .await
             .map_err(|e| self.write_failed(whole, &columns, e))?
         {
@@ -287,7 +343,6 @@ impl<'a> Actor<'a> {
                 continue;
             }
             let columns: Vec<String> = plan.input.keys().cloned().collect();
-            let expected = plan.expected.as_ref().map(|(c, seen)| (c.as_str(), seen));
             // Leaving early drops the transaction, which undoes what's in it.
             let written = plan
                 .resource
@@ -297,7 +352,7 @@ impl<'a> Actor<'a> {
                     plan.id,
                     plan.input.clone(),
                     &plan.reach,
-                    expected,
+                    &plan.expected,
                 )
                 .await
                 .map_err(|e| blame(self.write_failed(plan.whole, &columns, e)))?;

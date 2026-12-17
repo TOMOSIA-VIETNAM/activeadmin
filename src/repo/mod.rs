@@ -222,15 +222,14 @@ pub(crate) trait Repo: Send + Sync {
         input: Map<String, Value>,
         rows: &Rows,
     ) -> Result<Option<Value>, DbErr>;
-    /// With `expected`, a column and what it must still hold, nothing is
-    /// saved if it holds something else.
+    /// Save only if every column in `expected` still holds the given value.
     async fn update(
         &self,
         db: &DatabaseConnection,
         id: Id,
         input: Map<String, Value>,
         rows: &Rows,
-        expected: Option<(&str, &Value)>,
+        expected: &[(String, Value)],
     ) -> Result<Written, DbErr> {
         let transaction = db.begin().await?;
         let written = self
@@ -252,7 +251,7 @@ pub(crate) trait Repo: Send + Sync {
         id: Id,
         input: Map<String, Value>,
         rows: &Rows,
-        expected: Option<(&str, &Value)>,
+        expected: &[(String, Value)],
     ) -> Result<Written, DbErr>;
     /// In a transaction, so what's removed along with the row comes back if
     /// the database refuses.

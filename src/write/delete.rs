@@ -150,7 +150,7 @@ impl<'a> Actor<'a> {
         }
         match target
             .repo
-            .update(&self.ctx.db, id, values, reach, None)
+            .update(&self.ctx.db, id, values, reach, &[])
             .await?
         {
             Written::Saved(_) => Ok(()),

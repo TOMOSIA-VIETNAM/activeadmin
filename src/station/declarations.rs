@@ -482,6 +482,24 @@ impl Station {
                     many.key
                 ));
             }
+            if many.attachable
+                && !relations::find(&self.resources, &many.resource).is_some_and(|child| {
+                    !child.saves_itself()
+                        && child.repo.nullable(&many.key) == Some(true)
+                        && child.fields.iter().any(|field| {
+                            field.key == many.key
+                                && field.writable()
+                                && field.stored()
+                                && !field.required
+                                && !field.lock_on_edit
+                        })
+                })
+            {
+                return Err(format!(
+                    "attachable has_many needs an editable, optional foreign key `{}.{}` and a child using the standard save",
+                    many.resource, many.key
+                ));
+            }
         }
         Ok(())
     }

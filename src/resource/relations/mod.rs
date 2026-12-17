@@ -57,6 +57,8 @@ pub(crate) struct HasMany {
     pub key: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub lazy: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub attachable: bool,
 }
 
 /// Whether `field` is a foreign key into the table of `resource`.
