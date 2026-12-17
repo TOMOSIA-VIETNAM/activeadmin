@@ -316,6 +316,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        if r.grid.is_some() {
+            metadata["grid"] = json!({ "default": r.default_grid });
+        }
         metadata["has_one"] = json!(has_one);
         metadata["export"] = json!(export);
         metadata["singleton"] = r.singleton.into();

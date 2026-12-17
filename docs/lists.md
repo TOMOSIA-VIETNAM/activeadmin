@@ -676,3 +676,27 @@ in the trash. Translate them with `resources.products.empty_title` and
 `resources.products.empty_text` in your locale files (see
 [Languages](languages.md)); a translation alone gives a resource an empty state.
 `mount` refuses a title that is blank.
+
+## Grid view
+
+Offer a grid alongside the table with `.grid()`. Use `.default_grid()`
+to open the grid first:
+
+```rust
+use stationmaster::GridCard;
+
+products::resource()
+    .grid(|row| GridCard {
+        title: row["name"].as_str().unwrap_or_default().to_owned(),
+        body: row["description"].as_str().map(str::to_owned),
+        cover: row["cover_url"].as_str().map(str::to_owned),
+        badge: row["status"].as_str().map(str::to_owned),
+    })
+    .default_grid()
+```
+
+Declare fields used by the callback as list fields. It receives the record
+ID and visible list values. Covers accept HTTP or HTTPS image URLs.
+Users can move between Table and Grid while keeping the current search,
+filters, page, and selection. The chosen layout is included in the list URL
+when it differs from the resource default.

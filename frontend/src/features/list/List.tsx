@@ -61,6 +61,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [loading, setLoading] = useState(true);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
+  const defaultLayout = resource.grid?.default ? 'grid' : 'table';
+  const [layout, setLayout] = useState(() => {
+    const requested = start.get('view');
+    return requested === 'grid' || requested === 'table' ? requested : defaultLayout;
+  });
   const [search, setSearch] = useState(start.get('q') ?? '');
   const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
     resource.fields.filter((field) => field.searchable_individually)
@@ -243,6 +248,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
+    if (resource.grid && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
@@ -256,7 +262,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, scope, trashed, date]);
+  }, [query, filters, scope, trashed, date, layout]);
 
   useEffect(() => {
     let stale = false;
@@ -498,7 +504,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const covered = toolbar && selectable && selected.length > 0;
   // On a phone the bar is docked at the foot instead, and covers nothing up here.
   const wide = useWideList();
-  const cards = !wide && resource.mobile_card != null;
+  const offerGrid = !!resource.grid && !related && !trashed;
+  const grid = offerGrid && layout === 'grid';
+  const cards = grid || (!offerGrid && !wide && resource.mobile_card != null);
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
   const applied = appliedCount(filters);
@@ -528,7 +536,14 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           {t('related_panel.attach')}
         </button>}
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
-        columnsMenu={mayChoose ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        layoutMenu={offerGrid ? (
+          <div role="group" className="flex gap-1" aria-label={t('list.layout')}>
+            {(['table', 'grid'] as const).map((mode) => <button type="button" key={mode}
+              className={layout === mode ? 'btn-primary' : 'btn'} aria-pressed={layout === mode}
+              onClick={() => setLayout(mode)}>{t(`list.view_${mode}`)}</button>)}
+          </div>
+        ) : undefined}
+        columnsMenu={mayChoose && !grid ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -641,6 +656,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
         <Rows
           {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
+          grid={grid}
           scoped={scopedColumns !== undefined}
           trail={related?.trail}
           rows={data?.rows}

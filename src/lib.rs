@@ -51,6 +51,7 @@ pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};
 pub use resource::relations::Nested;
+pub use resource::GridCard;
 pub use resource::SaveDestination;
 pub use resource::Summary;
 pub use resource::{

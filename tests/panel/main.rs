@@ -74,6 +74,7 @@ mod filter_choices;
 mod filters;
 mod for_column;
 mod format;
+mod grid;
 mod grouped_choices;
 mod has_one;
 mod heading;

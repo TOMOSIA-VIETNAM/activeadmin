@@ -241,6 +241,9 @@ lock:
   take_over: Take over
   locked_by: "Being edited by %{name}"
 list:
+  layout: List layout
+  view_grid: Grid
+  view_table: Table
   column_alignment:
     left: Left-aligned column
     center: Centered column
