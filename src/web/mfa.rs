@@ -88,7 +88,7 @@ async fn save(
     let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
     match existing.as_ref().and_then(|r| Id::from_json(&r["id"])) {
         Some(id) => {
-            repo.update(&state.ctx.db, id, values, &Rows::All, None)
+            repo.update(&state.ctx.db, id, values, &Rows::All, &[])
                 .await?;
         }
         None => {

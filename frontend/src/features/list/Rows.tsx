@@ -44,6 +44,7 @@ type Props = {
   onRemove: (row: Row) => void;
   onSaved: () => void;
   onActionDone: (message: NoticeContent) => void;
+  rowAction?: (row: Row) => ReactNode;
   onError: (e: unknown) => void;
 };
 
@@ -97,7 +98,7 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch, onDistribution,
-  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
+  resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
   const mouse = useMouse();
@@ -128,7 +129,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} />
+    <RowActions {...{ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} extra={rowAction?.(row)} />
   );
   const value = (field: Field, row: Row) => {
     if (field.kind === 'preview') return <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />;

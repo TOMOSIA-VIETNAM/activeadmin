@@ -21,6 +21,7 @@ mod actions;
 mod area;
 mod array;
 mod asset_cache;
+mod association_attach;
 mod avatar;
 mod background_actions;
 mod breadcrumbs;

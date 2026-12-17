@@ -314,6 +314,15 @@ list:
   leave_trash: "Quay lại %{resource}"
 related_panel:
   reload: "Tải lại %{resource}"
+  attach: Gắn
+  attach_title: "Gắn bản ghi có sẵn từ %{resource}"
+  attach_help: "Bản ghi đang liên kết với bản ghi cha khác sẽ được chuyển sang đây."
+  find_record: Tìm bản ghi có sẵn
+  attached: Đã gắn bản ghi.
+  detach: Gỡ
+  detach_record: "Gỡ bản ghi #%{id}"
+  confirm_detach: "Gỡ liên kết của bản ghi #%{id} với bản ghi cha này?"
+  detached: Đã gỡ liên kết bản ghi.
 callout:
   dismiss: "Đóng"
 

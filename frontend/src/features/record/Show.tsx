@@ -103,12 +103,12 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     );
   }
 
-  const relatedSections = resource.has_many.flatMap(({ resource: name, key, lazy }) => {
+  const relatedSections = resource.has_many.flatMap(({ resource: name, key, lazy, attachable }) => {
     const child = resources.find((r) => r.name === name);
     if (!child) return [];
     const repeated = resource.has_many.some((other) => other.resource === name && other.key !== key);
     const field = repeated ? child.fields.find((f) => f.key === key) : undefined;
-    return [{ child, name, key, lazy, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
+    return [{ child, name, key, lazy, attachable, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
   });
 
   const deletable = !row?._trashed && can?.delete;
@@ -209,7 +209,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         />
       )}
       {row &&
-        relatedSections.map(({ child, name, key, id: anchor, lazy }) => (
+        relatedSections.map(({ child, name, key, id: anchor, lazy, attachable }) => (
           <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
             <RelatedPanel
               lazy={lazy}
@@ -218,7 +218,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             >
               <List
                 resource={child}
-                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`] }}
+                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed }}
                 headingInPanel={lazy}
                 onError={onError}
               />

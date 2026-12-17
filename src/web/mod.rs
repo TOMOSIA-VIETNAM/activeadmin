@@ -3,6 +3,7 @@
 
 mod actions;
 mod assets;
+mod associations;
 mod auth;
 mod breadcrumbs;
 mod bulk;
@@ -32,7 +33,7 @@ use std::{collections::HashMap, sync::Arc};
 use axum::{
     extract::{DefaultBodyLimit, FromRef},
     middleware,
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 use loco_rs::app::AppContext;
@@ -160,6 +161,14 @@ pub(crate) fn router(
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}",
             get(records::related),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/options",
+            get(associations::options),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members/{member}",
+            put(associations::change).delete(associations::change),
         )
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",

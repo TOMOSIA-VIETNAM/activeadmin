@@ -15,6 +15,7 @@ import { withoutHeld } from './held';
 import { holdDelete } from './holdDelete';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
+import AttachDialog from './AttachDialog';
 import { remember } from './browse';
 import { type NoticeContent, ApiError, endpoint, type List as Page, request, type Resource, type Row, type Id, titleOf } from '../../api/api';
 import Callouts from '../../components/Callouts';
@@ -43,7 +44,7 @@ type Props = {
   headingInPanel?: boolean;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
-  related?: { url: string; key: string; from: string; id: string; trail: string[] };
+  related?: { url: string; key: string; from: string; id: string; trail: string[]; attachable?: boolean };
 };
 
 /** Where the bar for picked rows goes on a narrow screen. */
@@ -451,6 +452,21 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   };
 
   const { dialog, ask } = useConfirm();
+  const [attaching, setAttaching] = useState(false);
+  const association = related?.attachable && resource.can.update && resource.fields.some((field) =>
+    field.key === related.key && !field.readonly && field.on_form) ? related : undefined;
+  const detach = (row: Row) => {
+    if (!association) return;
+    ask({
+      label: t('related_panel.detach'),
+      text: t('related_panel.confirm_detach', { id: row.id }),
+      onYes: () => {
+        request(`${association.url}/members/${encodeURIComponent(row.id)}`, 'DELETE')
+          .then(() => forget(row, t('related_panel.detached')))
+          .catch(onError);
+      },
+    });
+  };
 
   const remove = (row: Row) => {
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
@@ -488,6 +504,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
+      {attaching && association && <AttachDialog url={association.url} resource={resource.label}
+        onClose={() => setAttaching(false)} onError={onError} onDone={() => {
+          setAttaching(false);
+          refreshAfterAction(t('related_panel.attached'));
+        }} />}
       {exporting && <ExportDialog key={scope} resource={resource} scopedColumns={scopedColumns} shown={mayChoose ? columns.map((f) => f.key) : undefined} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
       {!related && <PageTitle text={resource.label} />}
       <Heading
@@ -501,6 +522,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
+        relatedAction={association && <button type="button" className="btn" onClick={() => setAttaching(true)}>
+          {t('related_panel.attach')}
+        </button>}
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
         columnsMenu={mayChoose ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
@@ -633,6 +657,12 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           onColumnSearch={(key, value) => setColumnDraft((current) => ({ ...current, [key]: value }))}
           onSaved={() => setVersion((v) => v + 1)}
           onActionDone={refreshAfterAction}
+          rowAction={association ? (row) => (row._can ?? resource.can).update
+            && !row._held_by && !row._locked?.includes(association.key) && !row._hidden?.includes(association.key)
+            && <button type="button" className="btn-icon w-auto px-2 pointer-coarse:w-auto"
+              aria-label={t('related_panel.detach_record', { id: row.id })} onClick={() => detach(row)}>
+              {t('related_panel.detach')}
+            </button> : undefined}
           empty={(
             <div className="px-4 py-12 text-center text-slate-500">
               {resource.empty_state && !narrowed && !trashed ? (

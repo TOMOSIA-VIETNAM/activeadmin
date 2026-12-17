@@ -13,6 +13,7 @@ type Props = {
   none: string;
   className: string;
   label?: string;
+  alwaysSearch?: boolean;
   onError: (e: unknown) => void;
 };
 
@@ -22,7 +23,8 @@ type Props = {
  */
 export default function RecordSelect(props: Props) {
   const { id, url, value, onChange, none, className, label, onError } = props;
-  const { first, searchable } = useChoices(url, onError);
+  const { first, searchable: many } = useChoices(url, onError);
+  const searchable = first && (props.alwaysSearch || many);
   // The saved value may be one that's no longer offered: name it all the same.
   const outside = first && value && !first.some((c) => String(c.id) === value) ? [value] : [];
   const name = useNamed(url, searchable ? [] : outside, first ?? [], onError);

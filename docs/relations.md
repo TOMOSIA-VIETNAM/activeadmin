@@ -23,6 +23,19 @@ To list those rows on the target's own page, add `has_many` to it:
 That list has a **New** button, which opens the form with this record already
 chosen and locked, as long as the field is on the form.
 
+### Attach and detach existing records
+
+Use `.has_many_attachable("products", "category_id")` on the parent.
+**Attach** opens a searchable picker of existing products. A product linked
+to another category moves to this one. **Detach** clears the category without
+deleting the product. Set `.title("name")` on products to offer names in the
+picker. The picker also searches by ID.
+
+The child must declare an editable `belongs_to` on a nullable column and
+use the standard save path. Both operations require read access to the
+parent and child and permission to update the child. The update follows
+the child's validation, save hooks, and history settings.
+
 ### Load related lists on demand
 
 Declare an association with `.has_many_lazy("products", "category_id")`

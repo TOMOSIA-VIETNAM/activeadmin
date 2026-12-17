@@ -403,14 +403,21 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn has_many(self, resource: &str, key: &str) -> Self {
-        self.related_list(resource, key, false)
+        self.related_list(resource, key, false, false)
+    }
+
+    /// List the child records and let administrators attach an existing record
+    /// or detach one. The child's belongs-to field must be editable and nullable.
+    #[must_use]
+    pub fn has_many_attachable(self, resource: &str, key: &str) -> Self {
+        self.related_list(resource, key, false, true)
     }
 
     /// Like [`has_many`](Self::has_many), with a panel the user opens to load
     /// its records. The browser keeps the user's choice for this association.
     #[must_use]
     pub fn has_many_lazy(self, resource: &str, key: &str) -> Self {
-        self.related_list(resource, key, true)
+        self.related_list(resource, key, true, false)
     }
 
     /// Show one child record linked by its unique belongs-to field.
@@ -420,15 +427,17 @@ impl Resource {
             resource: resource.into(),
             key: key.into(),
             lazy: false,
+            attachable: false,
         });
         self
     }
 
-    fn related_list(mut self, resource: &str, key: &str, lazy: bool) -> Self {
+    fn related_list(mut self, resource: &str, key: &str, lazy: bool, attachable: bool) -> Self {
         self.has_many.push(HasMany {
             resource: resource.to_string(),
             key: key.to_string(),
             lazy,
+            attachable,
         });
         self
     }

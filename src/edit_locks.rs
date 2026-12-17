@@ -126,7 +126,7 @@ pub(crate) async fn take(
     match rows.first().and_then(|lock| Id::from_json(&lock["id"])) {
         Some(id) => {
             if !matches!(
-                repo.update(db, id, values, &Rows::All, None).await?,
+                repo.update(db, id, values, &Rows::All, &[]).await?,
                 Written::Saved(_)
             ) {
                 return Err(sea_orm::DbErr::Custom(
@@ -159,7 +159,7 @@ pub(crate) async fn release(
         let mut values = Map::new();
         values.insert("expires_at".into(), ChronoUtc::now().to_rfc3339().into());
         if let Some(id) = Id::from_json(&lock["id"]) {
-            repo.update(db, id, values, &Rows::All, None).await?;
+            repo.update(db, id, values, &Rows::All, &[]).await?;
         }
     }
     Ok(())

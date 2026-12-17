@@ -5,6 +5,7 @@ import Tip from '../../components/Tip';
 import { t } from '../../lib/i18n';
 import TrashButtons from './TrashButtons';
 import { withTrail } from '../record/relatedTrail';
+import type { ReactNode } from 'react';
 
 type Props = {
   resource: Resource;
@@ -21,10 +22,11 @@ type Props = {
   onError: (e: unknown) => void;
   card?: boolean;
   showView?: boolean;
+  extra?: ReactNode;
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError, card, showView }: Props) {
+export default function RowActions({ resource, row, base, trail, bin, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
   const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
   const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
@@ -72,6 +74,7 @@ export default function RowActions({ resource, row, base, trail, bin, onForget, 
           </a>
         </Tip>
       )}
+      {extra}
       {(row._can ?? resource.can).delete && (
         <Tip text={t('actions.delete')}>
           <button

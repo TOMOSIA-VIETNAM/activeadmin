@@ -151,7 +151,7 @@ pub(super) async fn modify(
     }
     let repo = repo(&state)?;
     let saved = repo
-        .update(&state.ctx.db, id, changes, &Rows::All, None)
+        .update(&state.ctx.db, id, changes, &Rows::All, &[])
         .await?;
     match saved {
         crate::repo::Written::Saved(view) => Ok(Json(views::shown(&view, &admin.pid))),
