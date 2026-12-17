@@ -65,7 +65,12 @@ async fn status_page_and_menu_require_the_maintainer_rule() {
             config["warnings"],
             json!([
                 messages["configuration.storage_default_warning"],
-                messages["configuration.history_warning"]
+                messages["configuration.history_warning"],
+                // Only the one without a rule, and none this viewer can't read.
+                messages["configuration.open_resources_warning"]
+                    .as_str()
+                    .unwrap()
+                    .replace("%{resources}", "Products")
             ])
         );
     }

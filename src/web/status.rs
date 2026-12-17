@@ -43,7 +43,28 @@ pub(super) async fn show(
         _ => ("external", false),
     };
     let history = state.station.history.is_some();
-    let warnings: Vec<_> = [
+    let unruled = &state.station.unruled;
+    let closed = state.station.explicit_authorization;
+    // Of the open ones, only those listed above: the viewer can read them.
+    let open: Vec<&str> = resources
+        .iter()
+        .filter(|r| unruled.iter().any(|name| r["key"] == **name))
+        .filter_map(|r| r["label"].as_str())
+        .collect();
+    let rules_warning = if closed && !unruled.is_empty() {
+        Some(messages.t(
+            "configuration.closed_resources_warning",
+            &[("count", &unruled.len().to_string())],
+        ))
+    } else if !open.is_empty() {
+        Some(messages.t(
+            "configuration.open_resources_warning",
+            &[("resources", &open.join(", "))],
+        ))
+    } else {
+        None
+    };
+    let mut warnings: Vec<_> = [
         (storage_warning, "configuration.storage_default_warning"),
         (!history, "configuration.history_warning"),
     ]
@@ -51,6 +72,7 @@ pub(super) async fn show(
     .filter(|(active, _)| *active)
     .map(|(_, key)| messages.t(key, &[]))
     .collect();
+    warnings.extend(rules_warning);
 
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],

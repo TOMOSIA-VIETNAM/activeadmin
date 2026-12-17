@@ -26,6 +26,13 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        if self.explicit_authorization && self.roles.is_some() {
+            return Err(Error::Message(
+                "admin `explicit_authorization` isn't for a panel with `roles`: \
+                 what no role allows is refused already"
+                    .into(),
+            ));
+        }
         self.check_saved_views()?;
         self.check_edit_locks()?;
         self.check_versions()?;

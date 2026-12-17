@@ -168,6 +168,8 @@ configuration:
   resources: "Resource có thể xem"
   warnings: "Cảnh báo cấu hình"
   storage_default_warning: "Có trường tải tệp và Loco đang dùng cấu hình lưu trữ mặc định. Hãy kiểm tra cách ứng dụng cung cấp lưu trữ."
+  open_resources_warning: "Đang mở cho mọi người vào được panel vì chưa có rule authorize: %{resources}"
+  closed_resources_warning: "Số resource bị đóng vì chưa có rule authorize: %{count}. Tên của chúng có trong log của server."
   history_warning: "Chưa cấu hình lịch sử bản ghi."
 dashboard:
   refresh_card: "Làm mới"

@@ -37,6 +37,31 @@ not touch and says how many. To hide records altogether, use `rows`, below.
 
 Lists ask about every row they show, so keep the rule quick.
 
+## A rule for every resource
+
+A resource without `.authorize` is open to everyone let into the panel, which is
+handy to start with and easy to forget later. To have a forgotten rule close the
+resource instead:
+
+```rust
+Station::new("App")
+    .explicit_authorization()
+    .resource(posts::resource().authorize(editors))
+    .resource(invoices::resource()) // no rule: nobody can use it
+```
+
+A resource without a rule is then left out of the menu, search and every page,
+and its API answers 403. `mount` logs which ones. For one that really is for
+everyone, say so: `.authorize(|_, _, _| async { true })`.
+
+`rows` and `authorize_record` don't count as the rule: they narrow which records,
+and say nothing about who may use the resource. With [roles](#roles-in-the-database)
+this isn't needed, since what no role allows is refused, and `mount` refuses the
+two together.
+
+The [configuration status page](customization.md#configuration-status) warns about
+resources without a rule, whether this is on or not.
+
 ## Rows per user
 
 Permissions say what someone may do with a resource. `rows` says **which

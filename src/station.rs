@@ -89,6 +89,10 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::explicit_authorization`].
+    pub(crate) explicit_authorization: bool,
+    /// The resources nothing says who may use. Filled in by `mount`.
+    pub(crate) unruled: Vec<String>,
     /// Set by [`Station::audit_log`].
     audit_log: Option<Authorize>,
     /// Set by [`Station::keep_deleted_values`].
@@ -152,6 +156,8 @@ impl Station {
             csp: None,
             history: None,
             audit_log: None,
+            explicit_authorization: false,
+            unruled: Vec::new(),
             keep_deleted_values: false,
             saved_views: None,
             edit_locks: None,
@@ -721,6 +727,38 @@ impl Station {
         self
     }
 
+    /// Refuse every resource that has no [`Resource::authorize`] rule. Without
+    /// this, such a resource is open to everyone let into the panel; with it,
+    /// forgetting the rule leaves the resource out instead. `mount` logs the
+    /// names of those it leaves out.
+    ///
+    /// Not for a panel with [`roles`](Station::roles), where what no role
+    /// allows is refused already.
+    #[must_use]
+    pub fn explicit_authorization(mut self) -> Self {
+        self.explicit_authorization = true;
+        self
+    }
+
+    /// Note which resources have no rule, and close them if asked to.
+    fn find_unruled(&mut self) {
+        if self.roles.is_some() {
+            return;
+        }
+        for resource in &mut self.resources {
+            if resource.close_if_unruled(self.explicit_authorization) {
+                self.unruled.push(resource.name.clone());
+            }
+        }
+        if self.explicit_authorization && !self.unruled.is_empty() {
+            tracing::warn!(
+                target: "loco_rs::stationmaster",
+                resources = %self.unruled.join(", "),
+                "admin resources without an `authorize` rule are closed by `explicit_authorization`"
+            );
+        }
+    }
+
     /// What the panel calls a user, given their `pid`: in the history, and at
     /// the foot of the menu for whoever is signed in. Without it, or when it
     /// returns `None`, the history shows the `pid` itself and the menu says
@@ -880,6 +918,7 @@ impl Station {
                 resource.page_steps.clone_from(steps);
             }
         }
+        self.find_unruled();
         if let Some(roles) = &self.roles {
             for resource in &mut self.resources {
                 resource.follow_roles(roles);
