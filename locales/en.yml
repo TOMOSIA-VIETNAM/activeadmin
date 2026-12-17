@@ -175,6 +175,7 @@ configuration:
   closed_resources_warning: "Resources closed because they have no authorize rule: %{count}. The server log names them."
   history_warning: "Record history is not configured."
 dashboard:
+  refresh_all: "Refresh all"
   refresh_card: "Refresh"
   refresh_labeled: "Refresh %{label}"
   card_range: "Range for %{label}"

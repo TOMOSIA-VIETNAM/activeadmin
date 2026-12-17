@@ -50,7 +50,7 @@ pub use card::{
     Card, CardRow, ChartSeries, DashboardCardContext, MetricFormat, ResourceCardContext,
 };
 pub use csp::Csp;
-pub use dashboard::Dashboard;
+pub use dashboard::{Dashboard, DashboardControls};
 pub use editor::Editor;
 pub use history::Change;
 pub use id::Id;

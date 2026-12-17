@@ -116,6 +116,10 @@ impl Messages {
         }
     }
 
+    pub fn dashboard_link(&self, dashboard: &str, label: &str) -> String {
+        self.get_or(&format!("dashboards.{dashboard}.links.{label}"), label)
+    }
+
     pub fn card_divider_label(&self, label: &str) -> String {
         self.get_or(&format!("card_dividers.{label}"), label)
     }

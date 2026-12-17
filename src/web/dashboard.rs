@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use super::{auth::Admin, error::Error, records, totals, StationState};
 use crate::{
     card::{ListCard, Ranges, Source, TableCard},
+    dashboard::Control,
     resource::relations,
     Action, Card, DashboardCardContext, Id, Resource, ResourceCardContext, View,
 };
@@ -69,7 +70,48 @@ pub(super) async fn named(
         dividers: &board.dividers,
         ranges: &board.ranges,
     };
-    Ok(reply(listed(&admin, &state, page, request).await))
+    let mut shown = listed(&admin, &state, page, request).await;
+    if let Some(controls) = &board.controls {
+        shown["controls"] = self::controls(&admin, &state, board, controls).await;
+        shown["reloads"] = controls.reloads().into();
+    }
+    Ok(reply(shown))
+}
+
+/// Those of the dashboard's controls this user gets. An action is offered on
+/// the same terms as on its resource, and checked again when it's run.
+async fn controls(
+    admin: &Admin,
+    state: &StationState,
+    board: &crate::Dashboard,
+    declared: &crate::DashboardControls,
+) -> Value {
+    let mut shown = Vec::new();
+    for control in &declared.items {
+        match control {
+            Control::Refresh => shown.push(json!({ "kind": "refresh" })),
+            Control::Link { label, to } => shown.push(json!({
+                "kind": "link",
+                "label": admin.lang.messages.dashboard_link(&board.key, label),
+                "href": to,
+            })),
+            Control::Action { resource, key } => {
+                let Some(owner) = relations::find(&state.station.resources, resource) else {
+                    continue;
+                };
+                let Some(action) = owner.actions.iter().find(|a| &a.key == key) else {
+                    continue;
+                };
+                if admin.may(state, owner, Action::Read).await
+                    && admin.may(state, owner, action.requires).await
+                    && action.allows(&state.ctx, &admin.pid).await
+                {
+                    shown.push(json!({ "kind": "action", "resource": resource, "key": key }));
+                }
+            }
+        }
+    }
+    shown.into()
 }
 
 /// A range in the address that isn't offered any more falls back to the
@@ -155,7 +197,7 @@ pub(super) async fn card(
         (&station.cards, &station.card_ranges),
         &key,
         request,
-        false,
+        None,
     )
     .await
 }
@@ -173,7 +215,7 @@ pub(super) async fn refresh(
         (&station.cards, &station.card_ranges),
         &key,
         request,
-        true,
+        Some(false),
     )
     .await
 }
@@ -191,7 +233,7 @@ pub(super) async fn named_card(
         (&board.cards, &board.ranges),
         &key,
         request,
-        false,
+        None,
     )
     .await
 }
@@ -209,7 +251,7 @@ pub(super) async fn named_refresh(
         (&board.cards, &board.ranges),
         &key,
         request,
-        true,
+        Some(board.controls.as_ref().is_some_and(|c| c.reloads())),
     )
     .await
 }
@@ -220,14 +262,16 @@ async fn one(
     (cards, page): (&[Card], &Ranges),
     key: &str,
     request: CardRequest,
-    force: bool,
+    // To load it past its cache: whether the page lets every card be.
+    refresh: Option<bool>,
 ) -> Result<DashboardReply, Error> {
     let card = cards
         .iter()
         .find(|card| card.key == key)
         .ok_or(Error::NotFound)?;
     let resource = visible(admin, state, card).await.ok_or(Error::NotFound)?;
-    if force && !card.loading.manual {
+    let force = refresh.is_some();
+    if refresh == Some(false) && !card.loading.manual {
         return Err(Error::NotFound);
     }
     let asked = request.range.as_deref();

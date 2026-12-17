@@ -544,3 +544,4 @@ impl Resource {
 }
 
 pub(crate) use field::thumbnail;
+pub(crate) use public_page::public_address;

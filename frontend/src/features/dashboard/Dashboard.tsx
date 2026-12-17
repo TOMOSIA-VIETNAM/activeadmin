@@ -1,7 +1,8 @@
 import PageTitle from '../../components/PageTitle';
 import Skeleton from '../../components/Skeleton';
 import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
-import { type Bar, type Card, type MetricDisplay, type Resource, request } from '../../api/api';
+import { type Bar, type Card, type MetricDisplay, type NoticeContent, type Resource, request } from '../../api/api';
+import useStandaloneAction from '../actions/useStandaloneAction';
 import RecentActions from './RecentActions';
 import { RecordList, RecordTable } from './RecordCards';
 import { formatMetric, formatMetricChange } from './metric';
@@ -55,10 +56,10 @@ function isFigure({ data, size, wide, refresh_button, ranges, display_header, er
     !ranges?.length && display_header !== false && !error && !pending;
 }
 
-function CardTile({ card, resources, grouped, onError, cardBase, pageRange }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string; pageRange?: string }) {
+function CardTile({ card, resources, grouped, onError, cardBase, pageRange, reloads }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string; pageRange?: string; reloads?: number }) {
   // A card with a range and no choices of its own follows the dashboard's picker.
   const follows = card.range !== undefined && !card.ranges?.length;
-  const { tile, shown, range, busy, reload } = useDashboardCard(card, onError, cardBase, follows ? pageRange : undefined);
+  const { tile, shown, range, busy, reload } = useDashboardCard(card, onError, cardBase, follows ? pageRange : undefined, reloads);
   const Heading = grouped ? 'h3' : 'h2';
   const { data, label, size } = shown;
   const chart = data && 'chart' in data ? data : undefined;
@@ -121,11 +122,11 @@ function CardTile({ card, resources, grouped, onError, cardBase, pageRange }: { 
   );
 }
 
-function CardGrid({ cards, resources, grouped, onError, cardBase, pageRange }: { cards: Card[]; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string; pageRange?: string }) {
+function CardGrid({ cards, resources, grouped, onError, cardBase, pageRange, reloads }: { cards: Card[]; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string; pageRange?: string; reloads?: number }) {
   const hasTallCard = cards.some(({ size }) => (size?.rows ?? 1) > 1);
   return (
     <div className={`grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 ${hasTallCard ? 'sm:auto-rows-[minmax(3rem,auto)]' : ''}`}>
-      {cards.map((card) => <CardTile key={card.key} card={card} resources={resources} grouped={grouped} onError={onError} cardBase={cardBase} pageRange={pageRange} />)}
+      {cards.map((card) => <CardTile key={card.key} card={card} resources={resources} grouped={grouped} onError={onError} cardBase={cardBase} pageRange={pageRange} reloads={reloads} />)}
     </div>
   );
 }
@@ -145,23 +146,35 @@ export function ResourceCards({ cards, compact }: { cards?: Card[]; compact?: bo
   ) : null;
 }
 
-export default function Dashboard({ resources, onError, title, description, cardsPath = '/admin/api/dashboard' }: {
+type Control =
+  | { kind: 'refresh' }
+  | { kind: 'action'; resource: string; key: string }
+  | { kind: 'link'; label: string; href: string };
+
+type Loaded = { cards: Card[]; ranges?: Card['ranges']; range?: string; controls?: Control[]; reloads?: boolean };
+
+export default function Dashboard({ resources, onError, onDone = () => {}, title, description, cardsPath = '/admin/api/dashboard' }: {
   resources: Resource[];
   onError: (e: unknown) => void;
+  /** What an action run from the heading said. */
+  onDone?: (message: NoticeContent) => void;
   /** The heading. The front page uses the word for a dashboard. */
   title?: string;
   description?: string | null;
   /** Where this dashboard's cards are loaded from. */
   cardsPath?: string;
 }) {
-  const [page, setPage] = useState<{ cards: Card[]; ranges?: Card['ranges'] }>();
+  const [page, setPage] = useState<Loaded>();
   const [range, setRange] = useState<string>();
+  const [reloads, setReloads] = useState(0);
+  const reload = () => setReloads((n) => n + 1);
+  const action = useStandaloneAction(resources, onError, onDone, page?.reloads ? reload : undefined);
   const cards = page?.cards;
   const heading = title ?? t('app.dashboard');
 
   useEffect(() => {
     const asked = new URLSearchParams(location.search).get('range');
-    request<{ cards: Card[]; ranges?: Card['ranges']; range?: string }>(
+    request<Loaded>(
       asked ? `${cardsPath}?${new URLSearchParams({ range: asked })}` : cardsPath,
     )
       .then((d) => {
@@ -189,17 +202,36 @@ export default function Dashboard({ resources, onError, title, description, card
       <PageTitle text={heading} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 text-xl font-semibold">{heading}</h1>
-        {!!page?.ranges?.length && (
-          <select
-            className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm"
-            aria-label={t('dashboard.range')}
-            value={range}
-            onChange={(event) => pick(event.target.value)}
-          >
-            {page.ranges.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
-          </select>
+        {(!!page?.ranges?.length || !!page?.controls?.length) && (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {!!page.ranges?.length && (
+              <select
+                className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+                aria-label={t('dashboard.range')}
+                value={range}
+                onChange={(event) => pick(event.target.value)}
+              >
+                {page.ranges.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+              </select>
+            )}
+            {page.controls?.map((control, i) => {
+              if (control.kind === 'refresh') {
+                return <button key={i} type="button" className="btn" onClick={reload}>{t('dashboard.refresh_all')}</button>;
+              }
+              if (control.kind === 'link') {
+                return <a key={i} className="btn" href={control.href}>{control.label}</a>;
+              }
+              const found = resources.find((r) => r.name === control.resource)?.actions.find((a) => a.key === control.key);
+              return found && (
+                <button key={i} type="button" className="btn" disabled={action.running} onClick={() => action.choose(control.resource, control.key)}>
+                  {found.label}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
+      {action.form}
       {description && <p className="mb-3 text-slate-600">{description}</p>}
       {!cards && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,9 +244,9 @@ export default function Dashboard({ resources, onError, title, description, card
         return divider ? (
           <section key={key} className="mt-5">
             <h2 className="mb-3 border-b border-slate-200 pb-2 text-base font-semibold">{divider}</h2>
-            <CardGrid cards={group} resources={resources} grouped onError={onError} cardBase={cardsPath} pageRange={range} />
+            <CardGrid cards={group} resources={resources} grouped onError={onError} cardBase={cardsPath} pageRange={range} reloads={reloads} />
           </section>
-        ) : <CardGrid key={key} cards={group} resources={resources} onError={onError} cardBase={cardsPath} pageRange={range} />;
+        ) : <CardGrid key={key} cards={group} resources={resources} onError={onError} cardBase={cardsPath} pageRange={range} reloads={reloads} />;
       })}
     </>
   );

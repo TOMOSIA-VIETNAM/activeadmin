@@ -53,6 +53,33 @@ In the app's locale files, `dashboards.sales` translates the menu name and
 heading, and `dashboards.sales.description` translates the line under the
 heading. Anything left untranslated shows the text written in code.
 
+### Buttons and links on a dashboard
+
+A named dashboard can have controls beside its heading, in the order you add
+them:
+
+```rust
+Dashboard::new("sales", "Sales")
+    .card(orders_card())
+    .controls(|c| {
+        c.refresh()
+            .action("products", "sync")
+            .link("Reports", "/reports")
+    })
+```
+
+- `refresh` loads every card again, past `cache_for`.
+- `action` runs a [standalone action](actions.md#without-a-record) of a
+  resource, with its confirmation, form and background job. Someone who may not
+  run it there doesn't get the button. The cards load again when it's done.
+- `link` goes to a path on your site or an HTTP(S) address. Translate its label
+  under `dashboards.sales.links.Reports`.
+
+With `refresh` or an `action`, anyone who can see a card here can load it past
+its cache, and every card needs a key of letters, digits, `-` and `_`. `mount`
+refuses an action that doesn't exist or isn't standalone, and a link to
+anything else, such as `javascript:`.
+
 ### Chart cards
 
 `Card::line`, `Card::area`, `Card::column` and `Card::stacked` take named

@@ -1,11 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { endpoint, request, type ActionDone, type CustomAction, type MenuRef, type MenuSection, type Meta, type NoticeContent, type Resource, saveSent } from '../api/api';
+import { type MenuRef, type MenuSection, type Meta, type NoticeContent } from '../api/api';
 import Icon, { MenuIcon } from '../components/Icon';
 import Tip from '../components/Tip';
-import ActionForm from '../features/actions/ActionForm';
+import useStandaloneAction from '../features/actions/useStandaloneAction';
 import { MenuSlot } from '../features/slots/Slots';
 import { t } from '../lib/i18n';
-import { follow as watchJob } from '../lib/jobs';
 import { recallList, rememberList, toggled } from '../lib/stored';
 import { href, follow as open } from './route';
 import { ICON_TONE } from './menuTone';
@@ -129,8 +128,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
   const here = (to: string) => (to === current ? 'page' : undefined);
   const [folded, setFolded] = useState(() => recallList(FOLDED));
   const [opened, setOpened] = useState(() => recallList(OPENED));
-  const [asking, setAsking] = useState<{ resource: Resource; action: CustomAction }>();
-  const [running, setRunning] = useState(false);
+  const { choose: chooseAction, form } = useStandaloneAction(meta.resources, onError, onDone);
   const shortcuts = useRef<Shortcut[]>([]);
   shortcuts.current = shortcutsOf(meta);
   const fold = (key: string) => {
@@ -138,27 +136,6 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
     setFolded(next);
     rememberList(FOLDED, next);
   };
-  const run = (resource: Resource, action: CustomAction, input: Record<string, unknown>, confirmation = '') => {
-    setRunning(true);
-    return request<ActionDone>(`${endpoint(resource)}/actions/${action.key}`, 'POST', { ids: [], input, confirmation })
-      .then(({ message, feedback, redirect, download, job }) => {
-        setAsking(undefined);
-        if (job) watchJob(job);
-        if (download) saveSent(download);
-        const notice = feedback?.length ? feedback : message;
-        onDone(notice);
-        if (redirect) open(redirect, notice);
-      })
-      .finally(() => setRunning(false));
-  };
-  const chooseAction = (resourceName: string, key: string) => {
-    const resource = meta.resources.find((other) => other.name === resourceName);
-    const action = resource?.actions.find((other) => other.key === key && other.standalone);
-    if (!resource || !action) return;
-    if (action.confirm || action.fields.length > 0) setAsking({ resource, action });
-    else run(resource, action, {}).catch(onError);
-  };
-
   useEffect(() => {
     let pending: string[] = [];
     let timer = 0;
@@ -311,16 +288,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
           </div>
         )}
       </nav>
-      {asking && (
-        <ActionForm
-          action={asking.action}
-          count={0}
-          running={running}
-          onRun={(input, confirmation) => run(asking.resource, asking.action, input, confirmation)}
-          onCancel={() => setAsking(undefined)}
-          onError={onError}
-        />
-      )}
+      {form}
     </>
   );
 }
