@@ -79,7 +79,7 @@ app:
   loading: Loading…
   no_resources: No resources yet.
 login:
-  title: Admin sign in
+  title: "Sign in to %{name}"
   email: Email
   password: Password
   failed: Wrong email or password
@@ -301,18 +301,18 @@ list:
   too_many_matching: "More than %{max} match: narrow the list to select them all."
   page: "Page %{page}/%{total}"
   actions: Actions
-  confirm_delete: "Delete item #%{id}?"
-  confirm_trash: "Move item #%{id} to the trash?"
+  confirm_delete: "Delete %{name}?"
+  confirm_trash: "Move %{name} to the trash?"
   confirm_delete_selected: "Delete %{count} items? This can't be undone."
   confirm_trash_selected: "Move %{count} items to the trash?"
-  confirm_forever: "Delete item #%{id} forever? This can't be undone."
+  confirm_forever: "Delete %{name} forever? This can't be undone."
   confirm_restore_selected: "Restore %{count} items?"
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
   trash: Trash
   in_trash: This record is in the trash.
+  viewing_trash: You are looking at records in the trash.
+  leave_trash: "Back to %{resource}"
 related_panel:
-  load: Load
-  collapse: Collapse
   reload: "Reload %{resource}"
 callout:
   dismiss: "Dismiss"
@@ -342,7 +342,7 @@ form:
   replace_file: "Replace file"
   save_and_create_another: Save and create another
   created_continue: Record saved. You can create another.
-  new_title: "New record"
+  new_title: "New record in %{resource}"
   edit_title: "Edit: %{resource} #%{id}"
   choose: Choose…
   no_choice: None

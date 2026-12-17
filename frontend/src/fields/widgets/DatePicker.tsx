@@ -22,7 +22,7 @@ function DatePicker({ field, value, onChange }: InputProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input {...boxOf(field)} type="date" min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
+        <input {...boxOf(field)} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
         {picker && (
           <button type="button" className="btn" aria-expanded={open} aria-controls={popup} onClick={() => {
             if (!open) setMonth(monthOf(text || min || max || ''));

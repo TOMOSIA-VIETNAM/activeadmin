@@ -80,7 +80,7 @@ export default function UserMenu({ user, narrow, onSignOut, onTwoStep }: Props) 
                 onTwoStep();
               }}
             >
-              <Icon name="check" />
+              <Icon name="lock" />
               {t('mfa.menu')}
             </button>
           )}

@@ -5,7 +5,7 @@ import DiscreetInformation from './DiscreetInformation';
 import Crumbs from '../../components/Crumbs';
 import EditorLink from '../../components/EditorLink';
 import { useEffect, useState } from 'react';
-import Actions from '../actions/Actions';
+import Actions, { actionsOn } from '../actions/Actions';
 import { around, recall } from '../list/browse';
 import { type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
@@ -77,7 +77,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     const question = resource.trash ? 'list.confirm_trash' : 'list.confirm_delete';
     ask({
       label: t('actions.delete'),
-      text: t(question, { id }),
+      text: t(question, { id, name: heading }),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');
@@ -111,6 +111,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     return [{ child, name, key, lazy, id: `sm-related-${name}.${key}`, label: field ? `${child.label} · ${field.label}` : child.label }];
   });
 
+  const deletable = !row?._trashed && can?.delete;
+  const offered = row ? actionsOn(resource, 'show').filter((a) => !row._can?.actions || row._can.actions.includes(a.key)) : [];
+  const deleteInMenu = deletable && offered.length > 1;
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -121,22 +125,20 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         </div>
         <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
-          {row && <EditorLink url={resource.editor_url} />}
-          {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
-          {/* Apart from the rest, so it isn't hit on the way to them. */}
-          {!row?._trashed && can?.delete && (
-            <>
-              <button type="button" className="btn-danger" onClick={remove}>
-                <Icon name="trash" />
-                {t('actions.delete')}
-              </button>
-              <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
-            </>
-          )}
           <a href={back} className="btn">
             <Icon name="back" />
             {t('actions.back')}
           </a>
+          {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
+          {/* Away from the pager and from Edit, so it isn't hit on the way to them. */}
+          {deletable && !deleteInMenu && (
+            <button type="button" className="btn-danger" onClick={remove}>
+              <Icon name="trash" />
+              {t('actions.delete')}
+            </button>
+          )}
+          {row && <EditorLink url={resource.editor_url} />}
           {row?._public_url && (
             <a href={row._public_url} target="_blank" rel="noopener noreferrer" className="btn">
               <Icon name="globe" />
@@ -146,6 +148,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           {row?._trashed ? (
             <TrashButtons
               resource={resource}
+              name={heading}
               ids={[row.id]}
               can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
               onDone={(gone, message) => {
@@ -156,7 +159,12 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             />
           ) : (
             <>
-              {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} />}
+              {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} last={deleteInMenu && (
+                <button type="button" className="menu-item flex items-center gap-2 text-red-700" onClick={remove}>
+                  <Icon name="trash" />
+                  {t('actions.delete')}
+                </button>
+              )} />}
               {row && resource.duplicate && (
                 <a href={withTrail(`${base}/new?copy=${id}`, related.trail)} className="btn">
                   <Icon name="copy" />

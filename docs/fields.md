@@ -439,7 +439,8 @@ Field::email("billing_email")
 
 `.tooltip()` or `.label_tooltip()` adds an information button next to the
 label on lists, record pages and forms. It opens by mouse, keyboard or touch.
-Use `.label_help()` for text below the label. `.help()` adds plain text below
+Use `.label_help()` for text below the label; in a table header it opens from
+the information button instead. `.help()` adds plain text below
 the input, and `.help_html()` adds formatting cleaned by the rich-text
 sanitizer, including for translated help. The locale keys are
 `resources.<resource>.tooltips.<field>`, `.label_help.<field>`, and

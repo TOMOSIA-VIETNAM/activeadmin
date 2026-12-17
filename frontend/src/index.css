@@ -76,11 +76,29 @@ body {
   @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  tr:not(:hover, :focus-within) .row-controls-on-hover:not(:has(dialog[open], :popover-open)) {
-    opacity: 0;
-    pointer-events: none;
-  }
+/* A pinned column casts a shadow while there are columns hidden under it. */
+/* Drawn beside the cell: a collapsed table doesn't paint a cell's box-shadow. */
+[data-more-left] :is(td, th).sticky.left-0::after,
+[data-more-right] :is(td, th).sticky.right-0::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.625rem;
+  pointer-events: none;
+}
+[data-more-left] :is(td, th).sticky.left-0::after {
+  left: 100%;
+  background: linear-gradient(to right, rgb(15 23 42 / 0.1), transparent);
+}
+[data-more-right] :is(td, th).sticky.right-0::after {
+  right: 100%;
+  background: linear-gradient(to left, rgb(15 23 42 / 0.1), transparent);
+}
+
+/* Where the panel draws its own calendar, the browser's button would be a second one. */
+input[type="date"][data-own-calendar]::-webkit-calendar-picker-indicator {
+  display: none;
 }
 
 table[data-density="tight"] > tbody > .list-row > td {

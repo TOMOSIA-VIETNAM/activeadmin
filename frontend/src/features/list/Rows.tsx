@@ -2,7 +2,7 @@ import Icon from '../../components/Icon';
 import { DistributionButton } from './Distribution';
 import { CardSummaries, TableSummaries } from './Summaries';
 import type { ListSummaries } from '../../api/api';
-import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
+import { type ChangeEvent, type MouseEvent, type ReactNode, useCallback } from 'react';
 import { type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
 import { HeadingText } from '../../fields/widgets/HeadingText';
@@ -15,6 +15,7 @@ import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
 import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
+import RowMenu, { useMouse } from './RowMenu';
 import { withTrail } from '../record/relatedTrail';
 
 type Props = {
@@ -56,6 +57,27 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
     (row._can ?? resource.can).update;
 }
 
+/** The table's scrolling box, which says on which sides columns are out of sight. */
+function TableScroll({ children }: { children: ReactNode }) {
+  const watch = useCallback((box: HTMLDivElement) => {
+    const measure = () => {
+      box.toggleAttribute('data-more-left', box.scrollLeft > 1);
+      box.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    };
+    measure();
+    box.addEventListener('scroll', measure, { passive: true });
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(box);
+    const table = box.querySelector('table');
+    if (table) sizes.observe(table);
+    return () => {
+      box.removeEventListener('scroll', measure);
+      sizes.disconnect();
+    };
+  }, []);
+  return <div ref={watch} className="overflow-x-auto">{children}</div>;
+}
+
 const rowControl = 'a, button, input, select, textarea, label, summary, dialog, form, [contenteditable], [data-row-control]';
 
 function rowBackground(event: MouseEvent<HTMLElement>) {
@@ -71,6 +93,7 @@ export default function Rows({
   resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, empty, marked, onSort, selection, bin, onForget, onRemove, onSaved, onActionDone, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
+  const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
   const describeLink = (row: Row) => t('list.open_record', { id: row.id });
@@ -200,7 +223,9 @@ export default function Rows({
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
-                  {showIdentifier && <>{recordLink(row)}{locked(row)}</>}
+                  {showIdentifier && <>{row._title ? (
+                    <a href={rowUrl(row)} className="min-w-0 font-medium text-brand-600 hover:underline" aria-description={describeLink(row)}>{String(row._title)}</a>
+                  ) : recordLink(row)}{locked(row)}</>}
                   {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
                 {actions(row)}
@@ -236,16 +261,17 @@ export default function Rows({
   const controlsClass = resource.row_controls?.floating === false
     ? ''
     : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
-  const hover = resource.row_controls?.on_hover ? 'row-controls-on-hover' : '';
+  // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
+  const tucked = resource.row_controls?.on_hover && mouse;
   const controls = (row: Row) => (
-    <td className={`${controlsClass} whitespace-nowrap bg-white px-3 py-1 group-hover/row:bg-slate-50 ${controlsLeft ? 'text-left' : 'text-right'}`}>
-      <div className={hover}>{actions(row)}</div>
+    <td className={`${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+      {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>
   );
 
   const density = resource.density ?? 'normal';
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       {separateSearches}
       <table
         className="w-full text-left text-sm"
@@ -282,6 +308,6 @@ export default function Rows({
         </tbody>
         <TableSummaries {...{ columns, controlsLeft, showIdentifier }} selectable={!!selection} data={summaries} />
       </table>
-    </div>
+    </TableScroll>
   );
 }

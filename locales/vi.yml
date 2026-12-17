@@ -79,7 +79,7 @@ app:
   loading: Đang tải…
   no_resources: Chưa có resource nào.
 login:
-  title: Đăng nhập quản trị
+  title: "Đăng nhập %{name}"
   email: Email
   password: Mật khẩu
   failed: Email hoặc mật khẩu không đúng
@@ -301,18 +301,18 @@ list:
   too_many_matching: "Có hơn %{max} mục khớp: hãy lọc bớt để chọn tất cả."
   page: "Trang %{page}/%{total}"
   actions: Thao tác
-  confirm_delete: "Xoá mục #%{id}?"
-  confirm_trash: "Chuyển mục #%{id} vào thùng rác?"
+  confirm_delete: "Xoá %{name}?"
+  confirm_trash: "Chuyển %{name} vào thùng rác?"
   confirm_delete_selected: "Xoá %{count} mục? Không thể hoàn tác."
   confirm_trash_selected: "Chuyển %{count} mục vào thùng rác?"
-  confirm_forever: "Xoá vĩnh viễn mục #%{id}? Không thể hoàn tác."
+  confirm_forever: "Xoá vĩnh viễn %{name}? Không thể hoàn tác."
   confirm_restore_selected: "Khôi phục %{count} mục?"
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
+  viewing_trash: Bạn đang xem các bản ghi trong thùng rác.
+  leave_trash: "Quay lại %{resource}"
 related_panel:
-  load: Tải
-  collapse: Thu gọn
   reload: "Tải lại %{resource}"
 callout:
   dismiss: "Đóng"
@@ -343,7 +343,7 @@ form:
   replace_file: "Đổi file khác"
   save_and_create_another: Lưu và tạo tiếp
   created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
-  new_title: "Thêm mới"
+  new_title: "Thêm mới: %{resource}"
   edit_title: "Sửa %{resource} #%{id}"
   choose: Chọn…
   no_choice: Không chọn

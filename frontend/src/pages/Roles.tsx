@@ -70,9 +70,10 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
     <>
       <Crumbs current={t('roles.title')} />
       <PageTitle text={t('roles.title')} />
+      <h1 className="mb-3 text-xl font-semibold">{t('roles.title')}</h1>
       {matrix.open && <p role="note" className="mb-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t('roles.open')}</p>}
       <div className="flex flex-col gap-6 md:flex-row">
-        <div className="flex shrink-0 flex-col gap-1 md:w-56">
+        <div className="card flex shrink-0 flex-col gap-1 p-2 md:w-56 md:self-start">
           {matrix.roles.map((r) => (
             <button
               key={r.id}

@@ -3,7 +3,7 @@ import { t } from '../../lib/i18n';
 import type { Order } from './sort';
 import { columnClass, columnData, columnVisibility, groupedColumns } from './layout';
 import { DistributionButton } from './Distribution';
-import { FieldCaption, LabelHelp, LabelTip } from '../../fields/widgets/FieldHints';
+import { LabelTip } from '../../fields/widgets/FieldHints';
 
 import { HeadingText } from '../../fields/widgets/HeadingText';
 
@@ -112,11 +112,10 @@ export default function ColumnHeads({ columns, headings, showIdentifier, marked,
               {f.sortable ? (
                 <>
                   <SortButton field={f} marked={marked} onSort={onSort} hint className="cursor-pointer select-none hover:text-slate-900" />
-                  <LabelTip field={f} />
+                  <LabelTip field={f} withHelp />
                 </>
-              ) : <FieldCaption field={f} showHelp={false} />}
+              ) : <>{f.label}<LabelTip field={f} withHelp /></>}
               {f.summarizable && onDistribution && <DistributionButton field={f} onOpen={onDistribution} />}
-              <LabelHelp field={f} />
               {f.searchable_individually && (
                 <div className="mt-1">
                   <ColumnSearch field={f} value={columnSearch[f.key]} onSearch={onColumnSearch} />

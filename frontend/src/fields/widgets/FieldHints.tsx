@@ -4,11 +4,12 @@ import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
 import { locale, t } from '../../lib/i18n';
 
-export function LabelTip({ field }: { field: Field }) {
+export function LabelTip({ field, withHelp }: { field: Field; withHelp?: boolean }) {
   const id = useId();
-  if (!field.tooltip) return null;
+  const text = [field.tooltip, withHelp && field.label_help].filter(Boolean).join(' ');
+  if (!text) return null;
   return (
-    <Tip text={field.tooltip} className="ml-1 inline-flex align-middle" openOnClick>
+    <Tip text={text} className="ml-1 inline-flex align-middle" openOnClick>
       <button
         type="button"
         aria-label={t('form.field_tip', { field: field.label })}
@@ -17,7 +18,7 @@ export function LabelTip({ field }: { field: Field }) {
       >
         <Icon name="info" />
       </button>
-      <span id={id} className="sr-only">{field.tooltip}</span>
+      <span id={id} className="sr-only">{text}</span>
     </Tip>
   );
 }
@@ -57,5 +58,5 @@ export function NullValueHelp({ field }: { field: Field }) {
   const text = markers.length
     ? t('form.null_values_help', { values: new Intl.ListFormat(locale()).format(markers.map((value) => JSON.stringify(value))) })
     : t('form.null_value_help');
-  return <p className="mt-1 text-sm text-slate-500">{text}</p>;
+  return <p className={markers.length ? 'mt-1 text-sm text-slate-500' : 'sr-only'}>{text}</p>;
 }

@@ -30,13 +30,17 @@ type Props = {
 /** The title of the list and the buttons beside it. */
 export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, onDone, onError }: Props) {
   return (
+    <>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       {!headingInPanel && (
         <div className="min-w-0">
           {related ? (
             <h2 className="text-lg font-semibold">{resource.label}</h2>
           ) : (
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">{resource.label}</h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              {resource.label}
+              {trashed && <span className="font-medium text-slate-500"> / {t('list.trash')}</span>}
+            </h1>
           )}
           {resource.description && <p className="mt-1 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
         </div>
@@ -83,6 +87,15 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
         )}
       </div>
     </div>
-
+    {!related && trashed && (
+      <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+        {t('list.viewing_trash')}
+        <button type="button" className="btn" onClick={() => onTrash(false)}>
+          <Icon name="back" />
+          {t('list.leave_trash', { resource: resource.label })}
+        </button>
+      </div>
+    )}
+    </>
   );
 }
