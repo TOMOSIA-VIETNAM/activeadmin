@@ -66,6 +66,10 @@ function TableScroll({ children }: { children: ReactNode }) {
       // The pinned column stops at the controls, when those are pinned on its side.
       const controls = box.querySelector<HTMLElement>('thead th.sticky.left-0');
       box.style.setProperty('--pin-left', `${controls?.offsetWidth ?? 0}px`);
+      // Pinned only while it leaves half the table to scroll in: wide controls on a tablet don't.
+      const naming = box.querySelector<HTMLElement>('thead th.pinned-column');
+      const taken = (controls?.offsetWidth ?? 0) + (naming?.offsetWidth ?? 0);
+      box.toggleAttribute('data-pin', naming !== null && taken <= box.clientWidth / 2);
     };
     measure();
     box.addEventListener('scroll', measure, { passive: true });
