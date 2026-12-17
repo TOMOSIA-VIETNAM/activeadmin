@@ -1,0 +1,343 @@
+//! Creating, changing and deleting records, and the helpers a form asks for.
+
+use std::collections::HashMap;
+
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use super::show::add_labels;
+use crate::web::{auth::Admin, error::Error, totals, StationState};
+use crate::{
+    resource::{
+        relations::{self, Wanted},
+        Write,
+    },
+    Action, Resource,
+};
+
+type Input = Json<Map<String, Value>>;
+
+pub(in crate::web) async fn create(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+    Json(input): Input,
+) -> Result<(StatusCode, Json<Value>), Error> {
+    let row = admin.actor(&state).create(&name, &input).await?;
+    Ok((
+        StatusCode::CREATED,
+        saved(&admin, &state, &name, row).await?,
+    ))
+}
+
+/// `PUT`: the body describes the whole record.
+pub(in crate::web) async fn replace(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Json(input): Input,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let row = actor.update(&name, &id, &input, Write::Replace).await?;
+    saved(&admin, &state, &name, row).await
+}
+
+/// `PATCH`: only the fields in the body change.
+pub(in crate::web) async fn modify(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Json(input): Input,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let row = actor.update(&name, &id, &input, Write::Patch).await?;
+    saved(&admin, &state, &name, row).await
+}
+
+/// A record just written, as the user may see it.
+pub(in crate::web) async fn saved(
+    admin: &Admin,
+    state: &StationState,
+    name: &str,
+    mut row: Value,
+) -> Result<Json<Value>, Error> {
+    // Writing it didn't need `Read`, so don't ask for it now.
+    let resource = relations::find(&state.station.resources, name).ok_or(Error::NotFound)?;
+    let theirs = resource.for_user(&state.ctx, &admin.pid).await;
+    let theirs = admin.actor(state).with_through(theirs).await;
+    let resource = &*totals::visible(admin, state, theirs).await;
+    add_labels(admin, state, resource, std::slice::from_mut(&mut row)).await?;
+    totals::add(admin, state, resource, std::slice::from_mut(&mut row)).await?;
+    admin
+        .actor(state)
+        .load_through(resource, std::slice::from_mut(&mut row))
+        .await?;
+    Ok(Json(resource.present(row)))
+}
+
+/// `DELETE`: into the trash if the resource has one, unless `?forever=1`.
+pub(in crate::web) async fn remove(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<StatusCode, Error> {
+    let forever = params.get("forever").is_some_and(|f| f == "1");
+    admin.actor(&state).delete(&name, &id, forever).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Out of the trash.
+pub(in crate::web) async fn restore(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<StatusCode, Error> {
+    admin.actor(&state).restore(&name, &id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The record `id` as it's stored, links included, if this user may reach it.
+async fn stored(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    id: &str,
+) -> Result<Value, Error> {
+    let id = resource.id(id).ok_or(Error::NotFound)?;
+    let reach = admin.rows(state, resource).await;
+    let mut row = resource
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
+    Ok(row)
+}
+
+/// Preview a generated field through the same rules as a form write.
+pub(in crate::web) async fn derive_field(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, key)): Path<(String, String)>,
+    Json(input): Json<DeriveInput>,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let action = if input.record.is_some() {
+        Action::Update
+    } else {
+        Action::Create
+    };
+    let resource = actor.resource(&name, action).await?;
+    let field = resource
+        .fields
+        .iter()
+        .find(|f| f.key == key && f.writable())
+        .ok_or(Error::NotFound)?;
+    let derived = field.derivation.as_ref().ok_or(Error::NotFound)?;
+    let source = resource
+        .fields
+        .iter()
+        .find(|f| f.key == derived.source && f.writable())
+        .ok_or(Error::NotFound)?;
+    let before = if let Some(id) = input.record {
+        let row = stored(&admin, &state, &resource, &id).await?;
+        if resource.trashed(&row) {
+            return Err(Error::NotFound);
+        }
+        actor.check_record(&resource, action, &row).await?;
+        if resource.locked(&row).iter().any(|f| f.key == source.key) {
+            return Err(Error::NotFound);
+        }
+        Some(row)
+    } else {
+        None
+    };
+    let value = resource
+        .preview_derivation(
+            field,
+            source,
+            derived,
+            &input.value,
+            before.as_ref(),
+            &admin.lang.messages,
+        )
+        .map_err(Error::Invalid)?;
+    Ok(Json(json!({ "value": value })))
+}
+
+/// The records a `belongs_to` or many-to-many field can point to.
+pub(in crate::web) async fn options(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, field)): Path<(String, String)>,
+    Query(asked): Query<Asked>,
+    // What the form says in the fields the choices depend on.
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Vec<Value>>, Error> {
+    let owner = &*admin.resource(&state, &name, Action::Read).await?;
+    let declared = owner
+        .fields
+        .iter()
+        .find(|f| f.key == field && f.kind != crate::Kind::RecordLink);
+    // The app's own choices, read afresh.
+    if let Some(declared) = declared.filter(|f| f.source.is_some()) {
+        let row = match &asked.record {
+            Some(id) => Some(stored(&admin, &state, owner, id).await?),
+            None => None,
+        };
+        let mut field = declared.clone();
+        if !field.depends_on.is_empty() {
+            let typed = owner.typed_parents(&field, &params);
+            let record = Resource::chosen_for(&field, row.as_ref(), &typed);
+            let can_choose = Resource::can_choose(&field, &record);
+            if can_choose {
+                let filled = field.fill_choices(&state.ctx, &admin.pid, Some(record));
+                filled.await;
+            } else {
+                field.options.clear();
+            }
+        }
+        // What the record holds stays on offer, unless it has to be made again.
+        if let Some(row) = &row {
+            let typed = owner.typed_parents(&field, &params);
+            if owner.moved(&typed, row).iter().all(|f| f.key != field.key) {
+                field.keep(row);
+            }
+        }
+        let choices = admin.lang.messages.field(owner, &field).options;
+        return Ok(Json(
+            choices
+                .into_iter()
+                .map(|c| {
+                    let mut choice = json!({ "id": c.value, "label": c.label });
+                    if let Some(group) = c.group {
+                        choice["group"] = group.into();
+                    }
+                    choice
+                })
+                .collect(),
+        ));
+    }
+    if let Some(reference) = declared.and_then(|field| field.reference.as_ref()) {
+        let target = params
+            .get("type")
+            .and_then(|kind| {
+                reference
+                    .targets
+                    .iter()
+                    .find(|target| &target.resource == kind)
+            })
+            .ok_or(Error::NotFound)?;
+        let actor = admin.actor(&state);
+        let other = actor
+            .reference_target(target)
+            .await
+            .ok_or(Error::NotFound)?;
+        let reach = other.live(&admin.rows(&state, other).await);
+        let wanted = match asked.ids {
+            Some(ids) => Wanted::These(
+                ids.split(',')
+                    .filter_map(|id| other.id(id))
+                    .take(relations::MAX_NAMED)
+                    .collect(),
+            ),
+            None => Wanted::Matching(asked.q.trim().to_string(), None),
+        };
+        return Ok(Json(
+            relations::choices(
+                &state.ctx.db,
+                &state.station.resources,
+                target,
+                &reach,
+                wanted,
+            )
+            .await?,
+        ));
+    }
+    let target = declared
+        .and_then(|f| f.target.as_ref())
+        .ok_or(Error::NotFound)?;
+    if admin
+        .hidden_targets(&state, owner)
+        .await
+        .contains(target.resource.as_str())
+    {
+        return Ok(Json(Vec::new()));
+    }
+    let targets = admin.target_rows(&state, owner).await;
+    let Some(reach) = targets.get(target.resource.as_str()) else {
+        return Ok(Json(Vec::new()));
+    };
+    let all = &state.station.resources;
+    let other = relations::find(all, &target.resource).ok_or(Error::NotFound)?;
+    // Naming what's chosen already isn't choosing.
+    let field = owner.fields.iter().find(|f| f.key == field);
+    let narrowed = match field {
+        Some(field) if asked.ids.is_none() && asked.any.is_none() => {
+            let mut record = match &asked.record {
+                Some(id) => Some(stored(&admin, &state, owner, id).await?),
+                None => None,
+            };
+            if !field.depends_on.is_empty() {
+                let typed = owner.typed_parents(field, &params);
+                let chosen = Resource::chosen_for(field, record.as_ref(), &typed);
+                if !Resource::can_choose(field, &chosen) {
+                    return Ok(Json(Vec::new()));
+                }
+                record = Some(chosen);
+            }
+            owner
+                .offered(field, &state.ctx, &admin.pid, record.as_ref())
+                .await
+        }
+        _ => None,
+    };
+    if let Some(created) = asked.created {
+        let id = other.id(&created).ok_or(Error::NotFound)?;
+        let mut reach = other.listed(other.live(reach));
+        if let Some(condition) = narrowed {
+            reach = reach.and(condition);
+        }
+        let choices =
+            relations::choices(&state.ctx.db, all, target, &reach, Wanted::These(vec![id])).await?;
+        return Ok(Json(choices));
+    }
+    let wanted = match asked.ids {
+        Some(ids) => Wanted::These(
+            ids.split(',')
+                .filter_map(|id| other.id(id))
+                .take(relations::MAX_NAMED)
+                .collect(),
+        ),
+        None => Wanted::Matching(asked.q.trim().to_string(), narrowed),
+    };
+    let choices = relations::choices(&state.ctx.db, all, target, reach, wanted).await?;
+    Ok(Json(choices))
+}
+
+#[derive(Deserialize)]
+pub(in crate::web) struct DeriveInput {
+    record: Option<String>,
+    value: Value,
+}
+
+#[derive(Deserialize)]
+pub(in crate::web) struct Asked {
+    /// Text typed to narrow the choices.
+    #[serde(default)]
+    q: String,
+    /// Or the ids to name, separated by commas.
+    ids: Option<String>,
+    /// Name one newly saved record only if it matches the field's choice scope.
+    created: Option<String>,
+    /// The record being chosen for, if it's one that exists.
+    record: Option<String>,
+    /// Everything there is, as a filter needs, not only what may be chosen.
+    any: Option<String>,
+}

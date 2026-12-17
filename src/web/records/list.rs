@@ -1,0 +1,444 @@
+//! Listing rows: a resource's list, a record's related lists, and what they total.
+
+use std::{borrow::Cow, collections::HashMap};
+
+use axum::{
+    extract::{Path, Query, State},
+    Json,
+};
+use serde_json::{json, Value};
+
+use super::show::{add_labels, present, show, ShowOptions};
+use crate::web::{auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState};
+use crate::{
+    resource::relations::{self},
+    Action, Id, Resource, ResourceCardContext, Rows, View,
+};
+
+pub(in crate::web) async fn list(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
+    let rows = admin.rows(&state, resource).await;
+    let query = list_query(&admin.lang, resource, &params, rows)?;
+    let show_cards = params.get("cards").is_some_and(|value| value == "1");
+    let summary_fields = summaries_requested(resource, &params, None);
+    page_of(&admin, &state, resource, query, show_cards, &summary_fields).await
+}
+
+/// The rows of `child` that point at record `id` of `name`.
+pub(in crate::web) async fn related(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
+    let summary_fields = summaries_requested(&child, &params, Some(&key));
+    page_of(&admin, &state, &child, query, false, &summary_fields).await
+}
+
+pub(in crate::web) async fn related_one(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+) -> Result<Json<Value>, Error> {
+    let parent = admin.resource(&state, &name, Action::Read).await?;
+    if !parent
+        .has_one
+        .iter()
+        .any(|link| link.resource == child && link.key == key)
+    {
+        return Err(Error::NotFound);
+    }
+    let id = parent.id(&id).ok_or(Error::NotFound)?;
+    let reach = admin.rows(&state, &parent).await;
+    let owner = parent
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    if parent.trashed(&owner) {
+        return Err(Error::NotFound);
+    }
+    let resource = admin.resource(&state, &child, Action::Read).await?;
+    let field = resource
+        .fields
+        .iter()
+        .find(|field| field.key == key)
+        .ok_or(Error::NotFound)?;
+    let restrict = (key.clone(), crate::repo::Filter::Equals(id.into()));
+    let reach = admin.rows(&state, &resource).await;
+    let mut query = resource.first_of(resource.live(&reach));
+    query.filters.push(restrict.clone());
+    let row = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?.pop();
+    if let Some(row) = row {
+        let id = Id::from_json(&row["id"]).ok_or(Error::NotFound)?;
+        let Json(record) = show(
+            admin,
+            State(state),
+            Path((child, id.to_string())),
+            Query(ShowOptions { cards: None }),
+        )
+        .await?;
+        return Ok(Json(json!({ "record": record, "can_create": false })));
+    }
+
+    let can_write = if admin.may(&state, &resource, Action::Create).await {
+        let writable = admin.resource(&state, &child, Action::Create).await?;
+        writable
+            .fields
+            .iter()
+            .any(|candidate| candidate.key == field.key && candidate.writable())
+    } else {
+        false
+    };
+    let can_create = if can_write {
+        let mut occupied = resource.everything();
+        occupied.filters.push(restrict);
+        resource.repo.count(&state.ctx.db, &occupied).await? == 0
+    } else {
+        false
+    };
+    Ok(Json(json!({ "record": null, "can_create": can_create })))
+}
+
+pub(in crate::web) async fn distribution(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, field)): Path<(String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
+    let rows = admin.rows(&state, &resource).await;
+    let query = list_query(&admin.lang, &resource, &params, rows)?;
+    let scope = params.get("scope").map(String::as_str);
+    distribution_of(&admin, &state, &resource, query, &field, scope, None).await
+}
+
+pub(in crate::web) async fn related_distribution(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key, field)): Path<(String, String, String, String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
+    let scope = params.get("scope").map(String::as_str);
+    distribution_of(&admin, &state, &child, query, &field, scope, Some(&key)).await
+}
+
+async fn distribution_of(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    mut query: crate::repo::Query,
+    field: &str,
+    scope: Option<&str>,
+    except: Option<&str>,
+) -> Result<Json<Value>, Error> {
+    const LIMIT: usize = 20;
+    let field = resource
+        .distribution_field(field, scope, except)
+        .ok_or(Error::NotFound)?;
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
+    let values = resource
+        .repo
+        .distribution(&state.ctx.db, &query, &field.key, LIMIT as u64 + 1)
+        .await?;
+    let more = values.len() > LIMIT;
+    let values: Vec<_> = values
+        .into_iter()
+        .take(LIMIT)
+        .map(|(value, count)| json!({ "value": value, "count": count }))
+        .collect();
+    Ok(Json(json!({ "values": values, "more": more })))
+}
+
+async fn related_query<'a>(
+    admin: &'a Admin,
+    state: &'a StationState,
+    name: &str,
+    id: &str,
+    child: &str,
+    key: &str,
+    params: &HashMap<String, String>,
+) -> Result<(Cow<'a, Resource>, crate::repo::Query), Error> {
+    let parent = admin.resource(state, name, Action::Read).await?;
+    if !parent
+        .has_many
+        .iter()
+        .any(|m| m.resource == child && m.key == key)
+    {
+        return Err(Error::NotFound);
+    }
+    let id = parent.id(id).ok_or(Error::NotFound)?;
+    let child = admin.resource(state, child, Action::Read).await?;
+    // Listing by a field the user can't see would give its values away.
+    if !child.fields.iter().any(|f| f.key == key) {
+        return Err(Error::NotFound);
+    }
+    let reach = admin.rows(state, &parent).await;
+    parent
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    let rows = admin.rows(state, &child).await;
+    let mut query = list_query(&admin.lang, &child, params, rows)?;
+    query
+        .filters
+        .push((key.to_string(), crate::repo::Filter::Equals(id.into())));
+    Ok((child, query))
+}
+
+pub(in crate::web) async fn nested_rows(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+) -> Result<Json<Value>, Error> {
+    let parent = admin.resource(&state, &name, Action::Read).await?;
+    let options = parent
+        .has_many
+        .iter()
+        .find(|relation| relation.resource == child && relation.key == key)
+        .and_then(|relation| relation.nested)
+        .ok_or(Error::NotFound)?;
+    let (resource, mut query) =
+        related_query(&admin, &state, &name, &id, &child, &key, &HashMap::new()).await?;
+    admin
+        .actor(&state)
+        .through_query(&resource, &mut query)
+        .await?;
+    let mut rows = resource
+        .repo
+        .rows(&state.ctx.db, &query, 0, u64::from(options.limit) + 1)
+        .await?;
+    let more = rows.len() > usize::from(options.limit);
+    rows.truncate(usize::from(options.limit));
+    let can = allowed(&admin, &state, &resource, &rows).await;
+    relations::load_links_for(&state.ctx.db, &resource, &mut rows, false).await?;
+    add_labels(&admin, &state, &resource, &mut rows).await?;
+    admin
+        .actor(&state)
+        .load_through(&resource, &mut rows)
+        .await?;
+    let mut rows = rows
+        .into_iter()
+        .map(|row| present(&resource, row, View::Show))
+        .collect::<Vec<_>>();
+    for (row, can) in rows.iter_mut().zip(can) {
+        row["_can"] = can;
+    }
+    crate::web::locks::mark(&admin, &state, &resource, &mut rows).await?;
+    Ok(Json(json!({ "rows": rows, "more": more })))
+}
+
+/// What a list page asks for: page, search, sorting, filters and scope.
+pub(in crate::web) fn list_query(
+    lang: &Lang,
+    resource: &Resource,
+    params: &HashMap<String, String>,
+    rows: Rows,
+) -> Result<crate::repo::Query, Error> {
+    let mut query = resource.query(params);
+    // The trash shows all there is, to find what was deleted.
+    let trashed = params.get("trashed").is_some_and(|t| t == "1");
+    query.rows = if trashed { rows } else { resource.listed(rows) };
+    query.filters = resource
+        .filters(params, &lang.messages)
+        .map_err(Error::Invalid)?;
+    // The list, or its trash.
+    match resource.in_trash(trashed) {
+        Some(condition) => query
+            .filters
+            .push((String::new(), crate::repo::Filter::Matches(condition))),
+        None if trashed => return Err(Error::NotFound),
+        None => {}
+    }
+    if let Some(key) = params.get("scope").filter(|s| !s.is_empty()) {
+        // Like a bad filter: never show every row as if it were the scope.
+        query.scope = Some(resource.condition_of(key).ok_or(Error::NotFound)?);
+    }
+    Ok(query)
+}
+
+async fn page_of(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    mut query: crate::repo::Query,
+    show_cards: bool,
+    summary_fields: &[(&str, crate::Summary)],
+) -> Result<Json<Value>, Error> {
+    query
+        .order_values
+        .extend(totals::orders(admin, state, resource, &query.sort).await?);
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
+    let counts = if resource.count_scopes {
+        Some(scope_counts(state, resource, &mut query).await?)
+    } else {
+        None
+    };
+    let (page, per_page) = (query.page, query.per_page);
+    // A countless list asks for one row over, to know if there's a next page.
+    let (mut rows, total, more) = if resource.countless {
+        let offset = (page - 1).saturating_mul(per_page);
+        let repo = &resource.repo;
+        let mut rows = repo
+            .rows(&state.ctx.db, &query, offset, per_page + 1)
+            .await?;
+        let more = rows.len() as u64 > per_page;
+        rows.truncate(per_page as usize);
+        (rows, None, more)
+    } else {
+        let (rows, total) = resource.repo.list(&state.ctx.db, &query).await?;
+        (rows, Some(total), page < total.div_ceil(per_page))
+    };
+    let summaries = if summary_fields.is_empty() {
+        None
+    } else {
+        let ids: Vec<_> = rows
+            .iter()
+            .filter_map(|row| crate::Id::from_json(&row["id"]))
+            .collect();
+        let page = resource
+            .repo
+            .summaries(&state.ctx.db, &query, summary_fields, Some(&ids))
+            .await?;
+        let all = resource
+            .repo
+            .summaries(&state.ctx.db, &query, summary_fields, None)
+            .await?;
+        let mut figures = serde_json::Map::new();
+        for ((&(key, measure), page), all) in summary_fields.iter().zip(page).zip(all) {
+            let field = figures.entry(key).or_insert_with(|| json!({}));
+            field[measure.key()] = json!({ "page": page, "all": all });
+        }
+        Some(figures)
+    };
+    let allowed = allowed(admin, state, resource, &rows).await;
+    relations::load_links(&state.ctx.db, resource, &mut rows).await?;
+    add_labels(admin, state, resource, &mut rows).await?;
+    totals::add(admin, state, resource, &mut rows).await?;
+    admin.actor(state).load_through(resource, &mut rows).await?;
+    let mut rows: Vec<_> = rows
+        .into_iter()
+        .map(|row| present(resource, row, View::Index))
+        .collect();
+    for (row, can) in rows.iter_mut().zip(allowed) {
+        row["_can"] = can;
+    }
+    crate::web::locks::mark(admin, state, resource, &mut rows).await?;
+    let mut body = json!({
+        "rows": rows,
+        "total": total,
+        "page": page,
+        "total_pages": total.map(|total| total.div_ceil(per_page).max(1)),
+        "more": more,
+    });
+    if let Some(summaries) = summaries {
+        body["summaries"] = summaries.into();
+    }
+    if let Some(counts) = counts {
+        body["scope_counts"] = counts.into();
+    }
+    if show_cards && !resource.cards.is_empty() {
+        let context = ResourceCardContext::index(state.ctx.db.clone(), resource, query, total);
+        let cards = dashboard::on_resource(admin, state, resource, View::Index, context).await;
+        body["cards"] = cards.into();
+    }
+    Ok(Json(body))
+}
+
+fn summaries_requested<'a>(
+    resource: &'a Resource,
+    params: &HashMap<String, String>,
+    except: Option<&str>,
+) -> Vec<(&'a str, crate::Summary)> {
+    if params.get("summaries").is_some_and(|value| value == "1") {
+        resource.summary_fields(params.get("scope").map(String::as_str), except)
+    } else {
+        Vec::new()
+    }
+}
+
+/// How many rows each tab would show, with the rest of `query` as it is. "All"
+/// goes by the empty key.
+async fn scope_counts(
+    state: &StationState,
+    resource: &Resource,
+    query: &mut crate::repo::Query,
+) -> Result<serde_json::Map<String, Value>, Error> {
+    let chosen = query.scope.take();
+    let mut counts = serde_json::Map::new();
+    let all = (!resource.without_all).then_some("");
+    let keys = resource.scopes.iter().map(|s| s.key.as_str());
+    for key in all.into_iter().chain(keys) {
+        query.scope = resource.condition_of(key);
+        let count = resource.repo.count(&state.ctx.db, query).await?;
+        counts.insert(key.to_string(), count.into());
+    }
+    query.scope = chosen;
+    Ok(counts)
+}
+
+/// What this user may do with each record, if the resource judges them one by
+/// one; else nothing, and what they may do with the resource holds for all.
+pub(super) async fn allowed(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    records: &[Value],
+) -> Vec<Value> {
+    if !resource.judges_records() {
+        return Vec::new();
+    }
+    let update = admin.may(state, resource, Action::Update).await;
+    let delete = admin.may(state, resource, Action::Delete).await;
+    let mut actions = Vec::new();
+    for action in &resource.actions {
+        if !action.standalone
+            && admin.may(state, resource, action.requires).await
+            && action.allows(&state.ctx, &admin.pid).await
+        {
+            actions.push(action);
+        }
+    }
+    let mut allowed = Vec::new();
+    for record in records {
+        let may = |action| resource.allows_record(&state.ctx, &admin.pid, action, record);
+        let trashed = resource.trashed(record);
+        let mut runs = Vec::new();
+        for action in &actions {
+            if !trashed && action.applies_to(record) && may(action.requires).await {
+                runs.push(&action.key);
+            }
+        }
+        let edit = update && may(Action::Update).await;
+        let mut can = json!({
+            "update": edit && !trashed,
+            "delete": delete && may(Action::Delete).await,
+            "actions": runs,
+        });
+        if trashed {
+            can["restore"] = edit.into();
+        }
+        allowed.push(can);
+    }
+    allowed
+}

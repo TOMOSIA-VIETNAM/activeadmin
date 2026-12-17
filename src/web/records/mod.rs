@@ -1,0 +1,12 @@
+//! CRUD on the rows of a resource: [`list`] reads many, [`show`] reads one and
+//! shapes rows, [`write`] changes them.
+
+mod list;
+mod show;
+mod write;
+
+pub(super) use list::{
+    distribution, list, list_query, nested_rows, related, related_distribution, related_one,
+};
+pub(super) use show::{add_labels, present, preview, show, single};
+pub(super) use write::{create, derive_field, modify, options, remove, replace, restore, saved};
