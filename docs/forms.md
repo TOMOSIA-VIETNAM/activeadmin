@@ -88,6 +88,29 @@ after saving, regardless of the configured destination. When adding a
 related record, the new form keeps its parent. It starts from the usual
 defaults without reusing copied values or one-off prefills.
 
+## A button beside an input
+
+`suffix_action` puts a button after a text, email or number input. Pressing it
+sends what the form holds to your code, and the text or number you return
+fills the field:
+
+```rust
+Field::text("sku").suffix_action("generate", "Generate", |action| async move {
+    let name = action.values["name"].as_str().unwrap_or_default();
+    Ok(format!("SKU-{}", name.to_uppercase()).into())
+})
+```
+
+`action` has `ctx`, `user_pid`, `values` (the form's editable fields, by key)
+and `record` (the id being edited, none on a New form). Return `Err("text")` to
+show that text under the field.
+
+Nothing is saved by the button: the value is saved with the form, through the
+usual validation, hooks and history. The person must be allowed to create (New
+form) or update (Edit form) the record, and the field must not be locked for
+it. `mount` refuses a button on any other kind of field, on a read-only field,
+or with no key or label (the key is letters, digits, `-` and `_`).
+
 ## Edit conflicts
 
 Two people open the same record; both save. Without this, the second save

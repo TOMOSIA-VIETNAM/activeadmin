@@ -9,6 +9,7 @@ import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, endpoint, type Choice, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
+import AffixButton from './AffixButton';
 import FieldError from '../../components/FieldError';
 import DerivedInput from '../../fields/widgets/DerivedInput';
 import { FieldCaption, FieldHelp, NullValueHelp } from '../../fields/widgets/FieldHints';
@@ -171,6 +172,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
   // Why a save was refused, when it isn't about one field.
   const [refusal, setRefusal] = useState('');
   const [saving, setSaving] = useState(false);
+  // The field whose button is waiting on the app.
+  const [pressing, setPressing] = useState<string>();
   const [quickCreate, setQuickCreate] = useState<QuickCreate>();
   const [quickSaving, setQuickSaving] = useState(false);
   const formElement = useRef<HTMLFormElement>(null);
@@ -190,6 +193,22 @@ export default function Form({ resource, resources, query, id, start, onError, e
   // Editing, not copying: the record says what doesn't apply or is locked.
   const hidden = (id && saved?._hidden) || [];
   const locked = (id && saved?._locked) || [];
+  /** Ask the app for the value a field's button fills in. Nothing is saved. */
+  const press = (field: Field) => {
+    if (!values || pressing) return;
+    setPressing(field.key);
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([key]) => key !== field.key)));
+    request<{ value: unknown }>(`${endpoint(resource)}/fields/${encodeURIComponent(field.key)}/action`, 'POST', {
+      record: id,
+      values,
+    })
+      .then(({ value }) => setValues((c) => (c ? { ...c, [field.key]: value } : c)))
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 422) setErrors((c) => ({ ...c, ...e.fields }));
+        else onError(e);
+      })
+      .finally(() => setPressing(undefined));
+  };
   const shown = resource.fields.filter((f) =>
     f.kind !== 'hidden' && (fields.includes(f) || (f.on_form && (f.kind === 'heading' || (readOnlyPreview(f) && !!id)))) && !hidden.includes(f.key),
   );
@@ -486,6 +505,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                         />
                       ) : (
                         <div className={sizeOf(f)}>
+                          <AffixButton field={f} busy={pressing === f.key} onPress={() => press(f)}>
                           <Input
                             field={f}
                             record={values}
@@ -509,6 +529,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                             onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
                             onError={onError}
                           />
+                          </AffixButton>
                         </div>
                       )}
                       <FieldHelp field={f} />

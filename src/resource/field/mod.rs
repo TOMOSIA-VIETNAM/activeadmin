@@ -2,6 +2,7 @@
 //! some kinds need besides.
 
 mod accept;
+mod affix_action;
 mod alias;
 pub(crate) mod area;
 pub(crate) mod array;
@@ -14,6 +15,7 @@ mod column_look;
 mod columns;
 mod computed;
 mod constraints;
+pub use affix_action::FieldActionContext;
 mod copyable;
 mod country;
 mod date_picker;
@@ -222,6 +224,9 @@ pub struct Field {
     pub(crate) depends_on: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) derivation: Option<derive::Derivation>,
+    /// Set by [`Field::suffix_action`].
+    #[serde(rename = "field_action", skip_serializing_if = "Option::is_none")]
+    pub(crate) affix_action: Option<affix_action::AffixAction>,
     /// Set by [`Field::translatable`]: the languages, the first the default.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) translations: Vec<String>,
@@ -447,6 +452,7 @@ impl Field {
             source: None,
             depends_on: Vec::new(),
             derivation: None,
+            affix_action: None,
             tones: BTreeMap::new(),
             states: BTreeMap::new(),
             suggestions: Vec::new(),

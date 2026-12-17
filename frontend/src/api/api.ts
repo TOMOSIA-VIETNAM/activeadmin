@@ -56,6 +56,8 @@ export type Field = {
   /** The fields its choices follow. */
   depends_on?: string[];
   derivation?: { source: string };
+  /** A button beside the input that asks the app for a value. */
+  field_action?: { key: string; label: string };
   /** A number or range picked on a slider. */
   slider?: FieldSlider;
   /** A translatable field's languages, the first the default. */

@@ -171,6 +171,77 @@ pub(in crate::web) async fn derive_field(
     Ok(Json(json!({ "value": value })))
 }
 
+#[derive(Deserialize)]
+pub(in crate::web) struct FieldActionInput {
+    record: Option<String>,
+    #[serde(default)]
+    values: Map<String, Value>,
+}
+
+/// Run the button beside a field's input, and hand back the value to fill in.
+/// Nothing is saved: the form saves it, through the usual rules.
+pub(in crate::web) async fn field_action(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, key)): Path<(String, String)>,
+    Json(input): Json<FieldActionInput>,
+) -> Result<Json<Value>, Error> {
+    let actor = admin.actor(&state);
+    let action = if input.record.is_some() {
+        Action::Update
+    } else {
+        Action::Create
+    };
+    let resource = actor.resource(&name, action).await?;
+    let field = resource
+        .fields
+        .iter()
+        .find(|f| f.key == key && f.writable())
+        .ok_or(Error::NotFound)?;
+    let button = field.affix_action.as_ref().ok_or(Error::NotFound)?;
+    let record = match &input.record {
+        Some(id) => {
+            let row = stored(&admin, &state, &resource, id).await?;
+            if resource.trashed(&row) {
+                return Err(Error::NotFound);
+            }
+            actor.check_record(&resource, action, &row).await?;
+            if resource.locked(&row).iter().any(|f| f.key == key) {
+                return Err(Error::NotFound);
+            }
+            Some(resource.id(id).ok_or(Error::NotFound)?)
+        }
+        None => None,
+    };
+    // Only what the form could have held, not whatever was sent.
+    let values = input
+        .values
+        .into_iter()
+        .filter(|(sent, _)| {
+            resource
+                .fields
+                .iter()
+                .any(|f| &f.key == sent && f.writable())
+        })
+        .collect();
+    let refused = |message: String| Error::Invalid(Map::from_iter([(key.clone(), message.into())]));
+    let value = button
+        .run(crate::FieldActionContext {
+            ctx: state.ctx.clone(),
+            user_pid: admin.pid.clone(),
+            values,
+            record,
+        })
+        .await
+        .map_err(&refused)?;
+    if !matches!(value, Value::String(_) | Value::Number(_)) {
+        return Err(refused(
+            admin.lang.messages.t("errors.field_action_value", &[]),
+        ));
+    }
+    Ok(Json(json!({ "value": value })))
+}
+
 /// The records a `belongs_to` or many-to-many field can point to.
 pub(in crate::web) async fn options(
     admin: Admin,

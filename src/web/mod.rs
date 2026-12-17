@@ -114,6 +114,10 @@ pub(crate) fn router(
             post(records::derive_field),
         )
         .route(
+            "/resources/{name}/fields/{field}/action",
+            post(records::field_action),
+        )
+        .route(
             "/resources/{name}/summary/{field}",
             get(records::distribution),
         )
