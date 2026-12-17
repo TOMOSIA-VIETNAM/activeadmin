@@ -1,4 +1,5 @@
 import PageTitle from '../../components/PageTitle';
+import Skeleton from '../../components/Skeleton';
 import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type Resource, request } from '../../api/api';
 import RecentActions from './RecentActions';
@@ -34,6 +35,25 @@ function Bars({ bars }: { bars: Bar[] }) {
 }
 
 type ErrorHandler = (e: unknown) => void;
+
+/** A card that is only a number needs a line, not a tile, above a list. */
+function CardFigure({ card, onError }: { card: Card; onError?: ErrorHandler }) {
+  const { tile, shown } = useDashboardCard(card, onError);
+  const { data, label } = shown;
+  return (
+    <section ref={tile} aria-label={label} className="card flex min-w-0 items-baseline gap-2 px-3 py-1.5">
+      <h2 className="text-sm text-slate-500">{label}</h2>
+      {data && 'value' in data && (
+        <p className="break-words font-semibold tabular-nums">{formatMetric(data.value, locale(), data.display)}</p>
+      )}
+    </section>
+  );
+}
+
+function isFigure({ data, size, wide, refresh_button, ranges, display_header, error, pending }: Card) {
+  return !!data && 'value' in data && !data.display?.trend && !size && !wide && !refresh_button &&
+    !ranges?.length && display_header !== false && !error && !pending;
+}
 
 function CardTile({ card, resources, grouped, onError }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler }) {
   const { tile, shown, range, busy, reload } = useDashboardCard(card, onError);
@@ -82,7 +102,7 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
           {controls && !controlsBelow && <div className="ml-auto">{controls}</div>}
         </div>
       )}
-      {shown.pending && <p className="mt-2 text-sm text-slate-500">{t('app.loading')}</p>}
+      {shown.pending && <Skeleton lines={chart || cols > 1 ? 4 : 2} className="mt-3" />}
       {shown.error && <p role="alert" className="mt-2 text-sm text-red-600">{shown.error}</p>}
       {data && 'value' in data && <Metric value={data.value} display={data.display} />}
       {controls && controlsBelow && <div className="mt-3">{controls}</div>}
@@ -91,8 +111,8 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
       {data && 'table' in data && <RecordTable label={label} table={data.table} />}
       {data && 'list' in data && <RecordList label={label} list={data.list} resources={resources} />}
       {chart && (
-        <Suspense fallback={<p className="mt-2 text-sm">{t('app.loading')}</p>}>
-          <ChartCard chart={chart.chart} empty={chart.empty} label={label} />
+        <Suspense fallback={<Skeleton lines={4} className="mt-3 h-56 sm:h-64" />}>
+          <ChartCard chart={chart.chart} colors={chart.colors} empty={chart.empty} label={label} />
         </Suspense>
       )}
     </section>
@@ -108,7 +128,14 @@ function CardGrid({ cards, resources, grouped, onError }: { cards: Card[]; resou
   );
 }
 
-export function ResourceCards({ cards }: { cards?: Card[] }) {
+export function ResourceCards({ cards, compact }: { cards?: Card[]; compact?: boolean }) {
+  if (compact && cards?.length && cards.every(isFigure)) {
+    return (
+      <section className="mb-3 flex flex-wrap gap-2" aria-label={t('dashboard.resource_cards')}>
+        {cards.map((card) => <CardFigure key={card.key} card={card} />)}
+      </section>
+    );
+  }
   return cards?.length ? (
     <section className="mb-4" aria-label={t('dashboard.resource_cards')}>
       <CardGrid cards={cards} resources={[]} />
@@ -135,7 +162,11 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
     <>
       <PageTitle text={t('app.dashboard')} />
       <h1 className="mb-3 text-xl font-semibold">{t('app.dashboard')}</h1>
-      {!cards && <p className="text-slate-500">{t('app.loading')}</p>}
+      {!cards && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => <div key={i} className="card p-4"><Skeleton lines={2} /></div>)}
+        </div>
+      )}
       {cards?.length === 0 && <p className="text-slate-500">{t('dashboard.no_cards')}</p>}
       {groups.filter((group) => group.length > 0).map((group) => {
         const { key, divider } = group[0];

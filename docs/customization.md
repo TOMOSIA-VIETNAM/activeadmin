@@ -53,6 +53,15 @@ locales. Category and series labels come from the query. Charts use the panel's
 brand color for the first series or slice, follow the system color scheme, and
 offer a keyboard-accessible table of their data.
 
+To draw a slice or series in the color its status has in a list, give its
+label a tone:
+
+```rust
+Card::donut("orders_by_status", "Orders by status", orders_by_status)
+    .color("Shipped", Tone::Success)
+    .color("Cancelled", Tone::Danger)
+```
+
 ### Metric cards
 
 Use `prefix` and `suffix` on a `Card::value` to add text around the value.

@@ -286,7 +286,11 @@ async fn load(
             policy
                 .read(async {
                     let chart = load(state.ctx.clone()).await?;
-                    Ok(json!({ "chart": chart, "empty": empty() }))
+                    let mut data = json!({ "chart": chart, "empty": empty() });
+                    if !card.colors.is_empty() {
+                        data["colors"] = json!(card.colors);
+                    }
+                    Ok(data)
                 })
                 .await
         }

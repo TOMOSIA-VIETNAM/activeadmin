@@ -96,6 +96,32 @@ body {
   background: linear-gradient(to left, rgb(15 23 42 / 0.1), transparent);
 }
 
+/* The column that names each row stays in sight while the others scroll under it. */
+@media (min-width: 40rem) {
+  .pinned-column {
+    position: sticky;
+    left: var(--pin-left, 0px);
+    z-index: 5;
+  }
+  td.pinned-column {
+    background-color: white;
+  }
+  tr:hover > td.pinned-column,
+  th.pinned-column {
+    background-color: var(--color-slate-50);
+  }
+  [data-more-left] .pinned-column::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 0.625rem;
+    pointer-events: none;
+    background: linear-gradient(to right, rgb(15 23 42 / 0.1), transparent);
+  }
+}
+
 /* Where the panel draws its own calendar, the browser's button would be a second one. */
 input[type="date"][data-own-calendar]::-webkit-calendar-picker-indicator {
   display: none;

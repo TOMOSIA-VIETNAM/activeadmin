@@ -3,7 +3,8 @@ import {
   Filler, Legend, LinearScale, LineController, LineElement, PieController, PointElement, Tooltip,
 } from 'chart.js';
 import { useEffect, useRef } from 'react';
-import type { Chart as CardChart } from '../../api/api';
+import type { Chart as CardChart, Tone } from '../../api/api';
+import { chartColors } from './chartColors';
 import { locale, t } from '../../lib/i18n';
 
 Chart.register(
@@ -22,8 +23,10 @@ function readPalette(element: HTMLElement): Palette {
   };
 }
 
-function draw(canvas: HTMLCanvasElement, { kind, labels, series }: CardChart, { colors, text, grid }: Palette) {
-  const color = (index: number) => colors[index % colors.length];
+function draw(canvas: HTMLCanvasElement, { kind, labels, series }: CardChart, { colors, text, grid }: Palette, tones?: Record<string, Tone>) {
+  const circular = kind === 'pie' || kind === 'donut';
+  const drawn = chartColors(circular ? labels : series.map(({ label }) => label), tones, colors);
+  const color = (index: number) => drawn[index];
   const options = { color: text, locale: locale(), maintainAspectRatio: false, animation: false as const };
   if (kind === 'pie' || kind === 'donut') {
     return new Chart(canvas, {
@@ -64,19 +67,19 @@ function draw(canvas: HTMLCanvasElement, { kind, labels, series }: CardChart, { 
   });
 }
 
-export default function ChartCard({ chart, label, empty }: { chart: CardChart; label: string; empty: string }) {
+export default function ChartCard({ chart, colors, label, empty }: { chart: CardChart; colors?: Record<string, Tone>; label: string; empty: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const language = locale();
   useEffect(() => {
     const element = canvas.current;
     if (!element || !element.getContext('2d')) return;
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    let plot = draw(element, chart, readPalette(element));
+    let plot = draw(element, chart, readPalette(element), colors);
 
     function redraw() {
       if (!element) return;
       plot.destroy();
-      plot = draw(element, chart, readPalette(element));
+      plot = draw(element, chart, readPalette(element), colors);
     }
 
     scheme.addEventListener('change', redraw);
@@ -84,7 +87,7 @@ export default function ChartCard({ chart, label, empty }: { chart: CardChart; l
       scheme.removeEventListener('change', redraw);
       plot.destroy();
     };
-  }, [chart, language]);
+  }, [chart, colors, language]);
 
   if (chart.labels.length === 0) return <p className="mt-2 text-sm">{empty}</p>;
   const circular = chart.kind === 'pie' || chart.kind === 'donut';

@@ -510,7 +510,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
       <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
-      {refreshStatus !== 'blocked' && <ResourceCards cards={data?.cards} />}
+      {refreshStatus !== 'blocked' && <ResourceCards cards={data?.cards} compact />}
 
       {Boolean(interval) && (
         <p role="status" className="mb-2 text-xs text-slate-500">
