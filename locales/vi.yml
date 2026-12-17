@@ -154,6 +154,9 @@ bulk:
   hint: Tick ô muốn đổi. Những ô còn lại giữ nguyên.
   saved: "Đã lưu %{count} mục."
   failed: "%{count} mục không lưu được: %{reasons}"
+files:
+  enlarge: "Phóng to %{name}"
+  download: "Tải xuống"
 configuration:
   title: "Trạng thái cấu hình"
   runtime: "Cấu hình hệ thống"

@@ -126,6 +126,7 @@ impl Resource {
             .delete(Path::new(path))
             .await
             .map_err(|e| e.to_string())?;
+        super::thumbnail::forget(ctx, path).await;
         Ok(true)
     }
 

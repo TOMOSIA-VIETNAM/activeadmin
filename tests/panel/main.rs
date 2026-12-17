@@ -149,6 +149,7 @@ mod status;
 mod status_page;
 mod tags;
 mod through;
+mod thumbnails;
 mod time;
 mod translations;
 mod trash;
