@@ -3,7 +3,11 @@
 use std::collections::HashMap;
 
 use super::paging::MAX_SORT;
-use crate::{repo::Query, resource::Resource, Rows};
+use crate::{
+    repo::Query,
+    resource::{FieldOrder, Resource},
+    Rows,
+};
 
 /// Keeps the row offset within what the database can take.
 const MAX_PAGE: u64 = 1_000_000_000;
@@ -44,12 +48,25 @@ impl Resource {
             .filter(|n| self.page_sizes().contains(n))
             .unwrap_or_else(|| self.page_size());
 
+        let order_values = sort
+            .iter()
+            .filter_map(|(name, _)| {
+                let field = self.fields.iter().find(|field| &field.key == name)?;
+                match &field.field_order {
+                    Some(FieldOrder::Computed(expression)) => {
+                        Some((name.clone(), expression.clone()))
+                    }
+                    _ => None,
+                }
+            })
+            .collect();
+
         Query {
             page,
             per_page,
             search,
             sort,
-            totals: Vec::new(),
+            order_values,
             search_also: Vec::new(),
             columns: self
                 .fields

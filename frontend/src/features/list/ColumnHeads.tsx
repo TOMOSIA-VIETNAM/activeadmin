@@ -35,6 +35,7 @@ export function SortButton({ field, marked, onSort, className, hint }: SortProps
       type="button"
       className={className}
       title={hint ? t('list.sort_hint') : undefined}
+      aria-description={field.field_order ? t(`list.order_${field.field_order}`) : undefined}
       onClick={(e) => onSort(field.key, e.shiftKey)}
     >
       {field.label} {by ? (by.descending ? '↓' : '↑') : '↕'}

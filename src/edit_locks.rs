@@ -38,7 +38,7 @@ fn asking(filters: Vec<(String, Filter)>, limit: u64) -> Query {
         per_page: limit,
         search: None,
         sort: vec![("id".to_string(), false)],
-        totals: Vec::new(),
+        order_values: Default::default(),
         search_also: Vec::new(),
         columns: Default::default(),
         filters,

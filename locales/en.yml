@@ -266,6 +266,8 @@ list:
     empty: No matching values.
     failed: Could not load the distribution.
     more: Showing the 20 most frequent values.
+  order_computed: "Sort by computed value"
+  order_display: "Sort by the linked record’s name"
   sort_hint: "Shift+click to sort by several columns"
   clear_filters: "Clear filters"
   apply_filters: "Apply"

@@ -181,7 +181,9 @@ async fn page_of(
     show_cards: bool,
     summary_fields: &[(&str, crate::Summary)],
 ) -> Result<Json<Value>, Error> {
-    query.totals = totals::orders(admin, state, resource, &query.sort).await?;
+    query
+        .order_values
+        .extend(totals::orders(admin, state, resource, &query.sort).await?);
     admin
         .actor(state)
         .through_query(resource, &mut query)

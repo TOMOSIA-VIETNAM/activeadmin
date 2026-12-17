@@ -266,6 +266,8 @@ list:
     empty: Không có giá trị phù hợp.
     failed: Không tải được biểu đồ phân bố.
     more: Đang hiển thị 20 giá trị phổ biến nhất.
+  order_computed: "Sắp xếp theo giá trị tính toán"
+  order_display: "Sắp xếp theo tên bản ghi liên kết"
   sort_hint: "Shift+click để sắp theo nhiều cột"
   apply_filters: "Áp dụng"
   clear_all: "Xoá tất cả"

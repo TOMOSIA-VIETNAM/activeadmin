@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use super::{Actor, Failure};
 use crate::{
     repo::{Filter, Query},
-    resource::{relations, Through},
+    resource::{relations, FieldOrder, Through},
     Action, Field, Id, Resource, Rows,
 };
 
@@ -49,7 +49,13 @@ impl Actor<'_> {
     pub(crate) async fn with_through<'r>(&self, resource: Cow<'r, Resource>) -> Cow<'r, Resource> {
         let mut denied = Vec::new();
         let mut locked = Vec::new();
+        let mut unsortable = Vec::new();
         for field in &resource.fields {
+            if matches!(field.field_order, Some(FieldOrder::Display))
+                && self.display_target(field).await.is_none()
+            {
+                unsortable.push(field.key.clone());
+            }
             let Some(through) = &field.through else {
                 continue;
             };
@@ -67,15 +73,38 @@ impl Actor<'_> {
                 locked.push(key);
             }
         }
-        if denied.is_empty() && locked.is_empty() {
+        if denied.is_empty() && locked.is_empty() && unsortable.is_empty() {
             return resource;
         }
         let mut theirs = resource.into_owned();
         theirs.fields.retain(|f| !denied.contains(&f.key));
         for field in &mut theirs.fields {
             field.readonly |= locked.contains(&field.key);
+            if unsortable.contains(&field.key) {
+                field.sortable = false;
+                field.field_order = None;
+            }
         }
+        theirs.sort.retain(|(key, _)| !unsortable.contains(key));
         Cow::Owned(theirs)
+    }
+
+    async fn display_target(&self, field: &Field) -> Option<&Resource> {
+        let target = field.target.as_ref()?;
+        let linked = relations::find(&self.station.resources, &target.resource)?;
+        if !self.may(linked, Action::Read).await {
+            return None;
+        }
+        let theirs = linked.for_user(self.ctx, self.pid).await;
+        let hidden = linked
+            .fields
+            .iter()
+            .any(|field| field.key == target.display)
+            && !theirs
+                .fields
+                .iter()
+                .any(|field| field.key == target.display);
+        (!hidden).then_some(linked)
     }
 
     /// Put each row's values of other records in it.
@@ -152,11 +181,36 @@ impl Actor<'_> {
         resource: &Resource,
         query: &mut Query,
     ) -> Result<(), DbErr> {
+        let table = resource.repo.table();
+        for (key, _) in &query.sort {
+            let Some(field) = resource.fields.iter().find(|field| {
+                &field.key == key && matches!(field.field_order, Some(FieldOrder::Display))
+            }) else {
+                continue;
+            };
+            let Some(target) = &field.target else {
+                continue;
+            };
+            let value = match self.display_target(field).await {
+                Some(related) => {
+                    let reach = self.rows(related).await;
+                    let among = related.listed(related.live(&reach));
+                    let order = related.repo.column_of(
+                        &target.display,
+                        field.column_name(),
+                        &table,
+                        &among,
+                    )?;
+                    crate::repo::subquery_value(order)
+                }
+                None => Expr::val(Option::<String>::None),
+            };
+            query.order_values.insert(key.clone(), value);
+        }
         if resource.fields.iter().all(|f| f.through.is_none()) {
             return Ok(());
         }
         let backend = self.ctx.db.get_database_backend();
-        let table = resource.repo.table();
         // The rows pointing at one of the records that pass `filter`.
         let pointing = |through: &Through, ids| {
             let key = (Alias::new(&table), Alias::new(&through.key));
@@ -167,7 +221,9 @@ impl Actor<'_> {
                 let order = linked
                     .repo
                     .column_of(&through.column, &through.key, &table, &among)?;
-                query.totals.push((name, order));
+                query
+                    .order_values
+                    .insert(name, crate::repo::subquery_value(order));
             }
         }
         for (name, filter) in std::mem::take(&mut query.filters) {

@@ -402,6 +402,25 @@ impl Station {
             }
         }
         for field in &resource.fields {
+            if matches!(
+                field.field_order,
+                Some(crate::resource::FieldOrder::Display)
+            ) {
+                if let Some(target) = &field.target {
+                    let linked = relations::find(&self.resources, &target.resource);
+                    if linked.is_some_and(|other| {
+                        other.fields.iter().any(|f| {
+                            f.key == target.display
+                                && matches!(f.kind, Kind::Password | Kind::Hidden)
+                        })
+                    }) {
+                        return Err(format!(
+                            "field `{}`: cannot sort by a private display column",
+                            field.key
+                        ));
+                    }
+                }
+            }
             let Some(through) = &field.through else {
                 continue;
             };
@@ -661,7 +680,9 @@ impl Resource {
         let sort = self.starting_sort();
         for (at, (column, _)) in sort.iter().enumerate() {
             let figure = self.fields.iter().any(|f| {
-                &f.key == column && (f.tally.is_some() || f.through.is_some()) && f.sortable
+                &f.key == column
+                    && (f.tally.is_some() || f.through.is_some() || f.field_order.is_some())
+                    && f.sortable
             });
             if !figure && self.repo.nullable(column).is_none() {
                 return Err(format!("can't sort by `{column}`, there's no such column"));
@@ -679,11 +700,9 @@ impl Resource {
         if !(1..=MAX_PER_PAGE).contains(&self.page_size()) {
             return Err(format!("a page holds from 1 to {MAX_PER_PAGE} rows"));
         }
-        if let Some(field) = self
-            .fields
-            .iter()
-            .find(|f| f.kind == Kind::Computed && (f.sortable || f.searchable))
-        {
+        if let Some(field) = self.fields.iter().find(|f| {
+            f.kind == Kind::Computed && (f.searchable || (f.sortable && f.field_order.is_none()))
+        }) {
             return Err(format!(
                 "computed field `{}` can't be sortable or searchable, \
                  the database doesn't have it",
@@ -707,6 +726,7 @@ impl Resource {
         self.check_areas()?;
         self.check_arrays()?;
         self.check_extended_options()?;
+        self.check_field_orders()?;
         self.check_hidden_inputs()?;
         self.check_column_looks()?;
         if let Some(field) = self.fields.iter().find(|field| {

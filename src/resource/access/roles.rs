@@ -135,7 +135,7 @@ impl Roles {
             per_page: MOST,
             search: None,
             sort: vec![("id".to_string(), false)],
-            totals: Vec::new(),
+            order_values: Default::default(),
             search_also: Vec::new(),
             columns: Default::default(),
             filters: Vec::new(),
