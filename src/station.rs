@@ -89,6 +89,10 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::audit_log`].
+    audit_log: Option<Authorize>,
+    /// Set by [`Station::keep_deleted_values`].
+    pub(crate) keep_deleted_values: bool,
     /// The table of lists saved under a name.
     pub(crate) saved_views: Option<Arc<dyn Repo>>,
     /// The table of who is editing which record.
@@ -147,6 +151,8 @@ impl Station {
             style: None,
             csp: None,
             history: None,
+            audit_log: None,
+            keep_deleted_values: false,
             saved_views: None,
             edit_locks: None,
             versions: None,
@@ -676,6 +682,42 @@ impl Station {
     #[must_use]
     pub fn require_mfa(mut self) -> Self {
         self.mfa_required = true;
+        self
+    }
+
+    /// A page with everything in the history, newest first, to filter by
+    /// person, resource, event and day. It is shown to the users `check`
+    /// allows, given their `pid`, and to nobody without this. What each of
+    /// them finds on it still follows the resources' read rules, rows and
+    /// fields. Needs [`history`](Station::history).
+    #[must_use]
+    pub fn audit_log<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.audit_log = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
+        self
+    }
+
+    pub(crate) fn declares_audit_log(&self) -> bool {
+        self.audit_log.is_some()
+    }
+
+    pub(crate) async fn shows_audit_log(&self, ctx: &AppContext, pid: &str) -> bool {
+        match &self.audit_log {
+            Some(check) => check(ctx.clone(), pid.to_string()).await,
+            None => false,
+        }
+    }
+
+    /// When a record is deleted for good, keep what its fields held in the
+    /// history. Off unless asked for: it means deleting a record does not
+    /// remove its data from your database. Passwords are never kept. Needs
+    /// [`history`](Station::history).
+    #[must_use]
+    pub fn keep_deleted_values(mut self) -> Self {
+        self.keep_deleted_values = true;
         self
     }
 

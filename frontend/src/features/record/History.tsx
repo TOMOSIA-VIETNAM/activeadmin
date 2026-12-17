@@ -13,17 +13,46 @@ import { rangeText } from '../../fields/values/slider';
 import { translationsOf } from '../../fields/values/translations';
 import { moment } from '../../fields';
 import { t, locale } from '../../lib/i18n';
+import useConfirm from '../../components/useConfirm';
 
 export type Entry = {
   id: number;
-  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version';
+  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version' | 'revert';
   /** The action's name, for `action`. */
   label: string | null;
   user: string;
   at: string;
   /** By field: before and after, or `null` when the values are secret. */
   changes: Record<string, [unknown, unknown] | null>;
+  /** An edit this user may take back, as far as can be told before trying. */
+  revertible?: boolean;
 };
+
+/** Takes back one edit, after asking. */
+export function Undo({ resource, id, event, onDone, onError }: { resource: Resource; id: Id; event: number; onDone: () => void; onError: (e: unknown) => void }) {
+  const { dialog, ask } = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const undo = () =>
+    ask({
+      label: t('history.undo'),
+      text: t('history.undo_confirm'),
+      onYes: () => {
+        setBusy(true);
+        request(`${endpoint(resource, String(id))}/history/${event}/revert`, 'POST')
+          .then(onDone)
+          .catch(onError)
+          .finally(() => setBusy(false));
+      },
+    });
+  return (
+    <>
+      {dialog}
+      <button type="button" className="btn mt-1.5 px-2 py-1 text-xs" disabled={busy} onClick={undo}>
+        {t('history.undo')}
+      </button>
+    </>
+  );
+}
 
 /** What a record a field points to is called. */
 export type Named = (field: Field, id: Id) => string;
@@ -140,11 +169,13 @@ type Props = {
   id: string;
   /** Changes when the record does, to load the history again. */
   version: unknown;
+  /** Called after an edit was taken back: the record is different now. */
+  onReverted: () => void;
   onError: (e: unknown) => void;
 };
 
 /** What has happened to a record, newest first. */
-export default function History({ resource, record, id, version, onError }: Props) {
+export default function History({ resource, record, id, version, onReverted, onError }: Props) {
   const [entries, setEntries] = useState<Entry[]>();
   const named = useNames(resource, entries);
 
@@ -168,6 +199,7 @@ export default function History({ resource, record, id, version, onError }: Prop
               <time className="text-slate-500">{moment(entry.at)}</time>
             </div>
             <ChangeLines resource={resource} record={record} entry={entry} named={named} />
+            {entry.revertible && <Undo resource={resource} id={id} event={entry.id} onDone={onReverted} onError={onError} />}
           </li>
         ))}
       </ol>

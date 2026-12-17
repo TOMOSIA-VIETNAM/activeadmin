@@ -304,6 +304,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
           );
         })}
         {meta.status_page && entry(href('status'), t('configuration.title'), null)}
+        {meta.audit_log && entry(href('_history'), t('audit.title'), icons || narrow ? <Icon name="file" /> : null)}
         {meta.roles && (
           <div className={`flex flex-col gap-0.5 ${narrow ? 'md:border-t md:border-slate-200 md:pt-2' : ''}`}>
             {entry(href('_roles'), t('roles.title'), icons || narrow ? <Icon name="check" /> : null)}

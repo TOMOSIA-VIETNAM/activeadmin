@@ -388,7 +388,9 @@ impl<'a> Actor<'a> {
             Failure::NotAllowed | Failure::RecordNotAllowed => {
                 self.nested_error(path, "errors.record_not_allowed")
             }
-            Failure::NotFound | Failure::Stale => self.nested_error(path, "errors.stale"),
+            Failure::NotFound | Failure::Stale | Failure::Outdated => {
+                self.nested_error(path, "errors.stale")
+            }
             Failure::OutsideRows => self.nested_error(path, "errors.outside_rows"),
             Failure::Duplicate => self.nested_error(path, "errors.duplicate"),
             Failure::InUse { .. } | Failure::InUseHidden => {

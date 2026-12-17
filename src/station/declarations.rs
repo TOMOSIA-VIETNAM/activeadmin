@@ -400,6 +400,18 @@ impl Station {
 
     /// The recent-actions card needs history, and a UUID id needs room in it.
     fn check_history(&self) -> Result<()> {
+        if self.history.is_none() {
+            for (set, what) in [
+                (self.declares_audit_log(), "audit_log"),
+                (self.keep_deleted_values, "keep_deleted_values"),
+            ] {
+                if set {
+                    return Err(Error::Message(format!(
+                        "admin `{what}` needs `Station::history`"
+                    )));
+                }
+            }
+        }
         let Some(history) = &self.history else {
             if self
                 .cards

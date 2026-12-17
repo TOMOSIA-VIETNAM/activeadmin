@@ -162,6 +162,7 @@ pub(super) async fn show(
     let rows = history::of(&**repo, &state.ctx.db, resource.repo.table(), id).await?;
     let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;
 
+    let may_edit = admin.may(&state, resource, Action::Update).await;
     let entries: Vec<Value> = rows
         .iter()
         .map(|row| {
@@ -184,10 +185,21 @@ pub(super) async fn show(
                 "user": names.get(pid).map_or(pid, String::as_str),
                 "at": row["created_at"],
                 "changes": changes,
+                "revertible": may_edit && crate::write::revertible(resource, stored, &row["changes"]),
             })
         })
         .collect();
     let mut entries = entries;
     hide_unseen_links(&admin, &state, resource, &mut entries).await?;
     Ok(Json(entries))
+}
+
+/// Take back one edit of a record.
+pub(super) async fn revert(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, event)): Path<(String, String, i64)>,
+) -> Result<Json<Value>, Error> {
+    let row = admin.actor(&state).revert(&name, &id, event).await?;
+    super::records::saved(&admin, &state, &name, row).await
 }

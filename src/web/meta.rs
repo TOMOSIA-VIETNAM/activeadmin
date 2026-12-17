@@ -410,6 +410,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "mfa": two_step,
         "roles": super::roles::manages(&state, &admin.pid).await,
         "status_page": state.station.shows_status(&state.ctx, &admin.pid).await,
+        "audit_log": state.station.shows_audit_log(&state.ctx, &admin.pid).await,
         "title": state.station.title,
         "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
         "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,

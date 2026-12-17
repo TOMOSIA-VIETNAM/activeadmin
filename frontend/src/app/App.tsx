@@ -29,6 +29,7 @@ import UndoToasts from '../components/UndoToasts';
 import { place } from './place';
 import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from '../features/record/Show';
+import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
 
 const SIDEBAR = 'sidebar';
@@ -139,6 +140,7 @@ export default function App() {
     }
     if (at.page === 'status') return <StatusPage onError={onError} />;
     if (at.page === 'roles') return <Roles onError={onError} />;
+    if (at.page === 'history') return <><Crumbs current={t('audit.title')} /><AuditLog resources={meta.resources} onError={onError} /></>;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} onError={onError} />;
@@ -158,7 +160,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : resource ? href(resource.name) : '';
 
   return (
     <div className="min-h-screen md:flex">
