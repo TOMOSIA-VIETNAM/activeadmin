@@ -82,10 +82,18 @@ impl<'a> Actor<'a> {
 
     pub(super) async fn check_unused(&self, target: &Resource, id: Id) -> Result<(), Failure> {
         let all = &self.station.resources;
-        if let Some((by, count)) = relations::used_by(&self.ctx.db, all, target, id).await? {
+        if let Some((by, field, count)) = relations::used_by(&self.ctx.db, all, target, id).await? {
             // The count covers every row, so only say it to someone who sees them all.
             let sees_all = matches!(self.rows(by).await, Rows::All);
-            return Err(if sees_all && self.may(by, Action::Read).await {
+            let readable = sees_all && self.may(by, Action::Read).await;
+            let visible = readable
+                && by
+                    .for_user(self.ctx, self.pid)
+                    .await
+                    .fields
+                    .iter()
+                    .any(|candidate| candidate.key == field.key);
+            return Err(if visible {
                 Failure::InUse {
                     by: Box::new(by.clone()),
                     count,

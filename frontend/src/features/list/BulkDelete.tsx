@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { endpoint, type Id, request, type Resource, type Row, shortId, titleOf } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { holdDelete } from './holdDelete';
+import { deleteImpact } from './deleteImpact';
 
 type Props = {
   resource: Resource;
@@ -48,7 +49,7 @@ export default function BulkDelete({ resource, ids, row, onDone, onError }: Prop
     const question = resource.trash
       ? t(one ? 'list.confirm_trash' : 'list.confirm_trash_selected', values)
       : t(one ? 'list.confirm_delete' : 'list.confirm_delete_selected', values);
-    ask({ label: t('actions.delete'), text: question, danger: true, onYes: run });
+    ask({ label: t('actions.delete'), text: question, details: deleteImpact(resource, ids), danger: true, onYes: run });
   };
 
   return (

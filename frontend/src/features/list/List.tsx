@@ -13,6 +13,7 @@ import ExportDialog from './ExportDialog';
 import Distribution from './Distribution';
 import { withoutHeld } from './held';
 import { holdDelete } from './holdDelete';
+import { deleteImpact } from './deleteImpact';
 import { hiddenIds, useHeld, useSettled } from '../../lib/undo';
 import BulkEdit from './BulkEdit';
 import AttachDialog from './AttachDialog';
@@ -473,6 +474,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     ask({
       label: t('actions.delete'),
       text: t(question, { id: row.id, name: titleOf(resource, row.id, row) }),
+      details: deleteImpact(resource, [row.id]),
       danger: true,
       onYes: () => {
         const message = recordMessage(resource.name, resource.trash ? 'trashed' : 'deleted');

@@ -5,6 +5,7 @@
 
 mod aftermath;
 mod delete;
+mod delete_impact;
 mod held;
 mod link_hooks;
 mod pivots;

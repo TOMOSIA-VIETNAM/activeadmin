@@ -859,6 +859,14 @@ where
             .into_query())
     }
 
+    fn owners_linked_to(&self, targets: &[Id]) -> Result<SelectStatement, DbErr> {
+        Ok(E::find()
+            .select_only()
+            .column(column::<E>(&self.owner)?)
+            .filter(column::<E>(&self.other)?.is_in(targets.iter().copied()))
+            .into_query())
+    }
+
     async fn attributes(
         &self,
         db: &DatabaseConnection,

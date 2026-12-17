@@ -2,11 +2,13 @@
 //! them backwards.
 
 mod hooks;
+mod incoming;
 mod many;
 mod nested;
 mod offered;
 
 pub(crate) use hooks::LinkHooks;
+pub(crate) use incoming::incoming;
 pub(crate) use many::Link;
 pub use nested::Nested;
 pub(crate) use offered::ChoiceRule;
@@ -402,16 +404,16 @@ pub(crate) async fn used_by<'a>(
     resources: &'a [Resource],
     target: &Resource,
     id: Id,
-) -> Result<Option<(&'a Resource, u64)>, DbErr> {
+) -> Result<Option<(&'a Resource, &'a Field, u64)>, DbErr> {
     for other in resources {
         for field in &other.fields {
-            if points_at(resources, field, target) {
+            if incoming::is_dependency(resources, field, target) {
                 let count = match &field.link {
                     Some(link) => link.0.count_to(db, id).await?,
                     None => other.repo.count_where(db, &field.key, id.into()).await?,
                 };
                 if count > 0 {
-                    return Ok(Some((other, count)));
+                    return Ok(Some((other, field, count)));
                 }
             }
         }
