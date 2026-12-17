@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from '../../api/api';
+import { type FacetCounts, withCounts } from './facets';
 import { isShown, waitsOf } from './filtering';
 import { type Option } from '../../fields/widgets/Combobox';
 import { t } from '../../lib/i18n';
@@ -17,12 +18,15 @@ type Props = {
   values: Record<string, string>;
   onChange: (key: string, value: string) => void;
   onError: (e: unknown) => void;
+  /** How many rows each choice of a `facets` field would leave, once known. */
+  counts?: FacetCounts;
 };
 
 type FilterProps = Pick<Props, 'resource' | 'onError'> & {
   field: Field;
   value: string;
   onChange: (value: string) => void;
+  counts?: Record<string, number>;
 };
 
 /** Kinds narrowed by a "from" and a "to" rather than one choice. */
@@ -67,7 +71,16 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
   );
 }
 
-function Filter({ resource, field, value, onChange, onError }: FilterProps) {
+/** A choice's name, with how many rows it would leave, once that is known. */
+function counted(field: Field, options: Option[], counts: Record<string, number> | undefined) {
+  if (!field.facets) return options;
+  return withCounts(options, counts, (label, count) => t('list.facet_option', {
+    label,
+    count: count.toLocaleString(document.documentElement.lang),
+  }));
+}
+
+function Filter({ resource, field, value, onChange, onError, counts }: FilterProps) {
   if (field.kind === 'belongs_to') {
     const url = `${endpoint(resource)}/options/${field.key}?any=1`;
     if (field.filter_many) {
@@ -97,11 +110,12 @@ function Filter({ resource, field, value, onChange, onError }: FilterProps) {
         ? (field.suggestions ?? []).map((tag) => ({ value: tag, label: tag }))
         : field.options;
 
+  const choices = counted(field, options, counts);
   if (field.filter_many) {
-    return <MultiSelect id={`filter-${field.key}`} label={field.label} options={options} value={value} onChange={onChange} />;
+    return <MultiSelect id={`filter-${field.key}`} label={field.label} options={choices} value={value} onChange={onChange} />;
   }
 
-  return <Dropdown id={field.key} label={field.label} options={options} value={value} onChange={onChange} />;
+  return <Dropdown id={field.key} label={field.label} options={choices} value={value} onChange={onChange} />;
 }
 
 type DropdownProps = {
@@ -153,7 +167,7 @@ function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<Dro
   );
 }
 
-export default function Filters({ resource, fields, values, onChange, onError }: Props) {
+export default function Filters({ resource, fields, values, onChange, onError, counts }: Props) {
   // A filter that waits on another one that isn't set is left out.
   const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
   return (
@@ -169,6 +183,7 @@ export default function Filters({ resource, fields, values, onChange, onError }:
             value={values[f.key] ?? ''}
             onChange={(value) => onChange(f.key, value)}
             onError={onError}
+            counts={counts?.[f.key]}
           />
         ),
       )}

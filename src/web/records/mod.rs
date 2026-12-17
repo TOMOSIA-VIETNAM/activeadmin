@@ -6,7 +6,8 @@ mod show;
 mod write;
 
 pub(super) use list::{
-    distribution, list, list_query, nested_rows, related, related_distribution, related_one,
+    distribution, facets, list, list_query, nested_rows, related, related_distribution,
+    related_facets, related_one,
 };
 pub(super) use show::{add_labels, present, preview, show, single};
 pub(super) use write::{

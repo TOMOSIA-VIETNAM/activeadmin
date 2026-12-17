@@ -135,6 +135,80 @@ pub(in crate::web) async fn distribution(
     distribution_of(&admin, &state, &resource, query, &field, scope, None).await
 }
 
+/// For each field with `facets`, how many rows each of its choices leaves.
+/// The field's own filter is left out; search, scope, the other filters,
+/// `rows` and what this person may see all still apply.
+pub(in crate::web) async fn facets(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
+    let rows = admin.rows(&state, &resource).await;
+    let fields: Vec<(String, u64)> = resource
+        .facet_fields()
+        .map(|field| (field.key.clone(), field.facet_limit()))
+        .collect();
+    let mut counts = serde_json::Map::new();
+    for (key, limit) in fields {
+        let others = Resource::without_own_filter(&params, &key);
+        let query = list_query(&admin.lang, &resource, &others, rows.clone())?;
+        counts.insert(
+            key.clone(),
+            count_field(&admin, &state, &resource, &key, limit, query).await?,
+        );
+    }
+    Ok(Json(Value::Object(counts)))
+}
+
+/// The same counts for a related list: only the rows that point at this record.
+pub(in crate::web) async fn related_facets(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, Error> {
+    let (resource, _) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
+    let fields: Vec<(String, u64)> = resource
+        .facet_fields()
+        .map(|field| (field.key.clone(), field.facet_limit()))
+        .collect();
+    let mut counts = serde_json::Map::new();
+    for (field_key, limit) in fields {
+        let others = Resource::without_own_filter(&params, &field_key);
+        let (resource, query) =
+            related_query(&admin, &state, &name, &id, &child, &key, &others).await?;
+        counts.insert(
+            field_key.clone(),
+            count_field(&admin, &state, &resource, &field_key, limit, query).await?,
+        );
+    }
+    Ok(Json(Value::Object(counts)))
+}
+
+async fn count_field(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    key: &str,
+    limit: u64,
+    mut query: crate::repo::Query,
+) -> Result<Value, Error> {
+    admin
+        .actor(state)
+        .through_query(resource, &mut query)
+        .await?;
+    let groups = resource
+        .repo
+        .distribution(&state.ctx.db, &query, key, limit)
+        .await?;
+    Ok(Value::Object(Resource::choice_counts(groups)))
+}
+
 pub(in crate::web) async fn related_distribution(
     admin: Admin,
     State(state): State<StationState>,

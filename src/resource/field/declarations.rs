@@ -7,6 +7,7 @@ impl Resource {
     pub(crate) fn check_fields(&self) -> Result<(), String> {
         self.check_summaries()?;
         self.check_distributions()?;
+        self.check_facets()?;
         self.check_copyable()?;
         self.check_affix_actions()?;
         self.check_field_hints()?;

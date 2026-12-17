@@ -3,7 +3,7 @@
 A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
 tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 
-- Lists with search, filters, scopes, sorting, automatic refresh, editing in place
+- Lists with search, filters and [counts beside each choice](docs/lists.md#how-many-each-choice-matches), scopes, sorting, automatic refresh, editing in place
   with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
   and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [column alignment](docs/lists.md#column-alignment-and-attributes) and [columns per scope](docs/lists.md#columns-per-scope)
 - [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages

@@ -199,6 +199,34 @@ isn't for ranges. The panel sets it, also in `has_many` lists; the API gives
 every row unless asked, and the trash opens unfiltered. A link from a
 [count of related records](relations.md) skips the defaults.
 
+### How many each choice matches
+
+```rust
+Field::select("status", &[("draft", "Draft"), ("live", "Live")])
+    .filterable()
+    .facets()
+```
+
+The filter shows each choice with how many rows would still match if it were
+the one picked. The count follows the search, the scope, the other filters
+and the rows this person may see. This field's own filter is left out, so the
+other choices stay comparable. A choice with no rows shows 0. A related list
+counts only the rows that point at that record.
+
+Each field marked this way runs one grouped count when the list loads. On a
+large table, leave it off.
+
+`mount` refuses `facets` unless the field is a filterable `select` or
+`status` with its own column, and one that is always shown. A singleton has
+no list to count, and an action's fields can't ask for it. Someone who may
+not read the resource gets nothing back. A field they may not see is left
+out, as it is on the record and in its history.
+
+`GET /admin/api/resources/products/facets` takes the list's `q`, `f.`, `s.`,
+`scope`, `date` and `trashed`. The response looks like
+`{ "status": { "draft": 2, "live": 4 } }`. A choice that matched nothing is
+absent there; the panel shows it as 0.
+
 ### Your own filters
 
 When one column isn't enough, write the condition yourself. The user picks from

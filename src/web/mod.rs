@@ -121,6 +121,7 @@ pub(crate) fn router(
             "/resources/{name}/summary/{field}",
             get(records::distribution),
         )
+        .route("/resources/{name}/facets", get(records::facets))
         .route("/resources/{name}/export", get(export::download))
         .route("/resources/{name}/actions/{key}", post(actions::run))
         .route("/roles", get(roles::list).post(roles::create))
@@ -203,6 +204,10 @@ pub(crate) fn router(
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",
             get(records::related_distribution),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/facets",
+            get(records::related_facets),
         )
         .route("/resources/{name}/{id}/preview", get(records::preview))
         .route(

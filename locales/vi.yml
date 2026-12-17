@@ -281,6 +281,7 @@ list:
   remove_filter: "Bỏ bộ lọc %{label}"
   clear_filters: "Xoá bộ lọc"
   filters: Bộ lọc
+  facet_option: "%{label} (%{count})"
   search: Tìm kiếm
   all: Tất cả
   from: Từ
