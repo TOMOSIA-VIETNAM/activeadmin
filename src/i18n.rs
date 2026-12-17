@@ -123,6 +123,16 @@ impl Messages {
         self.get_or(&format!("pages.{key}"), label)
     }
 
+    /// `dashboards.{key}`, else the label written in code.
+    pub fn dashboard_label(&self, key: &str, label: &str) -> String {
+        self.get_or(&format!("dashboards.{key}"), label)
+    }
+
+    /// `dashboards.{key}.description`, else the text written in code.
+    pub fn dashboard_description(&self, key: &str, text: &str) -> String {
+        self.get_or(&format!("dashboards.{key}.description"), text)
+    }
+
     pub fn breadcrumb_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("breadcrumb_labels.{key}"), label)
     }

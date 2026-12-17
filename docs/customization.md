@@ -20,6 +20,39 @@ Station::new("My App")
 Limit a card to some users with `.authorize(|ctx, user_pid| async move { ... })`.
 Translate headings under `groups.Shop` and card titles under `cards.users`.
 
+### More than one dashboard
+
+The cards above stay on the front page. Add a named dashboard when a set of
+cards needs its own page, menu entry and permission:
+
+```rust
+use stationmaster::{Card, Dashboard, Station};
+
+Station::new("Shop").dashboard(
+    Dashboard::new("sales", "Sales")
+        .description("What sold this week.")
+        .group("Shop")
+        .icon("chart")
+        .card(Card::value("orders", "Orders", |_| async { Ok(12) }))
+        .authorize(|_ctx, pid| async move { pid == "admin" }),
+)
+```
+
+`sales` is the address `/admin/_dashboards/sales`. The key is letters, digits,
+`-` and `_`, and it is unique among dashboards. Card keys are unique on that
+dashboard, so the front page may use the same card key. A dashboard needs at
+least one card, and a divider needs a label and a card after it. A bad
+declaration is refused at `mount`.
+
+Someone who fails `.authorize` does not see the menu entry. The page and its
+card addresses then answer as if that dashboard were not there. A card can
+still hide itself from some of the people who can open the dashboard, with
+the same `.authorize` a front-page card uses.
+
+In the app's locale files, `dashboards.sales` translates the menu name and
+heading, and `dashboards.sales.description` translates the line under the
+heading. Anything left untranslated shows the text written in code.
+
 ### Chart cards
 
 `Card::line`, `Card::area`, `Card::column` and `Card::stacked` take named

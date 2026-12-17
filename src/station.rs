@@ -18,7 +18,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
-    web, Card, Page, Resource, RowControls,
+    web, Card, Dashboard, Page, Resource, RowControls,
 };
 
 type Authorize =
@@ -69,6 +69,8 @@ pub struct Station {
     pub(crate) cards: Vec<Card>,
     /// Each label and the index of the first card in its group.
     pub(crate) card_dividers: Vec<(usize, String)>,
+    /// Set by [`Station::dashboard`].
+    pub(crate) dashboards: Vec<Dashboard>,
     pub(crate) pages: Vec<Page>,
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
@@ -125,6 +127,7 @@ impl Station {
             density: Ok(Density::default()),
             cards: Vec::new(),
             card_dividers: Vec::new(),
+            dashboards: Vec::new(),
             pages: Vec::new(),
             breadcrumbs: None,
             scripts: Vec::new(),
@@ -343,6 +346,20 @@ impl Station {
     pub fn card_divider(mut self, label: &str) -> Self {
         self.card_dividers
             .push((self.cards.len(), label.to_string()));
+        self
+    }
+
+    /// Add a dashboard of its own, with a route and a menu entry.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").dashboard(
+    ///     Dashboard::new("sales", "Sales")
+    ///         .card(Card::value("orders", "Orders", |_| async { Ok(12) })),
+    /// )
+    /// ```
+    #[must_use]
+    pub fn dashboard(mut self, dashboard: Dashboard) -> Self {
+        self.dashboards.push(dashboard);
         self
     }
 

@@ -1,0 +1,114 @@
+//! Named dashboards besides the cards on the panel's front page.
+
+use std::{future::Future, pin::Pin, sync::Arc};
+
+use loco_rs::app::AppContext;
+
+use crate::Card;
+
+type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+
+/// A dashboard of its own: a route, a menu entry and the cards on it.
+///
+/// The cards added with [`Station::card`](crate::Station::card) stay on the
+/// front page. This is another page.
+///
+/// ```ignore
+/// Station::new("Shop").dashboard(
+///     Dashboard::new("sales", "Sales")
+///         .description("What sold this week.")
+///         .card(Card::value("orders", "Orders", |_| async { Ok(12) })),
+/// )
+/// ```
+#[derive(Clone)]
+pub struct Dashboard {
+    pub(crate) key: String,
+    pub(crate) label: String,
+    pub(crate) description: Option<String>,
+    pub(crate) group: Option<String>,
+    pub(crate) icon: Option<String>,
+    pub(crate) cards: Vec<Card>,
+    /// Each label and the index of the first card in its group.
+    pub(crate) dividers: Vec<(usize, String)>,
+    /// `None` shows it to everyone let into the panel.
+    rule: Option<Arc<Rule>>,
+}
+
+impl Dashboard {
+    /// `key` is the address (`/admin/_dashboards/sales`); `label` is the menu
+    /// and the page heading. Translate them under `dashboards.sales` and
+    /// `dashboards.sales.description`.
+    pub fn new(key: &str, label: &str) -> Self {
+        Self {
+            key: key.to_string(),
+            label: label.to_string(),
+            description: None,
+            group: None,
+            icon: None,
+            cards: Vec::new(),
+            dividers: Vec::new(),
+            rule: None,
+        }
+    }
+
+    /// A line under the heading.
+    #[must_use]
+    pub fn description(mut self, text: &str) -> Self {
+        self.description = Some(text.to_string());
+        self
+    }
+
+    /// Put it under a heading in the menu, along with resources of the same
+    /// group.
+    #[must_use]
+    pub fn group(mut self, group: &str) -> Self {
+        self.group = Some(group.to_string());
+        self
+    }
+
+    /// The picture before its name in the menu: the name of one the panel draws
+    /// (`"box"`, `"users"`, …; see `docs/resources.md`), the address of one your
+    /// app serves (`"/static/icons/box.svg"`), or an emoji.
+    #[must_use]
+    pub fn icon(mut self, icon: &str) -> Self {
+        self.icon = Some(icon.to_string());
+        self
+    }
+
+    /// Add a card. The same rules as a card on the front page apply, including
+    /// who may see that one card.
+    #[must_use]
+    pub fn card(mut self, card: Card) -> Self {
+        self.cards.push(card);
+        self
+    }
+
+    /// Start a named group of cards. Add at least one card after it.
+    /// Translate the label under `card_dividers` in the app's locale catalog.
+    #[must_use]
+    pub fn card_divider(mut self, label: &str) -> Self {
+        self.dividers.push((self.cards.len(), label.to_string()));
+        self
+    }
+
+    /// Offer the dashboard only to some users, given their `pid`. Someone who
+    /// fails it is not shown the menu entry, and its card addresses answer
+    /// as if the dashboard were not there.
+    #[must_use]
+    pub fn authorize<F, Fut>(mut self, rule: F) -> Self
+    where
+        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
+        self
+    }
+
+    pub(crate) async fn visible_to(&self, ctx: &AppContext, pid: &str) -> bool {
+        match &self.rule {
+            Some(rule) => rule(ctx.clone(), pid.to_string()).await,
+            None => true,
+        }
+    }
+}

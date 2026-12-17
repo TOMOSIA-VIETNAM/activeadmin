@@ -93,6 +93,11 @@ pub(crate) fn router(
             "/dashboard/{key}",
             get(dashboard::card).post(dashboard::refresh),
         )
+        .route("/dashboards/{key}", get(dashboard::named))
+        .route(
+            "/dashboards/{key}/{card}",
+            get(dashboard::named_card).post(dashboard::named_refresh),
+        )
         .route("/search", get(search::search))
         .route("/pages/{key}", get(pages::show))
         .route(

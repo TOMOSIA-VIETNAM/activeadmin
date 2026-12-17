@@ -20,6 +20,7 @@ impl Station {
         self.check_callouts()?;
         self.check_home()?;
         self.check_cards()?;
+        self.check_dashboards()?;
         self.check_pages()?;
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
@@ -122,6 +123,53 @@ impl Station {
         }
         Self::check_card_set(&self.cards, &self.resources, false)
             .map_err(|reason| Error::Message(format!("admin {reason}")))
+    }
+
+    fn check_dashboards(&self) -> Result<()> {
+        let mut keys = HashSet::new();
+        for board in &self.dashboards {
+            let plain = !board.key.is_empty()
+                && board
+                    .key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if !plain {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` needs a key of letters, digits, `-` and `_`",
+                    board.key
+                )));
+            }
+            if !keys.insert(&board.key) {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` is added twice",
+                    board.key
+                )));
+            }
+            if board.cards.is_empty() {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` needs a card",
+                    board.key
+                )));
+            }
+            let mut previous = None;
+            for (at, label) in &board.dividers {
+                let wrong = if label.trim().is_empty() {
+                    "needs a label"
+                } else if previous == Some(*at) || *at == board.cards.len() {
+                    "needs at least one card after it"
+                } else {
+                    previous = Some(*at);
+                    continue;
+                };
+                return Err(Error::Message(format!(
+                    "dashboard `{}` divider {label:?} {wrong}",
+                    board.key
+                )));
+            }
+            Self::check_card_set(&board.cards, &self.resources, false)
+                .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
+        }
+        Ok(())
     }
 
     fn check_card_set(
