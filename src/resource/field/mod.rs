@@ -18,6 +18,7 @@ mod copyable;
 mod country;
 mod date_picker;
 mod datetime;
+mod declarations;
 mod field_options;
 pub use date_picker::DatePickerOptions;
 mod derive;
