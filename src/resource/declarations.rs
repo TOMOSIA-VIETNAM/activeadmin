@@ -17,6 +17,9 @@ impl Resource {
         self.check_layout()?;
         self.check_discreet()?;
         self.check_list_layout()?;
+        if self.singleton && self.row_tone.is_some() {
+            return Err("row_tone requires a resource list".into());
+        }
         self.check_grid()?;
         self.check_map()?;
         self.check_callouts()?;

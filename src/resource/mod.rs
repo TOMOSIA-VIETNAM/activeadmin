@@ -106,6 +106,7 @@ pub struct Resource {
     pub(crate) view_types: Vec<String>,
     pub(crate) default_view_type: Option<String>,
     pub(crate) row_controls: Option<RowControls>,
+    pub(crate) row_tone: Option<list::RowTone>,
     pub(crate) row_actions: Vec<String>,
     /// Set by [`Resource::bulk_editable`].
     bulk: Vec<String>,
@@ -244,6 +245,7 @@ impl Resource {
             view_types: Vec::new(),
             default_view_type: None,
             row_controls: None,
+            row_tone: None,
             row_actions: Vec::new(),
             bulk: Vec::new(),
             callouts: Vec::new(),

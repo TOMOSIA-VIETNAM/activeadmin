@@ -44,6 +44,16 @@ impl Resource {
 
     pub(crate) fn grid_card(&self, row: &Value) -> Option<GridCard> {
         let grid = self.grid.as_ref()?;
+        let mut card = grid(&self.list_values(row));
+        card.cover = card.cover.and_then(|url| {
+            let value = Field::image_url(&Value::String(url))?;
+            value.as_str().map(str::to_owned)
+        });
+        Some(card)
+    }
+
+    /// ID and list fields visible to the reader, for per-row display callbacks.
+    pub(crate) fn list_values(&self, row: &Value) -> Value {
         let mut visible = Map::from_iter([("id".into(), row["id"].clone())]);
         let hidden = row["_hidden"].as_array();
         for field in self.fields.iter().filter(|field| {
@@ -55,11 +65,6 @@ impl Resource {
                 visible.insert(field.key.clone(), value.clone());
             }
         }
-        let mut card = grid(&Value::Object(visible));
-        card.cover = card.cover.and_then(|url| {
-            let value = Field::image_url(&Value::String(url))?;
-            value.as_str().map(str::to_owned)
-        });
-        Some(card)
+        Value::Object(visible)
     }
 }

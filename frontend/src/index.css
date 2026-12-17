@@ -122,6 +122,32 @@ body {
   }
 }
 
+[data-row-tone] {
+  --row-accent: var(--color-slate-600);
+  --row-color: color-mix(in srgb, var(--row-accent) 7%, white);
+  background-color: var(--row-color);
+}
+
+[data-row-tone="info"] { --row-accent: var(--color-blue-600); }
+[data-row-tone="success"] { --row-accent: var(--color-emerald-600); }
+[data-row-tone="warning"] { --row-accent: var(--color-amber-600); }
+[data-row-tone="danger"] { --row-accent: var(--color-red-600); }
+
+[data-row-tone]:is(:hover, :focus-within) {
+  --row-color: color-mix(in srgb, var(--row-accent) 15%, white);
+}
+
+[data-row-tone] > td.list-row-controls,
+[data-pin] tr[data-row-tone] > td.pinned-column,
+[data-pin] tr[data-row-tone]:hover > td.pinned-column {
+  background-color: var(--row-color);
+}
+
+[data-row-tone][data-row-picked] {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: -2px;
+}
+
 /* Where the panel draws its own calendar, the browser's button would be a second one. */
 input[type="date"][data-own-calendar]::-webkit-calendar-picker-indicator {
   display: none;

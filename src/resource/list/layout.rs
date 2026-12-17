@@ -1,6 +1,11 @@
-use serde::Serialize;
+use std::sync::Arc;
 
-use crate::{Field, Kind, Resource};
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::{Field, Kind, Resource, Tone};
+
+pub(crate) type RowTone = Arc<dyn Fn(&Value) -> Option<Tone> + Send + Sync>;
 
 /// Placement and visibility of record controls in list tables.
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -85,6 +90,15 @@ impl Field {
 }
 
 impl Resource {
+    /// Choose a color for each row using its visible list fields and ID.
+    #[must_use]
+    pub fn row_tone(
+        mut self,
+        tone: impl Fn(&Value) -> Option<Tone> + Send + Sync + 'static,
+    ) -> Self {
+        self.row_tone = Some(Arc::new(tone));
+        self
+    }
     /// Offer an application-defined layout on this resource's list.
     #[must_use]
     pub fn view_type(mut self, key: &str) -> Self {

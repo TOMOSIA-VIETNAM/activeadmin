@@ -240,6 +240,12 @@ lock:
   held: "Someone else is editing this record."
   take_over: Take over
   locked_by: "Being edited by %{name}"
+row_tone:
+  neutral: Neutral
+  info: Information
+  success: Success
+  warning: Warning
+  danger: Danger
 list:
   custom_view_unavailable: This custom view could not be displayed.
   layout: List layout
