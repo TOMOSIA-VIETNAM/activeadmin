@@ -107,6 +107,10 @@ impl Resource {
                 field.key == key
                     || field.column_name() == key
                     || field
+                        .reference
+                        .as_ref()
+                        .is_some_and(|reference| reference.type_key() == key)
+                    || field
                         .coordinates_in
                         .as_ref()
                         .is_some_and(|(lat, lng)| lat == key || lng == key)

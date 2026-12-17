@@ -42,6 +42,8 @@ impl Resource {
             .filter_map(|f| {
                 let value = if f.kind == Kind::Location {
                     f.location_at(row)
+                } else if let Some(reference) = &f.reference {
+                    reference.value_at(f, row)
                 } else {
                     row.get(&f.key)?.clone()
                 };

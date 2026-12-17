@@ -67,7 +67,37 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
                     field.target = None;
                     field.filterable = false;
                 }
+                if let Some(reference) = field.reference.as_mut() {
+                    reference.targets.retain(|target| {
+                        readable.iter().any(|candidate| {
+                            candidate.name == target.resource
+                                && relations::find(&state.station.resources, &target.resource)
+                                    .is_some_and(|original| {
+                                        !original.fields.iter().any(|f| f.key == target.display)
+                                            || candidate
+                                                .fields
+                                                .iter()
+                                                .any(|f| f.key == target.display)
+                                    })
+                        })
+                    });
+                }
                 let mut shown = json!(field);
+                if let Some(reference) = &field.reference {
+                    for (target, metadata) in reference.targets.iter().zip(
+                        shown["reference"]["targets"]
+                            .as_array_mut()
+                            .into_iter()
+                            .flatten(),
+                    ) {
+                        if let Some(resource) = readable
+                            .iter()
+                            .find(|resource| resource.name == target.resource)
+                        {
+                            metadata["label"] = messages.resource_label(resource).into();
+                        }
+                    }
+                }
                 if let Some(tally) = &f.tally {
                     shown["tally"] = linked(&state, r, tally);
                 }

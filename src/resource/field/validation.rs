@@ -97,7 +97,11 @@ impl Resource {
                 continue;
             }
             // These types keep their stored value when a replacement leaves them out.
-            if (field.holds_files() || matches!(field.kind, Kind::Hidden | Kind::Location))
+            if (field.holds_files()
+                || matches!(
+                    field.kind,
+                    Kind::Hidden | Kind::Location | Kind::BelongsToAny
+                ))
                 && write == Write::Replace
                 && submitted.is_none()
             {
@@ -490,6 +494,13 @@ impl Field {
             Kind::ExternalImage => return Self::image_url(value).ok_or("errors.image_url"),
             Kind::Area => return super::area::checked(value).ok_or("errors.area"),
             Kind::Array => return super::array::checked(value).ok_or("errors.array_rows"),
+            Kind::BelongsToAny => {
+                return self
+                    .reference
+                    .as_ref()
+                    .and_then(|reference| reference.parse(value))
+                    .ok_or("errors.reference")
+            }
             Kind::Location => {
                 return super::location::Point::read(value)
                     .map(|point| Value::String(point.text()))

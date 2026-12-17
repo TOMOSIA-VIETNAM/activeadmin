@@ -40,6 +40,7 @@ pub(crate) mod picture;
 mod preview;
 mod radio;
 mod record_link;
+pub(crate) mod reference;
 pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
@@ -164,6 +165,8 @@ pub enum Kind {
     Area,
     /// A table made from an array of JSON records.
     Array,
+    /// A reference to one of several resources.
+    BelongsToAny,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -285,6 +288,8 @@ pub struct Field {
     pub(crate) area_tiles: Option<area::Tiles>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) array: Option<array::ArrayTable>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) reference: Option<reference::Reference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) date_picker: Option<DatePickerOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -456,6 +461,7 @@ impl Field {
             static_map_url: None,
             area_tiles: None,
             array: None,
+            reference: None,
             date_picker: None,
             date_format: None,
             select_blank: None,

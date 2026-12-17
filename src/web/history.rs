@@ -85,6 +85,10 @@ pub(super) async fn hide_unseen_links(
     entries: &mut [Value],
 ) -> Result<(), Error> {
     let targets = admin.target_rows(state, resource).await;
+    admin
+        .actor(state)
+        .hide_unseen_references(resource, entries)
+        .await?;
     for field in &resource.fields {
         let (Some(_), Some(target)) = (&field.link, &field.target) else {
             continue;

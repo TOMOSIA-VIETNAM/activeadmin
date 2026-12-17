@@ -180,3 +180,24 @@ and add a database unique constraint on the foreign key so concurrent
 writes cannot create two children. The panel respects target resource
 permissions, field visibility, and row scopes. A linked child that is
 outside the reader's scope prevents adding a second one.
+
+
+## Polymorphic belongs-to
+
+```rust
+Field::belongs_to_any(
+    ("commentable_type", "commentable_id"),
+    &[("posts", "title"), ("projects", "name")],
+)
+```
+
+The type column holds the registered resource name and the ID column holds
+its record ID. Both columns have the same nullability and the ID type must
+match each target resource. Use the ID column name as the form field key.
+An API value is `{"type":"posts","id":42}`. An optional reference can be
+cleared with null.
+
+Choose a type, then pick or search for a record of that type. The list and
+record detail link to the selected resource. The panel applies resource,
+display field and row permissions when it offers a choice, reads a link,
+or accepts a change.

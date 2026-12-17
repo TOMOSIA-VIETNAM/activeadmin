@@ -19,6 +19,11 @@ impl Resource {
                         Cow::Owned(f.location_at(before)),
                         Cow::Owned(f.location_at(after)),
                     )
+                } else if let Some(reference) = &f.reference {
+                    (
+                        Cow::Owned(reference.value_at(f, before)),
+                        Cow::Owned(reference.value_at(f, after)),
+                    )
                 } else {
                     (
                         Cow::Borrowed(&before[&f.key]),

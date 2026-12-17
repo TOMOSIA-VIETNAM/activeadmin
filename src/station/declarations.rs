@@ -389,6 +389,7 @@ impl Station {
 
     /// What a field or a `has_many` points at is there, and points back.
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
+        resource.check_reference_targets(&self.resources)?;
         for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
             let found = self
                 .resources
@@ -738,6 +739,7 @@ impl Resource {
         self.check_locations()?;
         self.check_areas()?;
         self.check_arrays()?;
+        self.check_reference_fields()?;
         self.check_extended_options()?;
         self.check_field_orders()?;
         self.check_hidden_inputs()?;

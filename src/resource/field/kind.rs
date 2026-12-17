@@ -52,7 +52,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -100,7 +101,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -148,7 +150,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -196,7 +199,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -244,7 +248,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -293,7 +298,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -316,7 +322,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
             Kind::Text
             | Kind::Textarea
             | Kind::Email
@@ -390,7 +397,8 @@ impl Kind {
             | Kind::Heading
             | Kind::Hidden
             | Kind::RecordLink
-            | Kind::Location => false,
+            | Kind::Location
+            | Kind::BelongsToAny => false,
         }
     }
 
@@ -439,7 +447,8 @@ impl Kind {
             | Kind::RecordLink
             | Kind::Location
             | Kind::Area
-            | Kind::Array => false,
+            | Kind::Array
+            | Kind::BelongsToAny => false,
         }
     }
 }

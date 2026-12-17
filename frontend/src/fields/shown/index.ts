@@ -8,7 +8,7 @@ import type { Kind } from '../../api/api';
 import { aggregate, money, number, range } from './numbers';
 import { boolean, multiSelect, select, stamp, status, tags } from './choices';
 import { date, datetime, time } from './times';
-import { belongsTo, email, manyToMany, recordLink, text } from './links';
+import { belongsTo, belongsToAny, email, manyToMany, recordLink, text } from './links';
 import { file, files } from './files';
 import { code, color, json, markdown, richText, textarea } from './writing';
 import { keyValue, repeater } from './structured';
@@ -38,6 +38,7 @@ export const shows: Record<Kind, Show | undefined> = {
   stamp,
   color,
   belongs_to: belongsTo,
+  belongs_to_any: belongsToAny,
   computed: undefined,
   preview: undefined,
   heading: undefined,

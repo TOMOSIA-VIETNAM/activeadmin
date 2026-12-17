@@ -2,6 +2,7 @@ import type { Id } from '../../api/api';
 import { shortId } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { href } from '../../app/route';
+import { selectedReference } from '../values/reference';
 import type { Show } from './types';
 
 const link = 'text-brand-600 hover:underline';
@@ -12,6 +13,15 @@ export const belongsTo: Show = ({ field, row, value, interactive }) => {
   const name = row._labels?.[field.key] ?? `#${value}`;
   if (!interactive) return <>{name}</>;
   return <a href={href(`${field.target.resource}/${value}`)} className={link}>{name}</a>;
+};
+
+export const belongsToAny: Show = ({ field, row, value, interactive }) => {
+  const item = selectedReference(value);
+  if (!item || item.id === '') return null;
+  const name = row._labels?.[field.key] ?? `#${item.id}`;
+  const target = field.reference?.targets.find((target) => target.resource === item.type);
+  if (!interactive || !target) return <>{name}</>;
+  return <a href={href(`${target.resource}/${encodeURIComponent(String(item.id))}`)} className={link}>{name}</a>;
 };
 
 export const recordLink: Show = ({ field, row, value, interactive }) => {
