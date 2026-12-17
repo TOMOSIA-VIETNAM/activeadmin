@@ -50,6 +50,7 @@ mod date_hierarchy;
 mod datetime;
 mod deferred_filters;
 mod depends;
+mod discover;
 mod discreet;
 mod display;
 mod drafts;

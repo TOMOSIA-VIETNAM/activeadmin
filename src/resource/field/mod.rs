@@ -199,6 +199,8 @@ pub struct Target {
 pub struct Field {
     pub key: String,
     pub label: String,
+    #[serde(skip)]
+    pub(crate) discovered: bool,
     pub kind: Kind,
     pub options: Vec<Choice>,
     /// Set by [`Field::radio`].
@@ -417,6 +419,7 @@ impl Field {
     pub(super) fn new(key: &str, kind: Kind) -> Self {
         Self {
             key: key.to_string(),
+            discovered: false,
             label: humanize(key),
             kind,
             options: Vec::new(),

@@ -670,6 +670,11 @@ impl Station {
             .copied()
             .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
         self.check_page_sizes()?;
+        for resource in &mut self.resources {
+            resource.apply_discovery().map_err(|error| {
+                Error::Message(format!("admin resource `{}`: {error}", resource.name))
+            })?;
+        }
         self.check_declarations()?;
         let editor_links = self.editor_links(&ctx.environment)?;
         let repos: Vec<_> = self

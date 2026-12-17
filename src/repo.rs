@@ -86,6 +86,7 @@ pub(crate) trait Repo: Send + Sync {
     /// `None` when the entity has no such column, else whether it's nullable.
     fn nullable(&self, column: &str) -> Option<bool>;
     fn column_type(&self, column: &str) -> Option<ColumnType>;
+    fn columns(&self) -> Vec<(String, ColumnType)>;
     fn table(&self) -> String;
     /// The smallest and largest value of an integer column, else `None`.
     fn integer_range(&self, column: &str) -> Option<(i128, i128)>;
@@ -538,6 +539,17 @@ where
 {
     fn nullable(&self, name: &str) -> Option<bool> {
         E::Column::from_str(name).ok().map(|c| c.def().is_null())
+    }
+
+    fn columns(&self) -> Vec<(String, ColumnType)> {
+        E::Column::iter()
+            .map(|column| {
+                (
+                    sea_orm::Iden::to_string(&column),
+                    column.def().get_column_type().clone(),
+                )
+            })
+            .collect()
     }
 
     fn column_type(&self, name: &str) -> Option<ColumnType> {

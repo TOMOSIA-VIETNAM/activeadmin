@@ -240,6 +240,26 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Discovering fields
+
+```rust
+products::resource()
+    .field(Field::text("name").label("Product name"))
+    .discover(Discover::all().except(&["internal_notes"]))
+```
+
+Discovery runs at mount from the SeaORM entity's column definitions.
+Explicit declarations come first and keep their settings. Use
+`Discover::all().only(&["name", "price"])` to limit the inferred fields.
+Unknown or repeated column names in either list stop mount.
+
+Discovery supports common scalar, date, timestamp, and JSON columns.
+It skips identifier and internal timestamp columns, names that resemble
+credentials, and unsupported types. A discovered `created_at` is read-only.
+Foreign keys use their scalar column type. Declare a `belongs_to` explicitly
+to choose the target resource and its label column. The usual resource field
+translation keys apply to discovered fields.
+
 ### Sorting by computed and related values
 
 ```rust

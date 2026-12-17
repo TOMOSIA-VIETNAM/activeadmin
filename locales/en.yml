@@ -450,6 +450,13 @@ location:
   map_title: "Location map"
   open_map: "Open in OpenStreetMap"
 
+discovered:
+  email: "Email"
+  created_at: "Created at"
+  name: "Name"
+  price: "Price"
+  status: "Status"
+
 values:
   indeterminate: "Not set"
   opens_new_tab: "Opens in a new tab"

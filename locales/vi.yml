@@ -450,6 +450,13 @@ location:
   map_title: "Bản đồ vị trí"
   open_map: "Mở trong OpenStreetMap"
 
+discovered:
+  email: "Email"
+  created_at: "Ngày tạo"
+  name: "Tên"
+  price: "Giá"
+  status: "Trạng thái"
+
 values:
   indeterminate: "Chưa đặt"
   opens_new_tab: "Mở trong thẻ mới"
