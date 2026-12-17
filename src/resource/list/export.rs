@@ -283,7 +283,9 @@ fn words(
     };
     match (field.kind, value) {
         (_, Value::Null) => String::new(),
-        (Kind::BelongsTo | Kind::RecordLink, _) if !label.is_null() => plain(label),
+        (Kind::BelongsTo | Kind::RecordLink | Kind::BelongsToAny, _) if !label.is_null() => {
+            plain(label)
+        }
         // Without labels, the ids themselves.
         (Kind::ManyToMany, Value::Array(ids)) => label
             .as_array()

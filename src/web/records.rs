@@ -459,6 +459,7 @@ pub(super) async fn add_labels(
     let targets = admin.target_rows(state, resource).await;
     let all = &state.station.resources;
     relations::add_labels(&state.ctx.db, all, resource, &hidden, &targets, rows).await?;
+    admin.actor(state).label_references(resource, rows).await?;
     Ok(())
 }
 
@@ -838,6 +839,42 @@ pub(super) async fn options(
                     choice
                 })
                 .collect(),
+        ));
+    }
+    if let Some(reference) = declared.and_then(|field| field.reference.as_ref()) {
+        let target = params
+            .get("type")
+            .and_then(|kind| {
+                reference
+                    .targets
+                    .iter()
+                    .find(|target| &target.resource == kind)
+            })
+            .ok_or(Error::NotFound)?;
+        let actor = admin.actor(&state);
+        let other = actor
+            .reference_target(target)
+            .await
+            .ok_or(Error::NotFound)?;
+        let reach = other.live(&admin.rows(&state, other).await);
+        let wanted = match asked.ids {
+            Some(ids) => Wanted::These(
+                ids.split(',')
+                    .filter_map(|id| other.id(id))
+                    .take(relations::MAX_NAMED)
+                    .collect(),
+            ),
+            None => Wanted::Matching(asked.q.trim().to_string(), None),
+        };
+        return Ok(Json(
+            relations::choices(
+                &state.ctx.db,
+                &state.station.resources,
+                target,
+                &reach,
+                wanted,
+            )
+            .await?,
         ));
     }
     let target = declared

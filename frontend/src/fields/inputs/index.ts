@@ -7,7 +7,7 @@ import { starsInput } from '../widgets/Stars';
 import type { Kind } from '../../api/api';
 import { boolean, booleanGroup, checkboxList, country, multiSelect, select, stamp, tags } from './choices';
 import { file, files } from './files';
-import { belongsTo, manyToMany } from './records';
+import { belongsTo, belongsToAny, manyToMany } from './records';
 import { keyValue, repeater } from './structured';
 import { code, color, datetime, json, markdown, money, number, password, range, richText, text, textarea, time, typed } from './text';
 import type { Take } from './types';
@@ -34,6 +34,7 @@ export const takes: Record<Kind, Take> = {
   stamp,
   color,
   belongs_to: belongsTo,
+  belongs_to_any: belongsToAny,
   computed: text,
   preview: () => null,
   heading: () => null,

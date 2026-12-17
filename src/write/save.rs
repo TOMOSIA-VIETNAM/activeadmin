@@ -386,6 +386,12 @@ impl<'a> Actor<'a> {
                 if field.kind == Kind::Location {
                     return !field.same_location(parsed.as_ref().unwrap_or(sent), before);
                 }
+                if let Some(reference) = &field.reference {
+                    return !field.unchanged(
+                        parsed.as_ref().unwrap_or(sent),
+                        &reference.value_at(field, before),
+                    );
+                }
                 !field.unchanged(parsed.as_ref().unwrap_or(sent), &before[&field.key])
             });
             if changed {
@@ -525,7 +531,8 @@ impl<'a> Actor<'a> {
         let mut input = offering
             .check_input(input, self.messages, write, before)
             .map_err(Failure::Invalid)?;
-        let missing = self.unsuited(resource, &input, before).await?;
+        let mut missing = self.unsuited(resource, &input, before).await?;
+        missing.extend(self.reference_errors(resource, &input, before).await?);
         if !missing.is_empty() {
             return Err(Failure::Invalid(missing));
         }
@@ -536,6 +543,7 @@ impl<'a> Actor<'a> {
                 .await?;
         }
         resource.store_locations(&mut input);
+        resource.store_references(&mut input);
         // The app's rules about the record as a whole, once it makes sense.
         let errors = resource.run_checks(before, &input);
         if !errors.is_empty() {

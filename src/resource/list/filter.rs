@@ -80,6 +80,7 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Location
         | Kind::Area
         | Kind::Array
+        | Kind::BelongsToAny
         | Kind::BooleanGroup
         | Kind::CheckboxList
         | Kind::Stars

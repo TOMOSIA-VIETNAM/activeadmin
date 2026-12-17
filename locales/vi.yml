@@ -464,6 +464,11 @@ has_one:
   view: "Xem %{resource}"
   edit: "Sửa %{resource}"
 
+reference:
+  type: "Loại bản ghi"
+  choose_type: "Chọn loại"
+  record: "Bản ghi liên kết"
+
 values:
   indeterminate: "Chưa đặt"
   opens_new_tab: "Mở trong thẻ mới"
@@ -489,6 +494,7 @@ external_image:
   unavailable: "Không thể hiển thị %{field}."
 errors:
   hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
+  reference: "%{field} cần một bản ghi khả dụng và loại tương ứng."
   array_readonly: "%{field} được tính toán và không nhận giá trị."
   array_rows: "%{field} cần một mảng các đối tượng JSON."
   date_picker: "%{field} nằm ngoài các ngày được phép chọn."

@@ -464,6 +464,11 @@ has_one:
   view: "View %{resource}"
   edit: "Edit %{resource}"
 
+reference:
+  type: "Record type"
+  choose_type: "Choose a type"
+  record: "Related record"
+
 values:
   indeterminate: "Not set"
   opens_new_tab: "Opens in a new tab"
@@ -489,6 +494,7 @@ external_image:
   unavailable: "Could not display %{field}."
 errors:
   hidden_value: "%{field} has an invalid hidden value."
+  reference: "%{field} needs an available record and its type."
   array_readonly: "%{field} is computed and does not accept a value."
   array_rows: "%{field} needs a JSON array of objects."
   date_picker: "%{field} falls outside the allowed calendar dates."

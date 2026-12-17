@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { selectedReference } from '../values/reference';
 import type { Id } from '../../api/api';
 import { useChoices, useMatches, useNamed } from '../values/choices';
 import { t } from '../../lib/i18n';
@@ -16,6 +17,44 @@ export const belongsTo: Take = ({ field, value, onChange, choicesUrl, onError })
     onError={onError}
   />
 );
+
+export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError }) => {
+  const selected = selectedReference(value);
+  const targets = field.reference?.targets ?? [];
+  const type = targets.some((target) => target.resource === selected?.type) ? selected?.type : undefined;
+  const url = `${choicesUrl}${choicesUrl.includes('?') ? '&' : '?'}${new URLSearchParams({ type: type ?? '' })}`;
+  return (
+    <div className="space-y-2">
+      <label className="block space-y-1 text-sm">
+        <span>{t('reference.type')}</span>
+        <select
+          id={field.key}
+          className="input"
+          value={type ?? ''}
+          onChange={(event) => onChange(event.target.value ? { type: event.target.value, id: '' } : null)}
+        >
+          <option value="">{t('reference.choose_type')}</option>
+          {targets.map(({ resource, label }) => <option key={resource} value={resource}>{label}</option>)}
+        </select>
+      </label>
+      {type && (
+        <div className="space-y-1">
+          <label htmlFor={`${field.key}-record`} className="text-sm">{t('reference.record')}</label>
+          <RecordSelect
+            key={type}
+            id={`${field.key}-record`}
+            url={url}
+            value={String(selected?.id ?? '')}
+            onChange={(id) => onChange({ type, id })}
+            none={t('form.choose')}
+            className="input"
+            onError={onError}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** One checkbox per record that can be linked, with a search when there are many. */
 function Checks({ field, value, onChange, choicesUrl, onError }: InputProps) {
