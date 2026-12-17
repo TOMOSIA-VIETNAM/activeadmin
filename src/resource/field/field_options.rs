@@ -22,7 +22,7 @@ impl BooleanMapping {
 
     fn stored(&self, checked: bool) -> Value {
         let value = if checked { &self.yes } else { &self.no };
-        value.clone().unwrap_or_else(|| Value::Bool(checked))
+        value.clone().unwrap_or(Value::Bool(checked))
     }
 
     fn displayed(&self, stored: &Value) -> Option<bool> {
