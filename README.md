@@ -31,6 +31,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - [Configuration status for maintainers](docs/customization.md#configuration-status)
 - Dashboard metrics with period comparisons, line, area, column, stacked, pie and
   donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
+  [more than one dashboard](docs/customization.md#more-than-one-dashboard),
   [recent actions](docs/customization.md#my-recent-actions), [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
   and custom pages and field components in any language
 

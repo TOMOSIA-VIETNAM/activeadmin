@@ -35,6 +35,14 @@ test('what the menu leaves out has its pages, but the panel does not start there
   assert.deepEqual(at('', { ...meta, resources: [lines] }), { page: 'custom', key: 'stats' });
 });
 
+test('a named dashboard has its own address', () => {
+  const known = { ...meta, resources: [], pages: [], dashboards: [{ key: 'sales' }] };
+  assert.deepEqual(at('', known), { page: 'board', key: 'sales' });
+  assert.deepEqual(at('_dashboards/sales', { ...meta, dashboards: [{ key: 'sales' }] }), { page: 'board', key: 'sales' });
+  assert.deepEqual(at('_dashboards/missing', { ...meta, dashboards: [{ key: 'sales' }] }), { page: 'not_found' });
+  assert.deepEqual(at('_dashboards/sales/extra', { ...meta, dashboards: [{ key: 'sales' }] }), { page: 'not_found' });
+});
+
 test('any other address is not found', () => {
   assert.deepEqual(at('_pages/stats'), { page: 'custom', key: 'stats' });
   for (const path of ['nothing', 'nothing/3', '_pages', '_pages/nothing', '_pages/stats/x', 'posts/3/x', 'posts/new/edit', 'posts/3/edit/x']) {

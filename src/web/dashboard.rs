@@ -33,29 +33,73 @@ fn reply(payload: Value) -> DashboardReply {
 /// The visible dashboard cards in declaration order. Lazy cards initially
 /// contribute only their metadata.
 pub(super) async fn show(admin: Admin, State(state): State<StationState>) -> DashboardReply {
-    let mut cards = Vec::new();
-    let mut dividers = state.station.card_dividers.iter().peekable();
+    let cards = listed(
+        &admin,
+        &state,
+        &state.station.cards,
+        &state.station.card_dividers,
+    )
+    .await;
+    reply(json!({ "cards": cards }))
+}
+
+/// One named dashboard. Missing, or hidden from this user, is the same answer.
+pub(super) async fn named(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(key): Path<String>,
+) -> Result<DashboardReply, Error> {
+    let board = open(&admin, &state, &key).await?;
+    let cards = listed(&admin, &state, &board.cards, &board.dividers).await;
+    Ok(reply(json!({ "cards": cards })))
+}
+
+async fn listed(
+    admin: &Admin,
+    state: &StationState,
+    cards: &[Card],
+    dividers: &[(usize, String)],
+) -> Vec<Value> {
+    let mut shown = Vec::new();
+    let mut dividers = dividers.iter().peekable();
     let mut divider = None;
-    for (at, card) in state.station.cards.iter().enumerate() {
+    for (at, card) in cards.iter().enumerate() {
         if dividers.peek().is_some_and(|(start, _)| *start == at) {
             divider = dividers.next().map(|(_, label)| label);
         }
-        let Some(resource) = visible(&admin, &state, card).await else {
+        let Some(resource) = visible(admin, state, card).await else {
             continue;
         };
         let range = card.loading.range(None);
         let data = if card.loading.lazy {
             None
         } else {
-            Some(load(&admin, &state, card, resource, range, false).await)
+            Some(load(admin, state, card, resource, range, false).await)
         };
-        let mut shown = dashboard_card(&admin, card, range, data);
+        let mut one = dashboard_card(admin, card, range, data);
         if let Some(label) = divider.take() {
-            shown["divider"] = admin.lang.messages.card_divider_label(label).into();
+            one["divider"] = admin.lang.messages.card_divider_label(label).into();
         }
-        cards.push(shown);
+        shown.push(one);
     }
-    reply(json!({ "cards": cards }))
+    shown
+}
+
+async fn open<'a>(
+    admin: &Admin,
+    state: &'a StationState,
+    key: &str,
+) -> Result<&'a crate::Dashboard, Error> {
+    let board = state
+        .station
+        .dashboards
+        .iter()
+        .find(|board| board.key == key)
+        .ok_or(Error::NotFound)?;
+    if !board.visible_to(&state.ctx, &admin.pid).await {
+        return Err(Error::NotFound);
+    }
+    Ok(board)
 }
 
 #[derive(Deserialize)]
@@ -69,7 +113,7 @@ pub(super) async fn card(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    one(&admin, &state, &key, request, false).await
+    one(&admin, &state, &state.station.cards, &key, request, false).await
 }
 
 pub(super) async fn refresh(
@@ -78,19 +122,38 @@ pub(super) async fn refresh(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    one(&admin, &state, &key, request, true).await
+    one(&admin, &state, &state.station.cards, &key, request, true).await
+}
+
+pub(super) async fn named_card(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((dashboard, key)): Path<(String, String)>,
+    Query(request): Query<CardRequest>,
+) -> Result<DashboardReply, Error> {
+    let board = open(&admin, &state, &dashboard).await?;
+    one(&admin, &state, &board.cards, &key, request, false).await
+}
+
+pub(super) async fn named_refresh(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((dashboard, key)): Path<(String, String)>,
+    Query(request): Query<CardRequest>,
+) -> Result<DashboardReply, Error> {
+    let board = open(&admin, &state, &dashboard).await?;
+    one(&admin, &state, &board.cards, &key, request, true).await
 }
 
 async fn one(
     admin: &Admin,
     state: &StationState,
+    cards: &[Card],
     key: &str,
     request: CardRequest,
     force: bool,
 ) -> Result<DashboardReply, Error> {
-    let card = state
-        .station
-        .cards
+    let card = cards
         .iter()
         .find(|card| card.key == key)
         .ok_or(Error::NotFound)?;

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, type Card, request } from '../../api/api';
 import { t } from '../../lib/i18n';
 
-export function useDashboardCard(card: Card, onError?: (error: unknown) => void) {
+export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard') {
   const tile = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(!card.pending);
   const [result, setResult] = useState<Partial<Card>>();
@@ -37,7 +37,7 @@ export function useDashboardCard(card: Card, onError?: (error: unknown) => void)
       setBusy(true);
       const range = run.range ? `?${new URLSearchParams({ range: run.range })}` : '';
       try {
-        const next = await request<Card>(`/admin/api/dashboard/${encodeURIComponent(card.key)}${range}`, force ? 'POST' : 'GET');
+        const next = await request<Card>(`${cardBase}/${encodeURIComponent(card.key)}${range}`, force ? 'POST' : 'GET');
         if (active) setResult({ data: next.data, error: next.error, pending: false });
       } catch (error) {
         if (!active) return;
@@ -58,7 +58,7 @@ export function useDashboardCard(card: Card, onError?: (error: unknown) => void)
       active = false;
       clearTimeout(timer);
     };
-  }, [dashboard, visible, run, card.key, card.pending, card.refresh_ms]);
+  }, [dashboard, visible, run, card.key, card.pending, card.refresh_ms, cardBase]);
 
   function reload(range: string | undefined, force: boolean) {
     setVisible(true);

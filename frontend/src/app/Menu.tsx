@@ -28,6 +28,7 @@ type Entry = { href: string; label: string; icon: string | null; group: string |
 function grouped(meta: Meta) {
   const resources: Entry[] = meta.resources.filter((r) => r.in_menu).map((r) => ({ ...r, href: href(r.name) }));
   const pages: Entry[] = meta.pages.map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
+  const boards: Entry[] = meta.dashboards.map((board) => ({ ...board, href: href(`_dashboards/${board.key}`) }));
   const groups = new Map<string, { heading: string; members: Entry[] }>();
   const add = (key: string, heading: string, entry: Entry) => {
     const group = groups.get(key) ?? { heading, members: [] };
@@ -36,7 +37,8 @@ function grouped(meta: Meta) {
   };
   for (const r of resources.filter((r) => !r.group)) add('resources', t('app.resources'), r);
   for (const p of pages.filter((p) => !p.group)) add('pages', t('app.pages'), p);
-  for (const e of [...resources, ...pages]) if (e.group) add(`group:${e.group}`, e.group, e);
+  for (const board of boards.filter((board) => !board.group)) add('pages', t('app.pages'), board);
+  for (const e of [...resources, ...pages, ...boards]) if (e.group) add(`group:${e.group}`, e.group, e);
   return [...groups];
 }
 
@@ -50,7 +52,7 @@ export default function Menu({ meta, current, narrow }: Props) {
     rememberList(FOLDED, next);
   };
   // Room for icons only if anything has one, so the labels line up.
-  const icons = [...meta.resources.filter((r) => r.in_menu), ...meta.pages].some((e) => e.icon);
+  const icons = [...meta.resources.filter((r) => r.in_menu), ...meta.pages, ...meta.dashboards].some((e) => e.icon);
   const entry = (to: string, label: string, drawn: ReactNode) => (
     <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
       <a href={to} aria-current={here(to)} className={`${link} ${narrow ? 'md:justify-center md:px-0' : ''}`}>

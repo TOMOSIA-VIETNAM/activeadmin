@@ -37,8 +37,8 @@ function Bars({ bars }: { bars: Bar[] }) {
 type ErrorHandler = (e: unknown) => void;
 
 /** A card that is only a number needs a line, not a tile, above a list. */
-function CardFigure({ card, onError }: { card: Card; onError?: ErrorHandler }) {
-  const { tile, shown } = useDashboardCard(card, onError);
+function CardFigure({ card, onError, cardBase }: { card: Card; onError?: ErrorHandler; cardBase?: string }) {
+  const { tile, shown } = useDashboardCard(card, onError, cardBase);
   const { data, label } = shown;
   return (
     <section ref={tile} aria-label={label} className="card flex min-w-0 items-baseline gap-2 px-3 py-1.5">
@@ -55,8 +55,8 @@ function isFigure({ data, size, wide, refresh_button, ranges, display_header, er
     !ranges?.length && display_header !== false && !error && !pending;
 }
 
-function CardTile({ card, resources, grouped, onError }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler }) {
-  const { tile, shown, range, busy, reload } = useDashboardCard(card, onError);
+function CardTile({ card, resources, grouped, onError, cardBase }: { card: Card; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string }) {
+  const { tile, shown, range, busy, reload } = useDashboardCard(card, onError, cardBase);
   const Heading = grouped ? 'h3' : 'h2';
   const { data, label, size } = shown;
   const chart = data && 'chart' in data ? data : undefined;
@@ -119,11 +119,11 @@ function CardTile({ card, resources, grouped, onError }: { card: Card; resources
   );
 }
 
-function CardGrid({ cards, resources, grouped, onError }: { cards: Card[]; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler }) {
+function CardGrid({ cards, resources, grouped, onError, cardBase }: { cards: Card[]; resources: Resource[]; grouped?: boolean; onError?: ErrorHandler; cardBase?: string }) {
   const hasTallCard = cards.some(({ size }) => (size?.rows ?? 1) > 1);
   return (
     <div className={`grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 ${hasTallCard ? 'sm:auto-rows-[minmax(3rem,auto)]' : ''}`}>
-      {cards.map((card) => <CardTile key={card.key} card={card} resources={resources} grouped={grouped} onError={onError} />)}
+      {cards.map((card) => <CardTile key={card.key} card={card} resources={resources} grouped={grouped} onError={onError} cardBase={cardBase} />)}
     </div>
   );
 }
@@ -143,14 +143,23 @@ export function ResourceCards({ cards, compact }: { cards?: Card[]; compact?: bo
   ) : null;
 }
 
-export default function Dashboard({ resources, onError }: { resources: Resource[]; onError: (e: unknown) => void }) {
+export default function Dashboard({ resources, onError, title, description, cardsPath = '/admin/api/dashboard' }: {
+  resources: Resource[];
+  onError: (e: unknown) => void;
+  /** The heading. The front page uses the word for a dashboard. */
+  title?: string;
+  description?: string | null;
+  /** Where this dashboard's cards are loaded from. */
+  cardsPath?: string;
+}) {
   const [cards, setCards] = useState<Card[]>();
+  const heading = title ?? t('app.dashboard');
 
   useEffect(() => {
-    request<{ cards: Card[] }>('/admin/api/dashboard')
+    request<{ cards: Card[] }>(cardsPath)
       .then((d) => setCards(d.cards))
       .catch(onError);
-  }, []);
+  }, [cardsPath]);
 
   const groups: Card[][] = [[]];
   for (const card of cards ?? []) {
@@ -160,8 +169,9 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
 
   return (
     <>
-      <PageTitle text={t('app.dashboard')} />
-      <h1 className="mb-3 text-xl font-semibold">{t('app.dashboard')}</h1>
+      <PageTitle text={heading} />
+      <h1 className="mb-3 text-xl font-semibold">{heading}</h1>
+      {description && <p className="mb-3 text-slate-600">{description}</p>}
       {!cards && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => <div key={i} className="card p-4"><Skeleton lines={2} /></div>)}
@@ -173,9 +183,9 @@ export default function Dashboard({ resources, onError }: { resources: Resource[
         return divider ? (
           <section key={key} className="mt-5">
             <h2 className="mb-3 border-b border-slate-200 pb-2 text-base font-semibold">{divider}</h2>
-            <CardGrid cards={group} resources={resources} grouped onError={onError} />
+            <CardGrid cards={group} resources={resources} grouped onError={onError} cardBase={cardsPath} />
           </section>
-        ) : <CardGrid key={key} cards={group} resources={resources} onError={onError} />;
+        ) : <CardGrid key={key} cards={group} resources={resources} onError={onError} cardBase={cardsPath} />;
       })}
     </>
   );

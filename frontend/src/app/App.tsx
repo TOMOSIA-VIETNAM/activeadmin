@@ -132,6 +132,10 @@ export default function App() {
 
   const page = () => {
     if (at.page === 'dashboard') return <><Crumbs current={t('app.dashboard')} /><Dashboard resources={meta.resources} onError={onError} /></>;
+    if (at.page === 'board') {
+      const board = meta.dashboards.find((item) => item.key === at.key)!;
+      return <><Crumbs current={board.label} /><Dashboard key={board.key} resources={meta.resources} onError={onError} title={board.label} description={board.description} cardsPath={`/admin/api/dashboards/${encodeURIComponent(board.key)}`} /></>;
+    }
     if (at.page === 'status') return <StatusPage onError={onError} />;
     if (at.page === 'roles') return <Roles onError={onError} />;
     if (at.page === 'custom') {
@@ -153,7 +157,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : resource ? href(resource.name) : '';
 
   return (
     <div className="min-h-screen md:flex">

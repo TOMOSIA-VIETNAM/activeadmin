@@ -389,6 +389,18 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             pages.push(entry);
         }
     }
+    let mut dashboards = Vec::new();
+    for board in &state.station.dashboards {
+        if board.visible_to(&state.ctx, &admin.pid).await {
+            dashboards.push(json!({
+                "key": board.key,
+                "label": messages.dashboard_label(&board.key, &board.label),
+                "description": board.description.as_deref().map(|text| messages.dashboard_description(&board.key, text)),
+                "group": board.group.as_deref().map(|g| messages.group_label(g)),
+                "icon": board.icon,
+            }));
+        }
+    }
     let search = readable.iter().any(|r| r.global_search && r.searches());
     let user = match &state.station.user_name {
         Some(name) => name(state.ctx.clone(), admin.pid.clone()).await,
@@ -414,6 +426,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         "user": user,
         "search": search,
         "pages": pages,
+        "dashboards": dashboards,
         "resources": resources,
         "dashboard": dashboard,
     }))

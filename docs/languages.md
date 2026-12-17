@@ -33,6 +33,10 @@ resources:
 Anything not translated shows the label written in code, and missing messages
 fall back to English.
 
+A named dashboard uses the same files: `dashboards.<key>` is its menu name
+and heading, and `dashboards.<key>.description` is the line under the heading.
+See [More than one dashboard](customization.md#more-than-one-dashboard).
+
 ## Record messages
 
 Override the notices for a resource in each locale. The same resource can

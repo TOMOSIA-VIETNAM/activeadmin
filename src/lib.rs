@@ -23,6 +23,7 @@ mod breadcrumb;
 mod callout;
 mod card;
 mod csp;
+mod dashboard;
 mod display;
 mod edit_locks;
 mod editor;
@@ -47,6 +48,7 @@ pub use card::{
     Card, CardRow, ChartSeries, DashboardCardContext, MetricFormat, ResourceCardContext,
 };
 pub use csp::Csp;
+pub use dashboard::Dashboard;
 pub use editor::Editor;
 pub use id::Id;
 pub use page::{Page, PageRequest};

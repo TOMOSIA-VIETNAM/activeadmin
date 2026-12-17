@@ -3,6 +3,7 @@ import type { Meta } from '../api/api';
 
 export type Place =
   | { page: 'dashboard' }
+  | { page: 'board'; key: string }
   | { page: 'custom'; key: string }
   | { page: 'roles' }
   | { page: 'status' }
@@ -13,7 +14,7 @@ export type Place =
   /** No such page, or one this user doesn't get to hear of. */
   | { page: 'not_found' };
 
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean } & { home?: string | null } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
 
 const NOT_FOUND: Place = { page: 'not_found' };
 
@@ -28,6 +29,7 @@ export function place(parts: string[], meta: Known): Place {
     if (meta.dashboard) return { page: 'dashboard' };
     const first = meta.resources.find((r) => r.in_menu);
     if (first) return home(first.name);
+    if (meta.dashboards?.length) return { page: 'board', key: meta.dashboards[0].key };
     return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
   }
   if (name === 'status' && meta.status_page && second === undefined) return { page: 'status' };
@@ -35,6 +37,10 @@ export function place(parts: string[], meta: Known): Place {
   if (name === '_pages') {
     const known = third === undefined && meta.pages.some((p) => p.key === second);
     return known ? { page: 'custom', key: second } : NOT_FOUND;
+  }
+  if (name === '_dashboards') {
+    const known = third === undefined && meta.dashboards?.some((board) => board.key === second);
+    return known ? { page: 'board', key: second } : NOT_FOUND;
   }
   if (more.length || !meta.resources.some((r) => r.name === name)) return NOT_FOUND;
   if (second === undefined) return home(name);
