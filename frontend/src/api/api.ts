@@ -277,6 +277,8 @@ export type Resource = {
   lock_seconds?: number;
   /** Each user may put the columns of the list in their own order. */
   reorderable_columns?: boolean;
+  /** Integer field this user can use to reorder records. */
+  position?: string;
   /** What an export offers, for a resource that can be exported. */
   export: { formats: ('csv' | 'json' | 'xlsx')[]; columns: { key: string; label: string }[] } | null;
   /** The order the list starts in. */

@@ -17,10 +17,21 @@ use crate::{
         relations::{self, Wanted},
         Write,
     },
+    write::MoveRecords,
     Action, Resource,
 };
 
 type Input = Json<Map<String, Value>>;
+
+pub(in crate::web) async fn reorder(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(name): Path<String>,
+    Json(movement): Json<MoveRecords>,
+) -> Result<StatusCode, Error> {
+    admin.actor(&state).reorder(&name, movement).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
 
 pub(in crate::web) async fn create(
     admin: Admin,

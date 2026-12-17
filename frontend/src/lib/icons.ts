@@ -33,6 +33,9 @@ export const PATHS = {
   users: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM2 20c0-7 14-7 14 0M16 5a3.5 3.5 0 0 1 0 7M18 15c3 1 4 3 4 5',
   // For the panel's own buttons.
   chevrons: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  'arrow-up': 'M12 19V5M6 11l6-6 6 6',
+  'arrow-down': 'M12 5v14M6 13l6 6 6-6',
+  grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
   check: 'M5 12l5 5 9-10',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 11v6M12 7h.01',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',

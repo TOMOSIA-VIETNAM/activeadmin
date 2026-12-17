@@ -253,6 +253,12 @@ row_tone:
   success: Success
   warning: Warning
   danger: Danger
+reorder:
+  drag: "Drag to move record #%{id}"
+  up: "Move record #%{id} up"
+  down: "Move record #%{id} down"
+  saved: Record order saved.
+  invalid: These records could not be assigned the requested positions.
 list:
   custom_view_unavailable: This custom view could not be displayed.
   layout: List layout

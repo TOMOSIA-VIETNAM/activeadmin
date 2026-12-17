@@ -160,6 +160,7 @@ pub struct Resource {
     /// Set by [`Resource::default_sort`] and [`Resource::then_sort`]: columns,
     /// and whether each descends. Empty means newest first.
     pub(crate) sort: Vec<(String, bool)>,
+    pub(crate) position: Option<String>,
     per_page: Option<u64>,
     /// The station's page size and choices, set at `mount`.
     pub(crate) usual_page_size: u64,
@@ -287,6 +288,7 @@ impl Resource {
             not_copied: Vec::new(),
             prefilled: Vec::new(),
             sort: Vec::new(),
+            position: None,
             per_page: None,
             usual_page_size: list::PER_PAGE,
             page_steps: list::PAGE_SIZES.to_vec(),

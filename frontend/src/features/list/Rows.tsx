@@ -15,6 +15,7 @@ import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
 import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch, pinnedColumn } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
+import { type Reorder, useRowReorder } from './RowReorder';
 import RowMenu, { useMouse } from './RowMenu';
 import { withTrail } from '../record/relatedTrail';
 
@@ -48,6 +49,7 @@ type Props = {
   onSaved: () => void;
   onActionDone: (message: NoticeContent) => void;
   rowAction?: (row: Row) => ReactNode;
+  reorder?: Reorder;
   onError: (e: unknown) => void;
 };
 
@@ -100,10 +102,11 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
-  columnSearch, onColumnSearch, onDistribution,
+  columnSearch, onColumnSearch, onDistribution, reorder,
   resource, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
+  const rowReorder = useRowReorder(rows ?? [], resource, reorder);
   const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
@@ -236,8 +239,8 @@ export default function Rows({
           </div>
         )}
         <ul className={grid ? 'grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2 bg-slate-50 p-2'}>
-          {rows.map((row) => (
-            <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowState(row)} {...rowNavigation(row)}>
+          {rows.map((row, index) => (
+            <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowState(row)} {...rowNavigation(row)} {...rowReorder.dropProps(index)}>
               {toneLabel(row)}
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
@@ -247,7 +250,7 @@ export default function Rows({
                   ) : recordLink(row)}{locked(row)}</>}
                   {preview && !row._hidden?.includes(preview.key) && value(preview, row)}
                 </div>
-                {actions(row)}
+                {reorder ? <div className="flex flex-wrap items-center gap-1">{rowReorder.controls(row, index)}{actions(row)}</div> : actions(row)}
               </div>
               {grid && <a href={rowUrl(row)} className="block space-y-2 rounded-md py-2 text-slate-900 hover:text-brand-700"
                 aria-description={describeLink(row)}>
@@ -292,9 +295,10 @@ export default function Rows({
     : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
   // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
   const tucked = resource.row_controls?.on_hover && mouse;
-  const controls = (row: Row) => (
+  const controls = (row: Row, index: number) => (
     <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
       {toneLabel(row)}
+      {rowReorder.controls(row, index)}
       {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>
   );
@@ -316,9 +320,9 @@ export default function Rows({
           onPickAll={() => selection?.togglePage()}
         />
         <tbody className="divide-y divide-slate-100">
-          {rows?.map((row) => (
-            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)}>
-              {controlsLeft && controls(row)}
+          {rows?.map((row, index) => (
+            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)} {...rowReorder.dropProps(index)}>
+              {controlsLeft && controls(row, index)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
               {columns.map((field) => {
@@ -332,7 +336,7 @@ export default function Rows({
                   </td>
                 );
               })}
-              {!controlsLeft && controls(row)}
+              {!controlsLeft && controls(row, index)}
             </tr>
           ))}
           {rows?.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)}>{empty}</td></tr>}

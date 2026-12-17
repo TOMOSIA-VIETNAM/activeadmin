@@ -15,6 +15,7 @@ mod listed;
 mod map;
 mod paging;
 mod query;
+mod reorder;
 mod scope;
 mod search;
 

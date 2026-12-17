@@ -128,6 +128,7 @@ mod records;
 mod references;
 mod related_search;
 mod relations;
+mod reorder;
 mod repeater;
 mod rich_text;
 mod roles;
