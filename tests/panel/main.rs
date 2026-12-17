@@ -92,6 +92,7 @@ mod list_where;
 mod lists;
 mod location;
 mod many_files;
+mod map_view;
 mod markdown;
 mod menu;
 mod mfa;

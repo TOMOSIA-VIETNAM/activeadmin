@@ -29,14 +29,14 @@ pub(in crate::web) async fn list(
     let query = list_query(&admin.lang, resource, &params, rows)?;
     let show_cards = params.get("cards").is_some_and(|value| value == "1");
     let summary_fields = summaries_requested(resource, &params, None);
-    let show_grid = !params.get("trashed").is_some_and(|value| value == "1");
+    let layout_data = !params.get("trashed").is_some_and(|value| value == "1");
     page_of(
         &admin,
         &state,
         resource,
         query,
         show_cards,
-        show_grid,
+        layout_data,
         &summary_fields,
     )
     .await
@@ -290,7 +290,7 @@ async fn page_of(
     resource: &Resource,
     mut query: crate::repo::Query,
     show_cards: bool,
-    show_grid: bool,
+    layout_data: bool,
     summary_fields: &[(&str, crate::Summary)],
 ) -> Result<Json<Value>, Error> {
     query
@@ -350,11 +350,15 @@ async fn page_of(
     let mut rows: Vec<_> = rows
         .into_iter()
         .map(|row| {
+            let marker = layout_data.then(|| resource.map_marker(&row)).flatten();
             let mut shown = present(resource, row, View::Index);
-            if show_grid {
+            if layout_data {
                 if let Some(card) = resource.grid_card(&shown) {
                     shown["_grid"] = json!(card);
                 }
+            }
+            if let Some(marker) = marker {
+                shown["_map"] = marker;
             }
             shown
         })

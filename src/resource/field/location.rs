@@ -64,6 +64,10 @@ impl Point {
 }
 
 impl Field {
+    pub(crate) fn map_coordinates(value: &Value) -> Option<[f64; 2]> {
+        Point::read(value).map(|point| [point.latitude, point.longitude])
+    }
+
     /// Keep a map point in one text column or in two floating-point columns.
     /// Two-column locations use `location` as the form field key by default.
     pub fn location<'a>(storage: impl Into<LocationStorage<'a>>) -> Self {

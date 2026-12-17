@@ -3,9 +3,9 @@ import { circleMarker, featureGroup, map, polygon, polyline, tileLayer, type Fea
 import 'leaflet/dist/leaflet.css';
 import type { Field } from '../../api/api';
 import { t } from '../../lib/i18n';
+import { osmCopyright, osmTiles } from '../../lib/mapTiles';
 import type { Polygon, Position } from '../values/area';
 
-const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const color = '#2563eb';
 const mapPoint = ([lng, lat]: Position): [number, number] => [lat, lng];
 const decimal = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -34,7 +34,7 @@ export default function AreaMap({ polygons, draft, onPoint, tiles: provider }: P
       doubleClickZoom: false,
       maxBounds: [[-90, -180], [90, 180]],
     }).setView([0, 0], 2);
-    tileLayer(provider?.url ?? tiles, { maxZoom: 19, noWrap: true }).addTo(view);
+    tileLayer(provider?.url ?? osmTiles, { maxZoom: 19, noWrap: true }).addTo(view);
     instance.current = view;
     shapes.current = featureGroup().addTo(view);
     drawing.current = featureGroup().addTo(view);
@@ -78,7 +78,7 @@ export default function AreaMap({ polygons, draft, onPoint, tiles: provider }: P
         </div>
       </div>
       <p className="text-xs text-slate-500">
-        {provider?.attribution ?? <a href="https://www.openstreetmap.org/copyright" className="hover:underline">© OpenStreetMap</a>}
+        {provider?.attribution ?? <a href={osmCopyright} className="hover:underline">© OpenStreetMap</a>}
       </p>
     </div>
   );

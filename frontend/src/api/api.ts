@@ -222,6 +222,7 @@ export type Resource = {
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;
   grid?: { default: boolean } | null;
+  map?: { default: boolean } | null;
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
@@ -341,6 +342,7 @@ export type DiscreetItem =
 export type Id = number | string;
 export type Row = {
   _grid?: { title: string; body?: string | null; cover?: string | null; badge?: string | null };
+  _map?: { point: [number, number]; label?: string | null };
   _public_url?: string;
   id: Id;
   /** A name per foreign key; a list of them for a many-to-many. */

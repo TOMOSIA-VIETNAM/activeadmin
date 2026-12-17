@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, lazy, Suspense, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import PageTitle from '../../components/PageTitle';
 import useConfirm from '../../components/useConfirm';
 import Actions, { actionsOn } from '../actions/Actions';
@@ -40,6 +40,9 @@ import ColumnsMenu from './ColumnsMenu';
 import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
 
+const ListMap = lazy(() => import('./ListMap'));
+
+type Layout = 'table' | 'grid' | 'map';
 type Props = {
   resource: Resource;
   headingInPanel?: boolean;
@@ -61,10 +64,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [loading, setLoading] = useState(true);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
-  const defaultLayout = resource.grid?.default ? 'grid' : 'table';
-  const [layout, setLayout] = useState(() => {
+  const defaultLayout = resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table';
+  const [layout, setLayout] = useState<Layout>(() => {
     const requested = start.get('view');
-    return requested === 'grid' || requested === 'table' ? requested : defaultLayout;
+    return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
+      ? requested : defaultLayout;
   });
   const [search, setSearch] = useState(start.get('q') ?? '');
   const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
@@ -248,7 +252,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if (resource.grid && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map) && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
@@ -505,8 +509,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   // On a phone the bar is docked at the foot instead, and covers nothing up here.
   const wide = useWideList();
   const offerGrid = !!resource.grid && !related && !trashed;
+  const offerMap = !!resource.map && !related && !trashed;
   const grid = offerGrid && layout === 'grid';
-  const cards = grid || (!offerGrid && !wide && resource.mobile_card != null);
+  const mapView = offerMap && layout === 'map';
+  const layouts: Layout[] = ['table'];
+  if (offerGrid) layouts.push('grid');
+  if (offerMap) layouts.push('map');
+  const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
   const applied = appliedCount(filters);
@@ -536,9 +545,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           {t('related_panel.attach')}
         </button>}
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
-        layoutMenu={offerGrid ? (
+        layoutMenu={layouts.length > 1 ? (
           <div role="group" className="flex gap-1" aria-label={t('list.layout')}>
-            {(['table', 'grid'] as const).map((mode) => <button type="button" key={mode}
+            {layouts.map((mode) => <button type="button" key={mode}
               className={layout === mode ? 'btn-primary' : 'btn'} aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}>{t(`list.view_${mode}`)}</button>)}
           </div>
@@ -653,6 +662,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           <DateHierarchy resource={resource} date={date} others={apartFromDate()} version={version} onPick={showDate} onError={onError} />
         )}
         <FilterChips resource={resource} fields={filterable} values={filters} onRemove={removeFilters} onClear={clearAppliedFilters} onError={onError} />
+        {mapView && data && (
+          <Suspense fallback={<p role="status" className="p-3">{t('app.loading')}</p>}>
+            <ListMap resource={resource} rows={data.rows} />
+          </Suspense>
+        )}
         {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
         <Rows
           {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}

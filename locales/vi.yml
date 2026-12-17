@@ -244,6 +244,10 @@ list:
   layout: Bố cục danh sách
   view_grid: Lưới
   view_table: Bảng
+  view_map: Bản đồ
+  map_open: "Mở %{name}"
+  map_count: "Bản ghi trên bản đồ ở trang này: %{count}"
+  map_empty: Trang này không có bản ghi nào có tọa độ hiển thị.
   column_alignment:
     left: Cột căn trái
     center: Cột căn giữa
