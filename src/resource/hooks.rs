@@ -94,6 +94,10 @@ pub(crate) type BeforeSave = Arc<dyn Fn(Saving) -> Boxed<Result<Saving, String>>
 pub(crate) type AfterSave = Arc<dyn Fn(Saved) -> Boxed<Result<(), String>> + Send + Sync>;
 
 impl Resource {
+    pub(crate) fn destroys_itself(&self) -> bool {
+        self.destroy_with.is_some()
+    }
+
     /// Run your code before a record is created or edited through the panel,
     /// after the form has been checked. Return what to save, or a message
     /// saying why not.

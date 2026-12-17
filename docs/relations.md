@@ -71,6 +71,29 @@ including when you visit another record of that resource. The list uses the
 same access rules as `has_many`. Mount requires a matching `belongs_to`
 field and rejects duplicate declarations of the same association.
 
+### Edit children in the parent form
+
+```rust
+use stationmaster::Nested;
+
+categories::resource()
+    .has_many("products", "category_id")
+    .nested(Nested::on_form().limit(20))
+```
+
+The New and Edit forms can add, edit, and remove rows of that association.
+Removing an existing row marks it for deletion when the parent is saved.
+The parent and its submitted child rows are written in one transaction.
+Validation messages point to the corresponding row and field. The editor displays up to the configured number
+of rows, between 1 and 100. It uses each resource's normal permissions and
+row scopes.
+
+The child must declare an editable `belongs_to` to this parent resource.
+The editor fills that foreign key itself. The parent and child must use
+the standard transactional save path. Configure independent custom saves,
+custom child deletes, or editable through fields on forms outside this
+nested editor.
+
 ## Limit what can be chosen
 
 Offer and accept only some records, by a condition on their columns:

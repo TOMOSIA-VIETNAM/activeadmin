@@ -164,6 +164,10 @@ pub(crate) fn router(
             get(records::related),
         )
         .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/nested",
+            get(records::nested_rows),
+        )
+        .route(
             "/resources/{name}/{id}/many_to_many/{key}",
             get(pivots::page),
         )

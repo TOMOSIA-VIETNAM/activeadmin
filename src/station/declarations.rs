@@ -292,6 +292,9 @@ impl Station {
     /// What a field or a `has_many` points at is there, and points back.
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
         resource.check_reference_targets(&self.resources)?;
+        if resource.misplaced_nested {
+            return Err("nested must follow a has_many that has no nested declaration".into());
+        }
         for field in resource.fields.iter().filter(|field| field.can_create) {
             let usable = field.kind == Kind::BelongsTo
                 && field.writable()
@@ -529,6 +532,41 @@ impl Station {
                     "attachable has_many needs an editable, optional foreign key `{}.{}` and a child using the standard save",
                     many.resource, many.key
                 ));
+            }
+            if let Some(nested) = many.nested {
+                let child = relations::find(&self.resources, &many.resource)
+                    .ok_or_else(|| format!("no nested resource `{}`", many.resource))?;
+                let local = |resource: &Resource| {
+                    !resource.saves_itself()
+                        && resource
+                            .fields
+                            .iter()
+                            .all(|field| field.through.is_none() || !field.writable())
+                };
+                let backlink = child.fields.iter().find(|field| field.key == many.key);
+                if !(1..=100).contains(&nested.limit) {
+                    return Err("nested limit must be between 1 and 100".into());
+                }
+                if !local(resource) || !local(child) || child.destroys_itself() || child.singleton {
+                    return Err("nested requires a child collection and standard transactional saves and deletes".into());
+                }
+                if !backlink.is_some_and(|field| {
+                    field.stored()
+                        && field.writable()
+                        && field
+                            .target
+                            .as_ref()
+                            .is_some_and(|target| target.resource == resource.name)
+                        && field.choices.is_none()
+                        && field.depends_on.is_empty()
+                        && !field.has_condition()
+                }) || child
+                    .fields
+                    .iter()
+                    .any(|field| field.depends_on.contains(&many.key))
+                {
+                    return Err(format!("nested needs a plain editable belongs_to `{}.{}` pointing to this resource", many.resource, many.key));
+                }
             }
         }
         Ok(())

@@ -312,6 +312,15 @@ list:
   in_trash: Bản ghi này đang ở trong thùng rác.
   viewing_trash: Bạn đang xem các bản ghi trong thùng rác.
   leave_trash: "Quay lại %{resource}"
+nested:
+  add: "Thêm vào %{resource}"
+  new: Bản ghi mới
+  remove: Xóa
+  undo: Hoàn tác xóa
+  pending_delete: Bản ghi này sẽ bị xóa khi bạn lưu.
+  more: "Đang hiển thị %{limit} bản ghi liên kết đầu tiên."
+  invalid: Dữ liệu bản ghi liên kết không hợp lệ.
+  limit: Đã gửi quá nhiều bản ghi liên kết.
 association_table:
   attach: Gắn bản ghi có sẵn
   edit: Sửa liên kết

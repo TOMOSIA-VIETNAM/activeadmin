@@ -93,6 +93,7 @@ mod menu;
 mod mfa;
 mod mobile_list;
 mod money;
+mod nested_forms;
 mod notices;
 mod null_values;
 mod options;
