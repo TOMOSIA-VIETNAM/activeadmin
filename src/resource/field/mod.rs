@@ -378,6 +378,9 @@ pub struct Field {
     pub(crate) link: Option<Link>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) association_table: bool,
+    /// Set by [`Field::dual_list`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) dual_list: bool,
     #[serde(skip)]
     pub(crate) pivot_fields: Vec<Field>,
     /// Set by [`Field::count`] and [`Field::sum`].
@@ -516,6 +519,7 @@ impl Field {
             constraints: Constraints::default(),
             link: None,
             association_table: false,
+            dual_list: false,
             pivot_fields: Vec::new(),
             tally: None,
             through: None,
