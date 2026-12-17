@@ -561,6 +561,12 @@ impl Station {
             }
         }
         for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
+            if relations::find(&self.resources, &target.resource).is_some_and(|r| r.repo.custom()) {
+                return Err(format!(
+                    "custom resource `{}` cannot be a database association target",
+                    target.resource
+                ));
+            }
             let found = self
                 .resources
                 .iter()

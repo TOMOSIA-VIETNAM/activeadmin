@@ -11,7 +11,7 @@ use sea_orm::{
 };
 use serde_json::{Map, Value};
 
-use crate::{resource::HiddenValue, Id, Rows, Summary};
+use crate::{resource::HiddenValue, Action, Id, Rows, Summary};
 
 #[derive(Clone)]
 pub(crate) struct Query {
@@ -83,75 +83,146 @@ pub(crate) trait Repo: Send + Sync {
     fn column_type(&self, column: &str) -> Option<ColumnType>;
     fn columns(&self) -> Vec<(String, ColumnType)>;
     fn table(&self) -> String;
+    fn custom(&self) -> bool {
+        false
+    }
+    fn supports(&self, _action: Action) -> bool {
+        true
+    }
+    fn check_source(&self) -> Result<(), String> {
+        Ok(())
+    }
     /// The smallest and largest value of an integer column, else `None`.
-    fn integer_range(&self, column: &str) -> Option<(i128, i128)>;
-    /// Whether `column` holds UUIDs.
-    fn is_uuid(&self, column: &str) -> bool;
-    fn hidden_value(&self, column: &str) -> Option<HiddenValue>;
-    fn is_text(&self, column: &str) -> bool;
-    /// Whether `column` holds a time of day.
-    fn is_time(&self, column: &str) -> bool;
-    /// Whether `column` holds JSON.
-    fn is_json(&self, column: &str) -> bool;
-    /// Whether `column` holds floating point numbers.
-    fn is_float(&self, column: &str) -> bool;
-    /// Whether the database column holds a number suitable for aggregate queries.
-    fn is_numeric(&self, column: &str) -> bool;
-    fn groups_as_text(&self, column: &str) -> bool;
+    fn integer_range(&self, column: &str) -> Option<(i128, i128)> {
+        Some(match self.column_type(column)? {
+            ColumnType::TinyInteger => (i8::MIN.into(), i8::MAX.into()),
+            ColumnType::SmallInteger => (i16::MIN.into(), i16::MAX.into()),
+            ColumnType::Integer => (i32::MIN.into(), i32::MAX.into()),
+            ColumnType::BigInteger => (i64::MIN.into(), i64::MAX.into()),
+            ColumnType::TinyUnsigned => (0, u8::MAX.into()),
+            ColumnType::SmallUnsigned => (0, u16::MAX.into()),
+            ColumnType::Unsigned => (0, u32::MAX.into()),
+            ColumnType::BigUnsigned => (0, u64::MAX.into()),
+            _ => return None,
+        })
+    }
+    fn is_uuid(&self, column: &str) -> bool {
+        matches!(self.column_type(column), Some(ColumnType::Uuid))
+    }
+    fn hidden_value(&self, column: &str) -> Option<HiddenValue> {
+        if self.integer_range(column).is_some() {
+            return Some(HiddenValue::Integer);
+        }
+        match self.column_type(column)? {
+            ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text => {
+                Some(HiddenValue::Text)
+            }
+            ColumnType::Boolean => Some(HiddenValue::Boolean),
+            ColumnType::Uuid => Some(HiddenValue::Uuid),
+            _ => None,
+        }
+    }
+    fn is_text(&self, column: &str) -> bool {
+        matches!(
+            self.column_type(column),
+            Some(ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text)
+        )
+    }
+    fn is_time(&self, column: &str) -> bool {
+        matches!(self.column_type(column), Some(ColumnType::Time))
+    }
+    fn is_json(&self, column: &str) -> bool {
+        matches!(
+            self.column_type(column),
+            Some(ColumnType::Json | ColumnType::JsonBinary)
+        )
+    }
+    fn is_float(&self, column: &str) -> bool {
+        matches!(
+            self.column_type(column),
+            Some(ColumnType::Float | ColumnType::Double)
+        )
+    }
+    fn is_numeric(&self, column: &str) -> bool {
+        self.integer_range(column).is_some()
+            || self.is_float(column)
+            || matches!(self.column_type(column), Some(ColumnType::Decimal(_)))
+    }
+    fn groups_as_text(&self, column: &str) -> bool {
+        self.is_text(column) || matches!(self.column_type(column), Some(ColumnType::Enum { .. }))
+    }
     async fn summaries(
         &self,
-        db: &DatabaseConnection,
-        query: &Query,
-        fields: &[(&str, Summary)],
-        ids: Option<&[Id]>,
-    ) -> Result<Vec<Value>, DbErr>;
+        _db: &DatabaseConnection,
+        _query: &Query,
+        _fields: &[(&str, Summary)],
+        _ids: Option<&[Id]>,
+    ) -> Result<Vec<Value>, DbErr> {
+        no_sql_backend()
+    }
     /// The most frequent values, counted over all the rows of the list.
     async fn distribution(
         &self,
-        db: &DatabaseConnection,
-        query: &Query,
-        key: &str,
-        limit: u64,
-    ) -> Result<Vec<(Option<String>, i64)>, DbErr>;
+        _db: &DatabaseConnection,
+        _query: &Query,
+        _key: &str,
+        _limit: u64,
+    ) -> Result<Vec<(Option<String>, i64)>, DbErr> {
+        no_sql_backend()
+    }
     /// For each of `ids` that rows among `rows` point at through `key`, how
     /// many do, or what their `sum` column adds up to.
     async fn tally(
         &self,
-        db: &DatabaseConnection,
-        key: &str,
-        sum: Option<&str>,
-        ids: Vec<Id>,
-        rows: &Rows,
-    ) -> Result<Vec<(Id, Value)>, DbErr>;
+        _db: &DatabaseConnection,
+        _key: &str,
+        _sum: Option<&str>,
+        _ids: Vec<Id>,
+        _rows: &Rows,
+    ) -> Result<Vec<(Id, Value)>, DbErr> {
+        no_sql_backend()
+    }
     /// The same figure as a subquery for each row of `table`, to order it by.
     fn tally_of(
         &self,
-        backend: DatabaseBackend,
-        key: &str,
-        sum: Option<&str>,
-        table: &str,
-        rows: &Rows,
-    ) -> Result<SelectStatement, DbErr>;
+        _backend: DatabaseBackend,
+        _key: &str,
+        _sum: Option<&str>,
+        _table: &str,
+        _rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        no_sql_backend()
+    }
     /// For a timestamp column, whether it keeps a time zone; else `None`.
-    fn time_zoned(&self, column: &str) -> Option<bool>;
+    fn time_zoned(&self, column: &str) -> Option<bool> {
+        match self.column_type(column)? {
+            ColumnType::TimestampWithTimeZone => Some(true),
+            ColumnType::DateTime | ColumnType::Timestamp => Some(false),
+            _ => None,
+        }
+    }
     /// `column` of the row among `rows` that `key` of a row of `table` points
     /// at, as a subquery for each row of `table`: to order it by.
     fn column_of(
         &self,
-        column: &str,
-        key: &str,
-        table: &str,
-        rows: &Rows,
-    ) -> Result<SelectStatement, DbErr>;
+        _column: &str,
+        _key: &str,
+        _table: &str,
+        _rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        no_sql_backend()
+    }
     /// The ids of the rows among `rows` whose `column` passes `filter`, as a
     /// subquery: to find the rows of another table that point at them.
     fn ids_where(
         &self,
-        backend: DatabaseBackend,
-        column: &str,
-        filter: &Filter,
-        rows: &Rows,
-    ) -> Result<SelectStatement, DbErr>;
+        _backend: DatabaseBackend,
+        _column: &str,
+        _filter: &Filter,
+        _rows: &Rows,
+    ) -> Result<SelectStatement, DbErr> {
+        no_sql_backend()
+    }
     /// How many rows `query` asks for, over all its pages.
     async fn count(&self, db: &DatabaseConnection, query: &Query) -> Result<u64, DbErr>;
     /// Up to `limit` of the rows `query` asks for, in its order, from
@@ -196,24 +267,30 @@ pub(crate) trait Repo: Send + Sync {
     /// Whether a row, other than `except`, holds all of these values.
     async fn exists(
         &self,
-        db: &DatabaseConnection,
-        values: Map<String, Value>,
-        except: Option<Id>,
-    ) -> Result<bool, DbErr>;
+        _db: &DatabaseConnection,
+        _values: Map<String, Value>,
+        _except: Option<Id>,
+    ) -> Result<bool, DbErr> {
+        no_sql_backend()
+    }
     /// How many rows have `column` equal to `value`.
     async fn count_where(
         &self,
-        db: &DatabaseConnection,
-        column: &str,
-        value: sea_orm::Value,
-    ) -> Result<u64, DbErr>;
+        _db: &DatabaseConnection,
+        _column: &str,
+        _value: sea_orm::Value,
+    ) -> Result<u64, DbErr> {
+        no_sql_backend()
+    }
     /// How many rows have `text` somewhere in `column`.
     async fn count_containing(
         &self,
-        db: &DatabaseConnection,
-        column: &str,
-        text: &str,
-    ) -> Result<u64, DbErr>;
+        _db: &DatabaseConnection,
+        _column: &str,
+        _text: &str,
+    ) -> Result<u64, DbErr> {
+        no_sql_backend()
+    }
     /// `None` if the new row would be outside `rows`, in which case it isn't
     /// saved.
     async fn create(
@@ -234,10 +311,12 @@ pub(crate) trait Repo: Send + Sync {
     /// Insert within a caller's transaction. A refused row requires rollback.
     async fn create_in(
         &self,
-        transaction: &DatabaseTransaction,
-        input: Map<String, Value>,
-        rows: &Rows,
-    ) -> Result<Option<Value>, DbErr>;
+        _transaction: &DatabaseTransaction,
+        _input: Map<String, Value>,
+        _rows: &Rows,
+    ) -> Result<Option<Value>, DbErr> {
+        no_sql_backend()
+    }
     /// Save only if every column in `expected` still holds the given value.
     async fn update(
         &self,
@@ -263,15 +342,33 @@ pub(crate) trait Repo: Send + Sync {
     /// transaction not to be committed: the row may already be changed in it.
     async fn update_in(
         &self,
-        transaction: &DatabaseTransaction,
-        id: Id,
-        input: Map<String, Value>,
-        rows: &Rows,
-        expected: &[(String, Value)],
-    ) -> Result<Written, DbErr>;
+        _transaction: &DatabaseTransaction,
+        _id: Id,
+        _input: Map<String, Value>,
+        _rows: &Rows,
+        _expected: &[(String, Value)],
+    ) -> Result<Written, DbErr> {
+        no_sql_backend()
+    }
     /// In a transaction, so what's removed along with the row comes back if
     /// the database refuses.
-    async fn delete(&self, db: &DatabaseTransaction, id: Id, rows: &Rows) -> Result<bool, DbErr>;
+    async fn delete(
+        &self,
+        _db: &DatabaseTransaction,
+        _id: Id,
+        _rows: &Rows,
+    ) -> Result<bool, DbErr> {
+        no_sql_backend()
+    }
+    async fn delete_source(&self, _id: Id, _rows: &Rows) -> Result<bool, DbErr> {
+        no_sql_backend()
+    }
+}
+
+fn no_sql_backend<T>() -> Result<T, DbErr> {
+    Err(DbErr::Custom(
+        "operation is unavailable for this repository".into(),
+    ))
 }
 
 /// What changed when replacing the target IDs of a many-to-many.
@@ -337,7 +434,10 @@ pub(crate) trait Links: Send + Sync {
 }
 
 mod sea;
+mod source;
 mod table;
 
 pub(crate) use sea::{SeaLinks, SeaRepo};
+pub(crate) use source::{ArrayRepo, SourceRepo, SOURCE_UNAVAILABLE};
+pub use source::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};
 pub(crate) use table::{Holds, TableSpec};

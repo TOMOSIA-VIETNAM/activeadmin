@@ -8,6 +8,7 @@ use super::{Field, Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
 impl Resource {
     /// Why this resource can't be mounted, if it can't.
     pub(crate) fn check(&self) -> Result<(), String> {
+        self.check_custom_source()?;
         self.check_columns()?;
         self.check_reorder()?;
         self.check_list()?;
@@ -36,6 +37,57 @@ impl Resource {
             return Err("`refresh_every` must be between 1 and 2147483647 milliseconds".into());
         }
         self.check_filters()
+    }
+
+    fn check_custom_source(&self) -> Result<(), String> {
+        if !self.repo.custom() {
+            return Ok(());
+        }
+        self.repo.check_source()?;
+        if self.row_rule.is_some()
+            || self.list_where.is_some()
+            || self.search_with.is_some()
+            || !self.scopes.is_empty()
+            || !self.filters.is_empty()
+        {
+            return Err(
+                "custom sources cannot use SQL row rules, scopes, filters or search".into(),
+            );
+        }
+        if self.position.is_some()
+            || self.lock.is_some()
+            || self.lockable.is_some()
+            || self.trash.is_some()
+            || self.undo_seconds.is_some()
+            || self.drafts.is_some()
+            || self.versions.is_some()
+        {
+            return Err("custom sources cannot use database transactions for ordering, locks, trash, drafts or versions".into());
+        }
+        if !self.has_many.is_empty()
+            || !self.has_one.is_empty()
+            || self.fields.iter().any(|field| {
+                field.target.is_some()
+                    || field.reference.is_some()
+                    || field.through.is_some()
+                    || field.tally.is_some()
+            })
+        {
+            return Err("custom sources cannot use database associations".into());
+        }
+        if let Some(field) = self.fields.iter().find(|field| {
+            field.field_order.is_some()
+                || field.summarizable
+                || !field.summaries.is_empty()
+                || field.constraints.unique.is_some()
+                || field.facets
+        }) {
+            return Err(format!(
+                "custom source field `{}` cannot use SQL ordering, summaries, uniqueness or facets",
+                field.key
+            ));
+        }
+        Ok(())
     }
 
     fn check_deferred_filters(&self) -> Result<(), String> {

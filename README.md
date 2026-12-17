@@ -85,7 +85,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
-| [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), order, layout, section navigation, the menu and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
+| [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), [array and HTTP data sources](docs/resources.md#resources-without-a-table), order, layout, section navigation, the menu and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |

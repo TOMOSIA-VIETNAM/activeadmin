@@ -1,5 +1,99 @@
 # Resources
 
+## Resources without a table
+
+`Resource::array` takes a schema and JSON records for a read-only list and
+Show page:
+
+```rust
+use sea_orm::ColumnType;
+use serde_json::json;
+use stationmaster::{Field, Resource, SourceColumn};
+
+let statuses = Resource::array(
+    "statuses",
+    "Statuses",
+    vec![
+        SourceColumn { name: "id".into(), kind: ColumnType::BigInteger, nullable: false },
+        SourceColumn { name: "label".into(), kind: ColumnType::Text, nullable: false },
+    ],
+    vec![json!({ "id": 1, "label": "Ready" })],
+)
+.field(Field::text("label").searchable().sortable())
+.title("label");
+```
+
+For a remote API, implement `CustomRepo` and pass it to `Resource::custom`.
+This example uses an app dependency on `reqwest` with JSON and TLS enabled.
+It reads a small directory as an array. The app owns the endpoint, HTTP
+client and any credentials.
+
+```rust,ignore
+use sea_orm::ColumnType;
+use serde_json::Value;
+use stationmaster::{CustomRepo, Field, Id, Resource, SourceColumn, SourcePage, SourceQuery};
+
+struct Directory {
+    client: reqwest::Client,
+    endpoint: reqwest::Url,
+}
+
+impl Directory {
+    async fn all(&self) -> Result<Vec<Value>, String> {
+        self.client.get(self.endpoint.clone()).send().await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|error| error.without_url().to_string())?
+            .json().await.map_err(|error| error.to_string())
+    }
+}
+
+impl CustomRepo for Directory {
+    fn columns(&self) -> Vec<SourceColumn> {
+        vec![
+            SourceColumn { name: "id".into(), kind: ColumnType::BigInteger, nullable: false },
+            SourceColumn { name: "name".into(), kind: ColumnType::Text, nullable: false },
+        ]
+    }
+
+    async fn page(&self, query: SourceQuery) -> Result<SourcePage, String> {
+        Ok(query.select(&self.all().await?))
+    }
+
+    async fn find(&self, id: Id) -> Result<Option<Value>, String> {
+        Ok(self.all().await?.into_iter().find(|row| row["id"].as_i64() == id.as_i64()))
+    }
+}
+
+let directory = Resource::custom(
+    "directory",
+    "Directory",
+    Directory {
+        client: reqwest::Client::builder().timeout(std::time::Duration::from_secs(5)).build()?,
+        endpoint: "https://jsonplaceholder.typicode.com/users".parse()?,
+    },
+)
+.field(Field::text("name").searchable().sortable())
+.title("name");
+```
+
+Register either resource with `Station::resource`. Its schema describes the
+returned values. Each record needs a stable, unique integer or UUID `id`.
+The panel exposes only the declared fields and applies resource and field
+permissions. Mount checks the schema and incompatible declarations. A
+provider can also check its configuration using `CustomRepo::check`.
+
+For larger APIs, translate `SourceQuery` into upstream parameters and return
+the matching total with the requested slice. A zero limit requests the total
+alone. For small, complete snapshots, `SourceQuery::select` handles sorting,
+search, filters and paging in memory.
+
+A provider can separately opt in to Create, Update and Delete with
+`CustomRepo::supports` and the corresponding methods. The panel still checks
+resource and record permissions and runs normal field validation and save
+hooks. The provider is responsible for persisting each operation atomically.
+Database associations, SQL row rules and scopes, and features that require a
+database transaction across records are unavailable for a custom source.
+
 ## Open the resource in your editor
 
 Use `Station::editor(Editor::VsCode)` or `Station::editor(Editor::Cursor)`

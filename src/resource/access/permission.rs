@@ -62,7 +62,7 @@ impl Resource {
     /// permission to read.
     pub(crate) async fn allows(&self, ctx: &AppContext, pid: &str, action: Action) -> bool {
         // The one record is there to keep.
-        if self.singleton && action == Action::Delete {
+        if !self.repo.supports(action) || (self.singleton && action == Action::Delete) {
             return false;
         }
         let Some(rule) = &self.rule else {

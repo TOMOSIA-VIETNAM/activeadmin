@@ -37,10 +37,15 @@ impl<'a> Actor<'a> {
             return self.after_destroy_with(target, id, before).await;
         }
         // Together: if the database refuses the delete, the links stay.
-        let transaction = self.ctx.db.begin().await?;
-        relations::unlink(&transaction, all, target, id).await?;
-        let deleted = target.repo.delete(&transaction, id, &reach).await?;
-        transaction.commit().await?;
+        let deleted = if target.repo.custom() {
+            target.repo.delete_source(id, &reach).await?
+        } else {
+            let transaction = self.ctx.db.begin().await?;
+            relations::unlink(&transaction, all, target, id).await?;
+            let deleted = target.repo.delete(&transaction, id, &reach).await?;
+            transaction.commit().await?;
+            deleted
+        };
         if !deleted {
             return Err(Failure::NotFound);
         }

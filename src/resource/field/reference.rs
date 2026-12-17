@@ -108,6 +108,7 @@ impl Resource {
                         || !super::super::relations::find(resources, &target.resource).is_some_and(
                             |other| {
                                 !other.singleton
+                                    && !other.repo.custom()
                                     && other.repo.is_text(&target.display)
                                     && self.repo.is_uuid(&field.key) == other.repo.is_uuid("id")
                                     && !other.fields.iter().any(|field| {
