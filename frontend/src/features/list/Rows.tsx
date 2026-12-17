@@ -12,7 +12,7 @@ import InlineCell from './InlineCell';
 import { go, href } from '../../app/route';
 import type { Order } from './sort';
 import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
-import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch } from './layout';
+import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch, pinnedColumn } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
 import RowMenu, { useMouse } from './RowMenu';
@@ -63,6 +63,9 @@ function TableScroll({ children }: { children: ReactNode }) {
     const measure = () => {
       box.toggleAttribute('data-more-left', box.scrollLeft > 1);
       box.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+      // The pinned column stops at the controls, when those are pinned on its side.
+      const controls = box.querySelector<HTMLElement>('thead th.sticky.left-0');
+      box.style.setProperty('--pin-left', `${controls?.offsetWidth ?? 0}px`);
     };
     measure();
     box.addEventListener('scroll', measure, { passive: true });
@@ -270,6 +273,7 @@ export default function Rows({
   );
 
   const density = resource.density ?? 'normal';
+  const pinned = pinnedColumn(columns);
   return (
     <TableScroll>
       {separateSearches}
@@ -291,7 +295,7 @@ export default function Rows({
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
               {columns.map((field) => {
-                const classes = columnClass(field);
+                const classes = `${columnClass(field)}${field.key === pinned ? ' pinned-column' : ''}`;
                 if (canEdit(resource, field, row)) return edit(field, row, classes);
                 if (row._hidden?.includes(field.key)) return <td key={field.key} className={classes} {...columnData(field)} />;
                 const nowrap = ['datetime', 'date', 'time'].includes(field.kind) ? 'whitespace-nowrap' : '';

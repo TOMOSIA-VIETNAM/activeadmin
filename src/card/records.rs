@@ -105,6 +105,9 @@ impl Card {
 
     pub(crate) fn check(&self, resources: &[Resource], on_resource: bool) -> Result<(), String> {
         self.loading.check(&self.key, &self.source, on_resource)?;
+        if !self.colors.is_empty() && !matches!(self.source, Source::Chart(_)) {
+            return Err("only a chart card uses `color`".into());
+        }
         let scoped = matches!(self.source, Source::ResourceValue(_));
         match (on_resource, scoped) {
             (true, false) => return Err("a resource card needs `Card::resource_value`".into()),

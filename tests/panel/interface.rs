@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, ChartSeries, Field, Resource, Station};
+use stationmaster::{Card, ChartSeries, Field, Resource, Station, Tone};
 
 use crate::support::{
     app_with, categories, categories_resource, context, products_resource, App, CATEGORIES,
@@ -307,9 +307,11 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
                 Ok(timeline())
             }))
             .card(Card::pie("pie", "Stock", |_| async { Ok(slices()) }))
-            .card(Card::donut("donut", "Stock mix", |_| async {
-                Ok(slices())
-            }))
+            .card(
+                Card::donut("donut", "Stock mix", |_| async { Ok(slices()) })
+                    .color("Draft", Tone::Warning)
+                    .color("Published", Tone::Success),
+            )
             .card(Card::pie("zero", "No stock", |_| async {
                 Ok(vec![("Draft".into(), 0.0)])
             }))
@@ -394,6 +396,11 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
                 })
             );
         }
+        assert_eq!(cards[4]["data"].get("colors"), None);
+        assert_eq!(
+            cards[5]["data"]["colors"],
+            json!({ "Draft": "warning", "Published": "success" })
+        );
         assert_eq!(cards[6]["data"]["chart"]["labels"], json!([]));
         assert_eq!(cards[6]["data"]["empty"], empty);
         assert_eq!(cards[7]["data"]["chart"]["labels"], json!([]));
@@ -435,6 +442,10 @@ async fn refuses_invalid_chart_declarations_before_loading() {
         (
             chart("trend", "Trend").row_links("categories"),
             "uses `row_links`",
+        ),
+        (
+            Card::value("total", "Total", |_| async { Ok(1) }).color("Total", Tone::Info),
+            "only a chart card uses `color`",
         ),
     ] {
         let result = Station::new("Test")

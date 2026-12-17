@@ -323,7 +323,7 @@ export type Card = {
     | { bars: Bar[] }
     | { table: TableCard }
     | { list: ListCard }
-    | { chart: Chart; empty: string }
+    | { chart: Chart; colors?: Record<string, Tone>; empty: string }
     | { recent_actions: RecentAction[]; empty: string };
 };
 export type DiscreetItem =

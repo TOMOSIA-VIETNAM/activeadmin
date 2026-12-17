@@ -547,7 +547,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             {embedded ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
               : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button ref={saveButton} type="submit" className="btn-primary" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
+            <button ref={saveButton} type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || lock.heldBy !== undefined}>
               {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')}
             </button>
             {resource.drafts?.can_publish && (

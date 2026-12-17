@@ -13,6 +13,11 @@ export function columnClass(field: Field): string {
   return [columnVisibility(field), placement && align[placement], field.index_class].filter(Boolean).join(' ');
 }
 
+/** The column that says which record a row is: the first one of text, or that links to it. */
+export function pinnedColumn(columns: Field[]): string | undefined {
+  return columns.find((field) => !field.visible_from && (field.link_to_record || field.kind === 'text'))?.key;
+}
+
 export function columnData(field: Field): Record<string, string> {
   return Object.fromEntries(Object.entries(field.index_data ?? {}).map(([key, value]) => [`data-column-${key}`, value]));
 }

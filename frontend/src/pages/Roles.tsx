@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { request } from '../api/api';
 import Crumbs from '../components/Crumbs';
 import PageTitle from '../components/PageTitle';
+import Skeleton from '../components/Skeleton';
 import { ACTIONS, type Permissions, parseMembers, setAction, setField } from '../lib/roles';
 import { t } from '../lib/i18n';
 
@@ -63,7 +64,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
       });
   };
 
-  if (!matrix) return <p className="text-slate-500">{t('app.loading')}</p>;
+  if (!matrix) return <div className="card p-4 md:w-56"><Skeleton /></div>;
   const cell = 'px-2 py-1 text-center';
 
   return (

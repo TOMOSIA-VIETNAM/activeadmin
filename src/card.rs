@@ -6,13 +6,13 @@ mod metric;
 mod records;
 mod resource;
 
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc};
 
 use loco_rs::app::AppContext;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::Density;
+use crate::{Density, Tone};
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
 pub use loading::DashboardCardContext;
@@ -64,6 +64,8 @@ pub struct Card {
     pub(crate) view: Option<crate::View>,
     pub(crate) loading: loading::Loading,
     pub(crate) metric: Option<metric::MetricOptions>,
+    /// The tones of a chart's slices or series, by label.
+    pub(crate) colors: BTreeMap<String, Tone>,
     /// `None` shows it to everyone let into the panel.
     rule: Option<Arc<Rule>>,
 }
@@ -134,6 +136,7 @@ impl Card {
             view: None,
             loading: loading::Loading::default(),
             metric: None,
+            colors: BTreeMap::new(),
             rule: None,
         }
     }
@@ -143,6 +146,21 @@ impl Card {
     #[must_use]
     pub fn size(mut self, cols: u8, rows: u8) -> Self {
         self.size = Some((cols, rows));
+        self
+    }
+
+    /// Draw a chart's slice or series with this label in the color of a tone,
+    /// so it matches the same choice's label in a list. Slices and series
+    /// without one take the panel's colors in turn.
+    ///
+    /// ```ignore
+    /// Card::donut("orders", "Orders by status", orders_by_status)
+    ///     .color("Shipped", Tone::Success)
+    ///     .color("Cancelled", Tone::Danger)
+    /// ```
+    #[must_use]
+    pub fn color(mut self, label: &str, tone: Tone) -> Self {
+        self.colors.insert(label.to_string(), tone);
         self
     }
 
