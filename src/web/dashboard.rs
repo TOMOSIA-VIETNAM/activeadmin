@@ -372,9 +372,11 @@ async fn list_rows(
     let reach = admin.rows(state, &resource).await;
     let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), reach)
         .map_err(|error| error.reason(&admin.lang))?;
-    query.totals = totals::orders(admin, state, &resource, &query.sort)
-        .await
-        .map_err(|error| error.to_string())?;
+    query.order_values.extend(
+        totals::orders(admin, state, &resource, &query.sort)
+            .await
+            .map_err(|error| error.to_string())?,
+    );
     admin
         .actor(state)
         .through_query(&resource, &mut query)

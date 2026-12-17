@@ -79,7 +79,7 @@ pub(crate) async fn of(
         per_page: SHOWN,
         search: None,
         sort: vec![("id".to_string(), true)],
-        totals: Vec::new(),
+        order_values: Default::default(),
         search_also: Vec::new(),
         columns: Default::default(),
         filters: vec![
@@ -107,7 +107,7 @@ pub(crate) async fn by_user(
         per_page: limit,
         search: None,
         sort: vec![("created_at".into(), true), ("id".into(), true)],
-        totals: Vec::new(),
+        order_values: Default::default(),
         search_also: Vec::new(),
         filters: vec![
             ("user_pid".into(), Filter::Equals(pid.into())),

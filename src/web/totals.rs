@@ -2,7 +2,7 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
-use sea_orm::{sea_query::SelectStatement, DbErr};
+use sea_orm::{sea_query::SimpleExpr, DbErr};
 use serde_json::Value;
 
 use super::{auth::Admin, StationState};
@@ -103,7 +103,7 @@ pub(super) async fn orders(
     state: &StationState,
     resource: &Resource,
     sort: &[(String, bool)],
-) -> Result<Vec<(String, SelectStatement)>, DbErr> {
+) -> Result<Vec<(String, SimpleExpr)>, DbErr> {
     let backend = state.ctx.db.get_database_backend();
     let table = resource.repo.table();
     let mut orders = Vec::new();
@@ -121,7 +121,7 @@ pub(super) async fn orders(
             let figure = child
                 .repo
                 .tally_of(backend, &tally.key, sum, &table, &among)?;
-            orders.push((name.clone(), figure));
+            orders.push((name.clone(), crate::repo::subquery_value(figure)));
         }
     }
     Ok(orders)

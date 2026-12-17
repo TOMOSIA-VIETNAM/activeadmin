@@ -240,6 +240,26 @@ Use these options on optional, editable fields backed by a nullable column of
 the resource itself, such as text, textarea, email, number, select, or status.
 The settings apply to new records, full edits, and partial edits.
 
+### Sorting by computed and related values
+
+```rust
+use sea_orm::sea_query::{Alias, Expr, ExprTrait};
+
+Field::computed("double_price", |row| (row["price"].as_i64().unwrap_or(0) * 2).into())
+    .sort_by(Expr::col(Alias::new("price")).mul(2));
+Field::belongs_to("category_id", "categories", "name").sort_by_display();
+```
+
+Use a SeaQuery expression that matches the computed value. The database
+applies the requested direction before pagination. You can use either field
+as a default order, combine it with other columns, and export the same order.
+Equal values are ordered by record ID.
+
+A related sort uses the configured display column for records the reader
+may reach. The sort control is available to readers who can see the target
+resource and its display field. A missing or unreachable target has an empty
+sort value.
+
 ### Options for booleans, text, dates, and selects
 
 ```rust

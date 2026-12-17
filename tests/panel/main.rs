@@ -115,6 +115,7 @@ mod search;
 mod select_from;
 mod singleton;
 mod slider;
+mod sort_expression;
 mod sorting;
 mod stamp;
 mod standalone_actions;

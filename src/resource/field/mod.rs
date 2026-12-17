@@ -44,7 +44,9 @@ pub(crate) mod repeater;
 pub(crate) mod rich_text;
 mod rules;
 mod slider;
+mod sort_expression;
 mod source;
+pub(crate) use sort_expression::FieldOrder;
 mod stamp;
 mod stars;
 mod status;
@@ -318,6 +320,8 @@ pub struct Field {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) link_to_record: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) field_order: Option<FieldOrder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) visible_from: Option<super::Breakpoint>,
     /// Set by [`Field::toggleable`]: each user may hide the column.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -467,6 +471,7 @@ impl Field {
             on_preview: false,
             copyable: false,
             link_to_record: false,
+            field_order: None,
             visible_from: None,
             toggleable: false,
             hidden_by_default: false,

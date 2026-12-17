@@ -1,11 +1,13 @@
 //! CRUD over any SeaORM entity, speaking JSON, so the HTTP layer doesn't need
 //! to know the concrete types.
 
-use std::{marker::PhantomData, str::FromStr};
+use std::{collections::HashMap, marker::PhantomData, str::FromStr};
 
 use async_trait::async_trait;
 use sea_orm::{
-    sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement, SubQueryStatement},
+    sea_query::{
+        Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement, SimpleExpr, SubQueryStatement,
+    },
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
     IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
@@ -24,8 +26,8 @@ pub(crate) struct Query {
     pub search: Option<(String, Vec<String>)>,
     /// Columns to order by, and whether each descends.
     pub sort: Vec<(String, bool)>,
-    /// Those among them that aren't columns, and what to order by instead.
-    pub totals: Vec<(String, SelectStatement)>,
+    /// Orders resolved to expressions, including correlated subqueries.
+    pub order_values: HashMap<String, SimpleExpr>,
     /// Only rows where every one of these columns passes.
     pub filters: Vec<(String, Filter)>,
     /// A further condition every row must meet.
@@ -37,6 +39,10 @@ pub(crate) struct Query {
     pub rows: Rows,
     /// The column behind each key that shows another, for sorting and filtering.
     pub columns: std::collections::HashMap<String, String>,
+}
+
+pub(crate) fn subquery_value(query: SelectStatement) -> SimpleExpr {
+    Expr::SubQuery(None, Box::new(SubQueryStatement::SelectStatement(query)))
 }
 
 impl Query {
@@ -786,14 +792,26 @@ where
         table: &str,
         rows: &Rows,
     ) -> Result<SelectStatement, DbErr> {
-        Ok(within(E::find(), rows)
+        // Keep the source table inside a derived table so a self-relation
+        // cannot shadow the name of the outer row in the join condition.
+        let linked = within(E::find(), rows)
             .select_only()
-            .column(column::<E>(name)?)
-            .filter(
-                Expr::col(column::<E>("id")?.as_column_ref())
+            .column_as(column::<E>("id")?, "linked_id")
+            .column_as(column::<E>(name)?, "linked_value")
+            .into_query();
+        let alias = Alias::new(if table == "stationmaster_related_order" {
+            "stationmaster_linked_order"
+        } else {
+            "stationmaster_related_order"
+        });
+        Ok(sea_orm::sea_query::Query::select()
+            .column((alias.clone(), Alias::new("linked_value")))
+            .from_subquery(linked, alias.clone())
+            .and_where(
+                Expr::col((alias, Alias::new("linked_id")))
                     .equals((Alias::new(table), Alias::new(key))),
             )
-            .into_query())
+            .to_owned())
     }
 
     fn ids_where(
@@ -839,11 +857,8 @@ where
         let mut last = Order::Desc;
         for (name, descending) in &query.sort {
             last = if *descending { Order::Desc } else { Order::Asc };
-            select = match query.totals.iter().find(|(total, _)| total == name) {
-                Some((_, figure)) => {
-                    let figure = SubQueryStatement::SelectStatement(figure.clone());
-                    select.order_by(Expr::SubQuery(None, Box::new(figure)), last.clone())
-                }
+            select = match query.order_values.get(name) {
+                Some(value) => select.order_by(value.clone(), last.clone()),
                 None => select.order_by(column::<E>(query.column(name))?, last.clone()),
             };
         }
