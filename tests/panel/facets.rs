@@ -212,10 +212,11 @@ async fn a_related_list_counts_only_the_rows_that_point_here() {
     let app = App {
         router: Station::new("Test")
             .resource(categories_with_products())
-            .resource(
-                products_resource()
-                    .field(Field::belongs_to("category_id", "categories", "name")),
-            )
+            .resource(products_resource().field(Field::belongs_to(
+                "category_id",
+                "categories",
+                "name",
+            )))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
             .unwrap(),
