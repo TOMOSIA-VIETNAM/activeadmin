@@ -79,7 +79,7 @@ app:
   loading: Đang tải…
   no_resources: Chưa có resource nào.
 login:
-  title: Đăng nhập quản trị
+  title: "Đăng nhập %{name}"
   email: Email
   password: Mật khẩu
   failed: Email hoặc mật khẩu không đúng
@@ -310,9 +310,9 @@ list:
   confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
   trash: Thùng rác
   in_trash: Bản ghi này đang ở trong thùng rác.
+  viewing_trash: Bạn đang xem các bản ghi trong thùng rác.
+  leave_trash: "Quay lại %{resource}"
 related_panel:
-  load: Tải
-  collapse: Thu gọn
   reload: "Tải lại %{resource}"
 callout:
   dismiss: "Đóng"

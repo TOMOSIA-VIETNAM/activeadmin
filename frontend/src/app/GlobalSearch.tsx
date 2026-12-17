@@ -42,7 +42,7 @@ export default function GlobalSearch({ narrow, onError }: { narrow?: boolean; on
             <Icon name="search" />
             <span className={narrow ? 'md:sr-only' : undefined}>{t('search.open')}</span>
           </span>
-          <kbd className={`rounded border border-slate-200 px-1 text-xs text-slate-400 ${narrow ? 'md:hidden' : ''}`}>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+          <kbd className={`rounded border border-slate-200 px-1 text-xs text-slate-400 max-md:hidden pointer-coarse:hidden ${narrow ? 'md:hidden' : ''}`}>{mac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
       </Tip>
       {open && <Panel onClose={() => setOpen(false)} onError={onError} />}

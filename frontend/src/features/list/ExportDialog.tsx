@@ -53,7 +53,7 @@ export default function ExportDialog({ resource, scopedColumns, shown, params, s
           <legend className="mb-1 font-medium">{t('export.format')}</legend>
           {formats.map((f) => (
             <label key={f} className="flex cursor-pointer items-center gap-2">
-              <input type="radio" name="export-format" className="radio" checked={format === f} onChange={() => setFormat(f)} />
+              <input type="radio" name="export-format" className="size-4 cursor-pointer accent-brand-600" checked={format === f} onChange={() => setFormat(f)} />
               {f.toUpperCase()}
             </label>
           ))}

@@ -79,7 +79,7 @@ app:
   loading: Loading…
   no_resources: No resources yet.
 login:
-  title: Admin sign in
+  title: "Sign in to %{name}"
   email: Email
   password: Password
   failed: Wrong email or password
@@ -310,9 +310,9 @@ list:
   confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
   trash: Trash
   in_trash: This record is in the trash.
+  viewing_trash: You are looking at records in the trash.
+  leave_trash: "Back to %{resource}"
 related_panel:
-  load: Load
-  collapse: Collapse
   reload: "Reload %{resource}"
 callout:
   dismiss: "Dismiss"

@@ -27,7 +27,7 @@ export default function Login({ notice, onLogin }: { notice: string; onLogin: ()
       <form onSubmit={submit} noValidate className="card w-full max-w-sm space-y-4 p-6">
         <div className="flex flex-col items-center gap-2">
           <Mark title={document.title} />
-          <h1 className="text-lg font-semibold">{t('login.title')}</h1>
+          <h1 className="text-lg font-semibold">{t('login.title', { name: document.title })}</h1>
         </div>
         <label className="block text-sm font-medium">
           {t('login.email')}
