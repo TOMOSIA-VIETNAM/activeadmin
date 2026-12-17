@@ -90,7 +90,7 @@ pub(super) async fn upload(
 }
 
 /// Refuse a file the field doesn't take, naming the field.
-fn check(
+pub(super) fn check(
     admin: &Admin,
     resource: &Resource,
     field: &Field,
@@ -99,11 +99,10 @@ fn check(
 ) -> Result<(), Error> {
     let messages = &admin.lang.messages;
     let label = messages.field_label(resource, field);
-    let limit = field.size_limit();
-    let message = if content.len() as u64 > limit {
-        let size = format!("{} MB", (limit as f64 / 1_048_576.0 * 10.0).round() / 10.0);
-        messages.t("errors.file_too_big", &[("field", &label), ("size", &size)])
-    } else if !field.accepts_file(&safe_name(filename), content) {
+    if content.len() as u64 > field.size_limit() {
+        return Err(too_big(admin, resource, field));
+    }
+    let message = if !field.accepts_file(&safe_name(filename), content) {
         let kinds = field.accept.as_deref().unwrap_or_default().join(", ");
         messages.t("errors.file_type", &[("field", &label), ("types", &kinds)])
     } else {
@@ -112,6 +111,17 @@ fn check(
     Err(Error::Invalid(
         [(field.key.clone(), message.into())].into_iter().collect(),
     ))
+}
+
+pub(super) fn too_big(admin: &Admin, resource: &Resource, field: &Field) -> Error {
+    let messages = &admin.lang.messages;
+    let label = messages.field_label(resource, field);
+    let size = format!(
+        "{} MB",
+        (field.size_limit() as f64 / 1_048_576.0 * 10.0).round() / 10.0
+    );
+    let message = messages.t("errors.file_too_big", &[("field", &label), ("size", &size)]);
+    Error::Invalid([(field.key.clone(), message.into())].into_iter().collect())
 }
 
 /// A picture shown in formatted text. Asks for no sign-in: see

@@ -530,6 +530,7 @@ pub(super) async fn allowed(
     let mut actions = Vec::new();
     for action in &resource.actions {
         if !action.standalone
+            && !action.follow_up
             && admin.may(state, resource, action.requires).await
             && action.allows(&state.ctx, &admin.pid).await
         {

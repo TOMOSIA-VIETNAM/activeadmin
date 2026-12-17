@@ -52,6 +52,53 @@ The returned text is shown to the user, as success for `Ok` and as an error for
 `.requires(Action::Delete)`. Translate its label with
 `resources.products.actions.publish`.
 
+### Multi-step actions and inputs
+
+Use a `belongs_to` field to choose a record in an action dialog. The ID is
+available by field key in `ActionContext::input`. Choices use the target
+resource's read permission and row restrictions, and the server checks the
+chosen ID again when the form is submitted. Add `choices_where` to narrow
+the choices for this input.
+
+Return `ActionResult::next(key, state)` to open the next dialog:
+
+```rust
+use stationmaster::{ActionResult, CustomAction, Field};
+
+products::resource()
+    .action(
+        CustomAction::with_result("prepare", "Choose category", |action| async move {
+            Ok(ActionResult::next("review", action.input["category_id"].clone()))
+        })
+        .field(Field::belongs_to("category_id", "categories", "name").required())
+        .then_action("review"),
+    )
+    .action(
+        CustomAction::with_result("review", "Review selection", |action| async move {
+            let note = &action.files["note"];
+            Ok(ActionResult::success(format!(
+                "Reviewed {} records for category {} with {}",
+                action.ids.len(), action.state, note.name
+            )))
+        })
+        .field(Field::file("note").accept(&[".txt"]).required())
+        .follow_up(),
+    )
+```
+
+Declare each possible next step with `then_action` and mark its target
+`follow_up`. Follow-up actions open from another action on the same resource.
+The server keeps the state and selected record IDs for up to 15 minutes. A
+step can run once, by the same signed-in user, after rechecking permissions
+and conditions. Validation errors before the handler runs leave the step
+available for correction. A restart clears pending steps.
+
+A `File` input is sent when the action runs. Its safe filename is in
+`action.input` and its filename and bytes are in `action.files`. The panel
+checks the field's size, accepted types and upload rule. The handler decides
+whether to store the bytes. File inputs and multi-step actions run in the
+foreground. Mount checks the relationship targets and allowed transitions.
+
 ### When and for whom
 
 ```rust

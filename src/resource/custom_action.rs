@@ -34,6 +34,7 @@ pub struct ActionResult {
     pub(crate) redirect: Option<String>,
     /// A file's name and what's in it.
     pub(crate) download: Option<(String, Vec<u8>)>,
+    pub(crate) next: Option<(String, Value)>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -55,6 +56,15 @@ impl ActionResult {
     /// A result with no messages. Add feedback in the order it should appear.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Open a declared follow-up action for the same records. `state` stays
+    /// on the server and becomes the next handler's `ActionContext::state`.
+    pub fn next(key: impl Into<String>, state: impl Into<Value>) -> Self {
+        Self {
+            next: Some((key.into(), state.into())),
+            ..Self::default()
+        }
     }
 
     /// Show `message` as success.
@@ -140,6 +150,16 @@ pub struct ActionContext {
     pub ids: Vec<Id>,
     /// What was typed into the action's form, by field key.
     pub input: Map<String, Value>,
+    /// State passed by the previous action, or null on the first step.
+    pub state: Value,
+    /// Files submitted as part of this action's form, by field key.
+    pub files: HashMap<String, ActionFile>,
+}
+
+/// An uploaded action input. The application decides whether to keep it.
+pub struct ActionFile {
+    pub name: String,
+    pub bytes: Vec<u8>,
 }
 
 /// Something to do with one or more records, beyond editing them.
@@ -184,6 +204,8 @@ pub struct CustomAction {
     pub(crate) background: bool,
     /// Set by [`CustomAction::chunk`].
     pub(crate) chunk: Option<usize>,
+    pub(crate) follow_up: bool,
+    pub(crate) next_actions: Vec<String>,
     handler: Arc<Handler>,
 }
 
@@ -274,6 +296,8 @@ impl CustomAction {
             standalone: false,
             background: false,
             chunk: None,
+            follow_up: false,
+            next_actions: Vec::new(),
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
     }
@@ -353,12 +377,24 @@ impl CustomAction {
         }
     }
 
-    /// Ask for a value before running. Any field kind but `belongs_to` and
-    /// computed ones, with the same `required`, `default`, `help` and
-    /// `validate` as on a resource.
+    /// Declare a value the form asks for before running.
     #[must_use]
     pub fn field(mut self, field: Field) -> Self {
         self.fields.push(field);
+        self
+    }
+
+    /// Offer this action only as a step opened by another action.
+    #[must_use]
+    pub fn follow_up(mut self) -> Self {
+        self.follow_up = true;
+        self
+    }
+
+    /// Declare a possible next action on the same resource.
+    #[must_use]
+    pub fn then_action(mut self, key: &str) -> Self {
+        self.next_actions.push(key.to_owned());
         self
     }
 

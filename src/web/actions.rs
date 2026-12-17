@@ -4,7 +4,7 @@ use crate::Id;
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{header, HeaderMap},
     Json,
 };
@@ -12,11 +12,15 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, jobs, StationState};
+use super::{action_steps::Owner, auth::Admin, error::Error, files, jobs, meta, StationState};
 use crate::{
-    resource::{validate_input, ActionContext, ActionResult, MOST_RECORDS_IN_BACKGROUND},
-    Action, CustomAction, Resource,
+    resource::{
+        relations, safe_name, validate_input, ActionContext, ActionFile, ActionResult,
+        MOST_RECORDS_IN_BACKGROUND,
+    },
+    Action, CustomAction, Field, FileAction, Kind, Resource, Rows,
 };
+use uuid::Uuid;
 
 /// Most records one run, or one bulk edit, may cover.
 pub(super) const MAX_RECORDS: usize = 500;
@@ -34,6 +38,15 @@ pub(super) struct Chosen {
     /// The text typed to confirm it.
     #[serde(default)]
     confirmation: String,
+    #[serde(default)]
+    files: HashMap<String, Uploaded>,
+    continuation: Option<Uuid>,
+}
+
+#[derive(Deserialize)]
+struct Uploaded {
+    name: String,
+    data: String,
 }
 
 pub(super) async fn run(
@@ -45,19 +58,28 @@ pub(super) async fn run(
 ) -> Result<Json<Value>, Error> {
     let Chosen {
         mut ids,
-        input,
+        mut input,
         confirmation,
+        files: uploaded,
+        continuation,
     } = chosen;
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
-    let action = resource
-        .actions
-        .iter()
-        .find(|a| a.key == key)
-        .ok_or(Error::NotFound)?;
-    if !admin.may(&state, resource, action.requires).await
-        || !action.allows(&state.ctx, &admin.pid).await
-    {
-        return Err(Error::NotAllowed);
+    let action = permitted(&admin, &state, resource, &key).await?;
+    let owner = Owner {
+        pid: &admin.pid,
+        resource: &name,
+        action: &key,
+    };
+    if let Some(token) = continuation {
+        if !action.follow_up {
+            return Err(Error::ActionStep);
+        }
+        ids = state
+            .action_steps
+            .records(token, &owner)
+            .ok_or(Error::ActionStep)?;
+    } else if action.follow_up {
+        return Err(Error::ActionStep);
     }
     if let Some(text) = action.confirm_text.as_deref() {
         if confirmation != text {
@@ -82,8 +104,22 @@ pub(super) async fn run(
     } else {
         return Err(Error::BadSelection);
     };
-    let input = validate_input(resource, &action.fields, &input, &admin.lang.messages)
-        .map_err(Error::Invalid)?;
+    let files = validated_files(&admin, resource, action, &mut input, uploaded)?;
+    for field in action.fields.iter().filter(|field| field.readonly) {
+        input.remove(&field.key);
+    }
+    let fields = action
+        .fields
+        .iter()
+        .filter(|field| {
+            (!field.readonly || field.default.is_some())
+                && !(field.kind == Kind::File && field.denies(FileAction::Upload))
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    let input =
+        validate_input(resource, &fields, &input, &admin.lang.messages).map_err(Error::Invalid)?;
+    validate_targets(&admin, &state, resource, &fields, &input).await?;
     if action.background {
         return queue(
             state.clone(),
@@ -103,12 +139,22 @@ pub(super) async fn run(
         headers: without_credentials(&headers),
         ids: ids.clone(),
         input,
+        files,
+        state: if let Some(token) = continuation {
+            state
+                .action_steps
+                .take(token, &owner)
+                .ok_or(Error::ActionStep)?
+        } else {
+            Value::Null
+        },
     };
     let ActionResult {
         mut message,
         mut feedback,
         redirect,
         download,
+        next,
     } = action.run(context).await.map_err(Error::ActionFailed)?;
     if !refused.is_empty() {
         let count = refused.len().to_string();
@@ -122,7 +168,7 @@ pub(super) async fn run(
         }
     }
     let done = format!("action:{key}");
-    for id in ids {
+    for &id in &ids {
         admin.actor(&state).note(resource, id, &done, None).await;
     }
     let mut reply = json!({ "message": message, "skipped": refused });
@@ -134,6 +180,27 @@ pub(super) async fn run(
         tracing::error!("admin action `{key}` of `{name}` {what}");
         Error::ActionFailed(admin.lang.messages.t("errors.action_result", &[]))
     };
+    if let Some((next, carry)) = next {
+        if redirect.is_some() || download.is_some() || !action.next_actions.contains(&next) {
+            return Err(unusable(
+                "returned an incompatible or undeclared next action",
+            ));
+        }
+        let following = permitted(&admin, &state, resource, &next).await?;
+        let count = ids.len();
+        let owner = Owner {
+            pid: &admin.pid,
+            resource: &name,
+            action: &next,
+        };
+        let token = state
+            .action_steps
+            .keep(owner, ids, carry)
+            .ok_or_else(|| unusable("could not keep continuation state"))?;
+        reply["next"] = json!({
+            "token": token, "action": meta::action_data(&admin.lang.messages, resource, following), "count": count
+        });
+    }
     if let Some(to) = redirect {
         if !followable(&to) {
             return Err(unusable(&format!("redirects to `{to}`")));
@@ -147,6 +214,199 @@ pub(super) async fn run(
         reply["download"] = json!({ "name": file, "data": STANDARD.encode(bytes) });
     }
     Ok(Json(reply))
+}
+
+async fn permitted<'a>(
+    admin: &Admin,
+    state: &StationState,
+    resource: &'a Resource,
+    key: &str,
+) -> Result<&'a CustomAction, Error> {
+    let action = resource
+        .actions
+        .iter()
+        .find(|action| action.key == key)
+        .ok_or(Error::NotFound)?;
+    if !admin.may(state, resource, action.requires).await
+        || !action.allows(&state.ctx, &admin.pid).await
+    {
+        return Err(Error::NotAllowed);
+    }
+    Ok(action)
+}
+
+fn validated_files(
+    admin: &Admin,
+    resource: &Resource,
+    action: &CustomAction,
+    input: &mut Map<String, Value>,
+    files: HashMap<String, Uploaded>,
+) -> Result<HashMap<String, ActionFile>, Error> {
+    let mut kept = HashMap::new();
+    for field in action
+        .fields
+        .iter()
+        .filter(|field| field.kind == Kind::File)
+    {
+        if input.remove(&field.key).is_some_and(|sent| !sent.is_null()) {
+            return Err(input_error(admin, &field.key, "errors.action_file"));
+        }
+        if field.required && (field.readonly || field.denies(FileAction::Upload)) {
+            return Err(Error::NotAllowed);
+        }
+    }
+    for (key, upload) in files {
+        let field = action
+            .fields
+            .iter()
+            .find(|field| field.key == key && field.kind == Kind::File)
+            .ok_or_else(|| input_error(admin, &key, "errors.action_file"))?;
+        if field.readonly || field.denies(FileAction::Upload) {
+            return Err(Error::NotAllowed);
+        }
+        let encoded_limit = field.size_limit().div_ceil(3).saturating_mul(4);
+        if upload.data.len() as u64 > encoded_limit {
+            return Err(files::too_big(admin, resource, field));
+        }
+        let bytes = STANDARD
+            .decode(upload.data)
+            .map_err(|_| input_error(admin, &key, "errors.action_file"))?;
+        files::check(admin, resource, field, &upload.name, &bytes)?;
+        let name = safe_name(&upload.name);
+        input.insert(key.clone(), name.clone().into());
+        kept.insert(key, ActionFile { name, bytes });
+    }
+    Ok(kept)
+}
+
+fn input_error(admin: &Admin, key: &str, message: &str) -> Error {
+    Error::Invalid(Map::from_iter([(
+        key.to_owned(),
+        admin.lang.messages.t(message, &[]).into(),
+    )]))
+}
+
+async fn target_rows(
+    admin: &Admin,
+    state: &StationState,
+    owner: &Resource,
+    field: &Field,
+    target: &Resource,
+) -> Rows {
+    let mut rows = target.listed(target.live(&admin.rows(state, target).await));
+    if let Some(narrowed) = owner.offered(field, &state.ctx, &admin.pid, None).await {
+        rows = rows.and(narrowed);
+    }
+    rows
+}
+
+async fn visible_target<'a>(
+    admin: &'a Admin,
+    state: &'a StationState,
+    target: &crate::Target,
+) -> Result<std::borrow::Cow<'a, Resource>, Error> {
+    let visible = admin
+        .resource(state, &target.resource, Action::Read)
+        .await?;
+    let declared =
+        relations::find(&state.station.resources, &target.resource).ok_or(Error::NotFound)?;
+    if declared
+        .fields
+        .iter()
+        .any(|field| field.key == target.display)
+        && !visible
+            .fields
+            .iter()
+            .any(|field| field.key == target.display)
+    {
+        return Err(Error::NotAllowed);
+    }
+    Ok(visible)
+}
+
+async fn validate_targets(
+    admin: &Admin,
+    state: &StationState,
+    owner: &Resource,
+    fields: &[Field],
+    input: &Map<String, Value>,
+) -> Result<(), Error> {
+    for field in fields {
+        let (Some(target), Some(id)) =
+            (&field.target, input.get(&field.key).and_then(Id::from_json))
+        else {
+            continue;
+        };
+        let invalid = || input_error(admin, &field.key, "errors.action_choice");
+        let other = visible_target(admin, state, target)
+            .await
+            .map_err(|error| match error {
+                Error::NotAllowed | Error::NotFound => invalid(),
+                other => other,
+            })?;
+        let rows = target_rows(admin, state, owner, field, &other).await;
+        if !other.takes(id) || other.repo.find(&state.ctx.db, id, &rows).await?.is_none() {
+            return Err(invalid());
+        }
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+pub(super) struct ChoiceParams {
+    #[serde(default)]
+    q: String,
+    ids: Option<String>,
+    continuation: Option<Uuid>,
+}
+
+pub(super) async fn options(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, key, field)): Path<(String, String, String)>,
+    Query(asked): Query<ChoiceParams>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    let action = permitted(&admin, &state, &resource, &key).await?;
+    if action.follow_up {
+        let owner = Owner {
+            pid: &admin.pid,
+            resource: &name,
+            action: &key,
+        };
+        let token = asked.continuation.ok_or(Error::ActionStep)?;
+        state
+            .action_steps
+            .records(token, &owner)
+            .ok_or(Error::ActionStep)?;
+    }
+    let field = action
+        .fields
+        .iter()
+        .find(|entry| entry.key == field && !entry.readonly)
+        .ok_or(Error::NotFound)?;
+    let target = field.target.as_ref().ok_or(Error::NotFound)?;
+    let other = visible_target(&admin, &state, target).await?;
+    let reach = target_rows(&admin, &state, &resource, field, &other).await;
+    let wanted = match asked.ids {
+        Some(ids) => relations::Wanted::These(
+            ids.split(',')
+                .filter_map(|id| other.id(id))
+                .take(relations::MAX_NAMED)
+                .collect(),
+        ),
+        None => relations::Wanted::Matching(asked.q.trim().to_owned(), None),
+    };
+    Ok(Json(json!(
+        relations::choices(
+            &state.ctx.db,
+            &state.station.resources,
+            target,
+            &reach,
+            wanted
+        )
+        .await?
+    )))
 }
 
 /// Queue the action for the background and answer at once.

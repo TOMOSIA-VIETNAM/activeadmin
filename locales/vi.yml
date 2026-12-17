@@ -621,6 +621,9 @@ errors:
   custom_style_empty: "Tệp CSS trống"
   custom_style_invalid: "CSS không hợp lệ: %{reason}"
   action_result: "Action đã chạy, nhưng không dùng được kết quả nó gửi về."
+  action_step: Bước này đã hết hạn hoặc đã chạy. Hãy bắt đầu lại.
+  action_file: Chọn một tệp để gửi cùng thao tác này.
+  action_choice: Chọn bản ghi bạn có quyền truy cập.
   not_found_hint: "Có thể nó đã bị xoá, hoặc địa chỉ không đúng."
   load_failed: "Không tải được trang này"
   view_name: "Hãy đặt tên cho chế độ xem, tối đa 80 ký tự."

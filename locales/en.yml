@@ -621,6 +621,9 @@ errors:
   custom_style_empty: "The stylesheet is empty"
   custom_style_invalid: "Invalid stylesheet: %{reason}"
   action_result: "The action ran, but what it sent back couldn't be used."
+  action_step: This action step has expired or has already run. Start the action again.
+  action_file: Choose a file to upload with this action.
+  action_choice: Choose a record you can access.
   not_found_hint: "It may have been deleted, or the address is wrong."
   load_failed: "This page couldn't be loaded"
   view_name: "Give the view a name of up to 80 characters."

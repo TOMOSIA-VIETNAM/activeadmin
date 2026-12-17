@@ -43,6 +43,7 @@ pub(super) enum Error {
     TooManyRows(u64),
     /// A custom action or a `before_` hook returned this error.
     ActionFailed(String),
+    ActionStep,
     /// Saving would put the record outside the rows the user may reach.
     OutsideRows,
     /// The database already has such a record.
@@ -107,9 +108,11 @@ impl Error {
             | Self::NotAPicture
             | Self::OutsideRows
             | Self::Duplicate => StatusCode::UNPROCESSABLE_ENTITY,
-            Self::InUse { .. } | Self::InUseHidden | Self::Stale | Self::Outdated => {
-                StatusCode::CONFLICT
-            }
+            Self::InUse { .. }
+            | Self::InUseHidden
+            | Self::Stale
+            | Self::Outdated
+            | Self::ActionStep => StatusCode::CONFLICT,
             Self::Database(_) | Self::Storage(_) | Self::PageFailed => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
@@ -154,6 +157,7 @@ impl Error {
                 .messages
                 .t("errors.too_many_rows", &[("max", &max.to_string())]),
             Self::ActionFailed(message) => message.clone(),
+            Self::ActionStep => text("errors.action_step"),
             Self::Database(_) => text("errors.database"),
             Self::Storage(_) => text("errors.storage"),
             Self::PageFailed => text("errors.page_failed"),

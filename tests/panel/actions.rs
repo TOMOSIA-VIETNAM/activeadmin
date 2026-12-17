@@ -328,7 +328,7 @@ async fn refuses_a_wrong_title_or_action_input() {
         categories_resource()
             .field(Field::password("name", |p| Ok(p.to_string())))
             .title("name"),
-        categories_resource().action(ask(Field::belongs_to("x", "categories", "name"))),
+        categories_resource().action(ask(Field::belongs_to("x", "missing", "name"))),
         categories_resource().action(ask(Field::computed("x", |_| Value::Null))),
     ] {
         let station = Station::new("Test").resource(resource);

@@ -1,40 +1,47 @@
 import { useState } from 'react';
-import { ApiError, type CustomAction } from '../../api/api';
+import { ApiError, type CustomAction, type NoticeContent } from '../../api/api';
 import Dialog from '../../components/Dialog';
 import FieldError from '../../components/FieldError';
+import Notice from '../../components/Notice';
 import { FieldCaption, FieldHelp } from '../../fields/widgets/FieldHints';
 import { focusField } from '../../fields/values/autofocus';
+import { tooBig } from '../../fields/values/uploads';
 import { Input } from '../../fields';
 import { t } from '../../lib/i18n';
+import type { ActionFiles } from './useActionFlow';
 
 type Props = {
   action: CustomAction;
+  actionUrl: string;
+  continuation?: string;
+  notice?: NoticeContent;
   /** Ask whether to go ahead, even if the action doesn't. */
   confirm?: boolean;
   /** How many records it will run on. */
   count: number;
   running: boolean;
-  onRun: (input: Record<string, unknown>, confirmation: string) => Promise<void>;
+  onRun: (input: Record<string, unknown>, confirmation: string, files: ActionFiles) => Promise<void>;
   onCancel: () => void;
   onError: (e: unknown) => void;
 };
 
 /** A dialog asking for what an action needs, or whether to go ahead. */
-export default function ActionForm({ action, confirm, count, running, onRun, onCancel, onError }: Props) {
+export default function ActionForm({ action, actionUrl, continuation, notice, confirm, count, running, onRun, onCancel, onError }: Props) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     Object.fromEntries(action.fields.filter((f) => f.default !== null).map((f) => [f.key, f.default])),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [files, setFiles] = useState<ActionFiles>({});
   const [typed, setTyped] = useState('');
   const matches = !action.confirm_text || typed === action.confirm_text;
   const submit = () => {
-    if (!matches) return;
+    if (!matches || running) return;
     setErrors({});
-    onRun(values, typed).catch((e) => {
+    onRun(values, typed, files).catch((e) => {
       if (e instanceof ApiError && e.status === 422 && Object.keys(e.fields).length > 0) setErrors(e.fields);
       else {
         // With nothing filled in to lose, get out of the way of the message.
-        if (action.fields.length === 0) onCancel();
+        if (action.fields.length === 0 && !continuation) onCancel();
         onError(e);
       }
     });
@@ -52,6 +59,7 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
       onOpen={focusField}
       onCancel={onCancel}
     >
+      {notice && <Notice message={notice} />}
       {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
       {(action.confirm || confirm) && (
         <p>{t(action.standalone ? 'list.confirm_standalone' : 'list.confirm_action', { action: action.label, count })}</p>
@@ -61,15 +69,36 @@ export default function ActionForm({ action, confirm, count, running, onRun, onC
           <div className="mb-1 font-medium text-slate-700">
             <FieldCaption field={f} htmlFor={f.key} required={f.required} />
           </div>
-          <Input
+          {f.kind === 'file' ? <div className="flex flex-wrap items-center gap-2">
+            <input id={f.key} type="file" className="peer sr-only"
+              accept={f.accept?.join(',')} required={f.required}
+              disabled={running || f.readonly || f.denied_files?.includes('upload')}
+              onChange={event => {
+                const selected = event.currentTarget.files?.[0];
+                const error = selected ? tooBig(f, selected) : undefined;
+                if (error) event.currentTarget.value = '';
+                setErrors(current => ({ ...current, [f.key]: error ?? '' }));
+                setFiles(current => {
+                  const next = { ...current };
+                  if (selected && !error) next[f.key] = selected;
+                  else delete next[f.key];
+                  return next;
+                });
+              }}
+            />
+            <label htmlFor={f.key} className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:opacity-40">
+              {t(files[f.key] ? 'form.replace_file' : 'form.choose_file')}
+            </label>
+            {files[f.key]?.name}
+          </div> : <Input
             field={f}
             record={values}
             value={values[f.key]}
             onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
-            choicesUrl=""
+            choicesUrl={f.target ? `${actionUrl}/options/${encodeURIComponent(f.key)}${continuation ? `?continuation=${encodeURIComponent(continuation)}` : ''}` : ''}
             uploadUrl=""
             onError={onError}
-          />
+          />}
           <FieldHelp field={f} />
           <FieldError message={errors[f.key]} />
         </div>

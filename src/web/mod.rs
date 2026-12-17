@@ -1,6 +1,7 @@
 //! Everything HTTP. Handlers read the request, call into `resource`, and
 //! shape the response.
 
+mod action_steps;
 mod actions;
 mod assets;
 mod associations;
@@ -52,6 +53,7 @@ struct StationState {
     jobs: Arc<jobs::Jobs>,
     card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
+    action_steps: Arc<action_steps::Steps>,
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -76,6 +78,22 @@ pub(crate) fn router(
         .filter_map(|f| f.max_size)
         .fold(MAX_BYTES, u64::max);
     let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
+    let action_limit = station
+        .resources
+        .iter()
+        .flat_map(|resource| &resource.actions)
+        .map(|action| {
+            action
+                .fields
+                .iter()
+                .filter(|field| field.holds_files())
+                .map(|field| field.size_limit().div_ceil(3).saturating_mul(4))
+                .fold(0u64, u64::saturating_add)
+        })
+        .max()
+        .unwrap_or(0)
+        .saturating_add(2 * 1024 * 1024);
+    let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
     let state = StationState {
         ctx,
         station: Arc::new(station),
@@ -84,6 +102,7 @@ pub(crate) fn router(
         jobs: Arc::default(),
         card_cache: Arc::default(),
         attempts: Arc::default(),
+        action_steps: Arc::default(),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
@@ -129,7 +148,14 @@ pub(crate) fn router(
         )
         .route("/resources/{name}/facets", get(records::facets))
         .route("/resources/{name}/export", get(export::download))
-        .route("/resources/{name}/actions/{key}", post(actions::run))
+        .route(
+            "/resources/{name}/actions/{key}",
+            post(actions::run).layer(DefaultBodyLimit::max(action_limit)),
+        )
+        .route(
+            "/resources/{name}/actions/{key}/options/{field}",
+            get(actions::options),
+        )
         .route("/roles", get(roles::list).post(roles::create))
         .route(
             "/roles/{id}",
