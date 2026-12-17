@@ -790,3 +790,19 @@ view. Translate the switcher label with `view_types.timeline` in the app's
 locale files. The table appears with a message if the renderer is missing
 or fails. Mount validates registration keys, the script declaration, and each
 resource's enabled and default layouts.
+
+## Row colors
+
+Use `.row_tone()` to color rows and cards by a value in the current list:
+
+```rust
+use stationmaster::Tone;
+
+products::resource()
+    .row_tone(|record| (record["stock"] == 0).then_some(Tone::Danger))
+```
+
+The callback receives the record ID and list fields visible to the user.
+Return a `Tone` to color the row or `None` for the standard appearance. Hover
+and keyboard focus intensify the tone. A selected row keeps its checkbox and
+gets a separate outline.

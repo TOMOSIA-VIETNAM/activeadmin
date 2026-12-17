@@ -123,6 +123,7 @@ mod relations;
 mod repeater;
 mod rich_text;
 mod roles;
+mod row_tone;
 mod rows;
 mod save_destination;
 mod saved_views;

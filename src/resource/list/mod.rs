@@ -24,6 +24,7 @@ pub(crate) use custom_filter::FilterWhen;
 pub use export::ExportFormat;
 pub(crate) use grid::Grid;
 pub use grid::GridCard;
+pub(crate) use layout::RowTone;
 pub use layout::{Breakpoint, RowControls};
 pub use map::MapLocation;
 pub(crate) use map::MapSource;

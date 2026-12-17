@@ -426,6 +426,13 @@ async fn page_of(
         .map(|row| {
             let marker = layout_data.then(|| resource.map_marker(&row)).flatten();
             let mut shown = present(resource, row, View::Index);
+            if let Some(tone) = resource
+                .row_tone
+                .as_ref()
+                .and_then(|tone| tone(&resource.list_values(&shown)))
+            {
+                shown["_tone"] = json!(tone);
+            }
             if layout_data {
                 if let Some(card) = resource.grid_card(&shown) {
                     shown["_grid"] = json!(card);

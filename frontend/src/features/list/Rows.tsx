@@ -176,6 +176,13 @@ export default function Rows({
     };
   };
   const pointer = resource.click_row_to_view ? ' cursor-pointer' : '';
+  const rowState = (row: Row) => ({
+    'data-row-tone': row._tone,
+    'data-row-picked': row._tone && selection?.ids.includes(row.id) ? '' : undefined,
+  });
+  const toneLabel = (row: Row) => row._tone && (
+    <span className="sr-only">{t(`row_tone.${row._tone}`)}</span>
+  );
   const edit = (field: Field, row: Row, className?: string) => (
     <InlineCell
       key={field.key}
@@ -228,7 +235,8 @@ export default function Rows({
         )}
         <ul className={grid ? 'grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2 bg-slate-50 p-2'}>
           {rows.map((row) => (
-            <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowNavigation(row)}>
+            <li key={row.id} className={`min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2${pointer}`} {...rowState(row)} {...rowNavigation(row)}>
+              {toneLabel(row)}
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
@@ -283,7 +291,8 @@ export default function Rows({
   // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
   const tucked = resource.row_controls?.on_hover && mouse;
   const controls = (row: Row) => (
-    <td className={`${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+    <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+      {toneLabel(row)}
       {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>
   );
@@ -306,7 +315,7 @@ export default function Rows({
         />
         <tbody className="divide-y divide-slate-100">
           {rows?.map((row) => (
-            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowNavigation(row)}>
+            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)}>
               {controlsLeft && controls(row)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
