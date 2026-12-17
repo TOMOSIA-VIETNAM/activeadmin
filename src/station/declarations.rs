@@ -363,6 +363,27 @@ impl Station {
                 ));
             }
         }
+        for field in resource
+            .fields
+            .iter()
+            .filter(|field| field.kind == Kind::BelongsTo && field.searchable)
+        {
+            let Some(target) = &field.target else {
+                continue;
+            };
+            let Some(linked) = relations::find(&self.resources, &target.resource) else {
+                continue;
+            };
+            let private = linked.fields.iter().any(|other| {
+                other.key == target.display && matches!(other.kind, Kind::Password | Kind::Hidden)
+            });
+            if private || !linked.repo.is_text(&target.display) {
+                return Err(format!(
+                    "field `{}`: searching a belongs_to follows a text display column",
+                    field.key
+                ));
+            }
+        }
         for field in &resource.fields {
             if field.association_table {
                 let compatible = field

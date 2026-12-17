@@ -84,6 +84,16 @@ impl Resource {
         self.check_field_orders()?;
         self.check_hidden_inputs()?;
         self.check_column_looks()?;
+        if let Some(field) = self
+            .fields
+            .iter()
+            .find(|field| field.searchable_individually && field.kind == Kind::BelongsTo)
+        {
+            return Err(format!(
+                "field `{}`: a belongs_to is searched by its display column in the search box, not `searchable_individually`",
+                field.key
+            ));
+        }
         if let Some(field) = self.fields.iter().find(|field| {
             field.searchable_individually
                 && (!field.on_index

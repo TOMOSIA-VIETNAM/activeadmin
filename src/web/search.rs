@@ -44,7 +44,7 @@ async fn within(
     // Only the columns this user sees are searched.
     let theirs = resource.for_user(&state.ctx, &admin.pid).await;
     let resource = &*admin.actor(state).with_through(theirs).await;
-    if !resource.fields.iter().any(|f| f.searchable) {
+    if !resource.searches() {
         return Ok(None);
     }
     let reach = admin.rows(state, resource).await;

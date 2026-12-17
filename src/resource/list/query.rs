@@ -6,7 +6,7 @@ use super::paging::MAX_SORT;
 use crate::{
     repo::Query,
     resource::{FieldOrder, Resource},
-    Rows,
+    Kind, Rows,
 };
 
 /// Keeps the row offset within what the database can take.
@@ -23,23 +23,29 @@ impl Resource {
             .unwrap_or(1)
             .clamp(1, MAX_PAGE);
 
+        // A belongs_to is not its id: the display column is searched later,
+        // with the rows the user may reach. A through field is the same.
         let searchable: Vec<String> = self
             .fields
             .iter()
-            .filter(|f| f.searchable && f.through.is_none())
+            .filter(|f| f.searchable && f.through.is_none() && f.kind != Kind::BelongsTo)
             .map(|f| f.column_name().to_string())
             .collect();
-        // What another record holds is searched by those who ask the database.
         let searching = !searchable.is_empty()
+            || self.search_with.is_some()
             || self
                 .fields
                 .iter()
-                .any(|f| f.searchable && f.through.is_some());
-        let search = params
+                .any(|f| f.searchable && (f.through.is_some() || f.kind == Kind::BelongsTo));
+        let text = params
             .get("q")
             .map(|q| q.trim())
-            .filter(|q| !q.is_empty() && searching)
-            .map(|q| (q.to_string(), searchable));
+            .filter(|q| !q.is_empty() && searching);
+        let search_also = text
+            .and_then(|q| self.search_with.as_ref().map(|build| build(q)))
+            .into_iter()
+            .collect();
+        let search = text.map(|q| (q.to_string(), searchable));
 
         let sort = self.asked_sort(params);
         let per_page = params
@@ -65,9 +71,9 @@ impl Resource {
             page,
             per_page,
             search,
+            search_also,
             sort,
             order_values,
-            search_also: Vec::new(),
             columns: self
                 .fields
                 .iter()

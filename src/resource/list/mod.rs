@@ -16,6 +16,9 @@ mod map;
 mod paging;
 mod query;
 mod scope;
+mod search;
+
+pub(super) use search::SearchWith;
 mod summary;
 mod user_columns;
 

@@ -124,6 +124,29 @@ People only find what they could see anyway: their resources, their `rows`,
 their fields. Records are named by the resource's `title`, else by its first
 searchable field.
 
+A `belongs_to` joins that search by the name it shows, not by the id it
+stores. The other resource's read rules, `rows`, `list_where` and trash still
+apply, so a record the user cannot open cannot be found through its name.
+
+```rust
+orders::resource().field(
+    Field::belongs_to("customer_id", "customers", "name").searchable(),
+)
+```
+
+`search_with` adds a match the columns do not express. It is combined with
+the searchable columns: a row is kept when any of them matches.
+
+```rust
+orders::resource().search_with(|q| {
+    Condition::all().add(orders::Column::Number.eq(q))
+})
+```
+
+Searching a `belongs_to` needs a text display column. A hidden or password
+column, a column that is not text, and `searchable_individually` on the
+foreign key are refused at mount.
+
 To leave a resource out:
 
 ```rust

@@ -119,6 +119,7 @@ mod record_links;
 mod record_rules;
 mod records;
 mod references;
+mod related_search;
 mod relations;
 mod repeater;
 mod rich_text;
