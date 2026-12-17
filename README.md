@@ -33,6 +33,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
   donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
   [more than one dashboard](docs/customization.md#more-than-one-dashboard),
   [recent actions](docs/customization.md#my-recent-actions), [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
+  [slots beside a resource's pages](docs/customization.md#slots),
   and custom pages and field components in any language
 
 Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand).

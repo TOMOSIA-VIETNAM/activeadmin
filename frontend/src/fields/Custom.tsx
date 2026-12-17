@@ -31,6 +31,7 @@ declare global {
     stationmaster?: {
       fields: Record<string, Component>;
       pages: Record<string, PageComponent>;
+      slots?: Record<string, { render: (el: HTMLElement, subject: unknown, info: { resource: string; place: string }) => void | (() => void) }>;
       views?: Record<string, ListViewComponent>;
     };
   }

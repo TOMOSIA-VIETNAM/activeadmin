@@ -19,7 +19,12 @@ export default defineConfig({
   },
   server: {
     base: '/admin',
-    proxy: { '/admin/api': target(), '/api': target() },
+    proxy: {
+      '/admin/api': target(),
+      '/admin/custom.js': target(),
+      '/admin/custom.css': target(),
+      '/api': target(),
+    },
   },
 });
 

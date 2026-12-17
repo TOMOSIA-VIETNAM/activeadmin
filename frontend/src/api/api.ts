@@ -222,6 +222,8 @@ export type Resource = {
   group: string | null;
   icon: string | null;
   fields: Field[];
+  /** App-drawn content beside this resource's pages. Absent when there is none. */
+  slots?: { place: string; key: string }[];
   confirm_on_save?: boolean;
   /** Which fields go on each card on a phone, in display order. */
   mobile_card?: string[] | null;

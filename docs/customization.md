@@ -364,6 +364,46 @@ so resource permissions don't apply to it by themselves. `.group("Shop")` puts
 it under a menu heading with resources of that group, and `pages.sales` in a
 locale file translates its name.
 
+## Slots
+
+Add the app's own content beside a resource's list, record page or form
+without replacing those pages. Avo's slots can also wrap or replace a region;
+these only add a block, in the order you declare them.
+
+```rust
+use stationmaster::Slot;
+
+Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+    .slot(Slot::ShowAfterFields, "product-chart")
+    .slot(Slot::IndexBefore, "product-chart")
+```
+
+```js
+stationmaster.slot('product-chart', {
+  render(el, subject, info) {
+    // On a list, subject is { rows, page, total, total_pages, more }.
+    // On a record page or a form, subject is the record.
+    el.textContent = info.place === 'index_before' ? `${subject.total} products` : subject.name;
+  },
+});
+```
+
+`render` may return a function, called before the slot is drawn again or left.
+Set text with `textContent`, not `innerHTML`.
+
+The places are `IndexBefore` and `IndexAfter` (the resource's own list, not a
+related list), `ShowBeforeFields` and `ShowAfterFields`, and
+`FormBeforeFields` and `FormAfterFields`. A form slot sees the record the form
+opened with. Typing in the form does not draw it again. A list or record page
+is drawn again when that data changes.
+
+The key is letters, digits, `-` and `_`. The same key may be used on more than
+one place or resource, since it names one script. Adding it twice at the same
+place, or on a list when the resource is a singleton, is refused at `mount`,
+as is a slot with no [`Station::script`](customization.md#your-own-pages).
+When the script is missing or throws, the panel shows the `errors.slot_failed`
+message.
+
 ## Breadcrumbs
 
 The panel starts each trail at Home and shows the current page at the end.

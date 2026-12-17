@@ -37,6 +37,7 @@ import { href } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
+import Slots from '../slots/Slots';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { ResourceCards } from '../dashboard/Dashboard';
 import { withTrail } from '../record/relatedTrail';
@@ -653,6 +654,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
       <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
+      {!related && data && (
+        <Slots
+          resource={resource}
+          place="index_before"
+          subject={{ rows: data.rows, page: data.page, total: data.total, total_pages: data.total_pages, more: data.more }}
+        />
+      )}
       {refreshStatus !== 'blocked' && <ResourceCards cards={data?.cards} compact />}
 
       {Boolean(interval) && (
@@ -804,6 +812,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           />
         )}
       </div>
+      {!related && data && (
+        <Slots
+          resource={resource}
+          place="index_after"
+          subject={{ rows: data.rows, page: data.page, total: data.total, total_pages: data.total_pages, more: data.more }}
+        />
+      )}
       {chartField && chartUrl && <Distribution key={chartUrl} field={chartField} url={chartUrl} onClose={() => setDistribution(undefined)} />}
       {docked && <div className="h-32 sm:hidden" />}
     </>

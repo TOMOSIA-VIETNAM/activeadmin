@@ -3,6 +3,21 @@ import App from './app/App';
 import './index.css';
 import { watchLinks } from './app/route';
 
-// Before the first render, which reads the address.
+// The built page inserts this before the panel. The dev server does not, so
+// load it here when it is missing. Pages, fields, views and slots read it
+// on the first render.
+function appScript(): Promise<void> {
+  if (window.stationmaster) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = '/admin/custom.js';
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+}
+
 watchLinks();
-createRoot(document.getElementById('root')!).render(<App />);
+void appScript().then(() => {
+  createRoot(document.getElementById('root')!).render(<App />);
+});
