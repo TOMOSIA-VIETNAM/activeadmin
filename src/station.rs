@@ -60,6 +60,7 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    pub(crate) tenancy: Option<crate::tenant::Tenancy>,
     pub(crate) row_controls: RowControls,
     /// Set by [`Station::per_page`].
     per_page: Option<u64>,
@@ -137,6 +138,7 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            tenancy: None,
             row_controls: RowControls::default(),
             per_page: None,
             per_page_steps: None,
@@ -823,6 +825,25 @@ impl Station {
         let Some(cutoff) = SystemTime::now().checked_sub(older_than) else {
             return Ok(0);
         };
+        if let Some(tenancy) = &self.tenancy {
+            let mut deleted = 0;
+            for tenant in &tenancy.tenants {
+                deleted += self
+                    .sweep_uploads(&tenant.app, Some(&tenant.key), cutoff)
+                    .await?;
+            }
+            Ok(deleted)
+        } else {
+            self.sweep_uploads(ctx, None, cutoff).await
+        }
+    }
+
+    async fn sweep_uploads(
+        &self,
+        ctx: &AppContext,
+        tenant: Option<&str>,
+        cutoff: SystemTime,
+    ) -> Result<usize> {
         let mut swept = HashSet::new();
         let mut deleted = 0;
         for resource in &self.resources {
@@ -850,7 +871,7 @@ impl Station {
         for &(resource, field) in &pictures {
             if swept.insert((resource.repo.table(), field)) {
                 deleted += resource
-                    .sweep_pictures(ctx, field, &pictures, cutoff)
+                    .sweep_pictures(ctx, field, &pictures, tenant, cutoff)
                     .await
                     .map_err(Error::Message)?;
             }

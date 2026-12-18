@@ -42,6 +42,7 @@ pub(crate) struct Actor<'a> {
     pub ctx: &'a AppContext,
     pub station: &'a Station,
     pub pid: &'a str,
+    pub tenant: Option<&'a str>,
     /// For what they're told, in their language.
     pub messages: &'a Messages,
 }
@@ -139,7 +140,7 @@ impl<'a> Actor<'a> {
 
     /// The rows of `resource` they may reach.
     pub(crate) async fn rows(&self, resource: &Resource) -> Rows {
-        resource.rows_for(self.ctx, self.pid).await
+        resource.rows_for(self.ctx, self.pid, self.tenant).await
     }
 
     /// The same, for each resource `owner` points to.

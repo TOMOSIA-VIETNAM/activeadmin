@@ -37,6 +37,7 @@ mod repo;
 mod resource;
 mod slot;
 mod station;
+mod tenant;
 #[cfg(feature = "testing")]
 pub mod testing;
 mod versions;
@@ -72,3 +73,4 @@ pub use resource::{
 pub use slot::Slot;
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};
+pub use tenant::Tenant;

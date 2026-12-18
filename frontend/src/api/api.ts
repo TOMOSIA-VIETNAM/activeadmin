@@ -1,6 +1,7 @@
 import type { Job } from '../lib/jobProgress';
 import type { Display } from '../lib/display';
 import { chosenLocale } from '../lib/i18n';
+import { clearTenant, tenantApi } from './tenant';
 
 export type Step = { at: number; label: string };
 /** A slider's ends and how far it moves at a time. */
@@ -444,6 +445,7 @@ export const session = {
   clear: () => {
     localStorage.removeItem(TOKEN);
     localStorage.removeItem(PROOF);
+    clearTenant();
   },
 };
 
@@ -466,7 +468,7 @@ export class ApiError extends Error {
 async function send(url: string, init: RequestInit, type: string): Promise<Response> {
   const token = session.get();
   const chosen = chosenLocale();
-  const res = await fetch(url, {
+  const res = await fetch(tenantApi(url), {
     ...init,
     headers: {
       'Content-Type': type,

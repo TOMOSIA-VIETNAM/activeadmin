@@ -4,6 +4,7 @@ import Mark from '../components/Mark';
 import Tip from '../components/Tip';
 import { useEffect, useState } from 'react';
 import { type NoticeContent, ApiError, type Meta, request, session } from '../api/api';
+import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
 import LinkedAction from '../features/actions/LinkedAction';
 import CustomPage from '../pages/CustomPage';
@@ -51,6 +52,9 @@ export default function App() {
   // What an action said before sending the user here.
   const [said, setSaid] = useState<NoticeContent>('');
   const [ready, setReady] = useState(false);
+  const [tenantEnabled, setTenantEnabled] = useState(false);
+  const [tenant, setTenant] = useState<{ selected: string; options: TenantChoice[] }>();
+  const [noTenants, setNoTenants] = useState(false);
   // The second step of signing in, when the server asks for it, and how many times it was given.
   const [mfa, setMfa] = useState<'verify' | 'setup'>();
   const [mfaGiven, setMfaGiven] = useState(0);
@@ -69,6 +73,7 @@ export default function App() {
     request<Locale>('/admin/api/locale')
       .then((next) => {
         setLocale(next);
+        setTenantEnabled(next.tenancy === true);
         setReady(true);
       })
       .catch((e) => setError(e.message));
@@ -93,6 +98,8 @@ export default function App() {
     setMfa(undefined);
     setSettingUp(false);
     setMeta(undefined);
+    setTenant(undefined);
+    setNoTenants(false);
     setLoggedIn(false);
   };
 
@@ -102,22 +109,40 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!loggedIn) return;
-    request<Meta>('/admin/api/meta')
-      .then((loaded) => {
-        setNoticeTimeout(loaded.notice_timeout);
-        setDisplay(loaded.display);
-        setColumnsOwner(loaded.user);
-        setMeta(loaded);
-      })
-      .catch((e) => {
-        // Not allowed into the panel at all. Elsewhere a 403 is about one
-        // action, and the user stays signed in.
-        if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
-        else if (e instanceof ApiError && e.status === 403) logout(e.message);
-        else onError(e);
-      });
-  }, [loggedIn, mfaGiven]);
+    if (!ready || !loggedIn) return;
+    let active = true;
+    async function load() {
+      if (tenantEnabled) {
+        const { tenants } = await request<{ tenants: TenantChoice[] }>('/admin/api/tenants');
+        if (!active) return;
+        const { selected, replaced } = bindTenant(tenants);
+        if (!selected) {
+          setNoTenants(true);
+          return;
+        }
+        if (replaced && (location.pathname !== href() || location.search)) {
+          location.replace(href());
+          return;
+        }
+        setTenant({ selected: selected.key, options: tenants });
+      }
+      const loaded = await request<Meta>('/admin/api/meta');
+      if (!active) return;
+      setNoticeTimeout(loaded.notice_timeout);
+      setDisplay(loaded.display);
+      setColumnsOwner(loaded.user);
+      setMeta(loaded);
+    }
+    void load().catch((e) => {
+      if (!active) return;
+      // Not allowed into the panel at all. Elsewhere a 403 is about one
+      // action, and the user stays signed in.
+      if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
+      else if (e instanceof ApiError && e.status === 403) logout(e.message);
+      else onError(e);
+    });
+    return () => { active = false; };
+  }, [ready, loggedIn, tenantEnabled, mfaGiven]);
 
   if (!ready) return <p className="p-6 text-slate-500">{error}</p>;
   if (!loggedIn) return <Login notice={notice} onLogin={() => setLoggedIn(true)} />;
@@ -127,6 +152,12 @@ export default function App() {
   if (settingUp) {
     return <Mfa step="setup" leaveLabel={t('actions.cancel')} onLeave={() => setSettingUp(false)} onDone={() => { setSettingUp(false); setMfaGiven((n) => n + 1); }} />;
   }
+  if (noTenants) return (
+    <main className="space-y-3 p-6">
+      <p role="status">{t('app.no_tenants')}</p>
+      <button type="button" className="btn" onClick={() => logout()}>{t('actions.sign_out')}</button>
+    </main>
+  );
   if (!meta) return <p className="p-6 text-slate-500">{error || t('app.loading')}</p>;
 
   const at = place(path.parts, meta);
@@ -203,6 +234,23 @@ export default function App() {
       </aside>
       <main className="min-w-0 flex-1 p-4 md:px-6 md:py-4">
         <div className="mx-auto max-w-[96rem]">
+          {tenant && (
+            <label className="mb-3 flex flex-wrap items-center justify-end gap-2 text-sm">
+              <span>{t('app.tenant')}</span>
+              <select
+                className="min-w-0 max-w-full rounded border border-slate-300 bg-white px-2 py-1"
+                value={tenant.selected}
+                onChange={(event) => {
+                  if (!mayLeave()) return;
+                  rememberTenant(event.target.value);
+                  forgetTrails();
+                  location.assign(href());
+                }}
+              >
+                {tenant.options.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+          )}
           {meta.header && meta.header.length > 0 && (
             <div className="mb-3 flex flex-wrap justify-end gap-x-3 gap-y-1">
               {meta.header.map((item) => (

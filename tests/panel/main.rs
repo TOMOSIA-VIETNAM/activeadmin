@@ -155,6 +155,7 @@ mod stars;
 mod status;
 mod status_page;
 mod tags;
+mod tenancy;
 mod through;
 mod thumbnails;
 mod time;

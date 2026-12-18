@@ -67,6 +67,8 @@ actions:
   next: Sau
   public_page: Xem trang công khai
 app:
+  tenant: Không gian làm việc
+  no_tenants: Bạn không có quyền truy cập không gian làm việc nào.
   menu: Menu
   account: Tài khoản
   language: Ngôn ngữ

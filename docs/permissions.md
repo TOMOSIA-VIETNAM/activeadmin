@@ -62,6 +62,56 @@ two together.
 The [configuration status page](customization.md#configuration-status) warns about
 resources without a rule, whether this is on or not.
 
+## Multiple tenants
+
+Enable a tenant switcher with `Station::tenants`. Register each tenant with a
+stable key, a display label, and its Loco app context. Give each context its
+own database or schema, plus a dedicated storage namespace and appropriately
+scoped services for any app callbacks that use them.
+
+```rust,ignore
+use stationmaster::{Rows, Station, Tenant};
+
+let panel = Station::new("Shops")
+    .authorize(may_use_admin)
+    .tenants(
+        [
+            Tenant::new("north", "North shop", north_app),
+            Tenant::new("south", "South shop", south_app),
+        ],
+        |identity_app, pid| async move {
+            account_keys_for(&identity_app.db, &pid).await
+        },
+    )
+    .resource(orders::resource().tenant_rows(|app, pid, tenant| async move {
+        let scope: Rows = visible_orders(&app.db, &tenant, &pid).await;
+        scope
+    }));
+panel.mount(router, &identity_app)?;
+```
+
+Run the resources' migrations and any enabled Stationmaster migrations for
+history, versions, locks, saved views and roles in each tenant database.
+Sign-in, the membership lookup and two-step sign-in use the identity context
+passed to `mount`. The tenant discovery route lists only the registered keys
+the signed-in user can use. Return an empty list if membership cannot be
+verified.
+
+The selection is remembered in the browser tab. Every data request uses
+`/admin/api/tenants/<key>/…`, including list queries, edits, search, dashboards,
+actions and downloads. The server rechecks membership on every request.
+The selected database, storage and background-job state follow that route.
+App callbacks that receive `AppContext` get the tenant's context. Existing
+`rows` rules keep working there. Use `tenant_rows` instead when a rule also
+needs the resolved key.
+
+Keys must be unique and use letters, digits, `-` or `_`. Mount rejects empty
+catalogs, invalid keys or labels, and `tenant_rows` without a tenant catalog.
+Custom repositories have a single app-defined backend and require a
+single-tenant panel. Public rich-text pictures keep their public-by-address
+behavior and include the tenant key in the URL. For private media use file
+fields. `delete_unused_uploads` checks each tenant's database and storage.
+
 ## Rows per user
 
 Permissions say what someone may do with a resource. `rows` says **which

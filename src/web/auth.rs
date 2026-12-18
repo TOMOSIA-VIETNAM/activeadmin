@@ -24,6 +24,7 @@ impl Admin {
             ctx: &state.ctx,
             station: &state.station,
             pid: &self.pid,
+            tenant: state.tenant.as_deref(),
             messages: &self.lang.messages,
         }
     }
@@ -93,7 +94,7 @@ impl FromRequestParts<StationState> for Signed {
             .await
             .map_err(|_| Error::Unauthorized)?;
         let pid = jwt.claims.pid;
-        if (state.station.authorize)(state.ctx.clone(), pid.clone()).await {
+        if (state.station.authorize)(state.identity.clone(), pid.clone()).await {
             let lang = Lang::of(state, &parts.headers);
             let credentials = [header::AUTHORIZATION, header::COOKIE]
                 .iter()
@@ -125,6 +126,14 @@ impl FromRequestParts<StationState> for Admin {
             .and_then(|v| v.to_str().ok())
             .unwrap_or_default();
         super::mfa::gate(state, &pid, &session, token).await?;
+        if let (Some(key), Some(tenancy)) = (&state.tenant, &state.station.tenancy) {
+            if !(tenancy.memberships)(state.identity.clone(), pid.clone())
+                .await
+                .contains(key)
+            {
+                return Err(Error::NotFound);
+            }
+        }
         Ok(Self { pid, lang })
     }
 }

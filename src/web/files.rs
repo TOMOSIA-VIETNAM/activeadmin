@@ -69,7 +69,7 @@ pub(super) async fn upload(
         let extension = picture::extension_of(&content).ok_or(Error::NotAPicture)?;
         let tail = format!("{}/{field}/{id}/image.{extension}", resource.repo.table());
         let picture = Picture::parse(&tail).ok_or(Error::NotFound)?;
-        (picture.path(), picture.url())
+        (picture.path(), picture.url(state.tenant.as_deref()))
     } else if is_file_field(resource, &field) {
         let path = format!(
             "{}{id}/{}",
@@ -130,7 +130,13 @@ pub(super) async fn picture(
     State(state): State<StationState>,
     Path(tail): Path<String>,
 ) -> Result<impl IntoResponse, Error> {
-    let picture = Picture::parse(&tail).ok_or(Error::NotFound)?;
+    let (tail, tenant) = Picture::split(&tail).ok_or(Error::NotFound)?;
+    let picture = Picture::parse(tail).ok_or(Error::NotFound)?;
+    let storage = match (&state.station.tenancy, tenant) {
+        (Some(tenancy), Some(key)) => &tenancy.get(key).ok_or(Error::NotFound)?.app.storage,
+        (None, None) => &state.ctx.storage,
+        _ => return Err(Error::NotFound),
+    };
     // Only for a column that still takes pictures.
     let offered = state
         .station
@@ -140,9 +146,7 @@ pub(super) async fn picture(
     if !offered {
         return Err(Error::NotFound);
     }
-    let content: Vec<u8> = state
-        .ctx
-        .storage
+    let content: Vec<u8> = storage
         .download(StoragePath::new(&picture.path()))
         .await
         .map_err(|_| Error::NotFound)?;

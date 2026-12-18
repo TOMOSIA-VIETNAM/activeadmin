@@ -72,11 +72,25 @@ impl<'a> Picture<'a> {
 
     /// Reads the address of a picture, as it appears in the text.
     pub(crate) fn at(url: &'a str) -> Option<Self> {
-        Self::parse(url.strip_prefix(URL)?)
+        let (tail, _) = Self::split(url.strip_prefix(URL)?)?;
+        Self::parse(tail)
     }
 
-    pub(crate) fn url(&self) -> String {
-        format!("{URL}{}", self.tail)
+    /// The same relative object name can be used in each tenant's storage.
+    pub(crate) fn split(path: &'a str) -> Option<(&'a str, Option<&'a str>)> {
+        match path.split_once('/')? {
+            (key, tail) if tail.bytes().filter(|&c| c == b'/').count() == 3 => {
+                crate::tenant::valid_key(key).then_some((tail, Some(key)))
+            }
+            _ => Some((path, None)),
+        }
+    }
+
+    pub(crate) fn url(&self, tenant: Option<&str>) -> String {
+        match tenant {
+            Some(key) => format!("{URL}{key}/{}", self.tail),
+            None => format!("{URL}{}", self.tail),
+        }
     }
 
     pub(crate) fn path(&self) -> String {
@@ -109,6 +123,7 @@ impl Resource {
         ctx: &AppContext,
         field: &str,
         used_in: &[(&Resource, &str)],
+        tenant: Option<&str>,
         cutoff: SystemTime,
     ) -> Result<usize, String> {
         let folder = format!("{FOLDER}{}/{field}/", self.repo.table());
@@ -129,7 +144,7 @@ impl Resource {
                 continue;
             }
             // Text can be copied from one record or field to another.
-            let url = picture.url();
+            let url = picture.url(tenant);
             for (resource, column) in used_in {
                 let holders = resource
                     .repo

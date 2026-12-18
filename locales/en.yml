@@ -67,6 +67,8 @@ actions:
   delete_forever: Delete forever
   public_page: View public page
 app:
+  tenant: Tenant
+  no_tenants: You do not have access to any tenants.
   menu: Menu
   account: Account
   language: Language

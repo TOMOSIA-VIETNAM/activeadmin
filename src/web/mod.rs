@@ -27,6 +27,7 @@ mod records;
 mod roles;
 mod search;
 mod status;
+mod tenancy;
 mod totals;
 mod versions;
 mod views;
@@ -47,6 +48,8 @@ use crate::{resource::MAX_BYTES, Density, Station};
 #[derive(Clone)]
 struct StationState {
     ctx: AppContext,
+    identity: AppContext,
+    tenant: Option<String>,
     station: Arc<Station>,
     editor_links: Arc<HashMap<String, String>>,
     density: Density,
@@ -59,7 +62,7 @@ struct StationState {
 // Lets Loco's `JWT` extractor read its config from our state.
 impl FromRef<StationState> for AppContext {
     fn from_ref(state: &StationState) -> Self {
-        state.ctx.clone()
+        state.identity.clone()
     }
 }
 
@@ -95,7 +98,9 @@ pub(crate) fn router(
         .saturating_add(2 * 1024 * 1024);
     let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
     let state = StationState {
+        identity: ctx.clone(),
         ctx,
+        tenant: None,
         station: Arc::new(station),
         editor_links: Arc::new(editor_links),
         density,
@@ -107,7 +112,6 @@ pub(crate) fn router(
     let api = Router::new()
         .route("/meta", get(meta::meta))
         .route("/status", get(status::show))
-        .route("/locale", get(meta::locale))
         .route("/dashboard", get(dashboard::show))
         .route(
             "/dashboard/{key}",
@@ -161,11 +165,6 @@ pub(crate) fn router(
             "/roles/{id}",
             axum::routing::put(roles::replace).delete(roles::remove),
         )
-        .route("/mfa", get(mfa::status))
-        .route("/mfa/setup", post(mfa::setup))
-        .route("/mfa/enable", post(mfa::enable))
-        .route("/mfa/verify", post(mfa::verify))
-        .route("/mfa/disable", post(mfa::disable))
         .route("/jobs", get(jobs::list))
         .route("/jobs/{id}/cancel", post(jobs::cancel))
         .route("/jobs/{id}/file", get(jobs::file))
@@ -259,6 +258,31 @@ pub(crate) fn router(
                 .patch(records::modify)
                 .delete(records::remove),
         );
+    let global_api = Router::new()
+        .route("/locale", get(meta::locale))
+        .route("/tenants", get(tenancy::list))
+        .route("/mfa", get(mfa::status))
+        .route("/mfa/setup", post(mfa::setup))
+        .route("/mfa/enable", post(mfa::enable))
+        .route("/mfa/verify", post(mfa::verify))
+        .route("/mfa/disable", post(mfa::disable));
+    let api = match &state.station.tenancy {
+        Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
+            let scoped = StationState {
+                ctx: tenant.app.clone(),
+                tenant: Some(tenant.key.clone()),
+                jobs: Arc::default(),
+                card_cache: Arc::default(),
+                action_steps: Arc::default(),
+                ..state.clone()
+            };
+            router.nest(
+                &format!("/tenants/{}", tenant.key),
+                api.clone().with_state(scoped),
+            )
+        }),
+        None => global_api.merge(api),
+    };
     // The interface's own files are text, and worth compressing. Loco's
     // middleware doesn't reach routes added after the app's.
     let interface = Router::new()
@@ -277,5 +301,6 @@ pub(crate) fn router(
             state.clone(),
             error::translate,
         ))
+        .layer(middleware::from_fn(tenancy::no_store))
         .with_state(state)
 }
