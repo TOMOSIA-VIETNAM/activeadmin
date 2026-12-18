@@ -169,8 +169,8 @@ Station::new("My App")
     .user_name(user_name) // async fn(AppContext, user_pid: String) -> Option<String>
 ```
 
-`user_name` also names whoever is signed in, at the foot of the menu. Without it
-that line reads "Account".
+`user_name` also supplies the fallback name for the signed-in user's
+[account menu](customization.md#account-profiles-and-staff-roles).
 
 Each record's page then lists its last 50 events: created, edited (with the old
 and new values), or an action run on it. A password is only noted as changed.

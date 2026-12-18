@@ -67,6 +67,8 @@ actions:
   delete_forever: Delete forever
   public_page: View public page
 app:
+  staff_admin: Administrator
+  staff_developer: Developer
   tenant: Tenant
   no_tenants: You do not have access to any tenants.
   menu: Menu
@@ -162,6 +164,8 @@ files:
   enlarge: "Enlarge %{name}"
   download: "Download"
 configuration:
+  environment: Environment
+  database_backend: Database backend
   title: "Configuration status"
   runtime: "Runtime configuration"
   version: "Stationmaster version"

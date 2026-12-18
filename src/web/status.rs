@@ -9,13 +9,21 @@ use loco_rs::config::StorageConfig;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
-use crate::{Action, Rows};
+use crate::{Action, Rows, StaffRole};
 
 pub(super) async fn show(
     admin: Admin,
     State(state): State<StationState>,
 ) -> Result<([(HeaderName, &'static str); 1], Json<Value>), Error> {
-    if !state.station.shows_status(&state.ctx, &admin.pid).await {
+    let staff_role = state
+        .station
+        .staff_role_of(&state.identity, &admin.pid)
+        .await;
+    if !state
+        .station
+        .shows_status(&state.ctx, &admin.pid, staff_role)
+        .await
+    {
         return Err(Error::NotFound);
     }
     let messages = &admin.lang.messages;
@@ -74,14 +82,21 @@ pub(super) async fn show(
     .collect();
     warnings.extend(rules_warning);
 
+    let mut snapshot = json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "resources": resources,
+        "storage": storage,
+        "history": history,
+        "warnings": warnings,
+    });
+    if staff_role == Some(StaffRole::Developer) {
+        snapshot["diagnostics"] = json!({
+            "environment": state.ctx.environment.to_string(),
+            "database": state.ctx.db.get_database_backend().as_str(),
+        });
+    }
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
-        Json(json!({
-            "version": env!("CARGO_PKG_VERSION"),
-            "resources": resources,
-            "storage": storage,
-            "history": history,
-            "warnings": warnings,
-        })),
+        Json(snapshot),
     ))
 }

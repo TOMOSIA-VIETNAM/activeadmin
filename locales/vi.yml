@@ -67,6 +67,8 @@ actions:
   next: Sau
   public_page: Xem trang công khai
 app:
+  staff_admin: Quản trị viên
+  staff_developer: Nhà phát triển
   tenant: Không gian làm việc
   no_tenants: Bạn không có quyền truy cập không gian làm việc nào.
   menu: Menu
@@ -162,6 +164,8 @@ files:
   enlarge: "Phóng to %{name}"
   download: "Tải xuống"
 configuration:
+  environment: Môi trường
+  database_backend: Hệ quản trị cơ sở dữ liệu
   title: "Trạng thái cấu hình"
   runtime: "Cấu hình hệ thống"
   version: "Phiên bản Stationmaster"

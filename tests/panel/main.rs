@@ -164,6 +164,7 @@ mod translations;
 mod trash;
 mod undoable_delete;
 mod user_columns;
+mod user_profile;
 mod validations;
 mod versions;
 mod virtual_inputs;

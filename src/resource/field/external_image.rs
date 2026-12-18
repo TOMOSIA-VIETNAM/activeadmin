@@ -29,7 +29,11 @@ impl Field {
     }
 
     pub(crate) fn image_url(value: &Value) -> Option<Value> {
-        let text = value.as_str()?.trim();
+        Self::absolute_image_url(value.as_str()?).map(Value::from)
+    }
+
+    pub(crate) fn absolute_image_url(text: &str) -> Option<&str> {
+        let text = text.trim();
         let (scheme, _) = text.split_once("://")?;
         if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
             || text.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -38,7 +42,7 @@ impl Field {
         }
         let url = Url::parse(text).ok()?;
         (url.host().is_some() && url.username().is_empty() && url.password().is_none())
-            .then(|| Value::from(text))
+            .then_some(text)
     }
 
     pub(crate) fn bad_image(&self) -> Option<&'static str> {

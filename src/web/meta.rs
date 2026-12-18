@@ -2,7 +2,11 @@
 
 use std::borrow::Cow;
 
-use axum::{extract::State, http::HeaderMap, Json};
+use axum::{
+    extract::State,
+    http::{header, HeaderMap},
+    Json,
+};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
@@ -101,7 +105,10 @@ fn save_destination(destination: &SaveDestination) -> Value {
 }
 
 /// The resources this user may read, their fields, and what the user may do.
-pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Json<Value> {
+pub(super) async fn meta(
+    admin: Admin,
+    State(state): State<StationState>,
+) -> ([(header::HeaderName, &'static str); 1], Json<Value>) {
     let messages = &admin.lang.messages;
     let mut readable = Vec::new();
     for resource in &state.station.resources {
@@ -418,10 +425,23 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
         }
     }
     let search = readable.iter().any(|r| r.global_search && r.searches());
-    let user = match &state.station.user_name {
-        Some(name) => name(state.ctx.clone(), admin.pid.clone()).await,
+    let profile = match &state.station.user_profile {
+        Some(lookup) => lookup(state.identity.clone(), admin.pid.clone()).await,
         None => None,
     };
+    let name = profile
+        .as_ref()
+        .map(|profile| profile.name.trim())
+        .filter(|name| !name.is_empty());
+    let user = match (name, &state.station.user_name) {
+        (Some(name), _) => Some(name.to_string()),
+        (None, Some(lookup)) => lookup(state.ctx.clone(), admin.pid.clone()).await,
+        (None, None) => None,
+    };
+    let staff_role = state
+        .station
+        .staff_role_of(&state.identity, &admin.pid)
+        .await;
     let two_step = match state.station.mfa {
         Some(_) => Some(json!({
             "enabled": super::mfa::enabled(&state, &admin.pid).await,
@@ -432,7 +452,9 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
     let mut body = json!({
         "mfa": two_step,
         "roles": super::roles::manages(&state, &admin.pid).await,
-        "status_page": state.station.shows_status(&state.ctx, &admin.pid).await,
+        "status_page": state.station.shows_status(&state.ctx, &admin.pid, staff_role).await,
+        "staff_role": staff_role,
+        "user_avatar": profile.as_ref().and_then(crate::Profile::avatar_url),
         "audit_log": state.station.shows_audit_log(&state.ctx, &admin.pid).await,
         "title": state.station.title,
         "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
@@ -459,7 +481,7 @@ pub(super) async fn meta(admin: Admin, State(state): State<StationState>) -> Jso
             body["header"] = bar(&admin, &state, messages, menu.links()).await;
         }
     }
-    Json(body)
+    ([(header::CACHE_CONTROL, "private, no-store")], Json(body))
 }
 
 /// The declared sidebar, with anything this user may not see left out.

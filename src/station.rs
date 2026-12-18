@@ -121,6 +121,8 @@ pub struct Station {
     /// Set by [`Station::notice_timeout`].
     pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
+    pub(crate) user_profile: Option<crate::profile::ProfileLookup>,
+    pub(crate) staff_role: Option<crate::profile::StaffLookup>,
     pub(crate) authorize: Authorize,
     pub(crate) authenticate: Option<crate::authentication::Authenticate>,
     pub(crate) auth_paths: Option<crate::authentication::AuthPaths>,
@@ -176,6 +178,8 @@ impl Station {
             home: None,
             notice_timeout: None,
             user_name: None,
+            user_profile: None,
+            staff_role: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
             authenticate: None,
             auth_paths: None,
@@ -765,10 +769,9 @@ impl Station {
         }
     }
 
-    /// What the panel calls a user, given their `pid`: in the history, and at
-    /// the foot of the menu for whoever is signed in. Without it, or when it
-    /// returns `None`, the history shows the `pid` itself and the menu says
-    /// "Account".
+    /// A user's name, given their `pid`. Used in history and in the account
+    /// menu when [`Station::user_profile`] doesn't provide a name.
+    /// Without either name, the history shows the `pid` and the menu says "Account".
     #[must_use]
     pub fn user_name<F, Fut>(mut self, name: F) -> Self
     where
@@ -802,10 +805,15 @@ impl Station {
         self
     }
 
-    pub(crate) async fn shows_status(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn shows_status(
+        &self,
+        ctx: &AppContext,
+        pid: &str,
+        role: Option<crate::StaffRole>,
+    ) -> bool {
         match &self.status_page {
             Some(check) => check(ctx.clone(), pid.to_string()).await,
-            None => false,
+            None => role.is_some(),
         }
     }
 
