@@ -1,4 +1,4 @@
-import { type NoticeContent, type Resource, type Row, shortId, titleOf } from '../../api/api';
+import { type ActionParent, type NoticeContent, type Resource, type Row, shortId, titleOf } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 
 type Props = {
   resource: Resource;
+  parent?: ActionParent;
   row: Row;
   /** The address of the resource's pages. */
   base: string;
@@ -28,7 +29,7 @@ type Props = {
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, row, base, trail, bin, deletable = true, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
+export default function RowActions({ resource, parent, row, base, trail, bin, deletable = true, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
   const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
   const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
@@ -54,7 +55,7 @@ export default function RowActions({ resource, row, base, trail, bin, deletable 
     <div role="group" aria-label={groupLabel} className={`inline-flex items-center ${card ? 'flex-wrap' : ''}`}>
       {!!custom?.length && (
         <div className="inline-flex flex-wrap gap-1">
-          <Actions resource={resource} ids={[row.id]} view="index" only={custom} onDone={onActionDone} onError={onError} />
+          <Actions resource={resource} parent={parent} ids={[row.id]} view="index" only={custom} onDone={onActionDone} onError={onError} />
         </div>
       )}
       <Tip text={t('actions.view')} className={showView ? "inline-flex" : wideAction}>

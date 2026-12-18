@@ -1,4 +1,4 @@
-import { type NoticeContent, type Resource } from '../../api/api';
+import { type ActionParent, type NoticeContent, type Resource } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
 import EditorLink from '../../components/EditorLink';
@@ -9,6 +9,7 @@ type Props = {
   resource: Resource;
   /** Set when listing the rows that point at a record, on that record's page. */
   related: boolean;
+  parent?: ActionParent;
   headingInPanel?: boolean;
   reload?: () => void;
   loading?: boolean;
@@ -30,7 +31,7 @@ type Props = {
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
+export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
   return (
     <>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -72,9 +73,10 @@ export default function Heading({ resource, related, headingInPanel, reload, loa
             {t('actions.export')}
           </button>
         )}
-        {!related && !trashed && (
+        {!trashed && (
           <Actions
             resource={resource}
+            parent={parent}
             standalone
             view="index"
             // What's picked stays: the action didn't run on it.

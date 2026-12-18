@@ -18,7 +18,7 @@ use crate::{
         relations, safe_name, validate_input, ActionContext, ActionFile, ActionResult,
         MOST_RECORDS_IN_BACKGROUND,
     },
-    Action, CustomAction, Field, FileAction, Kind, Resource, Rows,
+    Action, ActionParent, CustomAction, Field, FileAction, Kind, Resource, Rows,
 };
 use uuid::Uuid;
 
@@ -41,6 +41,7 @@ pub(super) struct Chosen {
     #[serde(default)]
     files: HashMap<String, Uploaded>,
     continuation: Option<Uuid>,
+    parent: Option<ActionParent>,
 }
 
 #[derive(Deserialize)]
@@ -62,6 +63,7 @@ pub(super) async fn run(
         confirmation,
         files: uploaded,
         continuation,
+        mut parent,
     } = chosen;
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let action = permitted(&admin, &state, resource, &key).await?;
@@ -74,13 +76,14 @@ pub(super) async fn run(
         if !action.follow_up {
             return Err(Error::ActionStep);
         }
-        ids = state
+        (ids, parent) = state
             .action_steps
             .records(token, &owner)
             .ok_or(Error::ActionStep)?;
     } else if action.follow_up {
         return Err(Error::ActionStep);
     }
+    check_parent(&admin, &state, resource, action, parent.as_ref()).await?;
     if let Some(text) = action.confirm_text.as_deref() {
         if confirmation != text {
             let message = admin
@@ -98,7 +101,7 @@ pub(super) async fn run(
     ids.dedup();
     // Run on the records that allow it, and say how many didn't.
     let refused = if !action.standalone {
-        refuse(&admin, &state, resource, action, &mut ids).await?
+        refuse(&admin, &state, resource, action, &mut ids, parent.as_ref()).await?
     } else if ids.is_empty() {
         Vec::new()
     } else {
@@ -130,6 +133,7 @@ pub(super) async fn run(
             input,
             &headers,
             refused,
+            parent,
         );
     }
     let context = ActionContext {
@@ -140,6 +144,7 @@ pub(super) async fn run(
         ids: ids.clone(),
         input,
         files,
+        parent: parent.clone(),
         state: if let Some(token) = continuation {
             state
                 .action_steps
@@ -187,6 +192,7 @@ pub(super) async fn run(
             ));
         }
         let following = permitted(&admin, &state, resource, &next).await?;
+        check_parent(&admin, &state, resource, following, parent.as_ref()).await?;
         let count = ids.len();
         let owner = Owner {
             pid: &admin.pid,
@@ -195,7 +201,7 @@ pub(super) async fn run(
         };
         let token = state
             .action_steps
-            .keep(owner, ids, carry)
+            .keep(owner, ids, carry, parent)
             .ok_or_else(|| unusable("could not keep continuation state"))?;
         reply["next"] = json!({
             "token": token, "action": meta::action_data(&admin.lang.messages, resource, following), "count": count
@@ -214,6 +220,31 @@ pub(super) async fn run(
         reply["download"] = json!({ "name": file, "data": STANDARD.encode(bytes) });
     }
     Ok(Json(reply))
+}
+
+async fn check_parent(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    action: &CustomAction,
+    parent: Option<&ActionParent>,
+) -> Result<(), Error> {
+    if !action.meets_parent(parent) || (parent.is_some() && action.view == Some(crate::View::Show))
+    {
+        return Err(Error::NotFound);
+    }
+    if let Some(parent) = parent {
+        super::records::related_owner(
+            admin,
+            state,
+            &parent.resource,
+            &parent.id.to_string(),
+            &resource.name,
+            &parent.key,
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 async fn permitted<'a>(
@@ -358,6 +389,9 @@ pub(super) struct ChoiceParams {
     q: String,
     ids: Option<String>,
     continuation: Option<Uuid>,
+    parent_resource: Option<String>,
+    parent_id: Option<String>,
+    parent_key: Option<String>,
 }
 
 pub(super) async fn options(
@@ -368,7 +402,7 @@ pub(super) async fn options(
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
     let action = permitted(&admin, &state, &resource, &key).await?;
-    if action.follow_up {
+    let parent = if action.follow_up {
         let owner = Owner {
             pid: &admin.pid,
             resource: &name,
@@ -378,8 +412,20 @@ pub(super) async fn options(
         state
             .action_steps
             .records(token, &owner)
-            .ok_or(Error::ActionStep)?;
-    }
+            .ok_or(Error::ActionStep)?
+            .1
+    } else {
+        match (asked.parent_resource, asked.parent_id, asked.parent_key) {
+            (Some(resource), Some(id), Some(key)) => Some(ActionParent {
+                resource,
+                id: id.parse().map_err(|_| Error::NotFound)?,
+                key,
+            }),
+            (None, None, None) => None,
+            _ => return Err(Error::NotFound),
+        }
+    };
+    check_parent(&admin, &state, &resource, action, parent.as_ref()).await?;
     let field = action
         .fields
         .iter()
@@ -420,6 +466,7 @@ fn queue(
     input: Map<String, Value>,
     headers: &HeaderMap,
     refused: Vec<Id>,
+    parent: Option<ActionParent>,
 ) -> Result<Json<Value>, Error> {
     let messages = admin.lang.messages.clone();
     let label = messages.action_label(resource, &action.key, &action.label);
@@ -433,6 +480,7 @@ fn queue(
     }
     let plan = jobs::Plan {
         ids,
+        parent,
         input,
         headers: without_credentials(headers),
         locale: admin.lang.code.to_string(),
@@ -466,6 +514,7 @@ async fn refuse(
     resource: &Resource,
     action: &CustomAction,
     ids: &mut Vec<Id>,
+    parent: Option<&ActionParent>,
 ) -> Result<Vec<Id>, Error> {
     // A run in the background may cover many more.
     let most = if action.background {
@@ -481,7 +530,20 @@ async fn refuse(
         .repo
         .pick(&state.ctx.db, Some(ids.clone()), most as u64, &reach)
         .await?;
-    if found.len() != ids.len() {
+    let foreign = parent.and_then(|parent| {
+        resource
+            .fields
+            .iter()
+            .find(|field| field.key == parent.key)
+            .map(|field| (field.column_name(), parent.id))
+    });
+    if found.len() != ids.len()
+        || foreign.is_some_and(|(column, id)| {
+            found
+                .iter()
+                .any(|row| Id::from_json(&row[column]) != Some(id))
+        })
+    {
         return Err(Error::NotFound);
     }
     let mut refused = Vec::new();

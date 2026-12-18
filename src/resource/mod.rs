@@ -45,7 +45,7 @@ pub use access::{Action, FileAction, Rows};
 pub(crate) use access::{Role, Roles, ROLE_TABLE};
 pub use checks::Errors;
 pub(crate) use custom_action::MOST_RECORDS_IN_BACKGROUND;
-pub use custom_action::{ActionContext, ActionFile, ActionResult, CustomAction};
+pub use custom_action::{ActionContext, ActionFile, ActionParent, ActionResult, CustomAction};
 pub(crate) use custom_action::{ActionFeedback, FeedbackTone};
 pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};

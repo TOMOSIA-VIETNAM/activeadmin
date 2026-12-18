@@ -267,6 +267,23 @@ async fn related_query<'a>(
     key: &str,
     params: &HashMap<String, String>,
 ) -> Result<(Cow<'a, Resource>, crate::repo::Query), Error> {
+    let (child, id) = related_owner(admin, state, name, id, child, key).await?;
+    let rows = admin.rows(state, &child).await;
+    let mut query = list_query(&admin.lang, &child, params, rows)?;
+    query
+        .filters
+        .push((key.to_string(), crate::repo::Filter::Equals(id.into())));
+    Ok((child, query))
+}
+
+pub(in crate::web) async fn related_owner<'a>(
+    admin: &'a Admin,
+    state: &'a StationState,
+    name: &str,
+    id: &str,
+    child: &str,
+    key: &str,
+) -> Result<(Cow<'a, Resource>, Id), Error> {
     let parent = admin.resource(state, name, Action::Read).await?;
     let relation = parent
         .has_many
@@ -291,12 +308,7 @@ async fn related_query<'a>(
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    let rows = admin.rows(state, &child).await;
-    let mut query = list_query(&admin.lang, &child, params, rows)?;
-    query
-        .filters
-        .push((key.to_string(), crate::repo::Filter::Equals(id.into())));
-    Ok((child, query))
+    Ok((child, id))
 }
 
 pub(in crate::web) async fn nested_rows(

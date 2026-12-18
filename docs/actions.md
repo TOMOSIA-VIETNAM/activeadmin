@@ -99,6 +99,25 @@ checks the field's size, accepted types and upload rule. The handler decides
 whether to store the bytes. File inputs and multi-step actions run in the
 foreground. Mount checks the relationship targets and allowed transitions.
 
+### Run from a related list or link
+
+Row, bulk and standalone actions in a `has_many` panel receive
+`ActionContext::parent`, which contains the parent resource, its record ID
+and the child's relation key. The server checks access to the parent and
+association and checks that every selected record still belongs there.
+Follow-up steps keep this context and check it again.
+
+Use `.in_association("categories", "category_id")` on a product action
+to offer it only in that related list. Mount checks that the named panel
+exists. Outside a related list, a regular action receives no parent.
+
+Link to `/admin/products/action/publish?ids=1,2` to open an action's
+confirmation dialog. The browser also accepts the older hash-link form
+`/admin#/products/action/publish?ids=1,2`. The link only opens the dialog.
+Submitting it checks the usual resource, row and action permissions.
+Use an action link from a menu or dashboard. Standalone actions can also
+use the existing menu and dashboard action declarations.
+
 ### When and for whom
 
 ```rust

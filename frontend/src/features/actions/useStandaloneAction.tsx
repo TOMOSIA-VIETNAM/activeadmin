@@ -14,7 +14,7 @@ export default function useStandaloneAction(
   const { choose: openAction, running, form } = useActionFlow(onError, onDone, onRan);
   const choose = (resourceName: string, key: string) => {
     const resource = resources.find((other) => other.name === resourceName);
-    const action = resource?.actions.find((other) => other.key === key && other.standalone);
+    const action = resource?.actions.find((other) => other.key === key && other.standalone && !other.association);
     if (resource && action) openAction({ resource, action, ids: [], count: 0 });
   };
   return { choose, running, form };

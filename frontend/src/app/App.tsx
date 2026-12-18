@@ -5,6 +5,7 @@ import Tip from '../components/Tip';
 import { useEffect, useState } from 'react';
 import { type NoticeContent, ApiError, type Meta, request, session } from '../api/api';
 import { forgetTrails } from '../features/list/browse';
+import LinkedAction from '../features/actions/LinkedAction';
 import CustomPage from '../pages/CustomPage';
 import Mfa from '../pages/Mfa';
 import StatusPage from '../pages/StatusPage';
@@ -155,6 +156,7 @@ export default function App() {
     if (at.page === 'single') return <Single key={key} {...props} {...recordProps} />;
     if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} />;
     if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} />;
+    if (at.page === 'action') return <LinkedAction key={key} {...props} actionKey={at.key} query={path.query} />;
     return <><Crumbs current={resource.label} /><List key={key} {...props} /></>;
   };
 

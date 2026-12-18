@@ -334,6 +334,7 @@ list:
   select_row: "Chọn mục #%{id}"
   confirm_standalone: "%{action}: bạn chắc chứ?"
   confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
+  confirm_related_action: "Chạy %{action} trên %{count} bản ghi liên kết?"
   type_to_confirm: "Gõ %{text} để xác nhận"
   no_match: Không có kết quả phù hợp.
   count: "%{count} mục"

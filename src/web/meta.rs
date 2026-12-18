@@ -76,6 +76,9 @@ pub(super) fn action_data(
     if let Some(view) = action.view {
         shown["view"] = if view == View::Show { "show" } else { "index" }.into();
     }
+    if let Some((parent, key)) = &action.association {
+        shown["association"] = json!({ "resource": parent, "key": key });
+    }
     shown
 }
 

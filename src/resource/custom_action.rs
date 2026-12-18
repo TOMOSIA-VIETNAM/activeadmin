@@ -3,7 +3,7 @@
 use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 
 use loco_rs::app::AppContext;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{
@@ -154,6 +154,16 @@ pub struct ActionContext {
     pub state: Value,
     /// Files submitted as part of this action's form, by field key.
     pub files: HashMap<String, ActionFile>,
+    /// The verified parent of the related list, when applicable.
+    pub parent: Option<ActionParent>,
+}
+
+/// The record that owns a related list and its child field.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub struct ActionParent {
+    pub resource: String,
+    pub id: Id,
+    pub key: String,
 }
 
 /// An uploaded action input. The application decides whether to keep it.
@@ -206,6 +216,7 @@ pub struct CustomAction {
     pub(crate) chunk: Option<usize>,
     pub(crate) follow_up: bool,
     pub(crate) next_actions: Vec<String>,
+    pub(crate) association: Option<(String, String)>,
     handler: Arc<Handler>,
 }
 
@@ -298,6 +309,7 @@ impl CustomAction {
             chunk: None,
             follow_up: false,
             next_actions: Vec::new(),
+            association: None,
             handler: Arc::new(move |action| Box::pin(run(action))),
         }
     }
@@ -396,6 +408,19 @@ impl CustomAction {
     pub fn then_action(mut self, key: &str) -> Self {
         self.next_actions.push(key.to_owned());
         self
+    }
+
+    /// Offer this action only in the named parent's related list.
+    #[must_use]
+    pub fn in_association(mut self, parent: &str, key: &str) -> Self {
+        self.association = Some((parent.to_owned(), key.to_owned()));
+        self
+    }
+
+    pub(crate) fn meets_parent(&self, parent: Option<&ActionParent>) -> bool {
+        self.association.as_ref().is_none_or(|(name, key)| {
+            parent.is_some_and(|parent| name == &parent.resource && key == &parent.key)
+        })
     }
 
     /// Ask "are you sure?" before running.

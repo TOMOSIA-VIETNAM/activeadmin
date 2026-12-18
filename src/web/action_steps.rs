@@ -9,7 +9,7 @@ use std::{
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::Id;
+use crate::{ActionParent, Id};
 
 const KEEP: Duration = Duration::from_secs(15 * 60);
 const MAX_STEPS: usize = 512;
@@ -25,6 +25,7 @@ struct Step {
     action: String,
     ids: Vec<Id>,
     state: Value,
+    parent: Option<ActionParent>,
 }
 
 pub(super) struct Owner<'a> {
@@ -43,7 +44,13 @@ impl Step {
 }
 
 impl Steps {
-    pub(super) fn keep(&self, owner: Owner<'_>, ids: Vec<Id>, state: Value) -> Option<Uuid> {
+    pub(super) fn keep(
+        &self,
+        owner: Owner<'_>,
+        ids: Vec<Id>,
+        state: Value,
+        parent: Option<ActionParent>,
+    ) -> Option<Uuid> {
         if serde_json::to_vec(&state).ok()?.len() > MAX_STATE {
             return None;
         }
@@ -63,17 +70,22 @@ impl Steps {
                 action: owner.action.to_owned(),
                 ids,
                 state,
+                parent,
             },
         );
         Some(token)
     }
 
-    pub(super) fn records(&self, token: Uuid, owner: &Owner<'_>) -> Option<Vec<Id>> {
+    pub(super) fn records(
+        &self,
+        token: Uuid,
+        owner: &Owner<'_>,
+    ) -> Option<(Vec<Id>, Option<ActionParent>)> {
         let steps = self.0.lock().ok()?;
         steps
             .get(&token)
             .filter(|step| step.belongs_to(owner))
-            .map(|step| step.ids.clone())
+            .map(|step| (step.ids.clone(), step.parent.clone()))
     }
 
     pub(super) fn take(&self, token: Uuid, owner: &Owner<'_>) -> Option<Value> {

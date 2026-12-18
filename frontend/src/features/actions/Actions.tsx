@@ -1,11 +1,12 @@
 import { type ReactNode, type ToggleEvent, useId, useRef } from 'react';
-import { type CustomAction, type Resource, type Id, type NoticeContent, type Row } from '../../api/api';
+import { type CustomAction, type ActionParent, type Resource, type Id, type NoticeContent, type Row } from '../../api/api';
 import useActionFlow from './useActionFlow';
 import Icon, { MenuIcon } from '../../components/Icon';
 import { t } from '../../lib/i18n';
 
 type Props = {
   resource: Resource;
+  parent?: ActionParent;
   /** The records to run on. */
   ids?: Id[];
   /** Offer the actions that run on no record, rather than those that do. */
@@ -25,8 +26,11 @@ type Props = {
   last?: ReactNode;
 };
 
-export const actionsOn = (resource: Resource, view: Props['view']) =>
-  resource.actions.filter((a) => !a.standalone && (!a.view || a.view === view));
+const meetsParent = (action: CustomAction, parent?: ActionParent) =>
+  !action.association || (action.association.resource === parent?.resource && action.association.key === parent.key);
+
+export const actionsOn = (resource: Resource, view: Props['view'], parent?: ActionParent) =>
+  resource.actions.filter((a) => !a.standalone && (!a.view || a.view === view) && meetsParent(a, parent));
 
 function ActionLabel({ action }: { action: CustomAction }) {
   return (
@@ -38,7 +42,7 @@ function ActionLabel({ action }: { action: CustomAction }) {
 }
 
 /** A single action is a button. Multiple actions share a popup. */
-export default function Actions({ resource, ids = [], standalone, confirm, view, only, rows, onDone, onError, last }: Props) {
+export default function Actions({ resource, parent, ids = [], standalone, confirm, view, only, rows, onDone, onError, last }: Props) {
   const { choose: openAction, running, form } = useActionFlow(onError, onDone);
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -49,14 +53,14 @@ export default function Actions({ resource, ids = [], standalone, confirm, view,
     ids.length - (rows?.filter((r) => r._can && !r._can.actions.includes(key)).length ?? 0);
 
   const offered = standalone
-    ? resource.actions.filter((a) => a.standalone)
-    : actionsOn(resource, view).filter((a) => !only || only.includes(a.key));
+    ? resource.actions.filter((a) => a.standalone && meetsParent(a, parent) && (!parent || a.view !== 'show'))
+    : actionsOn(resource, view, parent).filter((a) => !only || only.includes(a.key));
   const nothing = !standalone && ids.length === 0;
   const disabled = running || nothing;
   const first = offered[0];
 
   const choose = (action: CustomAction) =>
-    openAction({ resource, action, ids, count: count(action.key), confirm });
+    openAction({ resource, parent, action, ids, count: count(action.key), confirm });
 
   const place = (event: ToggleEvent<HTMLDivElement>) => {
     const at = trigger.current?.getBoundingClientRect();

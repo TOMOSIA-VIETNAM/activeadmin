@@ -10,6 +10,7 @@ export type Place =
   | { page: 'history' }
   | { page: 'list' | 'new' | 'single'; name: string }
   | { page: 'show' | 'edit'; name: string; id: string }
+  | { page: 'action'; name: string; key: string }
   /** The panel has nothing to show at all. */
   | { page: 'empty' }
   /** No such page, or one this user doesn't get to hear of. */
@@ -63,5 +64,6 @@ export function place(parts: string[], meta: Known): Place {
   if (more.length || !meta.resources.some((r) => r.name === name)) return NOT_FOUND;
   if (second === undefined) return home(name);
   if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: second };
+  if (second === 'action') return { page: 'action', name, key: third };
   return third === 'edit' && second !== 'new' ? { page: 'edit', name, id: second } : NOT_FOUND;
 }
