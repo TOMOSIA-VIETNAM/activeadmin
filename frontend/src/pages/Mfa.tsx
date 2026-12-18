@@ -10,12 +10,13 @@ type Props = {
   /** Leave without it: sign out, or close when it was asked for from the menu. */
   onLeave: () => void;
   leaveLabel: string;
+  leaveError?: string;
 };
 
 type Setup = { secret: string; uri: string; qr: string | null };
 
 /** The second step of signing in, or turning it on. */
-export default function Mfa({ step, onDone, onLeave, leaveLabel }: Props) {
+export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [setup, setSetup] = useState<Setup>();
@@ -81,7 +82,7 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel }: Props) {
           onChange={(e) => setCode(e.target.value)}
         />
       </label>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {(leaveError || error) && <p role="alert" className="text-sm text-red-600">{leaveError || error}</p>}
       <button type="submit" className="btn-primary w-full justify-center" disabled={!code.trim() || (step === 'setup' && !setup)}>
         {step === 'verify' ? t('mfa.verify') : t('mfa.turn_on')}
       </button>

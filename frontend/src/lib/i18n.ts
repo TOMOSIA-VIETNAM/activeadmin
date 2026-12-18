@@ -2,6 +2,7 @@ export type Locale = {
   title: string;
   locale: string;
   tenancy?: boolean;
+  auth?: { login: string; logout: string } | null;
   locales: { code: string; name: string }[];
   messages: Record<string, string>;
 };

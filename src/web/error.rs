@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Request, State},
-    http::StatusCode,
+    http::{header, HeaderValue, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
     Json,
@@ -23,6 +23,7 @@ pub(super) enum Error {
     /// Too many wrong codes.
     Locked,
     Forbidden,
+    SessionOrigin,
     /// In the panel, but not allowed to do this to this resource.
     NotAllowed,
     /// Allowed in general, but not for this record.
@@ -98,7 +99,9 @@ impl Error {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Mfa(_) => StatusCode::FORBIDDEN,
             Self::Locked => StatusCode::TOO_MANY_REQUESTS,
-            Self::Forbidden | Self::NotAllowed | Self::RecordNotAllowed => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::SessionOrigin | Self::NotAllowed | Self::RecordNotAllowed => {
+                StatusCode::FORBIDDEN
+            }
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::SourceUnavailable => StatusCode::BAD_GATEWAY,
             Self::Invalid(_)
@@ -148,6 +151,7 @@ impl Error {
             }
             Self::Locked => text("mfa.locked"),
             Self::Forbidden => text("errors.forbidden"),
+            Self::SessionOrigin => text("errors.session_origin"),
             Self::NotAllowed => text("errors.not_allowed"),
             Self::RecordNotAllowed => text("errors.record_not_allowed"),
             Self::NotFound => text("errors.not_found"),
@@ -199,10 +203,17 @@ pub(super) async fn translate(
     next: Next,
 ) -> Response {
     let lang = Lang::of(&state, request.headers());
+    let host_api =
+        state.station.authenticate.is_some() && request.uri().path().starts_with("/admin/api/");
     let mut response = next.run(request).await;
-    let Some(error) = response.extensions_mut().remove::<Arc<Error>>() else {
-        return response;
-    };
-    error.log();
-    (error.status(), Json(error.body(&lang))).into_response()
+    if let Some(error) = response.extensions_mut().remove::<Arc<Error>>() {
+        error.log();
+        response = (error.status(), Json(error.body(&lang))).into_response();
+    }
+    if host_api {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
 }

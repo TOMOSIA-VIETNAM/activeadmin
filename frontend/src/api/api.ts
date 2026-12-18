@@ -436,7 +436,9 @@ export type List = {
 
 const TOKEN = 'stationmaster_token';
 const PROOF = 'stationmaster_mfa';
+let hostSession = false;
 export const session = {
+  useHost: () => { hostSession = true; },
   get: () => localStorage.getItem(TOKEN),
   set: (token: string) => localStorage.setItem(TOKEN, token),
   /** What the server gave for the second step of this sign-in. */
@@ -466,22 +468,36 @@ export class ApiError extends Error {
 
 /** `fetch` as the signed-in user, throwing an [`ApiError`] on failure. */
 async function send(url: string, init: RequestInit, type: string): Promise<Response> {
-  const token = session.get();
+  const token = hostSession ? null : session.get();
   const chosen = chosenLocale();
-  const res = await fetch(tenantApi(url), {
+  return checked(await fetch(tenantApi(url), {
     ...init,
+    ...(hostSession ? { mode: 'same-origin' } : {}),
     headers: {
       'Content-Type': type,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(hostSession ? { 'X-Stationmaster-Request': '1' } : {}),
       ...(session.proof() ? { 'X-Mfa-Token': session.proof()! } : {}),
       ...(chosen ? { 'X-Locale': chosen } : {}),
     },
-  });
+  }));
+}
+
+async function checked(res: Response): Promise<Response> {
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     throw new ApiError(data?.message ?? `HTTP ${res.status}`, res.status, data?.errors, data?.mfa, data);
   }
   return res;
+}
+
+/** End the session through the host app. A successful response may be empty. */
+export async function endHostSession(path: string): Promise<void> {
+  await checked(await fetch(path, {
+    method: 'POST',
+    mode: 'same-origin',
+    headers: { 'X-Stationmaster-Request': '1' },
+  }));
 }
 
 /** `keepalive`: let the request finish though the page is closing. */

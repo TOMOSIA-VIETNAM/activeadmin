@@ -81,6 +81,8 @@ app:
   loading: Loading…
   no_resources: No resources yet.
 login:
+  host_sign_in: Continue to sign in
+  host_sign_out_failed: Could not sign out of the application.
   title: "Sign in to %{name}"
   email: Email
   password: Password
@@ -605,6 +607,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  session_origin: This request must come from the admin panel.
   field_action_value: The button gave back something this field can't hold.
   link_refused: The record could not be linked.
   unlink_refused: The record could not be unlinked.

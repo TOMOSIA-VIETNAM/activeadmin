@@ -24,7 +24,14 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
             json!({ "code": code, "name": name })
         })
         .collect();
+    let auth = state.station.auth_paths.as_ref().map(|paths| {
+        json!({
+            "login": paths.login,
+            "logout": paths.logout,
+        })
+    });
     Json(json!({
+        "auth": auth,
         "title": state.station.title,
         "locale": lang.code,
         "locales": offered,
