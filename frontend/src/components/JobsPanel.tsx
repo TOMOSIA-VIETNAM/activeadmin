@@ -18,13 +18,13 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
   const running = job.status === 'running';
   const share = fraction(job);
   return (
-    <li className="rounded-md bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+    <li className="rounded-md bg-ink px-4 py-3 text-sm text-on-dark shadow-lg">
       <div className="flex items-center justify-between gap-4">
         <span className="font-medium">{job.label}</span>
         {running ? (
           <button
             type="button"
-            className="cursor-pointer font-semibold text-brand-200 hover:underline disabled:opacity-60"
+            className="cursor-pointer font-semibold text-[#a9d8c6] hover:underline disabled:opacity-60"
             disabled={stopping}
             onClick={() => {
               setStopping(true);
@@ -34,17 +34,17 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
             {stopping ? t('jobs.cancelling') : t('jobs.cancel')}
           </button>
         ) : (
-          <button type="button" className="cursor-pointer font-semibold text-brand-200 hover:underline" onClick={() => dismiss(job.id)}>
+          <button type="button" className="cursor-pointer font-semibold text-[#a9d8c6] hover:underline" onClick={() => dismiss(job.id)}>
             {t('jobs.dismiss')}
           </button>
         )}
       </div>
-      <p className="mt-1 text-slate-300">{summary(job)}</p>
+      <p className="mt-1 text-[#cbd5e1]">{summary(job)}</p>
       {job.file && (
         <p className="mt-1 flex items-center justify-between gap-4">
           <button
             type="button"
-            className="cursor-pointer font-semibold text-brand-200 hover:underline"
+            className="cursor-pointer font-semibold text-[#a9d8c6] hover:underline"
             onClick={() => download(`/admin/api/jobs/${job.id}/file`, job.file!.name).catch(onError)}
           >
             {t('jobs.download')}
@@ -59,7 +59,7 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
           aria-valuemax={100}
           aria-valuenow={share === null ? undefined : Math.round(share * 100)}
           aria-label={job.label}
-          className="mt-2 h-1.5 overflow-hidden rounded bg-slate-700"
+          className="mt-2 h-1.5 overflow-hidden rounded bg-[#334155]"
         >
           <div className={`h-full bg-brand-200 ${share === null ? 'w-1/3 animate-pulse' : ''}`} style={share === null ? undefined : { width: `${share * 100}%` }} />
         </div>

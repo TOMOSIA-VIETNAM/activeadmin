@@ -54,6 +54,7 @@ impl TryFrom<&str> for Density {
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) appearance: crate::Appearance,
     pub(crate) editor: Option<crate::Editor>,
     pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
@@ -137,6 +138,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            appearance: crate::Appearance::light(),
             editor: None,
             click_row_to_view: false,
             locales: vec!["en".to_string()],
@@ -936,6 +938,9 @@ impl Station {
         self.check_view_types()?;
         self.check_declarations()?;
         self.check_authentication(ctx)?;
+        self.appearance
+            .check()
+            .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         let editor_links = self.editor_links(&ctx.environment)?;
         let repos: Vec<_> = self
             .resources

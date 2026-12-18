@@ -395,6 +395,36 @@ for dashboard cards. Translate the resource card title under
 The page APIs include cards when requested with `cards=1`. Index returns
 `cards` and Show returns `_cards`.
 
+## Appearance
+
+Use `Station::appearance` to set the scheme and brand. `Appearance::auto()`
+follows the operating system and reacts when it changes. Use
+`Appearance::light()` or `Appearance::dark()` to start in a fixed scheme.
+Without a declaration, the panel starts in light mode. The theme selector
+stores the visitor's choice in the browser. Use `.lock()` to enforce the
+configured scheme and hide the selector.
+
+```rust,ignore
+use stationmaster::{Appearance, Station};
+
+Station::new("Shop").appearance(
+    Appearance::auto()
+        .accent("#4f46e5")
+        .neutral("#64748b")
+        .logo("/brand/shop.svg")
+        .logo_dark("/brand/shop-dark.svg")
+        .logo_mobile("/brand/mark.svg")
+        .favicon("/brand/icon.png"),
+)
+```
+
+Serve the logo and favicon from same-origin paths in the host app. The mobile
+logo applies on narrow screens. The dark logo applies when dark mode is active.
+The application name still appears in the header and page title. Palette colors
+use six-digit hex. An optional `.chart_colors([…])` supplies six dashboard
+series colors. App CSS can use the panel's Tailwind color and chart variables.
+Mount reports malformed colors and asset paths before serving the panel.
+
 ## Account profiles and staff roles
 
 The header's account menu shows the signed-in person's name and avatar.

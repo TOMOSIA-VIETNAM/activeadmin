@@ -38,7 +38,7 @@ export default function Tip({ text, side = 'top', className = 'inline-flex', ope
       {text && at && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none fixed z-30 rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white ${openOnClick ? 'w-max max-w-56 whitespace-normal break-words' : 'whitespace-nowrap'}`}
+          className={`pointer-events-none fixed z-30 rounded-md bg-ink px-2 py-1 text-xs font-medium text-on-dark ${openOnClick ? 'w-max max-w-56 whitespace-normal break-words' : 'whitespace-nowrap'}`}
           style={
             openOnClick
               ? { top: at.bottom + 6, left: Math.max(8, Math.min(at.left, window.innerWidth - 232)) }

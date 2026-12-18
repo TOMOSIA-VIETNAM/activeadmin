@@ -123,7 +123,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
   };
 
   return (
-    <div className="fixed inset-0 z-20 bg-slate-900/40 p-4 pt-[10vh]" onClick={onClose}>
+    <div className="fixed inset-0 z-20 bg-ink/40 p-4 pt-[10vh]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

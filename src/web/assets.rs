@@ -83,14 +83,18 @@ pub(super) async fn style(
     State(state): State<StationState>,
     request: HeaderMap,
 ) -> Result<Response, Error> {
-    let css = state.station.style.as_deref().ok_or(Error::NotFound)?;
+    let mut css = state.station.style.clone().unwrap_or_default();
+    css.push_str(&state.station.appearance.css());
+    if css.is_empty() {
+        return Err(Error::NotFound);
+    }
     let headers = [
         (header::CONTENT_TYPE, CSS),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
     ];
     Ok(unless_known(
         &request,
-        css.as_bytes().to_vec(),
+        css.into_bytes(),
         headers.into_response(),
     ))
 }
@@ -125,10 +129,21 @@ pub(super) async fn ui(
     let mut body = file.contents().to_vec();
     // For this page only, which the styles the editors add to it carry.
     let nonce = (path == "index.html" && state.station.csp.is_some()).then(csp::nonce);
-    if path == "index.html"
-        && (!state.station.scripts.is_empty() || state.station.style.is_some() || nonce.is_some())
-    {
-        let mut page = String::from_utf8_lossy(&body).into_owned();
+    if path == "index.html" {
+        let appearance = &state.station.appearance;
+        let mut page = String::from_utf8_lossy(&body).replacen(
+            "<html>",
+            &format!("<html {}>", appearance.attributes()),
+            1,
+        );
+        if let Some(favicon) = &appearance.favicon {
+            let favicon = favicon.replace('&', "&amp;");
+            page = page.replacen(
+                "</head>",
+                &format!("<link rel=\"icon\" href=\"{favicon}\"></head>"),
+                1,
+            );
+        }
         if let Some(nonce) = &nonce {
             // Where the editors look for it.
             page = page.replacen(
@@ -145,7 +160,7 @@ pub(super) async fn ui(
                 1,
             );
         }
-        if state.station.style.is_some() {
+        if state.station.style.is_some() || appearance.has_palette() {
             page = page.replacen(
                 "</head>",
                 "<link rel=\"stylesheet\" href=\"/admin/custom.css\"></head>",

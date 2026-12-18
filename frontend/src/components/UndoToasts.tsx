@@ -8,9 +8,9 @@ export default function UndoToasts() {
   return (
     <div className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col gap-2">
       {toasts.map((toast) => (
-        <p key={toast.key} role="status" className="flex items-center justify-between gap-4 rounded-md bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+        <p key={toast.key} role="status" className="flex items-center justify-between gap-4 rounded-md bg-ink px-4 py-3 text-sm text-on-dark shadow-lg">
           <span>{toast.message}</span>
-          <button type="button" className="cursor-pointer font-semibold text-brand-200 hover:underline" onClick={() => undo(toast.key)}>
+          <button type="button" className="cursor-pointer font-semibold text-[#a9d8c6] hover:underline" onClick={() => undo(toast.key)}>
             {t('actions.undo')}
           </button>
         </p>
