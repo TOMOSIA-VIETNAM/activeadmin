@@ -77,6 +77,58 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
    `authorize`, nobody is let in.
 
+## Use the app's own sign-in
+
+Stationmaster uses the Loco JWT login by default. When your app already uses
+cookie sessions or an OAuth/OIDC provider, configure the panel with the app's
+identity lookup and sign-in and sign-out routes.
+
+```rust,ignore
+use axum_extra::extract::cookie::CookieJar;
+use stationmaster::Station;
+
+let panel = Station::new("Shop")
+    .authenticate(|app, headers| async move {
+        let cookies = CookieJar::from_headers(&headers);
+        let token = cookies.get("shop_session")?.value();
+
+        // Use the app's existing session store. This lookup verifies the
+        // token and returns only sessions that are current and unrevoked.
+        let session = sessions::verify(&app.db, token).await.ok()??;
+        Some(session.user_pid)
+    })
+    .auth_paths("/sign-in", "/sign-out")
+    .authorize(|app, pid| async move { users::may_use_admin(&app.db, &pid).await });
+```
+
+This example uses the `axum-extra` cookie feature to read the cookie.
+`sessions::verify` and `users::may_use_admin` are provided by the host app.
+Issue the opaque session cookie with `Secure`, `HttpOnly` and a suitable
+`SameSite` setting. Use the stored user identifier for the PID. The app's
+`authorize` rule still decides which signed-in users can open the panel.
+
+The panel sends the browser to the configured same-origin sign-in page. That
+page may initiate an SSO redirect and return to `/admin` after it establishes
+the app session. Sign-out sends a same-origin POST to the configured path.
+Handle it by revoking the session, clearing its cookie, and returning a
+successful response such as `204 No Content`. The panel sends the
+`X-Stationmaster-Request: 1` header on sign-out and authenticated writes.
+Apply your app's CSRF checks to its sign-out endpoint. Keep credentialed CORS
+for the panel and the sign-out route restricted to the panel's origin. When
+the browser sends Fetch Metadata, the panel checks the request site as well.
+
+With Stationmaster MFA enabled, return
+`Some(stationmaster::Identity::session(session.user_pid, session.id))`
+instead of the PID alone. Use an identifier from the verified session that
+changes at every new sign-in. The panel uses it to bind MFA proof to that
+session. Its proof signing uses the Loco JWT secret from the mount context.
+Set a strong secret there even when the app uses cookies for sign-in.
+
+Mount requires both local auth paths when a custom authenticator is declared,
+and rejects custom auth with MFA when the signing secret is missing. With
+tenant routing, sign-in and the app's identity lookup still use the mount
+context.
+
 ## Caching and compression
 
 Browsers, and a CDN in front of the app, keep the interface's scripts and styles

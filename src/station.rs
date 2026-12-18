@@ -122,6 +122,8 @@ pub struct Station {
     pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
     pub(crate) authorize: Authorize,
+    pub(crate) authenticate: Option<crate::authentication::Authenticate>,
+    pub(crate) auth_paths: Option<crate::authentication::AuthPaths>,
     status_page: Option<Authorize>,
     /// Set by [`Station::field_defaults`].
     field_defaults: Option<FieldDefaults>,
@@ -175,6 +177,8 @@ impl Station {
             notice_timeout: None,
             user_name: None,
             authorize: Box::new(|_, _| Box::pin(async { false })),
+            authenticate: None,
+            auth_paths: None,
             status_page: None,
             field_defaults: None,
         }
@@ -923,6 +927,7 @@ impl Station {
         }
         self.check_view_types()?;
         self.check_declarations()?;
+        self.check_authentication(ctx)?;
         let editor_links = self.editor_links(&ctx.environment)?;
         let repos: Vec<_> = self
             .resources

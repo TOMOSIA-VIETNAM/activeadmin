@@ -2,7 +2,7 @@ use std::{borrow::Cow, collections::HashSet};
 
 use axum::{
     extract::FromRequestParts,
-    http::{header, request::Parts},
+    http::{header, request::Parts, Method},
 };
 use loco_rs::controller::extractor::auth::JWT;
 
@@ -90,25 +90,52 @@ impl FromRequestParts<StationState> for Signed {
         parts: &mut Parts,
         state: &StationState,
     ) -> Result<Self, Self::Rejection> {
-        let jwt = JWT::from_request_parts(parts, state)
-            .await
-            .map_err(|_| Error::Unauthorized)?;
-        let pid = jwt.claims.pid;
-        if (state.station.authorize)(state.identity.clone(), pid.clone()).await {
-            let lang = Lang::of(state, &parts.headers);
+        let (pid, session) = if let Some(authenticate) = &state.station.authenticate {
+            let safe = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
+            let allowed_site = parts
+                .headers
+                .get("sec-fetch-site")
+                .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
+            let marked = parts
+                .headers
+                .get("x-stationmaster-request")
+                .is_some_and(|value| value == "1");
+            if !allowed_site || (!safe && !marked) {
+                return Err(Error::SessionOrigin);
+            }
+            let identity = authenticate(state.identity.clone(), parts.headers.clone())
+                .await
+                .filter(|identity| !identity.pid.trim().is_empty())
+                .ok_or(Error::Unauthorized)?;
+            let session = identity
+                .session
+                .filter(|session| !session.trim().is_empty());
+            if state.station.mfa.is_some() && session.is_none() {
+                return Err(Error::Unauthorized);
+            }
+            (identity.pid, session)
+        } else {
+            let jwt = JWT::from_request_parts(parts, state)
+                .await
+                .map_err(|_| Error::Unauthorized)?;
             let credentials = [header::AUTHORIZATION, header::COOKIE]
                 .iter()
                 .filter_map(|name| parts.headers.get(name)?.to_str().ok())
                 .collect::<Vec<_>>()
                 .join("\n");
-            Ok(Self {
-                pid,
-                lang,
-                session: crate::mfa::fingerprint(&credentials),
-            })
-        } else {
-            Err(Error::Forbidden)
+            (jwt.claims.pid, Some(credentials))
+        };
+        if !(state.station.authorize)(state.identity.clone(), pid.clone()).await {
+            return Err(Error::Forbidden);
         }
+        Ok(Self {
+            pid,
+            lang: Lang::of(state, &parts.headers),
+            session: session
+                .as_deref()
+                .map(crate::mfa::fingerprint)
+                .unwrap_or_default(),
+        })
     }
 }
 

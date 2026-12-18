@@ -3,7 +3,7 @@ import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import Mark from '../components/Mark';
 import Tip from '../components/Tip';
 import { useEffect, useState } from 'react';
-import { type NoticeContent, ApiError, type Meta, request, session } from '../api/api';
+import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
 import LinkedAction from '../features/actions/LinkedAction';
@@ -52,6 +52,7 @@ export default function App() {
   // What an action said before sending the user here.
   const [said, setSaid] = useState<NoticeContent>('');
   const [ready, setReady] = useState(false);
+  const [hostAuth, setHostAuth] = useState<Locale['auth']>();
   const [tenantEnabled, setTenantEnabled] = useState(false);
   const [tenant, setTenant] = useState<{ selected: string; options: TenantChoice[] }>();
   const [noTenants, setNoTenants] = useState(false);
@@ -73,6 +74,11 @@ export default function App() {
     request<Locale>('/admin/api/locale')
       .then((next) => {
         setLocale(next);
+        if (next.auth) {
+          session.useHost();
+          setHostAuth(next.auth);
+          setLoggedIn(true);
+        }
         setTenantEnabled(next.tenancy === true);
         setReady(true);
       })
@@ -101,6 +107,20 @@ export default function App() {
     setTenant(undefined);
     setNoTenants(false);
     setLoggedIn(false);
+  };
+
+  const signOut = () => {
+    if (!hostAuth) {
+      logout();
+      return;
+    }
+    setError('');
+    void endHostSession(hostAuth.logout)
+      .then(() => logout())
+      .catch((failure) => {
+        if (failure instanceof ApiError && failure.status === 401) logout(t('login.expired'));
+        else setError(t('login.host_sign_out_failed'));
+      });
   };
 
   const onError = (e: unknown) => {
@@ -137,17 +157,18 @@ export default function App() {
       if (!active) return;
       // Not allowed into the panel at all. Elsewhere a 403 is about one
       // action, and the user stays signed in.
-      if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
+      if (hostAuth && e instanceof ApiError && e.status === 401) logout();
+      else if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
       else if (e instanceof ApiError && e.status === 403) logout(e.message);
       else onError(e);
     });
     return () => { active = false; };
-  }, [ready, loggedIn, tenantEnabled, mfaGiven]);
+  }, [ready, loggedIn, tenantEnabled, mfaGiven, hostAuth]);
 
   if (!ready) return <p className="p-6 text-slate-500">{error}</p>;
-  if (!loggedIn) return <Login notice={notice} onLogin={() => setLoggedIn(true)} />;
+  if (!loggedIn) return <Login notice={notice} hostLogin={hostAuth?.login} onLogin={() => setLoggedIn(true)} />;
   if (mfa) {
-    return <Mfa step={mfa} leaveLabel={t('actions.sign_out')} onLeave={() => logout()} onDone={() => { setMfa(undefined); setMfaGiven((n) => n + 1); }} />;
+    return <Mfa step={mfa} leaveLabel={t('actions.sign_out')} leaveError={error} onLeave={signOut} onDone={() => { setMfa(undefined); setMfaGiven((n) => n + 1); }} />;
   }
   if (settingUp) {
     return <Mfa step="setup" leaveLabel={t('actions.cancel')} onLeave={() => setSettingUp(false)} onDone={() => { setSettingUp(false); setMfaGiven((n) => n + 1); }} />;
@@ -155,7 +176,8 @@ export default function App() {
   if (noTenants) return (
     <main className="space-y-3 p-6">
       <p role="status">{t('app.no_tenants')}</p>
-      <button type="button" className="btn" onClick={() => logout()}>{t('actions.sign_out')}</button>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <button type="button" className="btn" onClick={signOut}>{t('actions.sign_out')}</button>
     </main>
   );
   if (!meta) return <p className="p-6 text-slate-500">{error || t('app.loading')}</p>;
@@ -228,7 +250,7 @@ export default function App() {
         <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} narrow={narrow} onError={onError} onDone={setSaid} />
           <div className="mt-4 border-t border-slate-200 pt-2 md:mt-auto">
-            <UserMenu user={meta.user} links={meta.profile} narrow={narrow} onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined} onSignOut={() => mayLeave() && logout()} />
+            <UserMenu user={meta.user} links={meta.profile} narrow={narrow} onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined} onSignOut={() => { if (mayLeave()) signOut(); }} />
           </div>
         </div>
       </aside>

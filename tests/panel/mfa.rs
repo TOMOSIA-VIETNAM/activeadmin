@@ -119,7 +119,7 @@ fn unbase32(text: &str) -> Vec<u8> {
 }
 
 /// What an authenticator app shows, `later` steps of 30 seconds from now.
-fn code(secret: &str, later: u64) -> String {
+pub(super) fn code(secret: &str, later: u64) -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()

@@ -4,13 +4,14 @@ import Mark from '../components/Mark';
 import { t } from '../lib/i18n';
 import LocaleSwitcher from '../app/LocaleSwitcher';
 
-export default function Login({ notice, onLogin }: { notice: string; onLogin: () => void }) {
+export default function Login({ notice, hostLogin, onLogin }: { notice: string; hostLogin?: string; onLogin: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(notice);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (hostLogin) return;
     setError('');
     request<{ token: string }>('/api/auth/login', 'POST', { email, password })
       .then(({ token }) => {
@@ -29,16 +30,26 @@ export default function Login({ notice, onLogin }: { notice: string; onLogin: ()
           <Mark title={document.title} />
           <h1 className="text-lg font-semibold">{t('login.title', { name: document.title })}</h1>
         </div>
-        <label className="block text-sm font-medium">
-          {t('login.email')}
-          <input className="input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="block text-sm font-medium">
-          {t('login.password')}
-          <input className="input mt-1" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
+        {!hostLogin && (
+          <>
+            <label className="block text-sm font-medium">
+              {t('login.email')}
+              <input className="input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label className="block text-sm font-medium">
+              {t('login.password')}
+              <input className="input mt-1" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+          </>
+        )}
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        <button type="submit" className="btn-primary w-full justify-center">{t('actions.sign_in')}</button>
+        {hostLogin ? (
+          <button type="button" className="btn-primary w-full justify-center" onClick={() => location.assign(hostLogin)}>
+            {t('login.host_sign_in')}
+          </button>
+        ) : (
+          <button type="submit" className="btn-primary w-full justify-center">{t('actions.sign_in')}</button>
+        )}
         <div className="flex justify-center empty:hidden">
           <LocaleSwitcher />
         </div>

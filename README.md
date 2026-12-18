@@ -26,6 +26,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - [Star ratings](docs/fields.md#star-ratings) in lists, record pages and forms
 - Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
+- [Host-app sign-in](docs/getting-started.md#use-the-apps-own-sign-in) for cookie sessions and SSO
 - Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants)
 - Breadcrumbs for records, related records and custom pages
 - [Configuration status for maintainers](docs/customization.md#configuration-status)
