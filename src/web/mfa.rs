@@ -18,7 +18,7 @@ use crate::{
 /// What the app's JWT secret signs the proof with.
 fn key(state: &StationState) -> String {
     state
-        .ctx
+        .identity
         .config
         .get_jwt_config()
         .map(|c| c.secret.clone())
@@ -42,7 +42,7 @@ async fn row(state: &StationState, pid: &str) -> Result<Option<Value>, Error> {
         scope: None,
         rows: Rows::All,
     };
-    Ok(repo.rows(&state.ctx.db, &query, 0, 1).await?.pop())
+    Ok(repo.rows(&state.identity.db, &query, 0, 1).await?.pop())
 }
 
 /// Whether the user has the second step on.
@@ -88,12 +88,12 @@ async fn save(
     let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
     match existing.as_ref().and_then(|r| Id::from_json(&r["id"])) {
         Some(id) => {
-            repo.update(&state.ctx.db, id, values, &Rows::All, &[])
+            repo.update(&state.identity.db, id, values, &Rows::All, &[])
                 .await?;
         }
         None => {
             values.insert("pid".into(), pid.into());
-            repo.create(&state.ctx.db, values, &Rows::All).await?;
+            repo.create(&state.identity.db, values, &Rows::All).await?;
         }
     }
     Ok(())

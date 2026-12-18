@@ -28,6 +28,7 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
         "title": state.station.title,
         "locale": lang.code,
         "locales": offered,
+        "tenancy": state.station.tenancy.is_some(),
         "messages": lang.messages.0,
     }))
 }

@@ -24,8 +24,14 @@ impl From<Condition> for Rows {
     }
 }
 
-pub(crate) type RowRule =
-    Arc<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = Rows> + Send>> + Send + Sync>;
+type Decide<A> =
+    Arc<dyn Fn(AppContext, String, A) -> Pin<Box<dyn Future<Output = Rows> + Send>> + Send + Sync>;
+
+#[derive(Clone)]
+pub(crate) enum RowRule {
+    User(Decide<()>),
+    Tenant(Decide<String>),
+}
 
 impl Resource {
     /// Limit which rows each user can reach, given their `pid`: one shop's
@@ -53,18 +59,42 @@ impl Resource {
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
-        self.row_rule = Some(Arc::new(move |ctx, pid| {
+        self.row_rule = Some(RowRule::User(Arc::new(move |ctx, pid, ()| {
             let rows = rule(ctx, pid);
             Box::pin(async move { rows.await.into() })
-        }));
+        })));
         self
     }
 
+    /// Like [`Resource::rows`], with the resolved tenant key as a third
+    /// argument. Requires [`crate::Station::tenants`].
+    #[must_use]
+    pub fn tenant_rows<F, Fut, R>(mut self, rule: F) -> Self
+    where
+        F: Fn(AppContext, String, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = R> + Send + 'static,
+        R: Into<Rows>,
+    {
+        self.row_rule = Some(RowRule::Tenant(Arc::new(move |ctx, pid, tenant| {
+            let rows = rule(ctx, pid, tenant);
+            Box::pin(async move { rows.await.into() })
+        })));
+        self
+    }
+
+    pub(crate) fn needs_tenant(&self) -> bool {
+        matches!(&self.row_rule, Some(RowRule::Tenant(_)))
+    }
+
     /// What user `pid` may reach here.
-    pub(crate) async fn rows_for(&self, ctx: &AppContext, pid: &str) -> Rows {
-        match &self.row_rule {
-            Some(rule) => rule(ctx.clone(), pid.to_string()).await,
-            None => Rows::All,
+    pub(crate) async fn rows_for(&self, ctx: &AppContext, pid: &str, tenant: Option<&str>) -> Rows {
+        match (&self.row_rule, tenant) {
+            (Some(RowRule::User(rule)), _) => rule(ctx.clone(), pid.to_string(), ()).await,
+            (Some(RowRule::Tenant(rule)), Some(key)) => {
+                rule(ctx.clone(), pid.to_string(), key.to_string()).await
+            }
+            (Some(RowRule::Tenant(_)), None) => Rows::None,
+            (None, _) => Rows::All,
         }
     }
 }

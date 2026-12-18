@@ -15,6 +15,11 @@ use crate::resource::{relations, Kind, Resource};
 impl Station {
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
+        if let Some(tenancy) = &self.tenancy {
+            tenancy
+                .check()
+                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+        }
         self.check_notice_timeout()?;
         self.check_display()?;
         self.check_callouts()?;
@@ -60,6 +65,14 @@ impl Station {
             let found_in = |wrong: String| {
                 Error::Message(format!("admin resource `{}`: {wrong}", resource.name))
             };
+            if self.tenancy.is_some() && resource.repo.custom() {
+                return Err(found_in(
+                    "custom sources have no tenant data context".into(),
+                ));
+            }
+            if resource.needs_tenant() && self.tenancy.is_none() {
+                return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
+            }
             resource.check().map_err(found_in)?;
             self.check_slots(resource).map_err(found_in)?;
             self.check_card_set(&resource.cards, true)

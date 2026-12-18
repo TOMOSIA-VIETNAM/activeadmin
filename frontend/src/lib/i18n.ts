@@ -1,6 +1,7 @@
 export type Locale = {
   title: string;
   locale: string;
+  tenancy?: boolean;
   locales: { code: string; name: string }[];
   messages: Record<string, string>;
 };
