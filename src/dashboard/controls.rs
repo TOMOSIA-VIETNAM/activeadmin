@@ -77,7 +77,7 @@ impl DashboardControls {
                             "control runs `{key}`, which `{resource}` doesn't have"
                         ));
                     };
-                    if !action.standalone || action.follow_up {
+                    if !action.standalone || action.follow_up || action.association.is_some() {
                         return Err(format!(
                             "control runs `{key}` of `{resource}`, which is not standalone"
                         ));

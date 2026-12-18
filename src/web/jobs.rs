@@ -168,6 +168,7 @@ impl Jobs {
 /// What a run needs, beyond the action.
 pub(super) struct Plan {
     pub ids: Vec<Id>,
+    pub parent: Option<crate::ActionParent>,
     pub input: Map<String, Value>,
     pub headers: HashMap<String, String>,
     pub locale: String,
@@ -184,6 +185,7 @@ pub(super) fn start(
 ) -> Job {
     let Plan {
         ids,
+        parent,
         input,
         headers,
         locale,
@@ -225,6 +227,7 @@ pub(super) fn start(
             let context = ActionContext {
                 state: Value::Null,
                 files: HashMap::new(),
+                parent: parent.clone(),
                 ctx: state.ctx.clone(),
                 user_pid: admin.pid.clone(),
                 locale: locale.clone(),

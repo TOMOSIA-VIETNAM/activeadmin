@@ -334,6 +334,7 @@ list:
   select_row: "Select item #%{id}"
   confirm_standalone: "%{action}: are you sure?"
   confirm_action: "%{action}: %{count} items. Are you sure?"
+  confirm_related_action: "Run %{action} on %{count} related records?"
   type_to_confirm: "Type %{text} to confirm"
   no_match: Nothing matches.
   count: "Total: %{count}"

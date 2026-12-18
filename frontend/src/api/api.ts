@@ -171,7 +171,9 @@ export type HasMany = {
   nested?: { limit: number };
   can?: AssociationAccess;
 };
+export type ActionParent = { resource: string; id: Id; key: string };
 export type CustomAction = {
+  association?: Pick<ActionParent, 'resource' | 'key'>;
   icon?: string;
   group?: number;
   /** Runs on no record; its button is at the top of the list. */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError, type CustomAction, type NoticeContent } from '../../api/api';
+import { ApiError, type CustomAction, type ActionParent, type NoticeContent } from '../../api/api';
 import Dialog from '../../components/Dialog';
 import FieldError from '../../components/FieldError';
 import Notice from '../../components/Notice';
@@ -14,6 +14,7 @@ type Props = {
   action: CustomAction;
   actionUrl: string;
   continuation?: string;
+  parent?: ActionParent;
   notice?: NoticeContent;
   /** Ask whether to go ahead, even if the action doesn't. */
   confirm?: boolean;
@@ -26,13 +27,20 @@ type Props = {
 };
 
 /** A dialog asking for what an action needs, or whether to go ahead. */
-export default function ActionForm({ action, actionUrl, continuation, notice, confirm, count, running, onRun, onCancel, onError }: Props) {
+export default function ActionForm({ action, actionUrl, continuation, parent, notice, confirm, count, running, onRun, onCancel, onError }: Props) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     Object.fromEntries(action.fields.filter((f) => f.default !== null).map((f) => [f.key, f.default])),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<ActionFiles>({});
   const [typed, setTyped] = useState('');
+  const params = new URLSearchParams();
+  if (continuation) params.set('continuation', continuation);
+  if (parent) {
+    params.set('parent_resource', parent.resource);
+    params.set('parent_id', String(parent.id));
+    params.set('parent_key', parent.key);
+  }
   const matches = !action.confirm_text || typed === action.confirm_text;
   const submit = () => {
     if (!matches || running) return;
@@ -62,7 +70,7 @@ export default function ActionForm({ action, actionUrl, continuation, notice, co
       {notice && <Notice message={notice} />}
       {action.description && <p className="whitespace-pre-line text-slate-600">{action.description}</p>}
       {(action.confirm || confirm) && (
-        <p>{t(action.standalone ? 'list.confirm_standalone' : 'list.confirm_action', { action: action.label, count })}</p>
+        <p>{t(action.standalone ? 'list.confirm_standalone' : parent ? 'list.confirm_related_action' : 'list.confirm_action', { action: action.label, count })}</p>
       )}
       {action.fields.map((f) => (
         <div key={f.key} data-field-autofocus={f.autofocus || undefined}>
@@ -95,7 +103,7 @@ export default function ActionForm({ action, actionUrl, continuation, notice, co
             record={values}
             value={values[f.key]}
             onChange={(v) => setValues((c) => ({ ...c, [f.key]: v }))}
-            choicesUrl={f.target ? `${actionUrl}/options/${encodeURIComponent(f.key)}${continuation ? `?continuation=${encodeURIComponent(continuation)}` : ''}` : ''}
+            choicesUrl={f.target ? `${actionUrl}/options/${encodeURIComponent(f.key)}${params.size ? `?${params}` : ''}` : ''}
             uploadUrl=""
             onError={onError}
           />}

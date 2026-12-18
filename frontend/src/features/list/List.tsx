@@ -205,7 +205,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const canDelete = resource.can.delete && mayDestroy;
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
-  const selectable = trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index').length > 0;
+  const parent = related && { resource: related.from, id: related.id, key: related.key };
+  const selectable = trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0;
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -604,6 +605,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       reorder={canReorder ? { busy: reordering, move: moveRow } : undefined}
       scoped={scopedColumns !== undefined}
       trail={related?.trail}
+      parent={parent}
       rows={data?.rows}
       summaries={hidden.size ? undefined : data?.summaries}
       onDistribution={hidden.size ? undefined : setDistribution}
@@ -661,6 +663,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       <Heading
         resource={resource}
         related={!!related}
+        parent={parent}
         headingInPanel={headingInPanel}
         reload={headingInPanel ? () => setVersion((v) => v + 1) : undefined}
         loading={loading}
@@ -798,7 +801,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
               ) : (
                 <>
                   {bulk && !many && <BulkEdit resource={resource} ids={selected} onDone={done} onError={onError} />}
-                  <Actions resource={resource} ids={selected} view="index" confirm={unseen} only={many ? resource.actions.filter((a) => a.background).map((a) => a.key) : runnable} rows={judged} onDone={done} onError={onError} />
+                  <Actions resource={resource} parent={parent} ids={selected} view="index" confirm={unseen} only={many ? resource.actions.filter((a) => a.background).map((a) => a.key) : runnable} rows={judged} onDone={done} onError={onError} />
                   {canDelete && !many && (
                     <BulkDelete resource={resource} ids={selected} row={picked.length === 1 ? picked[0] : undefined} onDone={done} onError={onError} />
                   )}

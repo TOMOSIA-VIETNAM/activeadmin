@@ -337,7 +337,9 @@ impl Station {
                 resource
                     .actions
                     .iter()
-                    .filter(|action| action.standalone && !action.follow_up)
+                    .filter(|action| {
+                        action.standalone && !action.follow_up && action.association.is_none()
+                    })
                     .map(|action| action.key.as_str())
                     .collect(),
             );
@@ -540,6 +542,17 @@ impl Station {
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
         resource.check_reference_targets(&self.resources)?;
         for action in &resource.actions {
+            if let Some((parent, key)) = &action.association {
+                let declared = relations::find(&self.resources, parent).is_some_and(|parent| {
+                    parent
+                        .has_many
+                        .iter()
+                        .any(|link| link.resource == resource.name && &link.key == key)
+                });
+                if !declared || action.view == Some(crate::View::Show) {
+                    return Err(format!("action `{}`: in_association needs a declared has_many list `{parent}.{key}`", action.key));
+                }
+            }
             for field in &action.fields {
                 if let Some(target) = &field.target {
                     let usable =
