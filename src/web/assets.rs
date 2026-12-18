@@ -57,6 +57,8 @@ const REGISTRY: &str = "window.stationmaster = {
   slot(key, slot) { this.slots[key] = slot; },
   views: Object.create(null),
   view(key, view) { this.views[key] = view; },
+  cards: Object.create(null),
+  card(key, component) { this.cards[key] = component; },
 };
 ";
 

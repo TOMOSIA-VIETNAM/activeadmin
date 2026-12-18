@@ -4,6 +4,7 @@ import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
 import { type Bar, type Card, type MetricDisplay, type NoticeContent, type Resource, request } from '../../api/api';
 import useStandaloneAction from '../actions/useStandaloneAction';
 import RecentActions from './RecentActions';
+import CustomCard from './CustomCard';
 import { RecordList, RecordTable } from './RecordCards';
 import { formatMetric, formatMetricChange } from './metric';
 import { useDashboardCard } from './useDashboardCard';
@@ -109,6 +110,7 @@ function CardTile({ card, resources, grouped, onError, cardBase, pageRange, relo
       {shown.error && <p role="alert" className="mt-2 text-sm text-red-600">{shown.error}</p>}
       {data && 'value' in data && <Metric value={data.value} display={data.display} />}
       {controls && controlsBelow && <div className="mt-3">{controls}</div>}
+      {data && 'custom' in data && <CustomCard data={data.custom} label={label} range={range} />}
       {data && 'bars' in data && <Bars bars={data.bars} />}
       {data && 'recent_actions' in data && <RecentActions items={data.recent_actions} empty={data.empty} />}
       {data && 'table' in data && <RecordTable label={label} table={data.table} />}

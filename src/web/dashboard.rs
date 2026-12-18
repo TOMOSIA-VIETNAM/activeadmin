@@ -140,7 +140,7 @@ async fn listed(
         let data = if card.loading.lazy {
             None
         } else {
-            Some(load(admin, state, card, resource, range, false).await)
+            Some(load(admin, state, (page.key, card), resource, range, false).await)
         };
         let mut one = dashboard_card(admin, card, range, data);
         if follows {
@@ -194,7 +194,7 @@ pub(super) async fn card(
     one(
         &admin,
         &state,
-        (&station.cards, &station.card_ranges),
+        (None, &station.cards, &station.card_ranges),
         &key,
         request,
         None,
@@ -212,7 +212,7 @@ pub(super) async fn refresh(
     one(
         &admin,
         &state,
-        (&station.cards, &station.card_ranges),
+        (None, &station.cards, &station.card_ranges),
         &key,
         request,
         Some(false),
@@ -230,7 +230,7 @@ pub(super) async fn named_card(
     one(
         &admin,
         &state,
-        (&board.cards, &board.ranges),
+        (Some(&board.key), &board.cards, &board.ranges),
         &key,
         request,
         None,
@@ -248,7 +248,7 @@ pub(super) async fn named_refresh(
     one(
         &admin,
         &state,
-        (&board.cards, &board.ranges),
+        (Some(&board.key), &board.cards, &board.ranges),
         &key,
         request,
         Some(board.controls.as_ref().is_some_and(|c| c.reloads())),
@@ -259,7 +259,7 @@ pub(super) async fn named_refresh(
 async fn one(
     admin: &Admin,
     state: &StationState,
-    (cards, page): (&[Card], &Ranges),
+    (dashboard, cards, page): (Option<&str>, &[Card], &Ranges),
     key: &str,
     request: CardRequest,
     // To load it past its cache: whether the page lets every card be.
@@ -283,7 +283,7 @@ async fn one(
             message.into(),
         )])));
     }
-    let data = load(admin, state, card, resource, range, force).await;
+    let data = load(admin, state, (dashboard, card), resource, range, force).await;
     Ok(reply(dashboard_card(admin, card, range, Some(data))))
 }
 
@@ -325,6 +325,7 @@ fn dashboard_card(
                 | Source::Table(_)
                 | Source::List(_)
                 | Source::RecentActions
+                | Source::Custom(_)
         )
         .into();
     }
@@ -408,14 +409,14 @@ async fn metric(
 async fn load(
     admin: &Admin,
     state: &StationState,
-    card: &Card,
+    (dashboard, card): (Option<&str>, &Card),
     resource: Option<&Resource>,
     range: Option<&str>,
     force: bool,
 ) -> Result<Value, String> {
     let policy = LoadPolicy {
         cache: &state.card_cache,
-        key: json!([card.key, admin.pid, admin.lang.code, range]).to_string(),
+        key: json!([dashboard, card.key, admin.pid, admin.lang.code, range]).to_string(),
         ttl: card.loading.ttl,
         force,
     };
@@ -448,6 +449,16 @@ async fn load(
         Source::DashboardValue(load) => {
             policy
                 .read(async { metric(state, card, load(selection()).await).await })
+                .await
+        }
+        Source::Custom(load) => {
+            policy
+                .read(async {
+                    Ok(json!({ "custom": {
+                        "component": card.component,
+                        "value": load(selection()).await?,
+                    } }))
+                })
                 .await
         }
         Source::ResourceValue(_) => Err("a resource card needs Index or Show".into()),

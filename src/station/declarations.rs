@@ -62,7 +62,8 @@ impl Station {
             };
             resource.check().map_err(found_in)?;
             self.check_slots(resource).map_err(found_in)?;
-            Self::check_card_set(&resource.cards, &self.resources, true).map_err(found_in)?;
+            self.check_card_set(&resource.cards, true)
+                .map_err(found_in)?;
             self.check_components(resource).map_err(found_in)?;
             self.check_relations(resource).map_err(found_in)?;
         }
@@ -132,7 +133,7 @@ impl Station {
         }
         Self::check_page_ranges(&self.cards, &self.card_ranges)
             .map_err(|reason| Error::Message(format!("admin `card_ranges`: {reason}")))?;
-        Self::check_card_set(&self.cards, &self.resources, false)
+        self.check_card_set(&self.cards, false)
             .map_err(|reason| Error::Message(format!("admin {reason}")))
     }
 
@@ -187,7 +188,7 @@ impl Station {
             }
             Self::check_page_ranges(&board.cards, &board.ranges)
                 .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
-            Self::check_card_set(&board.cards, &self.resources, false)
+            self.check_card_set(&board.cards, false)
                 .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
         }
         Ok(())
@@ -239,7 +240,7 @@ impl Station {
         }
         if !followed {
             return Err(
-                "ranges need a card that reads them: a `dashboard_*` card without ranges of its own"
+                "ranges need a card that reads them, such as a `dashboard_*` or custom card without ranges of its own"
                     .into(),
             );
         }
@@ -247,8 +248,8 @@ impl Station {
     }
 
     fn check_card_set(
+        &self,
         cards: &[crate::Card],
-        resources: &[Resource],
         on_resource: bool,
     ) -> std::result::Result<(), String> {
         let mut keys = HashSet::new();
@@ -256,8 +257,16 @@ impl Station {
             if !keys.insert(&card.key) {
                 return Err(format!("card `{}` is added twice", card.key));
             }
-            card.check(resources, on_resource)
+            card.check(&self.resources, on_resource)
                 .map_err(|reason| format!("card `{}`: {reason}", card.key))?;
+            if card.component.is_some()
+                && self.scripts.iter().all(|script| script.trim().is_empty())
+            {
+                return Err(format!(
+                    "card `{}` has nothing to draw it: add a script with `Station::script`",
+                    card.key
+                ));
+            }
         }
         Ok(())
     }

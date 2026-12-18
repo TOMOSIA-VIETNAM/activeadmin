@@ -467,8 +467,8 @@ impl Station {
     }
 
     /// Run your own JavaScript in the panel, before it draws anything. Use it
-    /// to register your [`Page`]s and what
-    /// [`Field::component`](crate::Field::component) names.
+    /// to register your [`Page`]s, [`Field::component`](crate::Field::component)
+    /// renderers, and [`Card::component`](crate::Card::component) renderers.
     /// It's served to anyone, so keep secrets out of it.
     ///
     /// ```ignore

@@ -114,6 +114,26 @@ impl Card {
             (false, true) => return Err("`Card::resource_value` belongs on a resource".into()),
             _ => {}
         }
+        if matches!(self.source, Source::Custom(_)) {
+            let plain = |key: &str| {
+                !key.is_empty()
+                    && key
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+            };
+            if !plain(&self.key) || self.label.trim().is_empty() {
+                return Err(
+                    "a custom card needs a key of letters, digits, '-' or '_' and a label".into(),
+                );
+            }
+            if !self.component.as_deref().is_some_and(plain) {
+                return Err(
+                    "a custom card needs a `component` key of letters, digits, '-' or '_'".into(),
+                );
+            }
+        } else if self.component.is_some() {
+            return Err("only a custom card uses `component`".into());
+        }
         if self.view.is_some() && (!scoped || self.view == Some(crate::View::Export)) {
             return Err("`visible_on` is for resource cards on Index or Show".into());
         }
@@ -211,6 +231,7 @@ impl Card {
             }
             Source::Value(_)
             | Source::DashboardValue(_)
+            | Source::Custom(_)
             | Source::ResourceValue(_)
             | Source::Bars(_)
                 if self.density.is_some() || self.empty_message.is_some() =>
@@ -223,6 +244,7 @@ impl Card {
             Source::RecentActions
             | Source::Value(_)
             | Source::DashboardValue(_)
+            | Source::Custom(_)
             | Source::ResourceValue(_)
             | Source::Bars(_) => {}
         }

@@ -187,6 +187,32 @@ impl Card {
         .taking_range()
     }
 
+    /// A dashboard card with JSON data drawn by an app script. The loader
+    /// receives the viewer, locale and selected range.
+    pub fn custom<F, Fut, V>(key: &str, label: &str, load: F) -> Self
+    where
+        F: Fn(DashboardCardContext) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<V, String>> + Send + 'static,
+        V: Into<Value>,
+    {
+        Self::new(
+            key,
+            label,
+            Source::Custom(Arc::new(move |ctx| {
+                let loading = load(ctx);
+                Box::pin(async move { loading.await.map(Into::into) })
+            })),
+        )
+        .taking_range()
+    }
+
+    /// Name the renderer that the app registers with `stationmaster.card`.
+    #[must_use]
+    pub fn component(mut self, key: &str) -> Self {
+        self.component = Some(key.to_string());
+        self
+    }
+
     pub(super) fn taking_range(mut self) -> Self {
         self.loading.takes_range = true;
         self
@@ -207,7 +233,7 @@ impl Card {
     }
 
     /// Keep successful dashboard loads for this duration, per viewer,
-    /// locale, and range.
+    /// locale, dashboard, and range.
     #[must_use]
     pub fn cache_for(mut self, ttl: Duration) -> Self {
         self.loading.ttl = Some(ttl);

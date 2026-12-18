@@ -223,6 +223,46 @@ group. Translate the heading under `card_dividers` in the app's locale
 catalog, using the declared heading as the key. With `.display_header(false)`,
 the card keeps its label for assistive technology.
 
+### Custom dashboard cards
+
+Use `Card::custom` on the front page or on a named dashboard. Its loader
+returns JSON for your app's script to render. The loader receives a
+`DashboardCardContext` with the Loco app, viewer PID, locale and selected
+range. Custom cards support the usual visibility, layout and refresh options.
+
+```rust,ignore
+Station::new("Shop")
+    .card(
+        Card::custom("map", "Store map", |_selection| async {
+            Ok(serde_json::json!({ "address": "18 Market Street" }))
+        })
+        .component("map-card"),
+    )
+    .script(include_str!("admin.js"))
+```
+
+```js
+stationmaster.card("map-card", {
+  render(el, data, { locale }) {
+    const address = document.createElement("p");
+    address.lang = locale;
+    address.textContent = data.address;
+    el.append(address);
+  },
+});
+```
+
+The renderer receives a host element, the loaded JSON, and an object with
+`label`, `locale` and the selected `range` (if any). It can return a cleanup
+function to remove listeners or dispose of widgets before redraw or unmount.
+Use `cards.map` in your locale files to translate the title, and use the given
+locale for text drawn by the script.
+
+The card and component keys use letters, digits, `-` and `_`. Mount requires
+a label, a component key and an app script. If the script fails to register
+the named renderer or the renderer throws, the card shows a localized message.
+Use trusted app scripts, and render text from records with `textContent`.
+
 ### Refresh and cache dashboard cards
 
 Choose how each dashboard card loads. `.refresh_button()` adds a manual
@@ -264,7 +304,7 @@ or range options fail when the panel mounts.
 ### One range for a whole dashboard
 
 Declare the ranges on the dashboard to get a single picker above its cards.
-Every `dashboard_*` card without `.ranges(...)` of its own loads with the range
+Every `dashboard_*` or custom card without `.ranges(...)` of its own loads with the range
 picked there: `Card::dashboard_value`, `dashboard_bars`, `dashboard_line`,
 `dashboard_area`, `dashboard_column`, `dashboard_stacked`, `dashboard_pie` and
 `dashboard_donut`.

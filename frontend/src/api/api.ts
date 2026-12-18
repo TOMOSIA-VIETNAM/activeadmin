@@ -365,6 +365,7 @@ export type Card = {
   error?: string;
   data?:
     | { value: unknown; display?: MetricDisplay }
+    | { custom: { component: string; value: unknown } }
     | { bars: Bar[] }
     | { table: TableCard }
     | { list: ListCard }
