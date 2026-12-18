@@ -29,7 +29,7 @@ function Translated(props: InputProps) {
             role="tab"
             aria-selected={language === shown}
             title={filled(texts, language) ? undefined : t('translations.missing')}
-            className={`rounded px-2 py-0.5 font-medium uppercase ${language === shown ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+            className={`rounded px-2 py-0.5 font-medium uppercase ${language === shown ? 'bg-ink text-on-dark' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
             onClick={() => setShown(language)}
           >
             {language}

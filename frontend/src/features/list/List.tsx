@@ -738,7 +738,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                   <Icon name="filter" />
                   {t('list.filters')}
                   {applied > 0 && (
-                    <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{applied}</span>
+                    <span className="rounded-full bg-brand-button px-1.5 text-xs font-semibold text-on-dark">{applied}</span>
                   )}
                 </button>
                 <form

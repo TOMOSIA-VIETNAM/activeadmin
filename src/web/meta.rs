@@ -36,6 +36,7 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
     });
     Json(json!({
         "auth": auth,
+        "appearance": state.station.appearance.data(),
         "title": state.station.title,
         "locale": lang.code,
         "locales": offered,

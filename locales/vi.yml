@@ -82,6 +82,11 @@ app:
   page_not_drawn: Chưa có script nào vẽ trang này.
   loading: Đang tải…
   no_resources: Chưa có resource nào.
+theme:
+  label: Giao diện
+  light: Sáng
+  dark: Tối
+  auto: Theo hệ thống
 login:
   host_sign_in: Tiếp tục đăng nhập
   host_sign_out_failed: Không thể đăng xuất khỏi ứng dụng.

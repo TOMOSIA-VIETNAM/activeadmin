@@ -20,6 +20,7 @@ mod action_flow;
 mod action_results;
 mod action_visibility;
 mod actions;
+mod appearance;
 mod area;
 mod array;
 mod asset_cache;

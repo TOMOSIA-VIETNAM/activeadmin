@@ -33,6 +33,8 @@ import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from '../features/record/Show';
 import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
+import ThemeSwitcher from '../components/ThemeSwitcher';
+import { setAppearance } from '../lib/appearance';
 
 const SIDEBAR = 'sidebar';
 
@@ -73,6 +75,7 @@ export default function App() {
   useEffect(() => {
     request<Locale>('/admin/api/locale')
       .then((next) => {
+        setAppearance(next.appearance);
         setLocale(next);
         if (next.auth) {
           session.useHost();
@@ -283,6 +286,7 @@ export default function App() {
                 ))}
               </div>
             )}
+            <ThemeSwitcher />
             <UserMenu
               user={meta.user}
               avatar={meta.user_avatar}

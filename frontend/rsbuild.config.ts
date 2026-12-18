@@ -8,7 +8,10 @@ import { pluginReact } from '@rsbuild/plugin-react';
 // when a file has changed (`src/web/assets.rs`).
 export default defineConfig({
   plugins: [pluginReact()],
-  html: { title: 'Admin' },
+  html: {
+    title: 'Admin',
+    tags: [{ tag: 'script', attrs: { src: 'static/theme.js' }, head: true, append: false }],
+  },
   output: {
     assetPrefix: '/admin/',
     legalComments: 'none',

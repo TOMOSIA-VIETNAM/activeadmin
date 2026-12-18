@@ -82,6 +82,11 @@ app:
   page_not_drawn: No script draws this page.
   loading: Loading…
   no_resources: No resources yet.
+theme:
+  label: Theme
+  light: Light
+  dark: Dark
+  auto: System
 login:
   host_sign_in: Continue to sign in
   host_sign_out_failed: Could not sign out of the application.

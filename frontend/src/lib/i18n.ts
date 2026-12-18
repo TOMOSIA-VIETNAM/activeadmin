@@ -1,4 +1,7 @@
+import type { Appearance } from './appearance';
+
 export type Locale = {
+  appearance?: Appearance;
   title: string;
   locale: string;
   tenancy?: boolean;

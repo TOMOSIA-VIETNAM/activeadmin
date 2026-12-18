@@ -2,6 +2,10 @@
 
 @theme {
   /* Signal green: links, primary buttons, where you are. */
+  --color-on-dark: #fff;
+  --color-ink: #0f172a;
+  --color-brand-button-hover: #0b533d;
+  --color-brand-button: #0f6b4f;
   --color-brand-50: #e9f5f0;
   --color-brand-100: #d2ebe1;
   --color-brand-200: #a9d8c6;
@@ -13,6 +17,69 @@
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
+}
+
+/* Adapt the existing Tailwind utilities together, including table hovers,
+   form controls and shared popovers. Keep overlay colors independent. */
+:root {
+  color-scheme: light;
+  --color-white: color-mix(in srgb, var(--panel-neutral, light-dark(#fff, #172131)) 9%, light-dark(#fff, #172131));
+  --color-slate-50: color-mix(in srgb, var(--panel-neutral, light-dark(#f8fafc, #0e1623)) 9%, light-dark(#f8fafc, #0e1623));
+  --color-slate-100: color-mix(in srgb, var(--panel-neutral, light-dark(#f1f5f9, #1e2a3b)) 9%, light-dark(#f1f5f9, #1e2a3b));
+  --color-slate-200: color-mix(in srgb, var(--panel-neutral, light-dark(#e2e8f0, #2d3b4f)) 9%, light-dark(#e2e8f0, #2d3b4f));
+  --color-slate-300: color-mix(in srgb, var(--panel-neutral, light-dark(#cbd5e1, #495c74)) 9%, light-dark(#cbd5e1, #495c74));
+  --color-slate-400: color-mix(in srgb, var(--panel-neutral, light-dark(#64748b, #97a8bf)) 9%, light-dark(#64748b, #97a8bf));
+  --color-slate-500: color-mix(in srgb, var(--panel-neutral, light-dark(#64748b, #a6b5c9)) 9%, light-dark(#64748b, #a6b5c9));
+  --color-slate-600: color-mix(in srgb, var(--panel-neutral, light-dark(#475569, #b8c6d7)) 9%, light-dark(#475569, #b8c6d7));
+  --color-slate-700: color-mix(in srgb, var(--panel-neutral, light-dark(#334155, #cad5e2)) 9%, light-dark(#334155, #cad5e2));
+  --color-slate-800: color-mix(in srgb, var(--panel-neutral, light-dark(#1e293b, #e0e7f0)) 9%, light-dark(#1e293b, #e0e7f0));
+  --color-slate-900: color-mix(in srgb, var(--panel-neutral, light-dark(#0f172a, #f2f6fb)) 9%, light-dark(#0f172a, #f2f6fb));
+  --color-red-50: light-dark(#fef2f2, #351e28);
+  --color-red-200: light-dark(#fecaca, #653344);
+  --color-red-600: light-dark(#dc2626, #fda4af);
+  --color-red-700: light-dark(#b91c1c, #fda4af);
+  --color-red-800: light-dark(#991b1b, #fecdd3);
+  --color-amber-50: light-dark(#fffbeb, #33291d);
+  --color-amber-200: light-dark(#fde68a, #614928);
+  --color-amber-300: light-dark(#fcd34d, #8b6533);
+  --color-amber-700: light-dark(#b45309, #fbbf77);
+  --color-amber-800: light-dark(#92400e, #fbd5aa);
+  --color-amber-900: light-dark(#78350f, #fde0b9);
+  --color-emerald-50: light-dark(#ecfdf5, #143228);
+  --color-emerald-200: light-dark(#a7f3d0, #335d4d);
+  --color-emerald-700: light-dark(#047857, #86e4c1);
+  --color-emerald-800: light-dark(#065f46, #a7f3d0);
+  --color-rose-50: light-dark(#fff1f2, #381f2b);
+  --color-rose-200: light-dark(#fecdd3, #663447);
+  --color-rose-700: light-dark(#be123c, #fda4af);
+  --color-rose-800: light-dark(#9f1239, #fecdd3);
+  --color-sky-50: light-dark(#f0f9ff, #152d40);
+  --color-sky-200: light-dark(#bae6fd, #345673);
+  --color-sky-700: light-dark(#0369a1, #7dd3fc);
+  --color-sky-800: light-dark(#075985, #bae6fd);
+  --color-violet-50: light-dark(#f5f3ff, #2b2241);
+  --color-violet-200: light-dark(#ddd6fe, #58476f);
+  --color-violet-800: light-dark(#5b21b6, #ddd6fe);
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="auto"] { color-scheme: light dark; }
+
+:root {
+  --color-brand-50: color-mix(in srgb, var(--panel-accent, light-dark(#e9f5f0, #16332c)) 12%, light-dark(#e9f5f0, #16332c));
+  --color-brand-100: color-mix(in srgb, var(--panel-accent, light-dark(#d2ebe1, #21453a)) 24%, light-dark(#d2ebe1, #21453a));
+  --color-brand-200: color-mix(in srgb, var(--panel-accent, light-dark(#a9d8c6, #2b594b)) 38%, light-dark(#a9d8c6, #2b594b));
+  --color-brand-500: var(--panel-accent, light-dark(#16855f, #62c3a1));
+  --color-brand-600: light-dark(
+    color-mix(in srgb, var(--panel-accent, #0f6b4f) 48%, #0f6b4f),
+    color-mix(in srgb, var(--panel-accent, #62c3a1) 40%, #a6ecd6)
+  );
+  --color-brand-button: color-mix(in srgb, var(--panel-accent, #16855f) 48%, #043a2c);
+  --color-brand-700: light-dark(
+    color-mix(in srgb, var(--panel-accent, #0b533d) 65%, #00170e),
+    color-mix(in srgb, var(--panel-accent, #90d7bd) 44%, #d0fff0)
+  );
+  --color-brand-button-hover: color-mix(in srgb, var(--color-brand-button) 88%, black);
 }
 
 /* Nothing tabbed to should end up under a form's Save bar. */
@@ -36,7 +103,7 @@ body {
   @apply inline-flex min-h-8 pointer-coarse:min-h-10 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 shadow-xs hover:border-slate-400 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-primary {
-  @apply inline-flex min-h-8 pointer-coarse:min-h-10 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3 py-1 text-sm font-semibold text-white shadow-xs hover:bg-brand-700 disabled:cursor-default disabled:opacity-40;
+  @apply inline-flex min-h-8 pointer-coarse:min-h-10 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-brand-button bg-brand-button px-3 py-1 text-sm font-semibold text-on-dark shadow-xs hover:bg-brand-button-hover disabled:cursor-default disabled:opacity-40;
 }
 @utility btn-danger {
   @apply inline-flex min-h-8 pointer-coarse:min-h-10 cursor-pointer whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-40;
@@ -48,16 +115,16 @@ body {
   @apply overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs;
 }
 @utility checkbox {
-  @apply size-4 shrink-0 cursor-pointer appearance-none rounded border border-slate-300 bg-white bg-center bg-no-repeat checked:border-brand-600 checked:bg-brand-600 disabled:cursor-default disabled:opacity-50;
+  @apply size-4 shrink-0 cursor-pointer appearance-none rounded border border-slate-300 bg-white bg-center bg-no-repeat checked:border-brand-button checked:bg-brand-button disabled:cursor-default disabled:opacity-50;
   &:checked {
     background-image: var(--tick);
   }
 }
 @utility switch {
-  @apply relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-brand-600 disabled:cursor-default disabled:opacity-50;
+  @apply relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-brand-button disabled:cursor-default disabled:opacity-50;
   &::after {
     content: '';
-    @apply absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform;
+    @apply absolute top-0.5 left-0.5 size-4 rounded-full bg-on-dark transition-transform;
   }
   &:checked::after {
     @apply translate-x-4;
@@ -104,7 +171,7 @@ body {
     z-index: 5;
   }
   [data-pin] td.pinned-column {
-    background-color: white;
+    background-color: var(--color-white);
   }
   [data-pin] tr:hover > td.pinned-column,
   [data-pin] th.pinned-column {
@@ -124,7 +191,7 @@ body {
 
 [data-row-tone] {
   --row-accent: var(--color-slate-600);
-  --row-color: color-mix(in srgb, var(--row-accent) 7%, white);
+  --row-color: color-mix(in srgb, var(--row-accent) 7%, var(--color-white));
   background-color: var(--row-color);
 }
 
@@ -134,7 +201,7 @@ body {
 [data-row-tone="danger"] { --row-accent: var(--color-red-600); }
 
 [data-row-tone]:is(:hover, :focus-within) {
-  --row-color: color-mix(in srgb, var(--row-accent) 15%, white);
+  --row-color: color-mix(in srgb, var(--row-accent) 15%, var(--color-white));
 }
 
 [data-row-tone] > td.list-row-controls,
@@ -183,14 +250,14 @@ table[data-density="relaxed"] > tbody > .list-row > td {
     padding-left: 1.5rem;
   }
   blockquote {
-    border-left: 4px solid #cbd5e1;
+    border-left: 4px solid var(--color-slate-300);
     padding-left: 0.75rem;
-    color: #475569;
+    color: var(--color-slate-600);
   }
   pre {
     overflow-x: auto;
     border-radius: 0.375rem;
-    background: #f1f5f9;
+    background: var(--color-slate-100);
     padding: 0.75rem;
     font-size: 0.75rem;
     white-space: pre-wrap;
@@ -222,7 +289,7 @@ table[data-density="relaxed"] > tbody > .list-row > td {
   }
   code:not(pre code) {
     border-radius: 0.25rem;
-    background: #f1f5f9;
+    background: var(--color-slate-100);
     padding: 0.1rem 0.3rem;
     font-size: 0.8em;
   }
@@ -231,18 +298,18 @@ table[data-density="relaxed"] > tbody > .list-row > td {
   }
   hr {
     margin: 1rem 0;
-    border-color: #e2e8f0;
+    border-color: var(--color-slate-200);
   }
   table {
     border-collapse: collapse;
   }
   th,
   td {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-slate-200);
     padding: 0.25rem 0.6rem;
   }
   th {
-    background: #f8fafc;
+    background: var(--color-slate-50);
     font-weight: 600;
   }
 }
@@ -254,23 +321,11 @@ table[data-density="relaxed"] > tbody > .list-row > td {
 }
 
 .dashboard-chart {
-  --chart-series-1: var(--color-brand-600);
-  --chart-series-2: #2563eb;
-  --chart-series-3: #b45309;
-  --chart-series-4: #9333ea;
-  --chart-series-5: #be185d;
-  --chart-series-6: #475569;
-  --chart-grid: #cbd5e1;
-  @apply text-slate-600;
-
-  @media (prefers-color-scheme: dark) {
-    --chart-series-1: var(--color-brand-200);
-    --chart-series-2: #93c5fd;
-    --chart-series-3: #fcd34d;
-    --chart-series-4: #d8b4fe;
-    --chart-series-5: #f9a8d4;
-    --chart-series-6: #cbd5e1;
-    --chart-grid: #475569;
-    @apply border-slate-700 bg-slate-900 text-slate-200;
-  }
+  --chart-series-1: var(--panel-chart-1, var(--color-brand-500));
+  --chart-series-2: var(--panel-chart-2, light-dark(#2563eb, #93c5fd));
+  --chart-series-3: var(--panel-chart-3, light-dark(#b45309, #fcd34d));
+  --chart-series-4: var(--panel-chart-4, light-dark(#9333ea, #d8b4fe));
+  --chart-series-5: var(--panel-chart-5, light-dark(#be185d, #f9a8d4));
+  --chart-series-6: var(--panel-chart-6, light-dark(#475569, #cbd5e1));
+  --chart-grid: var(--color-slate-300);
 }

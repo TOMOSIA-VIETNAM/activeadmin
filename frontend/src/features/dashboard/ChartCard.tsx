@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import type { Chart as CardChart, Tone } from '../../api/api';
 import { chartColors } from './chartColors';
 import { locale, t } from '../../lib/i18n';
+import { useDark } from '../../lib/appearance';
 
 Chart.register(
   ArcElement, BarController, BarElement, CategoryScale, DoughnutController,
@@ -14,13 +15,21 @@ Chart.register(
 
 type Palette = { colors: string[]; text: string; grid: string };
 
-function readPalette(element: HTMLElement): Palette {
+function readPalette(element: HTMLCanvasElement, context: CanvasRenderingContext2D): Palette {
   const css = getComputedStyle(element);
-  return {
-    colors: Array.from({ length: 6 }, (_, i) => css.getPropertyValue(`--chart-series-${i + 1}`).trim()),
+  // Canvas resolves light-dark() and color-mix() for the current scheme.
+  function color(property: string) {
+    context.fillStyle = css.getPropertyValue(property).trim();
+    return String(context.fillStyle);
+  }
+  context.save();
+  const palette = {
+    colors: Array.from({ length: 6 }, (_, i) => color(`--chart-series-${i + 1}`)),
     text: css.color,
-    grid: css.getPropertyValue('--chart-grid').trim(),
+    grid: color('--chart-grid'),
   };
+  context.restore();
+  return palette;
 }
 
 function draw(canvas: HTMLCanvasElement, { kind, labels, series }: CardChart, { colors, text, grid }: Palette, tones?: Record<string, Tone>) {
@@ -70,24 +79,14 @@ function draw(canvas: HTMLCanvasElement, { kind, labels, series }: CardChart, { 
 export default function ChartCard({ chart, colors, label, empty }: { chart: CardChart; colors?: Record<string, Tone>; label: string; empty: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const language = locale();
+  const dark = useDark();
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !element.getContext('2d')) return;
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    let plot = draw(element, chart, readPalette(element), colors);
-
-    function redraw() {
-      if (!element) return;
-      plot.destroy();
-      plot = draw(element, chart, readPalette(element), colors);
-    }
-
-    scheme.addEventListener('change', redraw);
-    return () => {
-      scheme.removeEventListener('change', redraw);
-      plot.destroy();
-    };
-  }, [chart, colors, language]);
+    const context = element?.getContext('2d');
+    if (!element || !context) return;
+    const plot = draw(element, chart, readPalette(element, context), colors);
+    return () => plot.destroy();
+  }, [chart, colors, language, dark]);
 
   if (chart.labels.length === 0) return <p className="mt-2 text-sm">{empty}</p>;
   const circular = chart.kind === 'pie' || chart.kind === 'donut';
