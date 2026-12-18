@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import KeyHint from '../../components/KeyHint';
 import { endpoint, type Id, type List, request, type Resource } from '../../api/api';
 import { around, movedUp, remember, type Step, type Trail } from '../list/browse';
 import { t } from '../../lib/i18n';
@@ -64,32 +65,18 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
     }
   };
 
-  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
-  keys.current = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
-    if (typing || document.querySelector('dialog[open]')) return;
-    const key = e.key.toLowerCase();
-    if (key === 'j') move(here?.after, true);
-    if (key === 'k') move(here?.before, false);
-  };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => keys.current(e);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
   if (!here) return null;
   const button = (step: Step, forward: boolean, label: string, mark: string) => (
     <button
       type="button"
+      data-hotkey={forward ? 'next_record' : 'previous_record'}
       className="btn px-3"
       title={label}
       aria-label={label}
       disabled={!step || busy}
       onClick={() => move(step, forward)}
     >
-      {mark}
+      {mark} <KeyHint action={forward ? 'next_record' : 'previous_record'} />
     </button>
   );
   return (

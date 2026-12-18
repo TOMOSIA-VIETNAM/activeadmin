@@ -82,6 +82,17 @@ app:
   page_not_drawn: Chưa có script nào vẽ trang này.
   loading: Đang tải…
   no_resources: Chưa có resource nào.
+hotkeys:
+  next_record: Bản ghi tiếp theo
+  previous_record: Bản ghi trước
+  help: Phím tắt
+  search: Tìm trong danh sách hoặc trang quản trị
+  global_search: Tìm trong trang quản trị
+  create: Tạo bản ghi
+  edit: Sửa bản ghi
+  save: Lưu hoặc xác nhận
+  save_alternate: Lưu hoặc xác nhận
+  theme: Đổi giao diện
 theme:
   label: Giao diện
   light: Sáng

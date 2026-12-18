@@ -818,9 +818,22 @@ fn check_face(face: &Face, hotkeys: &mut HashSet<String>) -> Result<(), String> 
     }
     if let Some(hotkey) = &face.hotkey {
         check_hotkey(hotkey)?;
-        if !hotkeys.insert(hotkey.clone()) {
+        if hotkeys.contains(hotkey) {
             return Err(format!("menu hotkey `{hotkey}` is used twice"));
         }
+        if let Some(other) = hotkeys.iter().find(|other| {
+            other
+                .strip_prefix(hotkey)
+                .is_some_and(|tail| tail.starts_with(' '))
+                || hotkey
+                    .strip_prefix(other.as_str())
+                    .is_some_and(|tail| tail.starts_with(' '))
+        }) {
+            return Err(format!(
+                "menu hotkeys `{hotkey}` and `{other}` share a prefix"
+            ));
+        }
+        hotkeys.insert(hotkey.clone());
     }
     Ok(())
 }

@@ -452,6 +452,7 @@ pub(super) async fn meta(
     };
     let mut body = json!({
         "mfa": two_step,
+        "hotkeys": state.station.hotkeys,
         "roles": super::roles::manages(&state, &admin.pid).await,
         "status_page": state.station.shows_status(&state.ctx, &admin.pid, staff_role).await,
         "staff_role": staff_role,

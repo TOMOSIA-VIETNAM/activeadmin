@@ -1,3 +1,4 @@
+import KeyHint from '../../components/KeyHint';
 import { ResourceCards } from '../dashboard/Dashboard';
 import PageTitle from '../../components/PageTitle';
 import Icon from '../../components/Icon';
@@ -180,9 +181,9 @@ export default function Show({ resource, resources, id, query, onError }: Props)
                   {t('actions.duplicate')}
                 </a>
               )}
-              {can?.update && <a href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
+              {can?.update && <a data-hotkey="edit" href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
                 <Icon name="edit" />
-                {t('actions.edit')}
+                {t('actions.edit')} <KeyHint action="edit" />
               </a>}
             </>
           )}

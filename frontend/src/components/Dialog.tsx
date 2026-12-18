@@ -1,5 +1,6 @@
 import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '../lib/i18n';
+import KeyHint from './KeyHint';
 
 type Props = {
   title: string;
@@ -71,7 +72,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
         {children}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onCancel}>{t(submit ? 'actions.cancel' : 'actions.close')}</button>
-          {submit && <button type="submit" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit}</button>}
+          {submit && <button type="submit" data-hotkey="save" className={danger ? 'btn-danger' : 'btn-primary'} disabled={submitDisabled}>{submit} <KeyHint action="save" /></button>}
         </div>
       </form>}
     </dialog>

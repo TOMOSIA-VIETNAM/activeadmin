@@ -1,3 +1,4 @@
+import KeyHint from '../../components/KeyHint';
 import { type ActionParent, type NoticeContent, type Resource } from '../../api/api';
 import Actions from '../actions/Actions';
 import Icon from '../../components/Icon';
@@ -86,9 +87,9 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
         )}
         {relatedAction}
         {canAdd && (
-          <a href={newPage} className="btn-primary">
+          <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">
             <Icon name="plus" />
-            {t('actions.new')}
+            {t('actions.new')} {!related && <KeyHint action="create" />}
           </a>
         )}
       </div>

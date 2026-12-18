@@ -395,6 +395,43 @@ for dashboard cards. Translate the resource card title under
 The page APIs include cards when requested with `cards=1`. Index returns
 `cards` and Show returns `_cards`.
 
+## Keyboard shortcuts
+
+Press `?` or use **Keyboard shortcuts** in the header to see the shortcuts
+available on the current page, including the visible menu commands.
+
+| Key | Action |
+| --- | --- |
+| `/` | Focus list search, or open global search if the page has no list search |
+| `Mod+K` | Open global search |
+| `N` | Create a record from Index when allowed |
+| `E` | Edit the record from Show when allowed |
+| `J` and `K` | Open the next or previous record in the current list |
+| `Mod+Enter` or `Mod+S` | Use the visible Save or dialog confirmation button |
+| `Shift+T` | Cycle the scheme when theme switching is available |
+| `Esc` | Close the active dialog |
+
+`Mod` is Command on macOS or Control. Plain shortcuts pause while typing.
+A modal takes priority over the page underneath. Existing menu sequences such
+as `g p` remain available from the page.
+
+```rust,ignore
+use stationmaster::{Hotkeys, Station};
+
+Station::new("Shop").hotkeys(
+    Hotkeys::new()
+        .bind("create", Some("Shift+n"))
+        .bind("theme", None)
+        .badges(false),
+)
+```
+
+Use `.enabled(false)` to turn off shortcut handling and badges. To rebind one
+built-in shortcut, use `help`, `search`, `global_search`, `create`, `edit`,
+`save`, `save_alternate` `theme`, `next_record` or `previous_record`. Chords use lowercase letters, digits,
+`/`, `?`, or modified `Enter`. Show a modifier with `Mod+`, `Alt+`, or `Shift+` with a letter. Mount refuses unknown actions, invalid chords and conflicts with
+other bindings or menu sequence prefixes.
+
 ## Appearance
 
 Use `Station::appearance` to set the scheme and brand. `Appearance::auto()`
