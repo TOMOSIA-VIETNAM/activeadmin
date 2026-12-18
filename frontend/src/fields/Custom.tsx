@@ -26,6 +26,11 @@ export type ListViewComponent = {
   }) => void | (() => void);
 };
 
+/** What an app registers with `stationmaster.card(key, ...)`. */
+export type CardComponent = {
+  render: (el: HTMLElement, value: unknown, info: { label: string; locale: string; range?: string }) => void | (() => void);
+};
+
 declare global {
   interface Window {
     stationmaster?: {
@@ -33,6 +38,7 @@ declare global {
       pages: Record<string, PageComponent>;
       slots?: Record<string, { render: (el: HTMLElement, subject: unknown, info: { resource: string; place: string }) => void | (() => void) }>;
       views?: Record<string, ListViewComponent>;
+      cards?: Record<string, CardComponent>;
     };
   }
 }

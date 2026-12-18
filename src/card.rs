@@ -1,4 +1,4 @@
-//! Cards on dashboards and resource pages: numbers, charts and records.
+//! Cards on dashboards and resource pages.
 
 mod chart;
 mod loading;
@@ -32,6 +32,7 @@ pub(crate) enum Source {
     Value(Arc<ValueLoad>),
     ResourceValue(Arc<resource::ResourceLoad>),
     DashboardValue(Arc<loading::DashboardLoad>),
+    Custom(Arc<loading::DashboardLoad>),
     Bars(Arc<BarsLoad>),
     Chart(Arc<ChartLoad>),
     Table(TableCard),
@@ -57,6 +58,7 @@ pub struct Card {
     pub(crate) key: String,
     pub(crate) label: String,
     pub(crate) source: Source,
+    pub(crate) component: Option<String>,
     pub(crate) link_resource: Option<String>,
     pub(crate) density: Option<Density>,
     pub(crate) empty_message: Option<String>,
@@ -147,6 +149,7 @@ impl Card {
             key: key.to_string(),
             label: label.to_string(),
             source,
+            component: None,
             link_resource: None,
             density: None,
             empty_message: None,

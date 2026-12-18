@@ -175,6 +175,7 @@ configuration:
   closed_resources_warning: "Số resource bị đóng vì chưa có rule authorize: %{count}. Tên của chúng có trong log của server."
   history_warning: "Chưa cấu hình lịch sử bản ghi."
 dashboard:
+  custom_card_unavailable: Không thể hiển thị thẻ tùy chỉnh này.
   refresh_all: "Làm mới tất cả"
   refresh_card: "Làm mới"
   refresh_labeled: "Làm mới %{label}"
