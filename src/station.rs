@@ -54,6 +54,7 @@ impl TryFrom<&str> for Density {
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) hotkeys: crate::Hotkeys,
     pub(crate) appearance: crate::Appearance,
     pub(crate) editor: Option<crate::Editor>,
     pub(crate) click_row_to_view: bool,
@@ -138,6 +139,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            hotkeys: crate::Hotkeys::default(),
             appearance: crate::Appearance::light(),
             editor: None,
             click_row_to_view: false,

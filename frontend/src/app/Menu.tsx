@@ -1,4 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import KeyHint from '../components/KeyHint';
+import { keyChord, shortcutModal, typingIn } from '../lib/hotkeys';
 import { type MenuRef, type MenuSection, type Meta, type NoticeContent } from '../api/api';
 import Icon, { MenuIcon } from '../components/Icon';
 import Tip from '../components/Tip';
@@ -101,13 +103,13 @@ function grouped(meta: Meta) {
   return [...groups];
 }
 
-type Shortcut = { keys: string; href?: string; external?: boolean; action?: { resource: string; key: string } };
+type Shortcut = { keys: string; label: string; href?: string; external?: boolean; action?: { resource: string; key: string } };
 
-function shortcutsOf(meta: Meta): Shortcut[] {
+export function shortcutsOf(meta: Meta): Shortcut[] {
   const found: Shortcut[] = [];
   const take = (item: Entry | undefined) => {
     if (!item) return;
-    if (item.hotkey) found.push({ keys: item.hotkey, href: item.href || undefined, external: item.external, action: item.action });
+    if (item.hotkey) found.push({ keys: item.hotkey, label: item.label, href: item.href || undefined, external: item.external, action: item.action });
     item.children?.forEach(take);
   };
   const walk = (items: MenuRef[]) => {
@@ -137,14 +139,12 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
     rememberList(FOLDED, next);
   };
   useEffect(() => {
+    if (meta.hotkeys?.enabled === false) return;
     let pending: string[] = [];
     let timer = 0;
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target;
-      const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (!/^[a-z0-9]$/.test(key)) {
+      const key = keyChord(event);
+      if (!key || !/^[a-z0-9]$/.test(key) || typingIn(event.target) || shortcutModal()) {
         pending = [];
         return;
       }
@@ -187,7 +187,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
           </span>
         )}
         <span className={narrow ? 'md:sr-only' : undefined}>{label}{external && <span aria-hidden="true"> ↗</span>}</span>
-        {hotkey && <kbd className={`ml-auto text-[10px] text-slate-400 ${narrow ? 'md:hidden' : ''}`}>{hotkey}</kbd>}
+        <KeyHint menu={hotkey} className={`ml-auto text-slate-500 ${narrow ? 'md:hidden' : ''}`} />
       </a>
     </Tip>
   );
@@ -199,7 +199,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
         className={`${link} w-full cursor-pointer text-left ${narrow ? 'md:justify-center md:px-0' : ''}`}>
         {(icons || narrow) && <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center">{picture}</span>}
         <span className={narrow ? 'md:sr-only' : undefined}>{item.label}</span>
-        {item.hotkey && <kbd className={`ml-auto text-[10px] text-slate-400 ${narrow ? 'md:hidden' : ''}`}>{item.hotkey}</kbd>}
+        <KeyHint menu={item.hotkey} className={`ml-auto text-slate-500 ${narrow ? 'md:hidden' : ''}`} />
       </button>
     ) : entry(item.href, item.label, picture, item.external, item.hotkey);
     if (!item.children?.length) return row;

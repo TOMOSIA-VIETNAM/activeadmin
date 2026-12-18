@@ -11,6 +11,7 @@ export default function ThemeSwitcher() {
     <label className="flex items-center gap-2 text-sm">
       {label}
       <select
+        data-hotkey="theme"
         className="input min-w-0"
         value={scheme}
         onChange={(event) => chooseScheme(event.target.value as Scheme)}

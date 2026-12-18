@@ -82,6 +82,17 @@ app:
   page_not_drawn: No script draws this page.
   loading: Loading…
   no_resources: No resources yet.
+hotkeys:
+  next_record: Next record
+  previous_record: Previous record
+  help: Keyboard shortcuts
+  search: Search this list or the panel
+  global_search: Search the panel
+  create: Create a record
+  edit: Edit the record
+  save: Save or confirm
+  save_alternate: Save or confirm
+  theme: Switch theme
 theme:
   label: Theme
   light: Light

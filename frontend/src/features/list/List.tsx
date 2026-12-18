@@ -1,3 +1,4 @@
+import KeyHint from '../../components/KeyHint';
 import { type ChangeEvent, lazy, Suspense, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import PageTitle from '../../components/PageTitle';
 import useConfirm from '../../components/useConfirm';
@@ -643,7 +644,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           {narrowed ? (
             <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
           ) : (
-            canAdd && <a href={newPage} className="btn-primary">{t('actions.new')}</a>
+            canAdd && <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">{t('actions.new')} {!related && <KeyHint action="create" />}</a>
           )}
         </div>
       )}
@@ -719,6 +720,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                 <input
                   className="input pl-8"
                   type="search"
+                  data-hotkey="search"
                   aria-label={t('list.search')}
                   placeholder={`${t('list.search')}…`}
                   value={search}

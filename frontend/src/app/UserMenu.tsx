@@ -1,5 +1,6 @@
 import { type ToggleEvent, useId, useRef, useState } from 'react';
 import type { MenuRef, Meta } from '../api/api';
+import KeyHint from '../components/KeyHint';
 import Icon, { MenuIcon } from '../components/Icon';
 import { chooseLocale, locale, locales, t } from '../lib/i18n';
 import { mayLeave } from './route';
@@ -78,7 +79,7 @@ export default function UserMenu({ user, avatar, staffRole, links = [], onSignOu
               >
                 {link.icon && <span className={link.color ? ICON_TONE[link.color] : undefined}><MenuIcon icon={link.icon} /></span>}
                 <span className="flex-1">{link.label}{link.external && <span aria-hidden="true"> ↗</span>}</span>
-                {link.hotkey && <kbd className="text-[10px] text-slate-400">{link.hotkey}</kbd>}
+                <KeyHint menu={link.hotkey} className="text-slate-500" />
               </a>
             ))}
           </div>

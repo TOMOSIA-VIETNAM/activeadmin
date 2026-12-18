@@ -345,9 +345,6 @@ impl Station {
     }
 
     fn check_menu(&self) -> Result<()> {
-        if self.menu.is_none() && self.profile_menu.is_none() && self.header_menu.is_none() {
-            return Ok(());
-        }
         let resources = self
             .resources
             .iter()
@@ -386,7 +383,9 @@ impl Station {
             menu.check("header", &mut hotkeys)
                 .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         }
-        Ok(())
+        self.hotkeys
+            .check(&hotkeys)
+            .map_err(|error| Error::Message(format!("admin station: {error}")))
     }
 
     fn check_roles(&self) -> Result<()> {

@@ -1,3 +1,4 @@
+import KeyHint from '../../components/KeyHint';
 import Callouts from '../../components/Callouts';
 import PageTitle from '../../components/PageTitle';
 import Dialog from '../../components/Dialog';
@@ -227,20 +228,6 @@ export default function Form({ resource, resources, query, id, start, onError, e
   unsaved.current = () => !done.current && (nested.payload.length > 0
     || (!!opened.current && !!values && differs(opened.current, values)));
   useEffect(() => embedded ? undefined : guard(() => unsaved.current()), [!!embedded]);
-
-  const saveButton = useRef<HTMLButtonElement>(null);
-  // ⌘S / Ctrl S saves, in place of the browser saving the page.
-  useEffect(() => {
-    if (embedded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
-      e.preventDefault();
-      // Not from under a dialog. A click does nothing while Save is disabled.
-      if (!e.repeat && !document.querySelector('dialog[open]')) saveButton.current?.click();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
 
   const show = (row: Row) => {
     setSaved(row);
@@ -578,8 +565,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
             {embedded ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
               : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button ref={saveButton} type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
-              {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')}
+            <button data-hotkey="save" type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
+              {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')} <KeyHint action="save" />
             </button>
             {resource.drafts?.can_publish && (
               <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>

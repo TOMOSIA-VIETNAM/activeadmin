@@ -24,7 +24,9 @@ import { setNoticeTimeout } from '../lib/noticeTimeout';
 import { recall, remember } from '../lib/stored';
 import List from '../features/list/List';
 import Login from '../pages/Login';
-import Menu from './Menu';
+import Menu, { shortcutsOf } from './Menu';
+import HotkeyPanel from './HotkeyPanel';
+import KeyHint, { HotkeySettings } from '../components/KeyHint';
 import Notice from '../components/Notice';
 import JobsPanel from '../components/JobsPanel';
 import UndoToasts from '../components/UndoToasts';
@@ -221,6 +223,7 @@ export default function App() {
     at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : resource ? href(resource.name) : '';
 
   return (
+    <HotkeySettings.Provider value={meta.hotkeys}>
     <div className="min-h-screen md:flex">
       <aside className={`flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:overflow-y-auto md:border-b-0 md:border-r ${narrow ? 'md:w-14 md:px-2' : 'md:w-56'}`}>
         <div className={`mb-4 flex items-center justify-between gap-3 md:mb-3 ${narrow ? 'md:flex-col md:gap-2' : ''}`}>
@@ -281,11 +284,12 @@ export default function App() {
                     target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}
                     aria-description={item.external ? t('values.opens_new_tab') : undefined}>
                     {item.label}{item.external && <span aria-hidden="true"> ↗</span>}
-                    {item.hotkey && <kbd className="ml-1 text-[10px] text-slate-400">{item.hotkey}</kbd>}
+                    <KeyHint menu={item.hotkey} className="text-slate-500" />
                   </a>
                 ))}
               </div>
             )}
+            <HotkeyPanel menu={shortcutsOf(meta)} />
             <ThemeSwitcher />
             <UserMenu
               user={meta.user}
@@ -309,5 +313,6 @@ export default function App() {
         </div>
       </main>
     </div>
+    </HotkeySettings.Provider>
   );
 }
