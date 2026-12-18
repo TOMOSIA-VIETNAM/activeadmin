@@ -45,10 +45,17 @@ impl Station {
         self.check_roles()?;
         let mut names = HashSet::new();
         for resource in &self.resources {
-            if self.status_page.is_some() && resource.name == "status" {
-                return Err(Error::Message(
-                    "admin resource `status` conflicts with `Station::status_page`".into(),
-                ));
+            if resource.name == "status" {
+                let declaration = if self.status_page.is_some() {
+                    Some("status_page")
+                } else {
+                    self.staff_role.as_ref().map(|_| "staff_role")
+                };
+                if let Some(declaration) = declaration {
+                    return Err(Error::Message(format!(
+                        "admin resource `status` conflicts with `Station::{declaration}`"
+                    )));
+                }
             }
             if RESERVED.contains(&resource.name.as_str()) {
                 return Err(Error::Message(format!(

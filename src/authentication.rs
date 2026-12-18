@@ -97,7 +97,7 @@ impl Station {
     }
 }
 
-fn local_path(path: &str) -> bool {
+pub(crate) fn local_path(path: &str) -> bool {
     path.starts_with('/')
         && !path.starts_with("//")
         && !path.contains(['\\', '#'])

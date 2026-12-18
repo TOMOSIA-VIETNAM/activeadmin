@@ -29,6 +29,7 @@ tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 - [Host-app sign-in](docs/getting-started.md#use-the-apps-own-sign-in) for cookie sessions and SSO
 - Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants)
 - Breadcrumbs for records, related records and custom pages
+- [Account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles)
 - [Configuration status for maintainers](docs/customization.md#configuration-status)
 - Dashboard metrics with period comparisons, line, area, column, stacked, pie and
   donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),

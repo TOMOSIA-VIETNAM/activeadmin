@@ -12,6 +12,7 @@ type Configuration = {
   storage: 'default' | 'local' | 'external';
   history: boolean;
   warnings: string[];
+  diagnostics?: { environment: string; database: string };
 };
 
 export default function StatusPage({ onError }: { onError: (error: unknown) => void }) {
@@ -52,6 +53,12 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
               <dt className="text-slate-600">{t('configuration.storage')}</dt><dd>{t(`configuration.storage_${snapshot.storage}`)}</dd>
               <dt className="text-slate-600">{t('configuration.history')}</dt>
               <dd>{t(snapshot.history ? 'configuration.configured' : 'configuration.unconfigured')}</dd>
+              {snapshot.diagnostics && (
+                <>
+                  <dt className="text-slate-600">{t('configuration.environment')}</dt><dd>{snapshot.diagnostics.environment}</dd>
+                  <dt className="text-slate-600">{t('configuration.database_backend')}</dt><dd>{snapshot.diagnostics.database}</dd>
+                </>
+              )}
             </dl>
           </section>
           <section className="card p-4">

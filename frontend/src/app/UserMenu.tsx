@@ -1,7 +1,6 @@
-import { type ToggleEvent, useId, useRef } from 'react';
-import type { MenuRef } from '../api/api';
+import { type ToggleEvent, useId, useRef, useState } from 'react';
+import type { MenuRef, Meta } from '../api/api';
 import Icon, { MenuIcon } from '../components/Icon';
-import Tip from '../components/Tip';
 import { chooseLocale, locale, locales, t } from '../lib/i18n';
 import { mayLeave } from './route';
 import { ICON_TONE } from './menuTone';
@@ -9,7 +8,8 @@ import { ICON_TONE } from './menuTone';
 type Props = {
   /** Who is signed in, if the app says. */
   user: string | null;
-  narrow?: boolean;
+  avatar?: string | null;
+  staffRole?: Meta['staff_role'];
   /** Links the app added above the language and sign-out. */
   links?: MenuRef[];
   onSignOut: () => void;
@@ -20,43 +20,50 @@ type Props = {
 const item =
   'flex min-h-8 pointer-coarse:min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-sm text-slate-700 hover:bg-slate-100';
 
-/** The signed-in user at the foot of the sidebar; language and sign-out drop from it. */
-export default function UserMenu({ user, narrow, links = [], onSignOut, onTwoStep }: Props) {
+/** The signed-in user's account menu in the header. */
+export default function UserMenu({ user, avatar, staffRole, links = [], onSignOut, onTwoStep }: Props) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const name = user ?? t('app.account');
+  const [failedAvatar, setFailedAvatar] = useState<string>();
 
-  // Above the button; beside it when the sidebar is only icons.
+  // Align the popup to the button's end and keep it within the viewport.
   const place = (event: ToggleEvent) => {
     const at = button.current?.getBoundingClientRect();
     const box = menu.current;
     if (event.newState !== 'open' || !at || !box) return;
-    const beside = narrow && window.matchMedia('(min-width: 48rem)').matches;
-    box.style.top = `${Math.max(8, (beside ? at.bottom : at.top - 4) - box.offsetHeight)}px`;
-    box.style.left = `${beside ? at.right + 8 : at.left}px`;
+    const below = at.bottom + 4;
+    const top = below + box.offsetHeight <= innerHeight - 8 ? below : at.top - box.offsetHeight - 4;
+    box.style.top = `${Math.max(8, top)}px`;
+    box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
   };
 
   return (
     <>
-      <Tip text={narrow ? name : undefined} side="right" className="flex flex-col">
-        <button
-          ref={button}
-          type="button"
-          popoverTarget={id}
-          className={`flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm text-slate-700 hover:bg-slate-100 ${narrow ? 'md:justify-center md:px-0' : ''}`}
-        >
-          <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+      <button
+        ref={button}
+        type="button"
+        popoverTarget={id}
+        className="flex min-h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-100 sm:max-w-xs"
+      >
+        {avatar && failedAvatar !== avatar ? (
+          <img src={avatar} width={32} height={32} alt="" referrerPolicy="no-referrer"
+            className="size-8 shrink-0 rounded-full object-cover" onError={() => setFailedAvatar(avatar)} />
+        ) : (
+          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
             {[...name][0]?.toUpperCase()}
           </span>
-          <span className={`min-w-0 flex-1 truncate font-medium ${narrow ? 'md:sr-only' : ''}`}>{name}</span>
-          <span className={`text-slate-400 ${narrow ? 'md:hidden' : ''}`}>
-            <Icon name="chevrons" />
-          </span>
-        </button>
-      </Tip>
-      <div ref={menu} id={id} popover="auto" onToggle={place} className="popup fixed inset-auto m-0 w-56 rounded-lg p-1">
-        <p className="truncate border-b border-slate-100 px-2.5 pb-1.5 pt-1 text-sm font-medium text-slate-900">{name}</p>
+        )}
+        <span className="min-w-0 truncate font-medium">{name}</span>
+        <span className="shrink-0 text-slate-400"><Icon name="chevrons" /></span>
+      </button>
+      <div ref={menu} id={id} popover="auto" onToggle={place}
+        className="popup fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 overflow-y-auto rounded-lg p-1">
+        <div className="border-b border-slate-100 px-2.5 pb-1.5 pt-1 text-sm">
+          <p className="break-words font-medium text-slate-900">{name}</p>
+          {staffRole && <p className="text-xs text-slate-500">{t(`app.staff_${staffRole}`)}</p>}
+        </div>
         {links.length > 0 && (
           <div className="border-b border-slate-100 py-1">
             {links.map((link) => (

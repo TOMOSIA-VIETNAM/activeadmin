@@ -395,10 +395,46 @@ for dashboard cards. Translate the resource card title under
 The page APIs include cards when requested with `cards=1`. Index returns
 `cards` and Show returns `_cards`.
 
+## Account profiles and staff roles
+
+The header's account menu shows the signed-in person's name and avatar.
+Supply a profile lookup and use the existing profile menu for app links.
+
+```rust,ignore
+use stationmaster::{MenuBar, MenuTarget, Profile, StaffRole, Station};
+
+Station::new("Shop")
+    .user_profile(|app, pid| async move {
+        let person = users::find_by_pid(&app.db, &pid).await?;
+        Some(Profile { name: person.name, avatar: person.avatar_url })
+    })
+    .profile_menu(MenuBar::new().link("Edit profile", "/account", MenuTarget::Here))
+    .staff_role(|app, pid| async move {
+        match users::staff_role(&app.db, &pid).await {
+            Some("developer") => Some(StaffRole::Developer),
+            Some("admin") => Some(StaffRole::Admin),
+            _ => None,
+        }
+    })
+```
+
+Both lookups receive the mount context and the authenticated PID, including
+on tenant panels. For an unknown profile or blank name, the panel uses
+`user_name` and then the translated account label. Supply a same-origin
+absolute path or an HTTP(S) avatar URL. The menu uses initials if the image is missing or fails to load. If you use strict CSP, allow your avatar host with
+`img-src`. Language selection, two-step setup, and sign-out are included
+according to the panel's configuration.
+
+The menu labels users with a staff role. Both roles can open
+[Configuration status](#configuration-status) after authorization. A
+developer also sees the environment name and database backend. An explicit
+`status_page` rule controls access if you declare one. Record and resource
+permissions continue to come from their usual rules.
+
 ## Configuration status
 
-Turn on the optional status page for maintainers with a rule that checks the
-signed-in user's PID. The viewer must also be allowed into the panel by
+Turn on the optional status page for staff or give it a rule that checks
+the signed-in user's PID. The viewer must also be allowed into the panel by
 `Station::authorize`.
 
 ```rust
@@ -416,8 +452,8 @@ category without configuration values. The storage category reflects
 Loco configuration. Apps that replace the storage driver at runtime should
 verify that override in their host app.
 
-If enabled, the page owns the `status` path. Mount rejects a resource called
-`status` when that would collide.
+When `status_page` or `staff_role` is configured, the page owns the
+`status` path. Mount rejects a resource with that name.
 
 ## Your own pages
 
