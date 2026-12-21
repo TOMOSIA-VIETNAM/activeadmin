@@ -136,7 +136,9 @@ impl Station {
         }
         if let Some(name) = self
             .menu
-            .iter()
+            .as_ref()
+            .or(self.menu_extension.as_ref())
+            .into_iter()
             .flat_map(|menu| menu.entries())
             .find_map(|entry| match entry {
                 MenuEntry::Section(section) => unknown_section_icon(section),
@@ -465,7 +467,7 @@ impl Station {
             );
         }
         let mut hotkeys = HashSet::new();
-        if let Some(menu) = &self.menu {
+        if let Some(menu) = self.menu.as_ref().or(self.menu_extension.as_ref()) {
             menu.check(&resources, &pages, &dashboards, &actions, &mut hotkeys)
                 .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         }
@@ -604,17 +606,8 @@ impl Station {
     /// A field that names a component has a script to draw it.
     fn check_components(&self, resource: &Resource) -> Result<(), String> {
         let actions = resource.actions.iter().flat_map(|a| &a.fields);
-        if let Some(field) = resource
-            .fields
-            .iter()
-            .chain(actions)
-            .find(|f| f.component.is_some() && self.scripts.is_empty())
-        {
-            return Err(format!(
-                "field `{}` names a component, but no script is \
-                 added with `Station::script`",
-                field.key
-            ));
+        for field in resource.fields.iter().chain(actions) {
+            self.check_field_component(field)?;
         }
         let mut offered = HashSet::new();
         for key in &resource.view_types {
@@ -640,17 +633,50 @@ impl Station {
         Ok(())
     }
 
+    fn check_field_component(&self, field: &crate::Field) -> Result<(), String> {
+        if let Some(name) = &field.component {
+            let registered = self
+                .plugins
+                .fields
+                .iter()
+                .any(|renderer| &renderer.key == name);
+            if !registered && field.registered_component {
+                let messages = &self.translations[&self.locales[0]];
+                return Err(messages.t(
+                    "plugins.missing_field",
+                    &[("field", &field.key), ("name", name)],
+                ));
+            }
+            if !registered && self.scripts.is_empty() {
+                return Err(format!(
+                    "field `{}` names a component, but no script is \
+                     added with `Station::script`",
+                    field.key
+                ));
+            }
+        }
+        for child in field.look.list.fields.iter().chain(&field.pivot_fields) {
+            self.check_field_component(child)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn check_view_types(&self) -> Result<()> {
-        if !self.view_types.is_empty() && self.scripts.is_empty() {
+        if self.scripts.is_empty()
+            && self.view_types.iter().any(|(key, _)| {
+                !self
+                    .plugins
+                    .views
+                    .iter()
+                    .any(|renderer| &renderer.key == key)
+            })
+        {
             return Err(Error::Message("admin view types require a script".into()));
         }
         let mut declared = HashSet::new();
         for (key, label) in &self.view_types {
-            let valid = key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-                && key.bytes().all(|c| {
-                    c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-'
-                })
-                && !matches!(key.as_str(), "table" | "grid" | "map");
+            let valid =
+                crate::plugin::valid_key(key) && !matches!(key.as_str(), "table" | "grid" | "map");
             if !valid || label.trim().is_empty() || !declared.insert(key) {
                 return Err(Error::Message(format!(
                     "admin view type `{key}`: expected a unique custom key and a label"

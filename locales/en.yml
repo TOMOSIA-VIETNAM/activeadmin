@@ -973,3 +973,10 @@ plurals:
     item_count:
       one: "%{count} item"
       other: "%{count} items"
+
+plugins:
+  invalid_name: "Plugin name %{name} must start with an ASCII lowercase letter and use only lowercase letters, digits, hyphens or underscores."
+  duplicate_name: "Plugin %{name} is installed more than once."
+  invalid_field: "Registered field %{name} needs a unique key and a renderer."
+  invalid_view: "Registered view %{name} needs a unique key and a renderer."
+  missing_field: "Field %{field} needs the registered component %{name}."

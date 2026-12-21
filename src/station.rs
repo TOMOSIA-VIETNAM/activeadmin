@@ -96,6 +96,7 @@ pub struct Station {
     pub(crate) pages: Vec<Page>,
     /// Set by [`Station::menu`]. Absent, the menu is built from each resource.
     pub(crate) menu: Option<Menu>,
+    pub(crate) menu_extension: Option<Menu>,
     /// Set by [`Station::profile_menu`].
     pub(crate) profile_menu: Option<MenuBar>,
     /// Set by [`Station::header_menu`].
@@ -103,6 +104,7 @@ pub struct Station {
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
+    pub(crate) plugins: crate::plugin::Plugins,
     pub(crate) view_types: Vec<(String, String)>,
     pub(crate) style: Option<String>,
     /// Set by [`Station::csp`].
@@ -176,10 +178,12 @@ impl Station {
             dashboards: Vec::new(),
             pages: Vec::new(),
             menu: None,
+            menu_extension: None,
             profile_menu: None,
             header_menu: None,
             breadcrumbs: None,
             scripts: Vec::new(),
+            plugins: crate::plugin::Plugins::default(),
             view_types: Vec::new(),
             style: None,
             csp: None,
@@ -969,6 +973,16 @@ impl Station {
                     .collect();
             }
         }
+        for locale in &self.locales {
+            let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
+            self.translations.insert(locale.clone(), Arc::new(messages));
+        }
+        self.check_plugins()?;
+        if let Some(menu) = &mut self.menu {
+            if let Some(extension) = self.menu_extension.take() {
+                menu.append(extension);
+            }
+        }
         self.check_view_types()?;
         self.check_declarations()?;
         self.check_authentication(ctx)?;
@@ -996,10 +1010,6 @@ impl Station {
             for resource in &mut self.resources {
                 resource.follow_roles(roles);
             }
-        }
-        for locale in &self.locales {
-            let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
-            self.translations.insert(locale.clone(), Arc::new(messages));
         }
         self.check_path()?;
         self.check_layout()?;
@@ -1037,22 +1047,23 @@ impl Station {
     }
 
     fn check_style(&self) -> Result<()> {
-        let Some(css) = &self.style else {
-            return Ok(());
-        };
         let messages = &self.translations[&self.locales[0]];
         let report = |key, args: &[(&str, &str)]| {
             Error::Message(format!("admin station: `style`: {}", messages.t(key, args)))
         };
-        if css.trim().is_empty() {
-            return Err(report("errors.custom_style_empty", &[]));
+        for css in self.plugins.styles.iter().chain(self.style.iter()) {
+            if css.trim().is_empty() {
+                return Err(report("errors.custom_style_empty", &[]));
+            }
+            lightningcss::stylesheet::StyleSheet::parse(css, Default::default()).map_err(
+                |error| {
+                    report(
+                        "errors.custom_style_invalid",
+                        &[("reason", &error.to_string())],
+                    )
+                },
+            )?;
         }
-        lightningcss::stylesheet::StyleSheet::parse(css, Default::default()).map_err(|error| {
-            report(
-                "errors.custom_style_invalid",
-                &[("reason", &error.to_string())],
-            )
-        })?;
         Ok(())
     }
 

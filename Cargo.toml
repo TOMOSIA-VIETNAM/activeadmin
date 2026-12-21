@@ -8,7 +8,7 @@ description = "Declarative admin panel for Loco apps"
 repository = "https://github.com/tungnt1203/stationmaster"
 
 [workspace]
-members = ["cli"]
+members = ["cli", "examples/badge-plugin"]
 
 [features]
 testing = ["dep:tower"]

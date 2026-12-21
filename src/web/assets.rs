@@ -49,7 +49,7 @@ fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> R
 
 /// What the app's scripts call to register their components and pages.
 const REGISTRY: &str = "window.stationmaster = {
-  fields: {},
+  fields: Object.create(null),
   field(name, component) { this.fields[name] = component; },
   pages: {},
   page(key, page) { this.pages[key] = page; },
@@ -64,10 +64,21 @@ const REGISTRY: &str = "window.stationmaster = {
 
 /// The app's scripts, each in its own scope.
 pub(super) async fn custom(State(state): State<StationState>, request: HeaderMap) -> Response {
-    let scripts: String = state
-        .station
-        .scripts
+    let station = &state.station;
+    let registered = station
+        .plugins
+        .fields
         .iter()
+        .map(|renderer| renderer.script("field"))
+        .chain(
+            station
+                .plugins
+                .views
+                .iter()
+                .map(|renderer| renderer.script("view")),
+        );
+    let scripts: String = registered
+        .chain(station.scripts.iter().cloned())
         .map(|script| format!(";(() => {{\n{script}\n}})();\n"))
         .collect();
     let response = [(header::CONTENT_TYPE, JAVASCRIPT)].into_response();
@@ -83,7 +94,12 @@ pub(super) async fn style(
     State(state): State<StationState>,
     request: HeaderMap,
 ) -> Result<Response, Error> {
-    let mut css = state.station.style.clone().unwrap_or_default();
+    let mut css = String::new();
+    for style in &state.station.plugins.styles {
+        css.push_str(style);
+        css.push('\n');
+    }
+    css.push_str(state.station.style.as_deref().unwrap_or_default());
     css.push_str(&state.station.appearance.css());
     if css.is_empty() {
         return Err(Error::NotFound);
@@ -162,7 +178,7 @@ pub(super) async fn ui(
                 1,
             );
         }
-        if !state.station.scripts.is_empty() {
+        if !state.station.scripts.is_empty() || state.station.plugins.has_renderers() {
             // Deferred scripts run in order, so this one goes before the panel's.
             page = page.replacen(
                 "<head>",
@@ -170,7 +186,10 @@ pub(super) async fn ui(
                 1,
             );
         }
-        if state.station.style.is_some() || appearance.has_palette() {
+        if state.station.style.is_some()
+            || !state.station.plugins.styles.is_empty()
+            || appearance.has_palette()
+        {
             page = page.replacen(
                 "</head>",
                 &format!("<link rel=\"stylesheet\" href=\"{base}/custom.css\"></head>"),

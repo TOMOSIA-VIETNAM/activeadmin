@@ -178,6 +178,11 @@ impl Menu {
         self
     }
 
+    pub(crate) fn append(&mut self, other: Self) {
+        self.misplaced_visible |= other.misplaced_visible;
+        self.entries.extend(other.entries);
+    }
+
     pub(crate) fn entries(&self) -> impl Iterator<Item = MenuEntry<'_>> {
         self.entries.iter().map(MenuEntry::from)
     }

@@ -973,3 +973,10 @@ plurals:
     item_count:
       one: "%{count} mục"
       other: "%{count} mục"
+
+plugins:
+  invalid_name: "Tên plugin %{name} phải bắt đầu bằng chữ thường ASCII và chỉ chứa chữ thường, chữ số, dấu gạch ngang hoặc gạch dưới."
+  duplicate_name: "Plugin %{name} được cài nhiều lần."
+  invalid_field: "Field đăng ký %{name} cần khoá duy nhất và mã hiển thị."
+  invalid_view: "Kiểu hiển thị đăng ký %{name} cần khoá duy nhất và mã hiển thị."
+  missing_field: "Field %{field} cần component đã đăng ký %{name}."

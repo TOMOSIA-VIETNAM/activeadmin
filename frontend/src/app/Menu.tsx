@@ -118,7 +118,7 @@ export function shortcutsOf(meta: Meta): Shortcut[] {
       else take(resolve(meta, item));
     }
   };
-  for (const node of meta.menu ?? []) {
+  for (const node of meta.menu ?? meta.menu_extension ?? []) {
     if (isSection(node)) walk(node.items);
     else take(resolve(meta, node));
   }
@@ -173,9 +173,9 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
   const drawnIcon = (icon: string | null, color?: MenuRef['color']) =>
     icon ? <span className={color ? ICON_TONE[color] : undefined}><MenuIcon icon={icon} /></span> : null;
   const marked = (item: MenuRef): boolean => isGroup(item) ? item.items.some(marked) : Boolean(resolve(meta, item)?.icon);
-  const icons = meta.menu
-    ? meta.menu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : Boolean(resolve(meta, node)?.icon))
-    : [...meta.resources.filter((r) => r.in_menu), ...meta.pages, ...(meta.dashboards ?? [])].some((e) => e.icon);
+  const declaredMenu = meta.menu ?? meta.menu_extension ?? [];
+  const icons = declaredMenu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : Boolean(resolve(meta, node)?.icon))
+    || (!meta.menu && [...meta.resources.filter((r) => r.in_menu), ...meta.pages, ...(meta.dashboards ?? [])].some((e) => e.icon));
   const entry = (to: string, label: string, drawn: ReactNode, external = false, hotkey?: string) => (
     <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
       <a href={to} aria-current={here(to)} aria-description={external ? t('values.opens_new_tab') : undefined}
@@ -251,19 +251,19 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
     }
     return nodes;
   };
-  const declared = meta.menu ? meta.menu.flatMap((node): ReactNode[] => {
+  const declared = declaredMenu.flatMap((node): ReactNode[] => {
     if (!isSection(node)) {
       const item = resolve(meta, node);
       return item ? [draw(item)] : [];
     }
     if (!node.items.length) return [];
     return [folder(`menu:${node.key}`, node.label, node.collapsed, branch(node.items, node.key), node.icon, addresses(node.items))];
-  }) : undefined;
+  });
   return (
     <>
       <nav className="flex flex-col gap-3">
         {meta.dashboard && entry(href(), t('app.dashboard'), icons || narrow ? <Icon name="home" /> : null)}
-        {declared ?? grouped(meta).map(([key, { heading, members }]) => {
+        {!meta.menu && grouped(meta).map(([key, { heading, members }]) => {
           const open = narrow || !folded.includes(key) || members.some((e) => e.href === current);
           return (
             <div key={key} className={`flex flex-col gap-0.5 ${narrow ? 'md:border-t md:border-slate-200 md:pt-2' : ''}`}>
@@ -280,6 +280,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
             </div>
           );
         })}
+        {declared}
         {meta.status_page && entry(href('status'), t('configuration.title'), null)}
         {meta.audit_log && entry(href('_history'), t('audit.title'), icons || narrow ? <Icon name="file" /> : null)}
         {meta.roles && (
