@@ -15,7 +15,7 @@ export const datetime: Show = ({ field, value, large }) => {
   return (
     <time dateTime={instantOf(String(value)).toISOString()} title={exact}>
       {ago}
-      {large && <span className="ml-2 text-slate-400">({exact})</span>}
+      {large && <span className="ms-2 text-slate-400">({exact})</span>}
     </time>
   );
 };

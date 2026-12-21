@@ -62,7 +62,7 @@ export default function ListMap({ resource, rows }: { resource: Resource; rows: 
     <div className="space-y-1 border-b border-slate-200 p-3">
       <div className="relative isolate overflow-hidden rounded border border-slate-200">
         <div ref={element} className="h-72 w-full sm:h-96" role="region" aria-label={t('list.view_map')} />
-        <div className="absolute left-2 top-2 z-[401] flex gap-1">
+        <div className="absolute start-2 top-2 z-[401] flex gap-1">
           <button type="button" className="btn bg-white" aria-label={t('area.zoom_in')} onClick={() => instance.current?.zoomIn()}>+</button>
           <button type="button" className="btn bg-white" aria-label={t('area.zoom_out')} onClick={() => instance.current?.zoomOut()}>−</button>
         </div>

@@ -96,7 +96,7 @@ export default function Versions({ resource, record, id, version, canRestore, on
             </select>
           </label>
           {canRestore && (
-            <button type="button" className="btn ml-auto" disabled={restoring || from === undefined} onClick={restore}>
+            <button type="button" className="btn ms-auto" disabled={restoring || from === undefined} onClick={restore}>
               {t('versions.restore')}
             </button>
           )}

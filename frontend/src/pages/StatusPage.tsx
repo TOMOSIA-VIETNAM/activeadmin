@@ -75,7 +75,7 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
           {!!snapshot.warnings.length && (
             <section className="rounded-md border border-amber-200 bg-amber-50 p-4 text-amber-900 lg:col-span-2">
               <h2 className="mb-2 font-semibold">{t('configuration.warnings')}</h2>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
+              <ul className="list-disc space-y-1 ps-5 text-sm">
                 {snapshot.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
               </ul>
             </section>

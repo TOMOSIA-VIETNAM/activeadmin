@@ -75,7 +75,7 @@ export default function RepeaterInput({ field, value, onChange, errors = {}, onR
               </span>
               <button
                 type="button"
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left font-medium text-slate-700"
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-start font-medium text-slate-700"
                 aria-expanded={!shut}
                 onClick={() => setFolded((f) => (f.includes(it.id) ? f.filter((id) => id !== it.id) : [...f, it.id]))}
               >

@@ -69,7 +69,7 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
         <div className="mt-2 max-h-40 overflow-auto"><FeedbackMessages feedback={job.feedback} /></div>
       )}
       {job.failures.length > 0 && (
-        <ul className="mt-2 max-h-32 list-disc space-y-1 overflow-auto pl-5 text-red-300">
+        <ul className="mt-2 max-h-32 list-disc space-y-1 overflow-auto ps-5 text-red-300">
           {job.failures.map((f) => (
             <li key={f.batch}>{t('jobs.batch_failed', { batch: f.batch, count: f.count, message: f.message })}</li>
           ))}
@@ -86,7 +86,7 @@ export default function JobsPanel({ onError }: { onError: (e: unknown) => void }
   useEffect(() => void refresh(), []);
   if (!jobs.length) return null;
   return (
-    <section aria-label={t('jobs.title')} className="print:hidden fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm">
+    <section aria-label={t('jobs.title')} className="print:hidden fixed bottom-4 end-4 z-40 w-[calc(100%-2rem)] max-w-sm">
       <ul className="flex flex-col gap-2">
         {jobs.map((job) => (
           <Row key={job.id} job={job} onError={onError} />

@@ -17,7 +17,7 @@ export default function RecentActions({ items, empty }: { items: RecentAction[];
             </a>
             <p className="text-slate-500">
               {resource_label} · {knownActions.has(action) ? t(`history.${action}`, { action: label ?? '' }) : t('dashboard.recent_action_other')}
-              {times > 1 && <span className="ml-1 tabular-nums">×{times}</span>}
+              {times > 1 && <span className="ms-1 tabular-nums">×{times}</span>}
             </p>
           </div>
           <time dateTime={at} className="text-slate-500">{moment(at)}</time>

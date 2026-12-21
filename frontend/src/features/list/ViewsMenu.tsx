@@ -74,7 +74,7 @@ export default function ViewsMenu({ resource, onError }: Props) {
   return (
     <details className="relative">
       <summary className="btn cursor-pointer list-none">{t('views.title')}</summary>
-      <div className="absolute right-0 z-30 mt-1 w-72 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+      <div className="absolute end-0 z-30 mt-1 w-72 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
         {views?.length === 0 && <p className="px-1 py-1 text-sm text-slate-500">{t('views.none')}</p>}
         <ul className="max-h-64 overflow-y-auto">
           {views?.map((view) => (
@@ -94,9 +94,9 @@ export default function ViewsMenu({ resource, onError }: Props) {
                   }}
                 />
               ) : (
-                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm" onClick={() => open(view)}>
+                <button type="button" className="min-w-0 flex-1 truncate text-start text-sm" onClick={() => open(view)}>
                   {view.name}
-                  {view.shared && <span className="ml-1 text-xs text-slate-500">· {t('views.shared_tag')}</span>}
+                  {view.shared && <span className="ms-1 text-xs text-slate-500">· {t('views.shared_tag')}</span>}
                 </button>
               )}
               {view.mine && (

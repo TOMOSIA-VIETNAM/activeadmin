@@ -12,7 +12,7 @@ export default function Icon({ name }: { name: IconName }) {
       strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-4 shrink-0"
+      className={`size-4 shrink-0 ${name === 'back' || name === 'sidebar' || name === 'logout' ? 'rtl:-scale-x-100' : ''}`}
     >
       <path d={PATHS[name]} />
     </svg>

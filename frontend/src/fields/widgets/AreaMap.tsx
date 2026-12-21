@@ -72,7 +72,7 @@ export default function AreaMap({ polygons, draft, onPoint, tiles: provider }: P
     <div className="space-y-1">
       <div className="relative isolate overflow-hidden rounded border border-slate-200">
         <div ref={element} role="region" aria-label={t('area.map')} className={`h-64 w-full ${onPoint ? 'cursor-crosshair' : ''}`} />
-        <div className="absolute left-2 top-2 z-[401] flex gap-1">
+        <div className="absolute start-2 top-2 z-[401] flex gap-1">
           <button type="button" className="btn bg-white" aria-label={t('area.zoom_in')} onClick={() => instance.current?.zoomIn()}>+</button>
           <button type="button" className="btn bg-white" aria-label={t('area.zoom_out')} onClick={() => instance.current?.zoomOut()}>−</button>
         </div>

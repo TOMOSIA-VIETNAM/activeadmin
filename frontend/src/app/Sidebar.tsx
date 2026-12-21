@@ -3,7 +3,7 @@ import type { Meta, NoticeContent } from '../api/api';
 import Icon from '../components/Icon';
 import Mark from '../components/Mark';
 import Tip from '../components/Tip';
-import { t } from '../lib/i18n';
+import { rtl, t } from '../lib/i18n';
 import { panelBase } from '../lib/panelPath';
 import { savedSidebarWidth, sidebarLimit } from '../lib/sidebarWidth';
 import { recall, remember } from '../lib/stored';
@@ -59,7 +59,8 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const active = drag.current;
     if (active?.id !== event.pointerId) return;
-    active.width = clamp(Math.round(active.from + event.clientX - active.x));
+    const moved = (event.clientX - active.x) * (rtl() ? -1 : 1);
+    active.width = clamp(Math.round(active.from + moved));
     setPreview(active.width);
   };
   const finish = (event: PointerEvent<HTMLDivElement>, keep: boolean) => {
@@ -73,8 +74,8 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
   const resizeWithKey = (event: KeyboardEvent<HTMLDivElement>) => {
     let next: number;
     switch (event.key) {
-      case 'ArrowLeft': next = clamp(shown - 16); break;
-      case 'ArrowRight': next = clamp(shown + 16); break;
+      case 'ArrowLeft': next = clamp(shown + (rtl() ? 16 : -16)); break;
+      case 'ArrowRight': next = clamp(shown + (rtl() ? -16 : 16)); break;
       case 'Home': next = sidebar.min_width; break;
       case 'End': next = limit; break;
       default: return;
@@ -86,7 +87,7 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
   return (
     <aside
       id={sidebarId}
-      className={`relative shrink-0 border-b border-slate-200 bg-white md:sticky md:top-0 md:z-20 md:h-screen md:border-b-0 md:border-r print:hidden ${narrow ? 'md:w-14' : 'md:w-[var(--sidebar-width)]'}`}
+      className={`relative shrink-0 border-b border-slate-200 bg-white md:sticky md:top-0 md:z-20 md:h-screen md:border-b-0 md:border-e print:hidden ${narrow ? 'md:w-14' : 'md:w-[var(--sidebar-width)]'}`}
       style={{ '--sidebar-width': `${shown}px` } as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented && open && toggle.current?.offsetParent) {
@@ -120,7 +121,7 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
       {sidebar.resizable && !narrow && (
         <div role="separator" tabIndex={0} aria-orientation="vertical" aria-label={t('app.resize_sidebar')}
           aria-controls={sidebarId} aria-valuemin={sidebar.min_width} aria-valuemax={limit} aria-valuenow={shown}
-          className="group absolute inset-y-0 -right-1.5 hidden w-3 touch-none cursor-col-resize select-none md:block"
+          className="group absolute inset-y-0 -end-1.5 hidden w-3 touch-none cursor-col-resize select-none md:block"
           onPointerDown={start} onPointerMove={move} onPointerUp={(event) => finish(event, true)}
           onPointerCancel={(event) => finish(event, false)} onLostPointerCapture={(event) => finish(event, false)}
           onKeyDown={resizeWithKey}>

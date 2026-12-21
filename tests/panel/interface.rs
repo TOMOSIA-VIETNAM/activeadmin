@@ -10,6 +10,43 @@ use crate::support::{
 };
 
 #[tokio::test]
+async fn locale_describes_text_direction_and_the_calendar_catalog() {
+    let app = App {
+        router: Station::new("Test")
+            .locales(&["en", "vi", "ar-EG", "he-IL"])
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+    for (code, dir, open) in [
+        ("en", "ltr", "Open calendar"),
+        ("vi", "ltr", "Mở lịch"),
+        ("ar-EG", "rtl", "فتح التقويم"),
+        ("he-IL", "rtl", "פתיחת לוח השנה"),
+    ] {
+        let (status, body) = app
+            .send("GET", "/admin/api/locale", None, None, Some(code))
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["locale"], code);
+        assert_eq!(body["direction"], dir);
+        assert_eq!(body["messages"]["calendar.open"], open);
+        assert!(body["messages"]["plurals.values.item_count.other"].is_string());
+    }
+}
+
+#[tokio::test]
+async fn invalid_language_tags_stop_mount() {
+    let ctx = context().await;
+    for code in ["", "../en", "en_US", "en--US", "he/IL"] {
+        let err = Station::new("Test")
+            .locales(&["en", code])
+            .mount(Router::new(), &ctx)
+            .unwrap_err();
+        assert!(err.to_string().contains("Invalid locale code"), "{err}");
+    }
+}
+
+#[tokio::test]
 async fn answers_in_the_requested_language() {
     let app = App::new().await;
     let blank = Some(json!({}));

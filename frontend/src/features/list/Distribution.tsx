@@ -21,7 +21,7 @@ export function DistributionButton({ field, onOpen, labeled }: {
       aria-label={label}
       aria-haspopup="dialog"
       title={label}
-      className={labeled ? 'btn' : 'ml-1 inline-flex cursor-pointer rounded p-1 align-middle hover:text-brand-700 focus-visible:outline-brand-600'}
+      className={labeled ? 'btn' : 'ms-1 inline-flex cursor-pointer rounded p-1 align-middle hover:text-brand-700 focus-visible:outline-brand-600'}
       onClick={() => onOpen(field.key)}
     >
       <Icon name="chart" />

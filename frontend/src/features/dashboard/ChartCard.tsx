@@ -99,13 +99,13 @@ export default function ChartCard({ chart, colors, label, empty }: { chart: Card
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer py-1">{t('dashboard.chart_data')}</summary>
         <div className="mt-1 overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-start">
             <caption className="sr-only">{label}</caption>
             <thead>
               <tr>
                 <th className="px-2 py-1" scope="col">{t('dashboard.chart_category')}</th>
                 {chart.series.map((series, i) => (
-                  <th className="px-2 py-1 text-right" key={i} scope="col">
+                  <th className="px-2 py-1 text-end" key={i} scope="col">
                     {circular ? t('dashboard.chart_value') : series.label}
                   </th>
                 ))}
@@ -116,7 +116,7 @@ export default function ChartCard({ chart, colors, label, empty }: { chart: Card
                 <tr className="border-t border-[var(--chart-grid)]" key={category}>
                   <th className="px-2 py-1 font-normal" scope="row">{category}</th>
                   {chart.series.map(({ values }, j) => (
-                    <td className="px-2 py-1 text-right tabular-nums" key={j}>
+                    <td className="px-2 py-1 text-end tabular-nums" key={j}>
                       {values[i] === null ? '—' : number.format(values[i])}
                     </td>
                   ))}

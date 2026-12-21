@@ -1,5 +1,5 @@
 import type { FieldBar } from '../../api/api';
-import { locale } from '../../lib/i18n';
+import { locale, rtl } from '../../lib/i18n';
 import { percent, reached } from '../values/progress';
 import { barColor } from '../values/tones';
 
@@ -30,15 +30,15 @@ export default function ProgressBar({ bar, value, label, large }: Props) {
           <span
             key={s.at}
             title={`${s.label} · ${s.at.toLocaleString(locale())}`}
-            className="absolute -top-0.5 h-3 w-0.5 -translate-x-1/2 bg-slate-500/70"
-            style={{ left: `${percent(s.at, bar.full)}%` }}
+            className="absolute -top-0.5 h-3 w-0.5 bg-slate-500/70"
+            style={{ insetInlineStart: `${percent(s.at, bar.full)}%`, translate: rtl() ? '50% 0' : '-50% 0' }}
           />
         ))}
       </span>
       <span className="tabular-nums text-xs text-slate-600">
         {value.toLocaleString(locale())}
         {bar.suffix}
-        {here && <span className="ml-1.5 text-slate-500">{here.label}</span>}
+        {here && <span className="ms-1.5 text-slate-500">{here.label}</span>}
       </span>
     </span>
   );

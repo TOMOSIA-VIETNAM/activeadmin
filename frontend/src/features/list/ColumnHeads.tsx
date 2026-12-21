@@ -39,7 +39,7 @@ export function SortButton({ field, marked, onSort, className, hint }: SortProps
       onClick={(e) => onSort(field.key, e.shiftKey)}
     >
       {field.label} {by ? (by.descending ? '↓' : '↑') : '↕'}
-      {by && marked.length > 1 && <sup className="ml-0.5 text-brand-600">{at + 1}</sup>}
+      {by && marked.length > 1 && <sup className="ms-0.5 text-brand-600">{at + 1}</sup>}
     </button>
   );
 }

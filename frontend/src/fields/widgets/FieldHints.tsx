@@ -9,7 +9,7 @@ export function LabelTip({ field, withHelp }: { field: Field; withHelp?: boolean
   const text = [field.tooltip, withHelp && field.label_help].filter(Boolean).join(' ');
   if (!text) return null;
   return (
-    <Tip text={text} className="ml-1 inline-flex align-middle" openOnClick>
+    <Tip text={text} className="ms-1 inline-flex align-middle" openOnClick>
       <button
         type="button"
         aria-label={t('form.field_tip', { field: field.label })}
