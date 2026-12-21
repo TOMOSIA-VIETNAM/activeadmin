@@ -407,6 +407,8 @@ pub struct Field {
     pub(crate) section: Option<usize>,
     /// Set by [`Field::component`].
     pub(crate) component: Option<String>,
+    #[serde(skip)]
+    pub(crate) registered_component: bool,
     /// Set by [`Field::pictures`].
     pub(crate) pictures: bool,
     #[serde(skip)]
@@ -548,6 +550,7 @@ impl Field {
             column: None,
             section: None,
             component: None,
+            registered_component: false,
             pictures: false,
             picture_base: None,
             accept: None,
@@ -907,6 +910,17 @@ impl Field {
     #[must_use]
     pub fn component(mut self, name: &str) -> Self {
         self.component = Some(name.to_string());
+        self.registered_component = false;
+        self
+    }
+
+    /// Draw this field with a renderer installed by
+    /// [`Station::register_field`](crate::Station::register_field).
+    /// Mounting fails if that renderer hasn't been registered.
+    #[must_use]
+    pub fn registered_component(mut self, name: &str) -> Self {
+        self.component = Some(name.to_string());
+        self.registered_component = true;
         self
     }
 

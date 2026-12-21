@@ -125,6 +125,7 @@ mod pages;
 mod panel_layout;
 mod panel_path;
 mod pivots;
+mod plugins;
 mod prefill;
 mod previews;
 mod progress;

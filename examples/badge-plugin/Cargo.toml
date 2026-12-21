@@ -1,0 +1,10 @@
+[package]
+name = "stationmaster-badge-plugin"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Example Stationmaster plugin for a text badge"
+
+[dependencies]
+stationmaster = { path = "../.." }

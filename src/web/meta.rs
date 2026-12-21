@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
 use crate::callout;
-use crate::menu::{Face, Item, Link, MenuEntry, Section};
+use crate::menu::{Face, Item, Link, Menu, MenuEntry, Section};
 use crate::resource::{relations, relations::AssocAction, Resource, Tally};
 use crate::Action;
 use crate::{SaveDestination, View};
@@ -487,8 +487,10 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
-    if state.station.menu.is_some() {
-        body["menu"] = sidebar(&admin, &state, &readable, &body).await;
+    if let Some(menu) = &state.station.menu {
+        body["menu"] = sidebar(menu, &admin, &state, &readable, &body).await;
+    } else if let Some(menu) = &state.station.menu_extension {
+        body["menu_extension"] = sidebar(menu, &admin, &state, &readable, &body).await;
     }
     if state.station.profile_menu.is_some() || state.station.header_menu.is_some() {
         let messages = &admin.lang.messages;
@@ -504,14 +506,12 @@ pub(super) async fn meta(
 
 /// The declared sidebar, with anything this user may not see left out.
 async fn sidebar(
+    menu: &Menu,
     admin: &Admin,
     state: &StationState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
 ) -> Value {
-    let Some(menu) = &state.station.menu else {
-        return Value::Array(Vec::new());
-    };
     let messages = &admin.lang.messages;
     let mut shown = Vec::new();
     for entry in menu.entries() {

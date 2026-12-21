@@ -112,6 +112,12 @@ creating records one after another.
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
+## Plugins
+
+Install reusable field renderers, list views, menu entries, and styles from
+another crate with `Station::plugin`. See the
+[plugin guide and example crate](docs/plugins.md).
+
 ## Using icons
 
 Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
