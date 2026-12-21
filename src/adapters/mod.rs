@@ -8,8 +8,8 @@
 //! | [`http`] | serves the kernel over HTTP (axum `Router`) and the bundled UI |
 //! | [`loco`] | glue for Loco apps: context, auth, storage, cache, generators |
 //!
-//! Adding support for another web framework or host app means adding a sibling here, not
-//! changing the kernel.
+//! Adding support for another web framework or host app means adding a sibling
+//! here, not changing the kernel.
 
 pub(crate) mod http;
 pub(crate) mod loco;

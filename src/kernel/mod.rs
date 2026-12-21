@@ -9,8 +9,8 @@
 //! # Dependency rule
 //!
 //! `kernel` must not `use` `axum`, `loco_rs`, nor anything under `adapters`.
-//! Adapters depend on the kernel, never the other way round. This is what lets the kernel become its own crate later
-//! without a rewrite.
+//! Adapters depend on the kernel, never the other way round. This is what lets
+//! the kernel become its own crate later without a rewrite.
 //!
 //! # Data
 //!
