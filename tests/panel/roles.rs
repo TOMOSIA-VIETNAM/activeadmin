@@ -325,3 +325,68 @@ async fn it_is_not_there_without_roles() {
     let app = app_with(products_resource()).await;
     assert_eq!(app.get(ROLES).await.0, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn an_unreadable_roles_table_gives_no_rights_until_it_can_be_read() {
+    let (app, ctx) = panel_with_db(products_resource()).await;
+    let id = app.product("Mouse", 5).await;
+    make(&app, editor()).await;
+    make(
+        &app,
+        json!({ "name": "Admins", "superadmin": true, "members": ["admin"] }),
+    )
+    .await;
+    // Nothing is read between the last change and the table going away.
+    ctx.db
+        .execute_unprepared("ALTER TABLE admin_roles RENAME TO admin_roles_away")
+        .await
+        .unwrap();
+    let product = format!("{PRODUCTS}/{id}");
+    for user in ["ann", "admin", "nobody"] {
+        let (status, body) = app.as_user(user, "GET", PRODUCTS, None).await;
+        assert!(status.is_client_error(), "{user} listed: {body}");
+        let (status, _) = app.as_user(user, "DELETE", &product, None).await;
+        assert!(status.is_client_error(), "{user} deleted");
+    }
+    // Not even a superadmin may set roles that can't be read.
+    assert_eq!(app.get(ROLES).await.0, StatusCode::FORBIDDEN);
+    let meta = as_ann(&app, "GET", "/admin/api/meta", None).await.1;
+    assert_eq!(meta["roles"], false);
+    assert_eq!(meta["resources"], json!([]));
+
+    // The failure isn't remembered: rights come back with the table.
+    ctx.db
+        .execute_unprepared("ALTER TABLE admin_roles_away RENAME TO admin_roles")
+        .await
+        .unwrap();
+    let (status, list) = as_ann(&app, "GET", PRODUCTS, None).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(app.get(ROLES).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn more_roles_than_are_read_give_no_rights() {
+    let (app, ctx) = panel_with_db(products_resource()).await;
+    // 1000 ordinary roles, then the superadmin one, past what is read.
+    ctx.db
+        .execute_unprepared(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) \
+             INSERT INTO admin_roles (name, superadmin, permissions, members) \
+             SELECT 'r' || i, false, '{}', '[]' FROM n",
+        )
+        .await
+        .unwrap();
+    ctx.db
+        .execute_unprepared(
+            "INSERT INTO admin_roles (name, superadmin, permissions, members) \
+             VALUES ('Admins', true, '{}', '[\"admin\"]')",
+        )
+        .await
+        .unwrap();
+    let (status, body) = as_ann(&app, "GET", PRODUCTS, None).await;
+    assert!(status.is_client_error(), "ann became a superadmin: {body}");
+    assert_eq!(
+        as_ann(&app, "GET", ROLES, None).await.0,
+        StatusCode::FORBIDDEN
+    );
+}
