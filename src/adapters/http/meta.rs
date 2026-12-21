@@ -356,6 +356,12 @@ pub(super) async fn meta(
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }
+        if let Some(field) = r.kanban_field() {
+            metadata["kanban"] = json!({
+                "field": field.key,
+                "movable": field.writable() && !field.lock_on_edit,
+            });
+        }
         if r.map.is_some() {
             metadata["map"] = json!({ "default": r.default_map });
         }

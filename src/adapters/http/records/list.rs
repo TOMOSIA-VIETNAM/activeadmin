@@ -445,6 +445,9 @@ async fn page_of(
                 if let Some(card) = resource.grid_card(&shown) {
                     shown["_grid"] = json!(card);
                 }
+                if let Some(card) = resource.kanban_card(&shown) {
+                    shown["_kanban"] = json!(card);
+                }
             }
             if let Some(marker) = marker {
                 shown["_map"] = marker;

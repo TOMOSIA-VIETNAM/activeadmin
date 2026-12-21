@@ -231,6 +231,7 @@ export type PageControl =
   | { kind: 'group'; label: string; items: PageControl[] };
 
 export type Resource = {
+  kanban?: { field: string; movable: boolean };
   show_controls?: PageControl[];
   index_controls?: PageControl[];
   edit_controls?: PageControl[];
@@ -403,6 +404,7 @@ export type Row = {
   _tone?: Tone;
   _images?: { avatar?: RecordImage; cover?: RecordImage };
   _grid?: { title: string; body?: string | null; cover?: string | null; badge?: string | null };
+  _kanban?: Row['_grid'];
   _map?: { point: [number, number]; label?: string | null };
   _public_url?: string;
   id: Id;

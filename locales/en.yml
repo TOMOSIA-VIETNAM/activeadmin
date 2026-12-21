@@ -1085,3 +1085,15 @@ media_library:
   invalid_resource: "A media library needs a database resource with a list."
   missing_permission: "A media library needs an authorization rule or station roles."
   invalid_file: "Media field %{field} must be a single-file field on the list and detail pages. Use per-user field visibility."
+
+kanban:
+  title: "Kanban"
+  unassigned: "Unassigned"
+  empty_column: "No records on this page."
+  move: "Move to…"
+  move_record: "Move %{record}"
+  drag: "Drag %{record} to another column"
+  moved: "Record moved."
+  move_failed: "The record did not move to that column."
+  invalid_resource: "Kanban requires a resource list without a custom view named kanban."
+  invalid_field: "Kanban field %{field} must be a visible list select or status with at least two fixed values."

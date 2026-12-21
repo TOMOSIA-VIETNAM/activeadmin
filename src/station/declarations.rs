@@ -87,6 +87,9 @@ impl Station {
             }
             resource.check().map_err(found_in)?;
             resource
+                .check_kanban(&self.translations[&self.locales[0]])
+                .map_err(found_in)?;
+            resource
                 .check_media(self.roles.is_some(), &self.translations[&self.locales[0]])
                 .map_err(found_in)?;
             resource.check_page_controls().map_err(found_in)?;

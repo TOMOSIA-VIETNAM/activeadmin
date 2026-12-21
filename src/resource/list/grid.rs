@@ -44,12 +44,7 @@ impl Resource {
 
     pub(crate) fn grid_card(&self, row: &Value) -> Option<GridCard> {
         let grid = self.grid.as_ref()?;
-        let mut card = grid(&self.list_values(row));
-        card.cover = card.cover.and_then(|url| {
-            let value = Field::image_url(&Value::String(url))?;
-            value.as_str().map(str::to_owned)
-        });
-        Some(card)
+        Some(card_for(grid, &self.list_values(row)))
     }
 
     /// ID and list fields visible to the reader, for per-row display callbacks.
@@ -67,4 +62,13 @@ impl Resource {
         }
         Value::Object(visible)
     }
+}
+
+pub(super) fn card_for(render: &Grid, row: &Value) -> GridCard {
+    let mut card = render(row);
+    card.cover = card.cover.and_then(|url| {
+        let value = Field::image_url(&Value::String(url))?;
+        value.as_str().map(str::to_owned)
+    });
+    card
 }

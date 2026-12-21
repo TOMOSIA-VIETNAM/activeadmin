@@ -1085,3 +1085,15 @@ media_library:
   invalid_resource: "Thư viện media cần resource có danh sách và bảng dữ liệu."
   missing_permission: "Thư viện media cần quy tắc cấp quyền hoặc vai trò của panel."
   invalid_file: "Trường media %{field} phải là trường một tệp trên trang danh sách và chi tiết. Hãy dùng quy tắc hiển thị theo người dùng."
+
+kanban:
+  title: "Kanban"
+  unassigned: "Chưa phân loại"
+  empty_column: "Trang này không có bản ghi."
+  move: "Chuyển đến…"
+  move_record: "Chuyển %{record}"
+  drag: "Kéo %{record} sang cột khác"
+  moved: "Đã chuyển bản ghi."
+  move_failed: "Bản ghi chưa được chuyển sang cột đó."
+  invalid_resource: "Kanban cần danh sách resource và không được trùng với chế độ xem tuỳ chỉnh tên kanban."
+  invalid_field: "Trường Kanban %{field} phải hiển thị trong danh sách và là trường lựa chọn hoặc trạng thái có ít nhất hai giá trị cố định."

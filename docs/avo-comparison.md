@@ -32,7 +32,7 @@ hooks closed the ones found.
 
 ## Left out on purpose
 
-Kanban, calendar and map views, and comments. They
+Calendar and map views, and comments. They
 are products of their own rather than part of administering records.
 
 ## REST API decision
@@ -135,6 +135,24 @@ indexes attachments and supports insertion in rich text. [Spatie Media Library](
 collection that other records can reference. Station uses a dedicated asset
 resource with a file field so access, transformations and storage cleanup
 share the existing resource implementation.
+
+## Kanban decision
+
+Station ships an opt-in [Kanban board](lists.md#kanban-board) for one
+resource at a time. Columns follow a static select or status field. The
+board groups the current list page, renders cards from visible fields, and
+moves records through the panel writer. Native drag and drop uses the same
+interaction pattern as row ordering. The move selector supports keyboard
+and touch. Card order follows the list sort.
+
+[Avo's paid Kanban add-on](https://docs.avohq.io/4.0/kanban-boards.html)
+supports independent boards and applies resource rules to card moves.
+[dnd-kit](https://github.com/clauderic/dnd-kit) (MIT) offers sortable
+collections and input sensors. [Pragmatic Drag and Drop](https://github.com/atlassian/pragmatic-drag-and-drop)
+(Apache-2.0) provides low-level adapters for native drag operations.
+Station reuses its existing drag pattern and select controls for
+between-column moves. Persistent card order and cross-resource boards
+are outside this scope.
 
 ## Where station differs
 
