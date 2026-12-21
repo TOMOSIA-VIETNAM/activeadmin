@@ -999,3 +999,30 @@ rest_api:
     current_version: "Phiên bản hiện tại cho PATCH."
     last_version: "Phiên bản từ lần đọc gần nhất."
     rejected: "Yêu cầu bị từ chối"
+
+record_cli:
+  usage: |-
+    Đọc và ghi bản ghi qua REST API của Station.
+
+    cargo station records list <resource> [--page <number>] [--per-page <number>]
+    cargo station records show <resource> <id>
+    cargo station records create <resource> --input <file|->
+    cargo station records update <resource> <id> --input <file|->
+    cargo station records delete <resource> <id>
+    cargo station records openapi
+
+    Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
+    Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
+  resource: "Tên resource chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
+  id: "Hãy nhập ID bản ghi."
+  pagination: "Dùng số nguyên dương cho --page và --per-page."
+  url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
+  token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."
+  locale: "Hãy đặt STATION_LOCALE thành mã ngôn ngữ hợp lệ."
+  mfa: "STATION_MFA_TOKEN chứa mã xác minh phiên không hợp lệ."
+  input_read: "Không thể đọc dữ liệu đầu vào."
+  input_json: "Hãy cung cấp một đối tượng JSON làm dữ liệu đầu vào."
+  connection: "Không thể hoàn tất yêu cầu đến Station."
+  status: "Station đã từ chối yêu cầu."
+  response_json: "Station không trả về JSON."
+  output: "Không thể ghi phản hồi API ra đầu ra chuẩn."

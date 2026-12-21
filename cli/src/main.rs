@@ -3,6 +3,7 @@ mod history;
 mod install;
 mod locks;
 mod project;
+mod records;
 mod resource;
 mod saved_views;
 mod scaffold;
@@ -11,7 +12,9 @@ mod versions;
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-Generators for the station admin panel.
+Commands for the Station admin panel.
+
+  cargo station records --help    use the station's REST API from any directory
 
 Run inside a Loco app:
 
@@ -36,7 +39,23 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let result = project::Project::find().and_then(|project| match args.as_slice() {
+    let result = if let ["records", rest @ ..] = args.as_slice() {
+        records::run(rest)
+    } else {
+        generate(&args)
+    };
+
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn generate(args: &[&str]) -> Result<(), String> {
+    project::Project::find().and_then(|project| match args {
         ["install"] => install::run(&project),
         ["resource", "--all"] => resource::run_all(&project, false),
         ["resource", "--all", "--force"] | ["resource", "--force", "--all"] => {
@@ -54,13 +73,5 @@ fn main() -> ExitCode {
             scaffold::run(&project, kind, rest)
         }
         _ => Err(format!("{USAGE}\n{}", scaffold::help())),
-    });
-
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("{message}");
-            ExitCode::FAILURE
-        }
-    }
+    })
 }

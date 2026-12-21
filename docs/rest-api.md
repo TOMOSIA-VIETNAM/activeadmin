@@ -79,3 +79,37 @@ Requests without a valid credential receive 401, and requests outside the
 caller's grants receive 403. Unexposed or inaccessible records return 404.
 Validation errors return 422, and conflicting versions return 409. Use the
 station's locale header `X-Locale` to request a configured language.
+
+## Command-line client
+
+Install the CLI with `cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli`.
+Use `cargo station records` from any directory. Set `STATION_URL` to the full
+REST API base URL and supply `STATION_API_TOKEN` through the environment.
+For a tenant station, include `/tenants/{key}` in the base URL. Set
+`STATION_MFA_TOKEN` when the server requires a session proof. Use
+`STATION_LOCALE=vi` for Vietnamese CLI messages and API responses on a station
+configured for Vietnamese. The default locale is English.
+
+```sh
+export STATION_URL=https://example.com/backoffice/api/v1
+
+cargo station records list products --page 2 --per-page 20
+cargo station records show products 42
+cargo station records create products --input product.json
+printf '%s\n' '{"name":"Pencil","_version":3}' |
+  cargo station records update products 42 --input -
+cargo station records delete products 42
+cargo station records openapi > openapi.json
+```
+
+Create and update read a JSON object from the file named by `--input`, or from
+stdin with `--input -`. Include the last observed `_version` when the resource
+uses optimistic locking. Lists return one page and retain the server's
+pagination fields. Successful commands print JSON to stdout. Delete prints
+`null` when the server returns HTTP 204. Errors go to stderr and set a nonzero
+exit status. For HTTP errors, stderr includes the status code and any JSON
+error supplied by Station.
+
+The CLI uses the station's REST declarations. Enable and validate them at
+mount as shown above. The API enforces credential grants and the panel's
+authorization, row rules, field visibility, and write behavior for every command.

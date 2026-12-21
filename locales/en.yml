@@ -999,3 +999,30 @@ rest_api:
     current_version: "Current version for PATCH."
     last_version: "Version from the last read."
     rejected: "Request rejected"
+
+record_cli:
+  usage: |-
+    Read and write records through the Station REST API.
+
+    cargo station records list <resource> [--page <number>] [--per-page <number>]
+    cargo station records show <resource> <id>
+    cargo station records create <resource> --input <file|->
+    cargo station records update <resource> <id> --input <file|->
+    cargo station records delete <resource> <id>
+    cargo station records openapi
+
+    Set STATION_URL and STATION_API_TOKEN before sending requests.
+    Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
+  resource: "Use a resource name made of ASCII letters, digits, hyphens, or underscores."
+  id: "Enter a record ID."
+  pagination: "Use positive integers for --page and --per-page."
+  url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
+  token: "Set STATION_API_TOKEN to a valid bearer token."
+  locale: "Set STATION_LOCALE to a valid locale code."
+  mfa: "STATION_MFA_TOKEN contains an invalid session proof."
+  input_read: "Could not read the request input."
+  input_json: "Provide a JSON object as request input."
+  connection: "Could not complete the request to Station."
+  status: "Station rejected the request."
+  response_json: "Station did not return JSON."
+  output: "Could not write the API response to standard output."
