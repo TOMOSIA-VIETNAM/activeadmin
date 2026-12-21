@@ -147,12 +147,26 @@ impl FromRequestParts<StationState> for Admin {
         state: &StationState,
     ) -> Result<Self, Self::Rejection> {
         let Signed { pid, lang, session } = Signed::from_request_parts(parts, state).await?;
+        Self::verified(parts, state, pid, lang, &session).await
+    }
+}
+
+impl Admin {
+    /// Apply the same session proof and tenant membership checks after either
+    /// authentication entry point has verified the calling identity.
+    pub(super) async fn verified(
+        parts: &Parts,
+        state: &StationState,
+        pid: String,
+        lang: Lang,
+        session: &str,
+    ) -> Result<Self, Error> {
         let token = parts
             .headers
             .get("x-mfa-token")
             .and_then(|v| v.to_str().ok())
             .unwrap_or_default();
-        super::mfa::gate(state, &pid, &session, token).await?;
+        super::mfa::gate(state, &pid, session, token).await?;
         if let (Some(key), Some(tenancy)) = (&state.tenant, &state.station.tenancy) {
             if !(tenancy.memberships)(state.identity.clone(), pid.clone())
                 .await

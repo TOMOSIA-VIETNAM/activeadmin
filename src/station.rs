@@ -79,6 +79,7 @@ pub struct Station {
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
     pub(crate) resources: Vec<Resource>,
+    pub(crate) rest_api: Option<crate::RestApi>,
     pub(crate) tenancy: Option<crate::tenant::Tenancy>,
     pub(crate) row_controls: RowControls,
     /// Set by [`Station::per_page`].
@@ -167,6 +168,7 @@ impl Station {
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
             resources: Vec::new(),
+            rest_api: None,
             tenancy: None,
             row_controls: RowControls::default(),
             per_page: None,
@@ -1012,6 +1014,9 @@ impl Station {
             }
         }
         self.check_path()?;
+        if let Some(api) = &self.rest_api {
+            api.check(&self).map_err(Error::Message)?;
+        }
         self.check_layout()?;
         self.check_icons()?;
         let base = self.base();
