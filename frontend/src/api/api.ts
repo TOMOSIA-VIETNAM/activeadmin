@@ -222,7 +222,16 @@ export type Callout = {
   /** Only for the records it holds for, which say so in `_callouts`. */
   on_record: boolean;
 };
+export type PageControl =
+  | { kind: 'builtin'; key: string }
+  | { kind: 'link'; label: string; href: string }
+  | { kind: 'action'; key: string }
+  | { kind: 'group'; label: string; items: PageControl[] };
+
 export type Resource = {
+  show_controls?: PageControl[];
+  index_controls?: PageControl[];
+  edit_controls?: PageControl[];
   /** The local source link when enabled in Loco development mode. */
   editor_url?: string | null;
   description?: string | null;

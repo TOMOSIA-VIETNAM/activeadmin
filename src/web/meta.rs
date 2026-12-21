@@ -330,6 +330,16 @@ pub(super) async fn meta(
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        for (key, controls) in [
+            ("show_controls", &r.show_controls),
+            ("index_controls", &r.index_controls),
+            ("edit_controls", &r.edit_controls),
+        ] {
+            if let Some(controls) = controls {
+                metadata[key] =
+                    json!(super::page_controls::present(&admin, &state, controls, &actions).await);
+            }
+        }
         metadata["dynamic_filters"] = json!(r.dynamic_filters);
         if !r.slots.is_empty() {
             metadata["slots"] = json!(r

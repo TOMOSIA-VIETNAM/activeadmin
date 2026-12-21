@@ -644,7 +644,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           {narrowed ? (
             <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
           ) : (
-            canAdd && <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">{t('actions.new')} {!related && <KeyHint action="create" />}</a>
+            canAdd && (related || !resource.index_controls) && <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">{t('actions.new')} {!related && <KeyHint action="create" />}</a>
           )}
         </div>
       )}

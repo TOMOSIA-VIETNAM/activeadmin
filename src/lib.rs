@@ -69,6 +69,7 @@ pub use repo::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuer
 pub use resource::relations::Nested;
 pub use resource::GridCard;
 pub use resource::MapLocation;
+pub use resource::PageControls;
 pub use resource::SaveDestination;
 pub use resource::Summary;
 pub use resource::{

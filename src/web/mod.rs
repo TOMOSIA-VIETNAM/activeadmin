@@ -21,6 +21,7 @@ mod locale;
 mod locks;
 mod meta;
 mod mfa;
+mod page_controls;
 mod pages;
 mod pivots;
 mod records;

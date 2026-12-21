@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { type ReactNode, type ToggleEvent, useId, useRef } from 'react';
 import { type CustomAction, type ActionParent, type Resource, type Id, type NoticeContent, type Row } from '../../api/api';
 import useActionFlow from './useActionFlow';
@@ -17,6 +18,11 @@ type Props = {
   view: 'index' | 'show';
   /** The keys of the actions to offer; all of them if not given. */
   only?: string[];
+  /** Restrict or exclude actions for a declared toolbar. */
+  actionKey?: string;
+  exclude?: string[];
+  /** Keep an action dialog open after its toolbar popover closes. */
+  portal?: boolean;
   /** The chosen rows, where each says which actions run on it. */
   rows?: Row[];
   /** Called after a successful run, with the message to show. */
@@ -32,7 +38,13 @@ const meetsParent = (action: CustomAction, parent?: ActionParent) =>
 export const actionsOn = (resource: Resource, view: Props['view'], parent?: ActionParent) =>
   resource.actions.filter((a) => !a.standalone && (!a.view || a.view === view) && meetsParent(a, parent));
 
-function ActionLabel({ action }: { action: CustomAction }) {
+export function offeredActions(resource: Resource, view: Props['view'], parent?: ActionParent, standalone?: boolean, only?: string[]) {
+  return standalone
+    ? resource.actions.filter((a) => a.standalone && meetsParent(a, parent) && (!parent || a.view !== 'show'))
+    : actionsOn(resource, view, parent).filter((a) => !only || only.includes(a.key));
+}
+
+export function ActionLabel({ action }: { action: CustomAction }) {
   return (
     <>
       {action.icon && <span aria-hidden="true" className="shrink-0"><MenuIcon icon={action.icon} /></span>}
@@ -42,7 +54,7 @@ function ActionLabel({ action }: { action: CustomAction }) {
 }
 
 /** A single action is a button. Multiple actions share a popup. */
-export default function Actions({ resource, parent, ids = [], standalone, confirm, view, only, rows, onDone, onError, last }: Props) {
+export default function Actions({ resource, parent, ids = [], standalone, confirm, view, only, actionKey, exclude, portal, rows, onDone, onError, last }: Props) {
   const { choose: openAction, running, form } = useActionFlow(onError, onDone);
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -52,9 +64,8 @@ export default function Actions({ resource, parent, ids = [], standalone, confir
   const count = (key: string) =>
     ids.length - (rows?.filter((r) => r._can && !r._can.actions.includes(key)).length ?? 0);
 
-  const offered = standalone
-    ? resource.actions.filter((a) => a.standalone && meetsParent(a, parent) && (!parent || a.view !== 'show'))
-    : actionsOn(resource, view, parent).filter((a) => !only || only.includes(a.key));
+  const offered = offeredActions(resource, view, parent, standalone, only)
+    .filter(({ key }) => (!actionKey || key === actionKey) && !exclude?.includes(key));
   const nothing = !standalone && ids.length === 0;
   const disabled = running || nothing;
   const first = offered[0];
@@ -131,7 +142,7 @@ export default function Actions({ resource, parent, ids = [], standalone, confir
           </div>
         </>
       )}
-      {form}
+      {portal && form ? createPortal(form, document.body) : form}
     </>
   );
 }

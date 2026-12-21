@@ -119,6 +119,7 @@ mod notices;
 mod null_values;
 mod options;
 mod overrides;
+mod page_controls;
 mod pages;
 mod pivots;
 mod prefill;

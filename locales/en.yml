@@ -41,6 +41,7 @@ action_feedback:
   warning: Warning
   error: Error
 actions:
+  page_controls: Page controls
   menu: Actions
   open_in_editor: Open in editor
   previous_record: "Previous record (K)"
