@@ -4,8 +4,11 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
-description = "Declarative admin panel for Loco apps"
+description = "Declarative admin panel for Rust: describe your tables, get an admin at /admin. Works with Loco and plain axum"
 repository = "https://github.com/tungnt1203/station-admin"
+readme = "README.md"
+keywords = ["admin", "loco", "axum", "sea-orm", "dashboard"]
+categories = ["web-programming"]
 
 [workspace]
 members = ["cli", "examples/badge-plugin"]

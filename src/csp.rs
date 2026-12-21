@@ -46,7 +46,7 @@ impl Csp {
     /// `directive` (`img-src`, `connect-src`, `font-src`, `frame-src`,
     /// `media-src`, `script-src`, `style-src` or `worker-src`), for what your
     /// app needs, such as uploads kept on another host. `unsafe-inline`,
-    /// `unsafe-eval` and the like are refused by [`Station::mount`](crate::Station::mount).
+    /// `unsafe-eval` and the like are refused by `Station::mount`.
     #[must_use]
     pub fn allow(mut self, directive: &str, source: &str) -> Self {
         self.extra

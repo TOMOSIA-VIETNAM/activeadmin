@@ -76,7 +76,7 @@ pub(crate) fn valid_key(key: &str) -> bool {
 
 impl Station {
     /// Install a plugin in declaration order. Duplicate or invalid names
-    /// cause [`Station::mount`] to fail.
+    /// cause `Station::mount` to fail.
     #[must_use]
     pub fn plugin(self, plugin: impl Plugin) -> Self {
         let mut station = plugin.register(self);
