@@ -65,6 +65,8 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
 
 Use `Station::path("/backoffice")` to [mount the panel at another path](docs/getting-started.md#mount-at-a-custom-path).
 
+The [panel layout](docs/customization.md#panel-layout) has a resizable sidebar, configurable content width, and a back-to-top button.
+
 Lists support [search by column](docs/lists.md#search-individual-columns).
 
 `resource` reads the model in `src/models/_entities/` and writes

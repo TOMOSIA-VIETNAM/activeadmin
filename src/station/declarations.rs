@@ -160,6 +160,30 @@ impl Station {
         Ok(())
     }
 
+    pub(super) fn check_layout(&self) -> Result<()> {
+        let messages = &self.translations[&self.locales[0]];
+        let sidebar = &self.layout.sidebar;
+        if !(sidebar.min_width..=sidebar.max_width).contains(&sidebar.width) {
+            let message = messages.t(
+                "errors.sidebar_width",
+                &[
+                    ("min", &sidebar.min_width.to_string()),
+                    ("max", &sidebar.max_width.to_string()),
+                ],
+            );
+            return Err(Error::Message(format!(
+                "admin station: `sidebar_width`: {message}"
+            )));
+        }
+        if self.layout.back_to_top == Some(0) {
+            let message = messages.t("errors.back_to_top", &[]);
+            return Err(Error::Message(format!(
+                "admin station: `back_to_top`: {message}"
+            )));
+        }
+        Ok(())
+    }
+
     fn check_callouts(&self) -> Result<()> {
         for callout in &self.callouts {
             if let Some(wrong) = callout.wrong(true) {

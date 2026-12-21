@@ -1,9 +1,6 @@
 import { apiPath } from '../lib/panelPath';
-import Icon from '../components/Icon';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
-import Mark from '../components/Mark';
-import Tip from '../components/Tip';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
@@ -16,16 +13,16 @@ import Dashboard from '../features/dashboard/Dashboard';
 import { NotFoundPage } from '../pages/ErrorPage';
 import Form from '../features/record/Form';
 import Single from '../features/record/Single';
-import GlobalSearch from './GlobalSearch';
 import { type Locale, setLocale, t } from '../lib/i18n';
 import Callouts from '../components/Callouts';
 import { setDisplay } from '../lib/display';
 import { setColumnsOwner } from '../features/list/chosenColumns';
 import { setNoticeTimeout } from '../lib/noticeTimeout';
-import { recall, remember } from '../lib/stored';
 import List from '../features/list/List';
 import Login from '../pages/Login';
-import Menu, { shortcutsOf } from './Menu';
+import { shortcutsOf } from './Menu';
+import Sidebar from './Sidebar';
+import BackToTop from './BackToTop';
 import HotkeyPanel from './HotkeyPanel';
 import KeyHint, { HotkeySettings } from '../components/KeyHint';
 import Notice from '../components/Notice';
@@ -39,7 +36,12 @@ import UserMenu from './UserMenu';
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import { setAppearance } from '../lib/appearance';
 
-const SIDEBAR = 'sidebar';
+const CONTAINER_WIDTH = {
+  sm: 'max-w-[56rem]',
+  md: 'max-w-[72rem]',
+  lg: 'max-w-[96rem]',
+  full: 'max-w-none',
+};
 
 // Routes under `/admin`: nothing (the dashboard, if any), {resource}, {resource}/new,
 // {resource}/{id}[/edit], and _pages/{key} for the app's own pages.
@@ -68,12 +70,7 @@ export default function App() {
   const [settingUp, setSettingUp] = useState(false);
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
-  // Whether the sidebar is down to its icons, on a wide one. Kept for next time.
-  const [narrow, setNarrow] = useState(() => recall(SIDEBAR) === 'narrow');
-  const collapse = () => {
-    remember(SIDEBAR, narrow ? 'wide' : 'narrow');
-    setNarrow(!narrow);
-  };
+  const content = useRef<HTMLElement>(null);
 
   useEffect(() => {
     request<Locale>(apiPath('locale'))
@@ -225,42 +222,11 @@ export default function App() {
 
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>
-    <div className="min-h-screen md:flex">
-      <aside className={`flex shrink-0 flex-col border-b border-slate-200 bg-white p-3 md:sticky md:top-0 md:z-20 md:h-screen md:overflow-y-auto md:border-b-0 md:border-r ${narrow ? 'md:w-14 md:px-2' : 'md:w-56'}`}>
-        <div className={`mb-4 flex items-center justify-between gap-3 md:mb-3 ${narrow ? 'md:flex-col md:gap-2' : ''}`}>
-          <a href={href()} className={`flex items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900 ${narrow ? 'md:mx-auto md:px-0' : ''}`}>
-            <Mark title={meta.title} />
-            <span className={narrow ? 'md:sr-only' : undefined}>{meta.title}</span>
-          </a>
-          <Tip text={narrow ? t('app.expand') : t('app.collapse')} side={narrow ? 'right' : 'top'} className="inline-flex max-md:hidden">
-            <button
-              type="button"
-              className="btn-icon"
-              aria-label={t(narrow ? 'app.expand' : 'app.collapse')}
-              aria-pressed={narrow}
-              onClick={collapse}
-            >
-              <Icon name="sidebar" />
-            </button>
-          </Tip>
-          <button
-            type="button"
-            className="btn-icon size-10 md:hidden"
-            aria-label={t('app.menu')}
-            aria-expanded={menu}
-            onClick={() => setMenu((open) => !open)}
-          >
-            <Icon name={menu ? 'close' : 'menu'} />
-          </button>
-        </div>
-        {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
-        <div className={`${menu ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
-          <Menu meta={meta} current={current} narrow={narrow} onError={onError} onDone={setSaid} />
-        </div>
-      </aside>
-      <main className="min-w-0 flex-1 p-4 md:px-6 md:py-4">
-        <div className="mx-auto max-w-[96rem]">
-          <header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+    <div className="min-h-screen md:flex print:block print:min-h-0">
+      <Sidebar meta={meta} current={current} open={menu} onOpen={setMenu} onError={onError} onDone={setSaid} />
+      <main ref={content} tabIndex={-1} className="min-w-0 flex-1 p-4 focus:outline-none md:px-6 md:py-4 print:p-0">
+        <div className={`mx-auto ${CONTAINER_WIDTH[meta.layout.container_width]} print:max-w-none`}>
+          <header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 print:hidden">
             {tenant && (
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                 <span>{t('app.tenant')}</span>
@@ -313,6 +279,7 @@ export default function App() {
           <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>
       </main>
+      {meta.layout.back_to_top !== null && <BackToTop threshold={meta.layout.back_to_top} target={content} />}
     </div>
     </HotkeySettings.Provider>
   );

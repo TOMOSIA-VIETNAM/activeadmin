@@ -79,6 +79,8 @@ app:
   language: Language
   collapse: Collapse sidebar
   expand: Expand sidebar
+  resize_sidebar: Resize sidebar
+  back_to_top: Back to top
   resources: Resources
   dashboard: Dashboard
   pages: Pages
@@ -630,6 +632,8 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."
+  back_to_top: "The back-to-top threshold must be greater than zero."
   panel_path: "Invalid panel path %{path}. Use a site path such as /staff/tools."
   session_origin: This request must come from the admin panel.
   field_action_value: The button gave back something this field can't hold.
