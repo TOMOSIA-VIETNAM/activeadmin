@@ -1,0 +1,201 @@
+//! REST API transport shared by the record commands and the MCP server.
+
+use std::{collections::HashMap, env, future::Future, num::NonZeroU64, time::Duration};
+
+use reqwest::{
+    header::{self, HeaderMap, HeaderValue},
+    redirect::Policy,
+    Client, Method, StatusCode, Url,
+};
+use serde::Deserialize;
+use serde_json::value::RawValue;
+
+const ENGLISH: &str = include_str!("../../locales/en.yml");
+const VIETNAMESE: &str = include_str!("../../locales/vi.yml");
+
+#[derive(Deserialize)]
+pub(crate) struct Catalog {
+    record_cli: HashMap<String, String>,
+    mcp: HashMap<String, String>,
+}
+
+impl Catalog {
+    pub(crate) fn text(&self, key: &str) -> &str {
+        &self.record_cli[key]
+    }
+
+    pub(crate) fn mcp(&self, key: &str) -> &str {
+        &self.mcp[key]
+    }
+}
+
+pub(crate) fn messages() -> (String, Catalog) {
+    let locale = env::var("STATION_LOCALE").unwrap_or_else(|_| "en".into());
+    let yaml = if locale.split(['-', '_']).next() == Some("vi") {
+        VIETNAMESE
+    } else {
+        ENGLISH
+    };
+    let catalog = serde_yaml_ng::from_str(yaml).expect("built-in REST client catalog");
+    (locale, catalog)
+}
+
+pub(crate) fn run(future: impl Future<Output = Result<(), String>>) -> Result<(), String> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|_| messages().1.text("connection").to_string())?
+        .block_on(future)
+}
+
+#[derive(Default)]
+pub(crate) struct Target<'a> {
+    record: Option<(&'a str, Option<&'a str>)>,
+    pub(crate) page: Option<NonZeroU64>,
+    pub(crate) per_page: Option<NonZeroU64>,
+}
+
+impl<'a> Target<'a> {
+    pub(crate) fn new(
+        record: Option<(&'a str, Option<&'a str>)>,
+        messages: &Catalog,
+    ) -> Result<Self, String> {
+        if let Some((name, id)) = record {
+            if name.is_empty()
+                || !name
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            {
+                return Err(messages.text("resource").into());
+            }
+            if id.is_some_and(|id| id.parse::<i64>().is_err() && uuid::Uuid::parse_str(id).is_err())
+            {
+                return Err(messages.text("id").into());
+            }
+        }
+        Ok(Self {
+            record,
+            ..Self::default()
+        })
+    }
+
+    fn url(&self, base: &Url) -> Url {
+        let mut url = base.clone();
+        {
+            let mut path = url.path_segments_mut().expect("validated HTTP URL");
+            path.pop_if_empty();
+            match self.record {
+                None => {
+                    path.push("openapi.json");
+                }
+                Some((name, id)) => {
+                    path.push("resources").push(name);
+                    if let Some(id) = id {
+                        path.push(id);
+                    }
+                }
+            }
+        }
+        if self.page.is_some() || self.per_page.is_some() {
+            let mut query = url.query_pairs_mut();
+            for (key, value) in [("page", self.page), ("per_page", self.per_page)] {
+                if let Some(value) = value {
+                    query.append_pair(key, &value.to_string());
+                }
+            }
+        }
+        url
+    }
+}
+
+pub(crate) struct Api {
+    base: Url,
+    client: Client,
+    pub(crate) messages: Catalog,
+}
+
+impl Api {
+    pub(crate) fn from_env(locale: &str, messages: Catalog) -> Result<Self, String> {
+        let invalid = || messages.text("url").to_string();
+        let base = env::var("STATION_URL").map_err(|_| invalid())?;
+        let base = Url::parse(&base).map_err(|_| invalid())?;
+        if !matches!(base.scheme(), "https" | "http")
+            || base.host().is_none()
+            || !base.username().is_empty()
+            || base.password().is_some()
+            || base.query().is_some()
+            || base.fragment().is_some()
+        {
+            return Err(invalid());
+        }
+
+        let token = env::var("STATION_API_TOKEN").map_err(|_| messages.text("token"))?;
+        if token.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
+            return Err(messages.text("token").into());
+        }
+        let mut token = HeaderValue::from_str(&format!("Bearer {token}"))
+            .map_err(|_| messages.text("token"))?;
+        token.set_sensitive(true);
+
+        let locale = HeaderValue::from_str(locale).map_err(|_| messages.text("locale"))?;
+        let mut headers = HeaderMap::new();
+        headers.insert(header::AUTHORIZATION, token);
+        headers.insert(header::ACCEPT, HeaderValue::from_static("application/json"));
+        headers.insert("x-locale", locale);
+        if let Some(proof) = env::var_os("STATION_MFA_TOKEN") {
+            let mut proof = proof
+                .to_str()
+                .and_then(|proof| HeaderValue::from_str(proof).ok())
+                .ok_or_else(|| messages.text("mfa"))?;
+            proof.set_sensitive(true);
+            headers.insert("x-mfa-token", proof);
+        }
+
+        let client = Client::builder()
+            .timeout(Duration::from_secs(30))
+            .redirect(Policy::none())
+            .default_headers(headers)
+            .build()
+            .map_err(|_| messages.text("connection"))?;
+        Ok(Self {
+            base,
+            client,
+            messages,
+        })
+    }
+
+    pub(crate) async fn send(
+        &self,
+        method: Method,
+        target: &Target<'_>,
+        body: Option<Vec<u8>>,
+    ) -> Result<Box<RawValue>, String> {
+        let mut request = self.client.request(method, target.url(&self.base));
+        if let Some(body) = body {
+            request = request
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(body);
+        }
+        let unavailable = || self.messages.text("connection").to_string();
+        let response = request.send().await.map_err(|_| unavailable())?;
+        let status = response.status();
+        if status == StatusCode::NO_CONTENT {
+            return Ok(serde_json::from_str("null").expect("valid JSON"));
+        }
+        let bytes = response.bytes().await.map_err(|_| unavailable())?;
+        let body: Result<Box<RawValue>, _> = serde_json::from_slice(&bytes);
+        if !status.is_success() {
+            let mut error = format!(
+                "{} (HTTP {})",
+                self.messages.text("status"),
+                status.as_u16()
+            );
+            if let Ok(body) = body {
+                error.push('\n');
+                error.push_str(body.get());
+            }
+            return Err(error);
+        }
+        body.map_err(|_| self.messages.text("response_json").into())
+    }
+}

@@ -1014,7 +1014,7 @@ record_cli:
     Set STATION_URL and STATION_API_TOKEN before sending requests.
     Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
   resource: "Use a resource name made of ASCII letters, digits, hyphens, or underscores."
-  id: "Enter a record ID."
+  id: "Enter an integer or UUID record ID."
   pagination: "Use positive integers for --page and --per-page."
   url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
   token: "Set STATION_API_TOKEN to a valid bearer token."
@@ -1026,3 +1026,17 @@ record_cli:
   status: "Station rejected the request."
   response_json: "Station did not return JSON."
   output: "Could not write the API response to standard output."
+
+mcp:
+  usage: "Run cargo station mcp to serve the Station REST API over MCP stdio. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  stream: "Could not run the Station MCP session."
+  instructions: "Use station_openapi to discover available resources, fields and write requirements. Station applies the configured REST credential and panel policies on every call."
+  contract: "Station did not return an OpenAPI document with resource paths."
+  tool: "Unknown Station MCP tool."
+  arguments: "Provide arguments that match the Station tool schema."
+  station_openapi: "Describe the REST operations and fields available to this credential."
+  station_list_records: "Read one page of records in a Station resource."
+  station_get_record: "Read a Station record by its ID."
+  station_create_record: "Create a Station record with the supplied writable fields."
+  station_update_record: "Update a Station record. Include the last read _version in data when optimistic locking is enabled."
+  station_delete_record: "Delete a Station record using its configured trash behavior."

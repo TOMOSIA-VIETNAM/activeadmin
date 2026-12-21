@@ -1014,7 +1014,7 @@ record_cli:
     Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
     Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
   resource: "Tên resource chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
-  id: "Hãy nhập ID bản ghi."
+  id: "Hãy nhập ID bản ghi là số nguyên hoặc UUID."
   pagination: "Dùng số nguyên dương cho --page và --per-page."
   url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
   token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."
@@ -1026,3 +1026,17 @@ record_cli:
   status: "Station đã từ chối yêu cầu."
   response_json: "Station không trả về JSON."
   output: "Không thể ghi phản hồi API ra đầu ra chuẩn."
+
+mcp:
+  usage: "Chạy cargo station mcp để dùng REST API của Station qua MCP stdio. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  stream: "Không thể chạy phiên MCP của Station."
+  instructions: "Dùng station_openapi để xem resource, trường và yêu cầu ghi. Station áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
+  contract: "Station không trả về tài liệu OpenAPI có đường dẫn resource."
+  tool: "Không tìm thấy công cụ MCP của Station."
+  arguments: "Hãy cung cấp tham số phù hợp với schema của công cụ Station."
+  station_openapi: "Xem các thao tác REST và trường mà thông tin xác thực này có quyền truy cập."
+  station_list_records: "Đọc một trang bản ghi trong resource của Station."
+  station_get_record: "Đọc một bản ghi Station theo ID."
+  station_create_record: "Tạo bản ghi Station với các trường có quyền ghi đã cung cấp."
+  station_update_record: "Cập nhật bản ghi Station. Hãy gửi _version từ lần đọc gần nhất trong data khi bật khoá lạc quan."
+  station_delete_record: "Xoá bản ghi Station theo cấu hình thùng rác."
