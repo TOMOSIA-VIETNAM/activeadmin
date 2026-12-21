@@ -142,8 +142,8 @@ impl Menu {
         }
     }
 
-    /// A heading, built by the closure. It starts open; [`Section::collapsed`]
-    /// starts it folded. The browser remembers what the user does next.
+    /// A heading, built by the closure. It starts open; `collapsed` on the
+    /// section starts it folded. The browser remembers what the user does next.
     #[must_use]
     pub fn section<F>(mut self, label: &str, build: F) -> Self
     where

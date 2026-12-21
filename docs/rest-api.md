@@ -56,7 +56,7 @@ Paths below are relative to `/backoffice/api/v1` or the tenant's API base.
 | DELETE | `/resources/{name}/{id}` | HTTP 204 |
 
 ```sh
-curl -H "Authorization: Bearer $STATIONMASTER_API_TOKEN" \
+curl -H "Authorization: Bearer $STATION_API_TOKEN" \
   'https://example.com/backoffice/api/v1/resources/products?page=1&per_page=20'
 ```
 

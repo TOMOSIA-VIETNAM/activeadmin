@@ -235,7 +235,7 @@ impl Station {
 
     /// Settings every field of a kind starts with, so they needn't be repeated.
     /// The closure gets each field and its kind and returns the field to use.
-    /// A field that opts out with [`Field::no_defaults`] is left alone.
+    /// A field that opts out with [`crate::Field::no_defaults`] is left alone.
     /// Defaults are checked like any other declaration: `mount` refuses one
     /// that doesn't suit a field it reaches, so match on the kind.
     ///
@@ -316,7 +316,7 @@ impl Station {
     /// Set row spacing on resource tables, including related lists, and on
     /// dashboard table and list cards. The default is [`Density::Normal`].
     /// Use a [`Density`] or a name ("tight", "normal", "relaxed") from app
-    /// configuration. An unknown name makes [`Station::mount`] fail.
+    /// configuration. An unknown name makes `Station::mount` fail.
     #[must_use]
     pub fn density<D: TryInto<Density>>(mut self, density: D) -> Self
     where
@@ -545,7 +545,7 @@ impl Station {
 
     /// Serve the app's stylesheet on every panel page, after the panel CSS.
     /// The stylesheet is public, including on the sign-in page.
-    /// An empty or malformed stylesheet makes [`Station::mount`] fail.
+    /// An empty or malformed stylesheet makes `Station::mount` fail.
     ///
     /// ```ignore
     /// .style(include_str!("admin.css"))
@@ -559,7 +559,7 @@ impl Station {
     /// Send a `Content-Security-Policy` with the panel's pages, so the browser
     /// runs nothing but the panel's own files and yours. See [`Csp`](crate::Csp).
     /// A policy that loosens `script-src` or `style-src` makes
-    /// [`Station::mount`] fail.
+    /// `Station::mount` fail.
     ///
     /// ```ignore
     /// .csp(Csp::strict())

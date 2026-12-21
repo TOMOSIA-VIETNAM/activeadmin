@@ -5,6 +5,9 @@ edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
 description = "Generators and a record client for the Station admin panel"
+repository = "https://github.com/tungnt1203/station-admin"
+keywords = ["admin", "loco", "cli", "generator"]
+categories = ["command-line-utilities", "development-tools::cargo-plugins"]
 
 # The `cargo-` prefix is what makes `cargo station` work.
 [[bin]]

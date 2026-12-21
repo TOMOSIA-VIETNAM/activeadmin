@@ -338,7 +338,7 @@ impl Station {
     /// Add the panel's routes at its configured path, for an app that is not
     /// on Loco. The app signs users in with [`Station::authenticate`] and
     /// [`Station::auth_paths`], and sets [`Station::signing_key`] if it uses
-    /// MFA. A Loco app uses [`Station::mount`], which fills those in from its
+    /// MFA. A Loco app uses `Station::mount`, which fills those in from its
     /// `AppContext`.
     ///
     /// Fails if nothing signs users in, or if two resources share a name, a field names a column its table
