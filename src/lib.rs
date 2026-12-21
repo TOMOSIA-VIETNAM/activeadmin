@@ -45,6 +45,7 @@ mod plugin;
 mod profile;
 mod repo;
 mod resource;
+mod rest_api;
 mod slot;
 mod station;
 mod tenant;
@@ -89,6 +90,7 @@ pub use resource::{
     Kind, Language, LocationStorage, Protocol, Resource, RowControls, Rows, Saved, Saving, Target,
     Tone, View, Width,
 };
+pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};

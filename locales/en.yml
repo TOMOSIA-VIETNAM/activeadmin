@@ -980,3 +980,22 @@ plugins:
   invalid_field: "Registered field %{name} needs a unique key and a renderer."
   invalid_view: "Registered view %{name} needs a unique key and a renderer."
   missing_field: "Field %{field} needs the registered component %{name}."
+
+rest_api:
+  no_resources: "REST API needs at least one exposed resource."
+  invalid_name: "REST API resource %{resource} needs a URL name with ASCII letters, digits, hyphens, or underscores."
+  invalid_resource: "REST API resource %{resource} must name a registered resource once."
+  invalid_actions: "REST API resource %{resource} needs Read and unique, supported operations."
+  scope: "This token does not grant that REST operation."
+  invalid_query: "The REST list accepts page and per_page as positive integers."
+  invalid_body: "Send a JSON object as the request body."
+  unwritable: "This field cannot be written through the REST API."
+  openapi:
+    page: "Record page"
+    record: "Record"
+    created: "Created record"
+    updated: "Updated record"
+    deleted: "Deleted"
+    current_version: "Current version for PATCH."
+    last_version: "Version from the last read."
+    rejected: "Request rejected"

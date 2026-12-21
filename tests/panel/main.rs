@@ -144,6 +144,7 @@ mod related_search;
 mod relations;
 mod reorder;
 mod repeater;
+mod rest_api;
 mod rich_text;
 mod roles;
 mod row_tone;

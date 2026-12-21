@@ -25,6 +25,7 @@ mod page_controls;
 mod pages;
 mod pivots;
 mod records;
+mod rest;
 mod roles;
 mod search;
 mod status;
@@ -58,6 +59,19 @@ struct StationState {
     card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
     action_steps: Arc<action_steps::Steps>,
+}
+
+impl StationState {
+    fn in_tenant(&self, tenant: &crate::Tenant) -> Self {
+        Self {
+            ctx: tenant.app.clone(),
+            tenant: Some(tenant.key.clone()),
+            jobs: Arc::default(),
+            card_cache: Arc::default(),
+            action_steps: Arc::default(),
+            ..self.clone()
+        }
+    }
 }
 
 // Lets Loco's `JWT` extractor read its config from our state.
@@ -269,17 +283,9 @@ pub(crate) fn router(
         .route("/mfa/disable", post(mfa::disable));
     let api = match &state.station.tenancy {
         Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
-            let scoped = StationState {
-                ctx: tenant.app.clone(),
-                tenant: Some(tenant.key.clone()),
-                jobs: Arc::default(),
-                card_cache: Arc::default(),
-                action_steps: Arc::default(),
-                ..state.clone()
-            };
             router.nest(
                 &format!("/tenants/{}", tenant.key),
-                api.clone().with_state(scoped),
+                api.clone().with_state(state.in_tenant(tenant)),
             )
         }),
         None => global_api.merge(api),
@@ -299,10 +305,15 @@ pub(crate) fn router(
         .route(&format!("{base}/custom.js"), get(assets::custom))
         .route(&format!("{base}/custom.css"), get(assets::style))
         .route_layer(CompressionLayer::new());
-    Router::new()
+    let app = Router::new()
         .nest(&format!("{base}/api"), api)
-        .merge(interface)
-        .route(&format!("{base}/pictures/{{*path}}"), get(files::picture))
+        .merge(interface);
+    let app = if state.station.rest_api.is_some() {
+        app.nest(&format!("{base}{}", rest::PREFIX), rest::router(&state))
+    } else {
+        app
+    };
+    app.route(&format!("{base}/pictures/{{*path}}"), get(files::picture))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             error::translate,

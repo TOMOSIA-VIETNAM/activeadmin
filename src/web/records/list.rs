@@ -391,33 +391,14 @@ async fn page_of(
     layout_data: bool,
     summary_fields: &[(&str, crate::Summary)],
 ) -> Result<Json<Value>, Error> {
-    query
-        .order_values
-        .extend(totals::orders(admin, state, resource, &query.sort).await?);
-    admin
-        .actor(state)
-        .through_query(resource, &mut query)
-        .await?;
+    prepare_query(admin, state, resource, &mut query).await?;
     let counts = if resource.count_scopes {
         Some(scope_counts(state, resource, &mut query).await?)
     } else {
         None
     };
     let (page, per_page) = (query.page, query.per_page);
-    // A countless list asks for one row over, to know if there's a next page.
-    let (mut rows, total, more) = if resource.countless {
-        let offset = (page - 1).saturating_mul(per_page);
-        let repo = &resource.repo;
-        let mut rows = repo
-            .rows(&state.ctx.db, &query, offset, per_page + 1)
-            .await?;
-        let more = rows.len() as u64 > per_page;
-        rows.truncate(per_page as usize);
-        (rows, None, more)
-    } else {
-        let (rows, total) = resource.repo.list(&state.ctx.db, &query).await?;
-        (rows, Some(total), page < total.div_ceil(per_page))
-    };
+    let (mut rows, total, more) = fetch_page(state, resource, &query).await?;
     let summaries = if summary_fields.is_empty() {
         None
     } else {
@@ -492,6 +473,41 @@ async fn page_of(
         body["cards"] = cards.into();
     }
     Ok(Json(body))
+}
+
+pub(in crate::web) async fn prepare_query(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    query: &mut crate::repo::Query,
+) -> Result<(), Error> {
+    query
+        .order_values
+        .extend(totals::orders(admin, state, resource, &query.sort).await?);
+    admin.actor(state).through_query(resource, query).await?;
+    Ok(())
+}
+
+pub(in crate::web) async fn fetch_page(
+    state: &StationState,
+    resource: &Resource,
+    query: &crate::repo::Query,
+) -> Result<(Vec<Value>, Option<u64>, bool), Error> {
+    let (page, per_page) = (query.page, query.per_page);
+    // A countless list asks for one row over, to know if there's a next page.
+    if resource.countless {
+        let offset = (page - 1).saturating_mul(per_page);
+        let repo = &resource.repo;
+        let mut rows = repo
+            .rows(&state.ctx.db, query, offset, per_page + 1)
+            .await?;
+        let more = rows.len() as u64 > per_page;
+        rows.truncate(per_page as usize);
+        Ok((rows, None, more))
+    } else {
+        let (rows, total) = resource.repo.list(&state.ctx.db, query).await?;
+        Ok((rows, Some(total), page < total.div_ceil(per_page)))
+    }
 }
 
 fn summaries_requested<'a>(

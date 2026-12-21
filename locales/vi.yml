@@ -980,3 +980,22 @@ plugins:
   invalid_field: "Field đăng ký %{name} cần khoá duy nhất và mã hiển thị."
   invalid_view: "Kiểu hiển thị đăng ký %{name} cần khoá duy nhất và mã hiển thị."
   missing_field: "Field %{field} cần component đã đăng ký %{name}."
+
+rest_api:
+  no_resources: "REST API cần công khai ít nhất một resource."
+  invalid_name: "Tên URL của resource REST API %{resource} chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
+  invalid_resource: "Resource REST API %{resource} phải được đăng ký và chỉ khai báo một lần."
+  invalid_actions: "Resource REST API %{resource} cần quyền Read và các thao tác được hỗ trợ, không trùng lặp."
+  scope: "Token này không cấp quyền cho thao tác REST đó."
+  invalid_query: "Danh sách REST chỉ nhận page và per_page là số nguyên dương."
+  invalid_body: "Hãy gửi một đối tượng JSON trong nội dung yêu cầu."
+  unwritable: "Không thể ghi trường này qua REST API."
+  openapi:
+    page: "Trang bản ghi"
+    record: "Bản ghi"
+    created: "Bản ghi đã tạo"
+    updated: "Bản ghi đã cập nhật"
+    deleted: "Đã xoá"
+    current_version: "Phiên bản hiện tại cho PATCH."
+    last_version: "Phiên bản từ lần đọc gần nhất."
+    rejected: "Yêu cầu bị từ chối"

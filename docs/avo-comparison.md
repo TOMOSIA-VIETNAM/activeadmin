@@ -35,6 +35,24 @@ hooks closed the ones found.
 Kanban, calendar and map views, notifications, comments, AI chat and MCP. They
 are products of their own rather than part of administering records.
 
+## REST API decision
+
+Station ships an opt-in [REST API v1](rest-api.md) with resource CRUD,
+operation grants per bearer token, and an OpenAPI document scoped to the
+caller. The endpoints reuse the panel's resource permissions, row rules,
+field visibility, validations, and write hooks. The host application owns
+credential issuance, verification, storage, expiry, and revocation. The
+initial scope leaves token administration to the host.
+
+[Avo](https://docs.avohq.io/4.0/rest-api.html) sells REST API access as an
+add-on to its LGPL-3.0 core and includes a panel for token administration.
+[Django REST Framework](https://github.com/encode/django-rest-framework)
+(BSD-3-Clause) provides a useful reference for applying queryset limits to
+lists as well as checking permissions on individual records.
+[Utoipa](https://github.com/juhaku/utoipa) (MIT or Apache-2.0) supports
+compile-time OpenAPI declarations. Station builds the document at
+request time because grants and field visibility depend on the caller.
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would

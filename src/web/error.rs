@@ -24,6 +24,7 @@ pub(super) enum Error {
     Locked,
     Forbidden,
     SessionOrigin,
+    RestRequest(StatusCode, &'static str),
     /// In the panel, but not allowed to do this to this resource.
     NotAllowed,
     /// Allowed in general, but not for this record.
@@ -103,6 +104,7 @@ impl Error {
                 StatusCode::FORBIDDEN
             }
             Self::NotFound => StatusCode::NOT_FOUND,
+            Self::RestRequest(status, _) => *status,
             Self::SourceUnavailable => StatusCode::BAD_GATEWAY,
             Self::Invalid(_)
             | Self::BadSelection
@@ -152,6 +154,7 @@ impl Error {
             Self::Locked => text("mfa.locked"),
             Self::Forbidden => text("errors.forbidden"),
             Self::SessionOrigin => text("errors.session_origin"),
+            Self::RestRequest(_, key) => text(key),
             Self::NotAllowed => text("errors.not_allowed"),
             Self::RecordNotAllowed => text("errors.record_not_allowed"),
             Self::NotFound => text("errors.not_found"),
@@ -204,15 +207,25 @@ pub(super) async fn translate(
 ) -> Response {
     let lang = Lang::of(&state, request.headers());
     let path = request.uri().path().strip_prefix(state.station.base());
-    let no_store = path.is_some_and(|path| {
-        path == "/api/tenants"
-            || path.starts_with("/api/tenants/")
-            || (state.station.authenticate.is_some() && path.starts_with("/api/"))
+    let rest = path.is_some_and(|path| {
+        path.strip_prefix(super::rest::PREFIX)
+            .is_some_and(|tail| tail.is_empty() || tail.starts_with('/'))
     });
+    let no_store = rest
+        || path.is_some_and(|path| {
+            path == "/api/tenants"
+                || path.starts_with("/api/tenants/")
+                || (state.station.authenticate.is_some() && path.starts_with("/api/"))
+        });
     let mut response = next.run(request).await;
     if let Some(error) = response.extensions_mut().remove::<Arc<Error>>() {
         error.log();
         response = (error.status(), Json(error.body(&lang))).into_response();
+    }
+    if rest && response.status() == StatusCode::UNAUTHORIZED {
+        response
+            .headers_mut()
+            .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
     }
     if no_store {
         response
