@@ -90,6 +90,12 @@ impl Station {
 
     pub(super) fn check_authentication(&self) -> Result<()> {
         let bad = |reason| Err(Error::Message(format!("admin station: {reason}")));
+        if self.authenticate.is_none() && self.bearer.is_none() {
+            return bad(
+                "nothing signs users in: call `Station::authenticate` with `auth_paths` \
+                 (a Loco app is signed in by `mount`)",
+            );
+        }
         match (&self.authenticate, &self.auth_paths) {
             (None, None) => return Ok(()),
             (None, Some(_)) => return bad("`auth_paths` needs `Station::authenticate`"),

@@ -21,6 +21,7 @@ use crate::kernel::{
     context::{Context, Environment},
     ports::storage::{Storage, StorageDriver, StorageError, StorageKind, StoredFile},
 };
+use crate::Station;
 
 /// Loco's storage, as the panel's [`StorageDriver`].
 struct LocoStorage {
@@ -91,6 +92,34 @@ impl From<&AppContext> for Context {
 impl From<AppContext> for Context {
     fn from(app: AppContext) -> Self {
         Context::from(&app)
+    }
+}
+
+impl Station {
+    /// Add the panel's routes at its configured path, in a Loco app.
+    ///
+    /// Users sign in with the app's JWT unless [`Station::authenticate`] is
+    /// set, and the JWT secret signs two-step verification proof unless
+    /// [`Station::signing_key`] is. Fails in the same cases as
+    /// [`Station::mount_with`], which does the rest.
+    ///
+    /// ```ignore
+    /// async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+    ///     crate::admin::station().mount(router, ctx)
+    /// }
+    /// ```
+    pub fn mount(
+        mut self,
+        router: axum::Router,
+        ctx: &AppContext,
+    ) -> loco_rs::Result<axum::Router> {
+        if self.authenticate.is_none() && self.bearer.is_none() {
+            self.bearer = Some(bearer(ctx));
+        }
+        if self.signing_key.is_none() {
+            self.signing_key = signing_key(ctx);
+        }
+        Ok(self.mount_with(router, Context::from(ctx))?)
     }
 }
 

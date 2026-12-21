@@ -71,6 +71,7 @@ pub use hotkeys::Hotkeys;
 pub use icon::Icon;
 pub use id::Id;
 pub use kernel::context::{Context, Environment};
+pub use kernel::error::Error;
 pub use kernel::ports::storage::{Storage, StorageDriver, StorageError, StorageKind, StoredFile};
 pub use layout::ContainerWidth;
 pub use menu::{Menu, MenuBar, MenuTarget};

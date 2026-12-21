@@ -13,7 +13,6 @@ use std::{
 use crate::kernel::error::{Error, Result};
 use crate::resource::MAX_PER_PAGE;
 use crate::Context;
-use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -940,9 +939,13 @@ impl Station {
         self.path.strip_suffix('/').unwrap_or(&self.path)
     }
 
-    /// Add the panel's routes at its configured path.
+    /// Add the panel's routes at its configured path, for an app that is not
+    /// on Loco. The app signs users in with [`Station::authenticate`] and
+    /// [`Station::auth_paths`], and sets [`Station::signing_key`] if it uses
+    /// MFA. A Loco app uses [`Station::mount`], which fills those in from its
+    /// `AppContext`.
     ///
-    /// Fails if two resources share a name, a field names a column its table
+    /// Fails if nothing signs users in, or if two resources share a name, a field names a column its table
     /// doesn't have, a field is `filterable` but its kind can't be, a computed
     /// field is sortable or searchable, a password is sortable or searchable,
     /// a JSON field is searchable, a `belongs_to` field names a resource that
@@ -955,18 +958,7 @@ impl Station {
     /// added but there's no script, two pages share a key or one has a key that
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
-    pub fn mount(
-        mut self,
-        router: axum::Router,
-        ctx: &AppContext,
-    ) -> loco_rs::Result<axum::Router> {
-        let context = Context::from(ctx);
-        if self.authenticate.is_none() && self.bearer.is_none() {
-            self.bearer = Some(crate::adapters::loco::bearer(ctx));
-        }
-        if self.signing_key.is_none() {
-            self.signing_key = crate::adapters::loco::signing_key(ctx);
-        }
+    pub fn mount_with(mut self, router: axum::Router, context: Context) -> Result<axum::Router> {
         let density = self
             .density
             .as_ref()
@@ -1052,7 +1044,7 @@ impl Station {
         }
         self.check_style()?;
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
-            return Err(Error::Message(format!("admin station: `csp`: {wrong}")).into());
+            return Err(Error::Message(format!("admin station: `csp`: {wrong}")));
         }
         Ok(router.merge(web::router(context, self, density, editor_links)))
     }
