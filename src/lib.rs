@@ -52,7 +52,7 @@ mod slot;
 mod station;
 mod tenant;
 #[cfg(feature = "testing")]
-pub mod testing;
+pub use adapters::loco::testing;
 mod versions;
 mod views;
 mod write;

@@ -5,6 +5,9 @@
 //! own, and keep the Loco-specific parts of the CLI generators in step. Nothing
 //! outside this module and `adapters::http` should name `loco_rs`.
 
+#[cfg(feature = "testing")]
+pub mod testing;
+
 use std::{path::Path, sync::Arc};
 
 use async_trait::async_trait;
