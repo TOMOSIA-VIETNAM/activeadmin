@@ -973,7 +973,3 @@ plurals:
     item_count:
       one: "%{count} item"
       other: "%{count} items"
-  list:
-    skipped:
-      one: "(Skipped one item this can’t be done to.)"
-      other: "(Skipped %{count} this can't be done to.)"

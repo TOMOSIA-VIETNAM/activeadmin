@@ -973,7 +973,3 @@ plurals:
     item_count:
       one: "%{count} mục"
       other: "%{count} mục"
-  list:
-    skipped:
-      one: "(Đã bỏ qua %{count} mục không áp dụng được.)"
-      other: "(Đã bỏ qua %{count} mục không áp dụng được.)"
