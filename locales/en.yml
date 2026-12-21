@@ -632,6 +632,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."
   sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."
   back_to_top: "The back-to-top threshold must be greater than zero."
   panel_path: "Invalid panel path %{path}. Use a site path such as /staff/tools."
@@ -966,3 +967,13 @@ countries:
   ZA: "South Africa"
   ZM: "Zambia"
   ZW: "Zimbabwe"
+
+plurals:
+  values:
+    item_count:
+      one: "%{count} item"
+      other: "%{count} items"
+  list:
+    skipped:
+      one: "(Skipped one item this can’t be done to.)"
+      other: "(Skipped %{count} this can't be done to.)"

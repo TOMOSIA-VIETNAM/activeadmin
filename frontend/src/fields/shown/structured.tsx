@@ -26,11 +26,11 @@ function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown;
   const items = Array.isArray(value) ? (value as Row[]) : [];
   if (!items.length) return <>—</>;
   return (
-    <table className="w-full text-left text-sm">
+    <table className="w-full text-start text-sm">
       <thead>
         <tr className="text-xs text-slate-500">
           {parts.map((p) => (
-            <th key={p.key} className="pb-1 pr-3 font-medium">
+            <th key={p.key} className="pb-1 pe-3 font-medium">
               {p.label}
             </th>
           ))}
@@ -40,7 +40,7 @@ function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown;
         {items.map((it, i) => (
           <tr key={i}>
             {parts.map((p) => (
-              <td key={p.key} className="py-1 pr-3 align-top">
+              <td key={p.key} className="py-1 pe-3 align-top">
                 <Value field={p} row={it} recordUrl={recordUrl} />
               </td>
             ))}

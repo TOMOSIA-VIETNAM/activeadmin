@@ -39,7 +39,7 @@ export default function MultiSelect({ id, label, options, value, onChange }: Pro
       <button
         ref={button}
         type="button"
-        className="input w-auto cursor-pointer text-left"
+        className="input w-auto cursor-pointer text-start"
         aria-label={`${label}: ${said}`}
         aria-expanded={open}
         popoverTarget={id}

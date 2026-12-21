@@ -102,7 +102,7 @@ export default function RecordPreview({ id, recordUrl, onError }: {
         popover="auto"
         role="region"
         aria-label={label}
-        className="popup fixed inset-auto m-0 max-h-[50vh] w-72 max-w-[calc(100vw-1rem)] overflow-auto rounded-lg p-3 text-left text-sm whitespace-normal wrap-anywhere"
+        className="popup fixed inset-auto m-0 max-h-[50vh] w-72 max-w-[calc(100vw-1rem)] overflow-auto rounded-lg p-3 text-start text-sm whitespace-normal wrap-anywhere"
         onPointerEnter={cancelLeave}
         onPointerLeave={leave}
         onToggle={(event) => {

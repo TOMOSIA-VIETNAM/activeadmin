@@ -25,7 +25,7 @@ export default function TagsInput({ id, value, onChange, suggestions, only }: Pr
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
       {value.map((tag) => (
-        <span key={tag} className="my-1 flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pr-1 pl-2 text-xs font-medium text-slate-700">
+        <span key={tag} className="my-1 flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pe-1 ps-2 text-xs font-medium text-slate-700">
           {tag}
           <button
             type="button"

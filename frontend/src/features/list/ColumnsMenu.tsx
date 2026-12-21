@@ -25,7 +25,7 @@ export default function ColumnsMenu({ resource, columns, chosen, onChange }: Pro
   return (
     <details className="relative">
       <summary className="btn cursor-pointer list-none">{t('list.columns')}</summary>
-      <div className="absolute right-0 z-30 mt-1 w-64 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+      <div className="absolute end-0 z-30 mt-1 w-64 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
         <ul className="max-h-80 overflow-y-auto">
           {list.map((f, at) => (
             <li

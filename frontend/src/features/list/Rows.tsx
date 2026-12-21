@@ -69,11 +69,12 @@ function canEdit(resource: Resource, field: Field, row: Row): boolean {
 function TableScroll({ children }: { children: ReactNode }) {
   const watch = useCallback((box: HTMLDivElement) => {
     const measure = () => {
-      box.toggleAttribute('data-more-left', box.scrollLeft > 1);
-      box.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+      const scrolled = Math.abs(box.scrollLeft);
+      box.toggleAttribute('data-more-start', scrolled > 1);
+      box.toggleAttribute('data-more-end', scrolled + box.clientWidth < box.scrollWidth - 1);
       // The pinned column stops at the controls, when those are pinned on its side.
-      const controls = box.querySelector<HTMLElement>('thead th.sticky.left-0');
-      box.style.setProperty('--pin-left', `${controls?.offsetWidth ?? 0}px`);
+      const controls = box.querySelector<HTMLElement>('thead th.sticky.start-0');
+      box.style.setProperty('--pin-start', `${controls?.offsetWidth ?? 0}px`);
       // Pinned only while it leaves half the table to scroll in: wide controls on a tablet don't.
       const naming = box.querySelector<HTMLElement>('thead th.pinned-column');
       const taken = (controls?.offsetWidth ?? 0) + (naming?.offsetWidth ?? 0);
@@ -126,7 +127,7 @@ export default function Rows({
   // Someone else is editing it.
   const locked = (row: Row) =>
     row._held_by ? (
-      <span className="ml-1 inline-flex align-middle text-slate-500" title={t('lock.locked_by', { name: row._held_by })} role="img" aria-label={t('lock.locked_by', { name: row._held_by })}>
+      <span className="ms-1 inline-flex align-middle text-slate-500" title={t('lock.locked_by', { name: row._held_by })} role="img" aria-label={t('lock.locked_by', { name: row._held_by })}>
         <Icon name="lock" />
       </span>
     ) : null;
@@ -301,13 +302,13 @@ export default function Rows({
   const controlsLeft = resource.row_controls?.placement === 'left';
   const controlsClass = resource.row_controls?.floating === false
     ? ''
-    : `sticky z-10 ${controlsLeft ? 'left-0' : 'right-0'}`;
+    : `sticky z-10 ${controlsLeft ? 'start-0' : 'end-0'}`;
   // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
   const tucked = resource.row_controls?.on_hover && mouse;
   const controls = (row: Row, index: number) => (
-    <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-left' : 'text-right'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+    <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-start' : 'text-end'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
       {toneLabel(row)}
-      {row._images && <span className="mr-2 inline-flex items-center gap-1 align-middle">
+      {row._images && <span className="me-2 inline-flex items-center gap-1 align-middle">
         {picture(row, 'avatar', 'size-7 rounded-full object-cover')}
         {picture(row, 'cover', 'h-7 w-12 rounded object-cover')}
       </span>}
@@ -322,7 +323,7 @@ export default function Rows({
     <TableScroll>
       {separateSearches}
       <table
-        className="w-full text-left text-sm"
+        className="w-full text-start text-sm"
         data-density={density}
         aria-description={t(`list.density.${density}`)}
       >

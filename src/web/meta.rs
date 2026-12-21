@@ -39,6 +39,7 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
         "appearance": state.station.appearance.data(),
         "title": state.station.title,
         "locale": lang.code,
+        "direction": crate::i18n::direction(&lang.code),
         "locales": offered,
         "tenancy": state.station.tenancy.is_some(),
         "messages": lang.messages.0,

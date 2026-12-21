@@ -41,7 +41,7 @@ export default function Attachment({ url, path, large, interactive = true, locke
         <button type="button" className="cursor-zoom-in rounded-md" aria-label={t('files.enlarge', { name })} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <Picture source={url} path={path} large />
         </button>
-        <button type="button" className="cursor-pointer break-all text-left text-brand-600 hover:underline" onClick={save}>{name}</button>
+        <button type="button" className="cursor-pointer break-all text-start text-brand-600 hover:underline" onClick={save}>{name}</button>
         <FieldError message={failed} />
         {open && (
           <Dialog title={name} wide formless closesOnBackdrop onCancel={() => setOpen(false)}>

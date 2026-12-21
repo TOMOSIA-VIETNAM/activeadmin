@@ -1,0 +1,57 @@
+language:
+  name: العربية
+app:
+  menu: القائمة
+  account: الحساب
+  language: اللغة
+  expand: توسيع الشريط الجانبي
+  collapse: طي الشريط الجانبي
+  resize_sidebar: تغيير عرض الشريط الجانبي
+  back_to_top: العودة إلى الأعلى
+  resources: الموارد
+  dashboard: لوحة المعلومات
+  pages: الصفحات
+  loading: جارٍ التحميل…
+  no_resources: لا توجد موارد بعد.
+actions:
+  home: الانتقال إلى الصفحة الأولى
+  menu: الإجراءات
+  new: جديد
+  save: حفظ
+  cancel: إلغاء
+  close: إغلاق
+  edit: تعديل
+  delete: حذف
+  back: رجوع
+  sign_in: تسجيل الدخول
+  sign_out: تسجيل الخروج
+  previous: السابق
+  next: التالي
+list:
+  filters: عوامل التصفية
+  search: بحث
+  all: الكل
+  count: "الإجمالي: %{count}"
+calendar:
+  open: فتح التقويم
+  previous: الشهر السابق
+  next: الشهر التالي
+  clear: مسح التاريخ
+errors:
+  date_picker: "يقع %{field} خارج نطاق التواريخ المسموح بها."
+plurals:
+  values:
+    item_count:
+      zero: لا عناصر
+      one: عنصر واحد
+      two: عنصران
+      few: "%{count} عناصر"
+      many: "%{count} عنصرًا"
+      other: "%{count} عنصر"
+  list:
+    skipped:
+      one: تم تخطي عنصر واحد
+      two: تم تخطي عنصرين
+      few: "تم تخطي %{count} عناصر"
+      many: "تم تخطي %{count} عنصرًا"
+      other: "تم تخطي %{count} عنصر"

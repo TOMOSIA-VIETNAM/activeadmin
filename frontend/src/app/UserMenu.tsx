@@ -1,3 +1,4 @@
+import { rtl } from '../lib/i18n';
 import { type ToggleEvent, useId, useRef, useState } from 'react';
 import type { MenuRef, Meta } from '../api/api';
 import KeyHint from '../components/KeyHint';
@@ -19,7 +20,7 @@ type Props = {
 };
 
 const item =
-  'flex min-h-8 pointer-coarse:min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-sm text-slate-700 hover:bg-slate-100';
+  'flex min-h-8 pointer-coarse:min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-start text-sm text-slate-700 hover:bg-slate-100';
 
 /** The signed-in user's account menu in the header. */
 export default function UserMenu({ user, avatar, staffRole, links = [], onSignOut, onTwoStep }: Props) {
@@ -37,7 +38,8 @@ export default function UserMenu({ user, avatar, staffRole, links = [], onSignOu
     const below = at.bottom + 4;
     const top = below + box.offsetHeight <= innerHeight - 8 ? below : at.top - box.offsetHeight - 4;
     box.style.top = `${Math.max(8, top)}px`;
-    box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
+    const edge = rtl() ? at.left : at.right - box.offsetWidth;
+    box.style.left = `${Math.max(8, Math.min(edge, innerWidth - box.offsetWidth - 8))}px`;
   };
 
   return (
@@ -46,7 +48,7 @@ export default function UserMenu({ user, avatar, staffRole, links = [], onSignOu
         ref={button}
         type="button"
         popoverTarget={id}
-        className="flex min-h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-100 sm:max-w-xs"
+        className="flex min-h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-md px-2 text-start text-sm text-slate-700 hover:bg-slate-100 sm:max-w-xs"
       >
         {avatar && failedAvatar !== avatar ? (
           <img src={avatar} width={32} height={32} alt="" referrerPolicy="no-referrer"

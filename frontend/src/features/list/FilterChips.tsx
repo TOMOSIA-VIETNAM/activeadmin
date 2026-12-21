@@ -32,7 +32,7 @@ export default function FilterChips({ resource, fields, values, conditions = [],
   return (
     <ul aria-label={t('list.filters')} className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm">
       {chips.map((chip) => (
-        <li key={chip.id} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-0.5 pl-2.5 pr-1 text-brand-700 ring-1 ring-brand-200">
+        <li key={chip.id} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-0.5 ps-2.5 pe-1 text-brand-700 ring-1 ring-brand-200">
           <span>
             <span className="text-slate-500">{chip.label}:</span>{' '}
             {chip.relation ? <Related resource={resource} relation={chip.relation} onError={onError} /> : chip.text}
@@ -48,7 +48,7 @@ export default function FilterChips({ resource, fields, values, conditions = [],
         </li>
       ))}
       {conditions.map((condition) => (
-        <li key={`df-${condition.index}`} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-0.5 pl-2.5 pr-1 text-brand-700 ring-1 ring-brand-200">
+        <li key={`df-${condition.index}`} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-0.5 ps-2.5 pe-1 text-brand-700 ring-1 ring-brand-200">
           <span>
             <span className="text-slate-500">{condition.label}:</span> {condition.text}
           </span>

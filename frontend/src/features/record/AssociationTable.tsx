@@ -95,7 +95,7 @@ export default function AssociationTable({ field, resource, target, id, onError 
         {!data ? <p role="status" className="p-3">{t('app.loading')}</p> : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
                     <th scope="col" className="px-3 py-2">{target.label}</th>

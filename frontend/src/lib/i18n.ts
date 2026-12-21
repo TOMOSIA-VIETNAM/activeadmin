@@ -1,9 +1,11 @@
+import { pluralMessage } from './plural.ts';
 import type { Appearance } from './appearance';
 
 export type Locale = {
   appearance?: Appearance;
   title: string;
   locale: string;
+  direction?: 'ltr' | 'rtl';
   tenancy?: boolean;
   auth?: { login: string; logout: string } | null;
   locales: { code: string; name: string }[];
@@ -35,12 +37,14 @@ let current: Locale = { title: 'Admin', locale: 'en', locales: [], messages: {} 
 export function setLocale(next: Locale) {
   current = next;
   document.documentElement.lang = next.locale;
+  document.documentElement.dir = next.direction ?? 'ltr';
   document.title = next.title;
 }
 
 /** The name of the app, as the server sends it. */
 export const appTitle = () => current.title;
 export const locale = () => current.locale;
+export const rtl = () => current.direction === 'rtl';
 export const locales = () => current.locales;
 
 type RecordMessage = 'created' | 'updated' | 'deleted' | 'trashed' | 'create_failed' | 'update_failed' | 'delete_failed';
@@ -54,6 +58,6 @@ export function recordMessage(resource: string, key: RecordMessage) {
 export function t(key: string, values: Record<string, string | number> = {}) {
   return Object.entries(values).reduce(
     (text, [name, value]) => text.replaceAll(`%{${name}}`, String(value)),
-    current.messages[key] ?? key,
+    pluralMessage(key, values.count, current.locale, current.messages),
   );
 }

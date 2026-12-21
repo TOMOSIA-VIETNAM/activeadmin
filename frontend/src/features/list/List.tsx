@@ -714,11 +714,11 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           <div inert={covered && wide} className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2">
             {searchable && (
               <div className="relative min-w-0 flex-1 sm:w-full sm:max-w-xs sm:flex-none">
-                <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-slate-400">
+                <span className="pointer-events-none absolute inset-y-0 start-2.5 flex items-center text-slate-400">
                   <Icon name="search" />
                 </span>
                 <input
-                  className="input pl-8"
+                  className="input ps-8"
                   type="search"
                   data-hotkey="search"
                   aria-label={t('list.search')}

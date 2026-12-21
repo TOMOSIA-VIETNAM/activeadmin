@@ -124,10 +124,10 @@ body {
   @apply relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-brand-button disabled:cursor-default disabled:opacity-50;
   &::after {
     content: '';
-    @apply absolute top-0.5 left-0.5 size-4 rounded-full bg-on-dark transition-transform;
+    @apply absolute top-0.5 start-0.5 size-4 rounded-full bg-on-dark transition-transform;
   }
   &:checked::after {
-    @apply translate-x-4;
+    @apply translate-x-4 rtl:-translate-x-4;
   }
 }
 /* A button that is only a drawing. */
@@ -140,13 +140,18 @@ body {
 }
 /* One line of a menu that drops from a button. */
 @utility menu-item {
-  @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100;
+  @apply block w-full cursor-pointer rounded-md px-3 py-1.5 pointer-coarse:py-2.5 text-start text-sm text-slate-700 hover:bg-slate-100;
+}
+
+:root[dir="rtl"] {
+  --toward-start: to right;
+  --toward-end: to left;
 }
 
 /* A pinned column casts a shadow while there are columns hidden under it. */
 /* Drawn beside the cell: a collapsed table doesn't paint a cell's box-shadow. */
-[data-more-left] :is(td, th).sticky.left-0::after,
-[data-more-right] :is(td, th).sticky.right-0::after {
+[data-more-start] :is(td, th).sticky.start-0::after,
+[data-more-end] :is(td, th).sticky.end-0::after {
   content: "";
   position: absolute;
   top: 0;
@@ -154,20 +159,20 @@ body {
   width: 0.625rem;
   pointer-events: none;
 }
-[data-more-left] :is(td, th).sticky.left-0::after {
-  left: 100%;
-  background: linear-gradient(to right, rgb(15 23 42 / 0.1), transparent);
+[data-more-start] :is(td, th).sticky.start-0::after {
+  inset-inline-start: 100%;
+  background: linear-gradient(var(--toward-end, to right), rgb(15 23 42 / 0.1), transparent);
 }
-[data-more-right] :is(td, th).sticky.right-0::after {
-  right: 100%;
-  background: linear-gradient(to left, rgb(15 23 42 / 0.1), transparent);
+[data-more-end] :is(td, th).sticky.end-0::after {
+  inset-inline-end: 100%;
+  background: linear-gradient(var(--toward-start, to left), rgb(15 23 42 / 0.1), transparent);
 }
 
 /* The column that names each row stays in sight while the others scroll under it. */
 @media (min-width: 40rem) {
   [data-pin] .pinned-column {
     position: sticky;
-    left: var(--pin-left, 0px);
+    inset-inline-start: var(--pin-start, 0px);
     z-index: 5;
   }
   [data-pin] td.pinned-column {
@@ -177,15 +182,15 @@ body {
   [data-pin] th.pinned-column {
     background-color: var(--color-slate-50);
   }
-  [data-pin][data-more-left] .pinned-column::after {
+  [data-pin][data-more-start] .pinned-column::after {
     content: "";
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 100%;
+    inset-inline-start: 100%;
     width: 0.625rem;
     pointer-events: none;
-    background: linear-gradient(to right, rgb(15 23 42 / 0.1), transparent);
+    background: linear-gradient(var(--toward-end, to right), rgb(15 23 42 / 0.1), transparent);
   }
 }
 
@@ -250,7 +255,7 @@ table[data-density="relaxed"] > tbody > .list-row > td {
     padding-left: 1.5rem;
   }
   blockquote {
-    border-left: 4px solid var(--color-slate-300);
+    border-inline-start: 4px solid var(--color-slate-300);
     padding-left: 0.75rem;
     color: var(--color-slate-600);
   }

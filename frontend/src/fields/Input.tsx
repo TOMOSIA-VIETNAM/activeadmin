@@ -33,7 +33,7 @@ function Translated(props: InputProps) {
             onClick={() => setShown(language)}
           >
             {language}
-            {!filled(texts, language) && <span aria-hidden className="ml-1 opacity-60">·</span>}
+            {!filled(texts, language) && <span aria-hidden className="ms-1 opacity-60">·</span>}
           </button>
         ))}
       </div>

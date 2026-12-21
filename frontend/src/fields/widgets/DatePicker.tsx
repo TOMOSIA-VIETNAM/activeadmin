@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { locale, t } from '../../lib/i18n';
+import { locale, rtl, t } from '../../lib/i18n';
 import { dateAt, daysIn, isoDay, limitDate, monthOf } from '../values/calendar';
 import { boxOf, type InputProps, type Take } from '../inputs/types';
 
@@ -12,8 +12,11 @@ function DatePicker({ field, value, onChange }: InputProps) {
   const [open, setOpen] = useState(false);
   const popup = useId();
   const first = picker?.first_day_of_week ?? 1;
-  const names = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' });
-  const dateName = new Intl.DateTimeFormat(locale(), { dateStyle: 'full', timeZone: 'UTC' });
+  // The grid and submitted ISO date share Gregorian arithmetic.
+  const format = { calendar: 'gregory', timeZone: 'UTC' };
+  const names = new Intl.DateTimeFormat(locale(), { ...format, weekday: 'short' });
+  const dateName = new Intl.DateTimeFormat(locale(), { ...format, dateStyle: 'full' });
+  const dayNumber = new Intl.NumberFormat(locale(), { useGrouping: false });
   const move = (amount: number) => setMonth(dateAt(month.getUTCFullYear(), month.getUTCMonth() + amount, 1));
   const choose = (day: string) => {
     onChange(day);
@@ -22,7 +25,7 @@ function DatePicker({ field, value, onChange }: InputProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input {...boxOf(field)} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
+        <input {...boxOf(field)} lang={locale()} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
         {picker && (
           <button type="button" className="btn" aria-expanded={open} aria-controls={popup} onClick={() => {
             if (!open) setMonth(monthOf(text || min || max || ''));
@@ -33,9 +36,9 @@ function DatePicker({ field, value, onChange }: InputProps) {
       {picker && open && (
         <div id={popup} role="group" aria-label={t('calendar.open')} className="w-full max-w-72 space-y-1 rounded border border-slate-200 p-2 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className="btn" aria-label={t('calendar.previous')} onClick={() => move(-1)}>‹</button>
-            <span role="status">{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })}</span>
-            <button type="button" className="btn" aria-label={t('calendar.next')} onClick={() => move(1)}>›</button>
+            <button type="button" className="btn" aria-label={t('calendar.previous')} onClick={() => move(-1)}><span aria-hidden dir="ltr">{rtl() ? '›' : '‹'}</span></button>
+            <span role="status">{month.toLocaleDateString(locale(), { ...format, month: 'long', year: 'numeric' })}</span>
+            <button type="button" className="btn" aria-label={t('calendar.next')} onClick={() => move(1)}><span aria-hidden dir="ltr">{rtl() ? '‹' : '›'}</span></button>
           </div>
           <div className="grid grid-cols-7 text-center">
             {Array.from({ length: 7 }, (_, index) => {
@@ -49,7 +52,7 @@ function DatePicker({ field, value, onChange }: InputProps) {
               const disabled = Boolean((min && key < min) || (max && key > max) || picker.disabled_dates.includes(key));
               return <button key={index} type="button" disabled={disabled} aria-label={dateName.format(day)} aria-pressed={key === text}
                 className="min-h-8 rounded hover:bg-brand-50 aria-pressed:bg-brand-100 disabled:text-slate-400"
-                onClick={() => choose(key)}>{day.getUTCDate()}</button>;
+                onClick={() => choose(key)}>{dayNumber.format(day.getUTCDate())}</button>;
             })}
           </div>
           {!field.required && <button type="button" className="btn" onClick={() => choose('')}>{t('calendar.clear')}</button>}

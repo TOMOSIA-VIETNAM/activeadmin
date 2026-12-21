@@ -16,7 +16,7 @@ function ArrayTable({ field, rows }: { field: Field; rows: ReturnType<typeof arr
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded border border-slate-200">
-        <table className="w-full divide-y divide-slate-200 text-left text-sm" aria-label={field.label}>
+        <table className="w-full divide-y divide-slate-200 text-start text-sm" aria-label={field.label}>
           <thead className="bg-slate-50 text-slate-700">
             <tr>
               <th scope="col" className="w-10 px-2 py-1.5">#</th>

@@ -1,0 +1,52 @@
+language:
+  name: עברית
+app:
+  menu: תפריט
+  account: חשבון
+  language: שפה
+  expand: הרחבת סרגל הצד
+  collapse: כיווץ סרגל הצד
+  resize_sidebar: שינוי רוחב סרגל הצד
+  back_to_top: חזרה לראש הדף
+  resources: משאבים
+  dashboard: לוח בקרה
+  pages: דפים
+  loading: בטעינה…
+  no_resources: עדיין אין משאבים.
+actions:
+  home: מעבר לדף הראשון
+  menu: פעולות
+  new: חדש
+  save: שמירה
+  cancel: ביטול
+  close: סגירה
+  edit: עריכה
+  delete: מחיקה
+  back: חזרה
+  sign_in: התחברות
+  sign_out: התנתקות
+  previous: הקודם
+  next: הבא
+list:
+  filters: מסננים
+  search: חיפוש
+  all: הכול
+  count: "סך הכול: %{count}"
+calendar:
+  open: פתיחת לוח השנה
+  previous: החודש הקודם
+  next: החודש הבא
+  clear: ניקוי התאריך
+errors:
+  date_picker: "%{field} מחוץ לטווח התאריכים המותר."
+plurals:
+  values:
+    item_count:
+      one: פריט אחד
+      two: שני פריטים
+      other: "%{count} פריטים"
+  list:
+    skipped:
+      one: דילוג על פריט אחד
+      two: דילוג על שני פריטים
+      other: "דילוג על %{count} פריטים"

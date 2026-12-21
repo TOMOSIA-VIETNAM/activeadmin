@@ -60,7 +60,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
           dialog.current?.close();
         }
       }}
-      className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-left text-sm font-normal whitespace-normal text-slate-900 backdrop:bg-ink/40`}
+      className={`card m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-md'} text-start text-sm font-normal whitespace-normal text-slate-900 backdrop:bg-ink/40`}
     >
       {formless ? (
         <div className="space-y-4 p-5">

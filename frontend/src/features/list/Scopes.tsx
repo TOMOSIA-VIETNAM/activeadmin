@@ -26,7 +26,7 @@ export default function Scopes({ resource, current, counts, onChange }: Props) {
         >
           {s.label}
           {counts?.[s.key] !== undefined && (
-            <span className="ml-1.5 text-xs tabular-nums text-slate-400">{counts[s.key].toLocaleString(locale())}</span>
+            <span className="ms-1.5 text-xs tabular-nums text-slate-400">{counts[s.key].toLocaleString(locale())}</span>
           )}
         </button>
       ))}

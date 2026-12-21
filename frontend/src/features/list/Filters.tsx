@@ -40,7 +40,7 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
   const type = number ? 'number' : field.kind === 'time' ? 'time' : 'date';
   return (
     <fieldset className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-slate-500">
-      <legend className="sm:float-left sm:mr-2">{field.label}</legend>
+      <legend className="sm:float-start sm:me-2">{field.label}</legend>
       {(['from', 'to'] as const).map((end) => (
         <Fragment key={end}>
           {end === 'to' && <span aria-hidden>–</span>}

@@ -5,6 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use icu_locale::{Direction, Locale, LocaleDirectionality};
+use icu_plurals::{PluralCategory, PluralRules};
 use loco_rs::{Error, Result};
 use serde_yaml_ng::Value;
 
@@ -12,31 +14,67 @@ use crate::{Field, Resource};
 
 const ENGLISH: &str = include_str!("../locales/en.yml");
 const VIETNAMESE: &str = include_str!("../locales/vi.yml");
+const ARABIC: &str = include_str!("../locales/ar.yml");
+const HEBREW: &str = include_str!("../locales/he.yml");
+
+const PLURAL_FORMS: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
+
+pub(crate) fn direction(code: &str) -> &'static str {
+    let rtl = code.parse::<Locale>().ok().is_some_and(|locale| {
+        LocaleDirectionality::new_common().get(&locale.id) == Some(Direction::RightToLeft)
+    });
+    if rtl {
+        "rtl"
+    } else {
+        "ltr"
+    }
+}
 
 /// Flat `section.key` to text.
 #[derive(Default)]
-pub(crate) struct Messages(pub BTreeMap<String, String>);
+pub(crate) struct Messages(pub BTreeMap<String, String>, Option<PluralRules>);
 
 impl Messages {
     /// Layers, later ones winning: English, the built-in translation for
     /// `locale`, the app's `{locale}.yml`, then its `*.{locale}.yml` files in
     /// name order.
     pub fn load(locale: &str, app_dir: &Path) -> Result<Self> {
-        let mut messages = Self::default();
+        let parsed: Locale = locale.parse().map_err(|_| {
+            let mut messages = Self::default();
+            messages.merge(ENGLISH).expect("built-in English catalog");
+            Error::Message(messages.t("errors.locale_code", &[("locale", &format!("{locale:?}"))]))
+        })?;
+        let language = parsed.id.language.as_str();
+        let mut messages = Self(
+            BTreeMap::new(),
+            PluralRules::try_new_cardinal(parsed.clone().into()).ok(),
+        );
         messages.merge(ENGLISH)?;
-        let built_in = match locale {
+        let built_in = match language {
             "en" => true,
             "vi" => {
                 messages.merge(VIETNAMESE)?;
                 true
             }
+            "ar" => {
+                messages.merge(ARABIC)?;
+                true
+            }
+            "he" => {
+                messages.merge(HEBREW)?;
+                true
+            }
             _ => {
-                // Don't let a new language introduce itself as "English".
                 messages.0.insert("language.name".into(), locale.into());
                 false
             }
         };
-        let files = app_files(locale, app_dir)?;
+        let mut files = if language == locale {
+            Vec::new()
+        } else {
+            app_files(language, app_dir)?
+        };
+        files.extend(app_files(locale, app_dir)?);
         if files.is_empty() && !built_in {
             return Err(Error::Message(format!(
                 "no translation for locale `{locale}`: create {}",
@@ -316,12 +354,42 @@ impl Messages {
     fn merge(&mut self, yaml: &str) -> Result<()> {
         let value: Value = serde_yaml_ng::from_str(yaml)
             .map_err(|e| Error::Message(format!("invalid locale file: {e}")))?;
-        flatten("", &value, &mut self.0)
+        let mut layer = BTreeMap::new();
+        flatten("", &value, &mut layer)?;
+        for key in layer.keys() {
+            if !key.starts_with("plurals.") {
+                for form in PLURAL_FORMS {
+                    self.0.remove(&format!("plurals.{key}.{form}"));
+                }
+            }
+        }
+        self.0.extend(layer);
+        Ok(())
     }
 
     /// Look up `key`, filling in each `%{name}` placeholder.
     pub fn t(&self, key: &str, values: &[(&str, &str)]) -> String {
+        let count = values.iter().find(|(name, _)| *name == "count");
         let template = self.0.get(key).map_or(key, String::as_str);
+        let template = count
+            .and_then(|(_, count)| count.parse::<u64>().ok())
+            .and_then(|count| {
+                if !self.0.contains_key(&format!("plurals.{key}.other")) {
+                    return None;
+                }
+                let form = match self.1.as_ref()?.category_for(count) {
+                    PluralCategory::Zero => "zero",
+                    PluralCategory::One => "one",
+                    PluralCategory::Two => "two",
+                    PluralCategory::Few => "few",
+                    PluralCategory::Many => "many",
+                    PluralCategory::Other => "other",
+                };
+                self.0
+                    .get(&format!("plurals.{key}.{form}"))
+                    .map(String::as_str)
+            })
+            .unwrap_or(template);
         values
             .iter()
             .fold(template.to_string(), |text, (name, value)| {
@@ -407,6 +475,38 @@ fn check_record_message(path: &str, value: &Value) -> Result<()> {
 
 fn flatten(prefix: &str, value: &Value, into: &mut BTreeMap<String, String>) -> Result<()> {
     check_record_message(prefix, value)?;
+    if let Some(key) = prefix.strip_prefix("plurals.") {
+        // A message has a category map. Above that, the usual nested message
+        // keys form a namespace such as `values.item_count`.
+        let invalid = || {
+            Error::Message(format!(
+                "locale key `{prefix}` needs plural forms with nonblank text and an `other` form"
+            ))
+        };
+        let map = value.as_mapping().ok_or_else(invalid)?;
+        if map.values().any(|value| !value.is_mapping()) || map.is_empty() {
+            let mut other = None;
+            for (form, value) in map {
+                let form = form
+                    .as_str()
+                    .filter(|form| PLURAL_FORMS.contains(form))
+                    .ok_or_else(invalid)?;
+                let text = value
+                    .as_str()
+                    .filter(|text| !text.trim().is_empty())
+                    .ok_or_else(invalid)?;
+                if form == "other" {
+                    other = Some(text);
+                }
+                into.insert(format!("{prefix}.{form}"), text.to_string());
+            }
+            into.insert(key.to_string(), other.ok_or_else(invalid)?.to_string());
+            return Ok(());
+        }
+    }
+    if prefix == "plurals" && !value.is_mapping() {
+        return Err(Error::Message("locale key `plurals` must be a map".into()));
+    }
     match value {
         Value::Mapping(map) => {
             for (key, value) in map {
@@ -450,6 +550,53 @@ mod tests {
 
     fn nowhere() -> &'static Path {
         Path::new("does-not-exist")
+    }
+
+    #[test]
+    fn locale_direction_respects_language_region_and_explicit_script() {
+        for code in ["ar", "ar-EG", "he", "he-IL", "fa", "en-Arab"] {
+            assert_eq!(direction(code), "rtl", "{code}");
+        }
+        for code in ["en", "vi", "vi-VN", "ar-Latn"] {
+            assert_eq!(direction(code), "ltr", "{code}");
+        }
+    }
+
+    #[test]
+    fn chooses_cardinal_forms_and_plain_overrides() {
+        let ar = Messages::load("ar-EG", nowhere()).unwrap();
+        for (count, expected) in [
+            ("0", "لا عناصر"),
+            ("1", "عنصر واحد"),
+            ("2", "عنصران"),
+            ("3", "3 عناصر"),
+            ("11", "11 عنصرًا"),
+            ("100", "100 عنصر"),
+        ] {
+            assert_eq!(ar.t("values.item_count", &[("count", count)]), expected);
+        }
+        let he = Messages::load("he-IL", nowhere()).unwrap();
+        assert_eq!(he.t("values.item_count", &[("count", "2")]), "שני פריטים");
+        let mut en = Messages::load("en", nowhere()).unwrap();
+        assert_eq!(en.t("values.item_count", &[("count", "1")]), "1 item");
+        assert_eq!(en.t("values.item_count", &[("count", "2")]), "2 items");
+        en.merge("values:\n  item_count: '%{count} units'\n")
+            .unwrap();
+        assert_eq!(en.t("values.item_count", &[("count", "1")]), "1 units");
+        assert!(!en.0.contains_key("plurals.values.item_count.one"));
+    }
+
+    #[test]
+    fn refuses_invalid_plural_maps() {
+        for yaml in [
+            "plurals: text",
+            "plurals:\n  items:\n    one: An item",
+            "plurals:\n  items:\n    other: ''",
+            "plurals:\n  items:\n    other: Items\n    several: Items",
+        ] {
+            let error = Messages::default().merge(yaml).unwrap_err();
+            assert!(error.to_string().contains("plurals"), "{error}");
+        }
     }
 
     #[test]

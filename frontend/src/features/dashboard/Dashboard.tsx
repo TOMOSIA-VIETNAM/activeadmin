@@ -104,7 +104,7 @@ function CardTile({ card, resources, grouped, onError, cardBase, pageRange, relo
       {(card.display_header !== false || (controls && !controlsBelow)) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {card.display_header !== false && <Heading className={`min-w-0 text-sm font-medium ${chart ? '' : 'text-slate-500'}`}>{label}</Heading>}
-          {controls && !controlsBelow && <div className="ml-auto">{controls}</div>}
+          {controls && !controlsBelow && <div className="ms-auto">{controls}</div>}
         </div>
       )}
       {shown.pending && <Skeleton lines={chart || cols > 1 ? 4 : 2} className="mt-3" />}

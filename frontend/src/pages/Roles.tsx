@@ -81,11 +81,11 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
               key={r.id}
               type="button"
               aria-current={role?.id === r.id ? 'true' : undefined}
-              className="cursor-pointer truncate rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-slate-100 aria-[current=true]:bg-brand-50 aria-[current=true]:font-semibold"
+              className="cursor-pointer truncate rounded-md px-2.5 py-1.5 text-start text-sm hover:bg-slate-100 aria-[current=true]:bg-brand-50 aria-[current=true]:font-semibold"
               onClick={() => choose(r)}
             >
               {r.name}
-              {r.superadmin && <span className="ml-1 text-xs text-slate-500">★</span>}
+              {r.superadmin && <span className="ms-1 text-xs text-slate-500">★</span>}
             </button>
           ))}
           <button type="button" className="btn mt-2" onClick={() => choose(blank())}>
@@ -121,7 +121,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-slate-500">
+                    <tr className="text-start text-slate-500">
                       <th className="px-2 py-1 font-medium">{t('roles.resource')}</th>
                       {ACTIONS.map((a) => (
                         <th key={a} className={`${cell} font-medium`}>{t(`roles.${a}`)}</th>
@@ -146,7 +146,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
                               />
                             </td>
                           ))}
-                          <td className="px-2 py-1 text-right">
+                          <td className="px-2 py-1 text-end">
                             {grant && (
                               <button type="button" className="cursor-pointer text-xs text-brand-600 hover:underline" aria-expanded={opened === r.name} onClick={() => setOpened(opened === r.name ? undefined : r.name)}>
                                 {t('roles.fields')}
@@ -159,18 +159,18 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
                             <td colSpan={6} className="px-4 py-2">
                               <table className="text-sm">
                                 <thead>
-                                  <tr className="text-left text-xs text-slate-500">
-                                    <th className="pr-6 font-medium">{t('roles.field')}</th>
-                                    <th className="pr-4 font-medium">{t('roles.hide')}</th>
+                                  <tr className="text-start text-xs text-slate-500">
+                                    <th className="pe-6 font-medium">{t('roles.field')}</th>
+                                    <th className="pe-4 font-medium">{t('roles.hide')}</th>
                                     <th className="font-medium">{t('roles.readonly')}</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {r.fields.map((f) => (
                                     <tr key={f.key}>
-                                      <td className="pr-6">{f.label}</td>
+                                      <td className="pe-6">{f.label}</td>
                                       {(['hidden', 'readonly'] as const).map((kind) => (
-                                        <td key={kind} className="pr-4">
+                                        <td key={kind} className="pe-4">
                                           <input
                                             type="checkbox"
                                             className="checkbox"

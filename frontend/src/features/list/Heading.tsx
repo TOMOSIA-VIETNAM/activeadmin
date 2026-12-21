@@ -50,7 +50,7 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
           {resource.description && <p className="mt-1 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
         </div>
       )}
-      <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ml-auto' : ''}`}>
+      <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ms-auto' : ''}`}>
         <PageToolbar
           controls={related ? undefined : resource.index_controls}
           defaults={['reload', 'editor', 'trash', 'views', 'layouts', 'columns', 'export', 'actions', 'related', 'create']}

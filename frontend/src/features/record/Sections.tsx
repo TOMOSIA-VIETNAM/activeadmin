@@ -94,7 +94,7 @@ export default function Sections({ resource, fields, render, errors, relatedSect
                 }`}
               >
                 {g.label}
-                {failed(g.fields) && <span className="ml-1 text-red-600">•</span>}
+                {failed(g.fields) && <span className="ms-1 text-red-600">•</span>}
               </button>
             ))}
           </div>
