@@ -32,7 +32,7 @@ hooks closed the ones found.
 
 ## Left out on purpose
 
-Kanban, calendar and map views, notifications, comments and AI chat. They
+Kanban, calendar and map views, notifications and comments. They
 are products of their own rather than part of administering records.
 
 ## REST API decision
@@ -83,6 +83,24 @@ supports local stdio mode with a scoped credential and a read-only tool set.
 Station uses stdio from the [Rust MCP SDK](https://github.com/modelcontextprotocol/rust-sdk)
 (Apache-2.0) to reuse the host's existing REST integration. Browser consent
 and a remotely hosted MCP endpoint are outside this scope.
+
+## Panel assistant decision
+
+Station ships an opt-in [read-only assistant](assistant.md) on authenticated
+panel pages. Users can attach a bounded snapshot of the current record or the
+resource's default list. Station derives it through existing resource
+permissions, row rules, and field visibility. The host supplies the model
+callback and chooses the data provider. Writes, action execution, file reading,
+and durable chat history are outside the initial scope.
+
+[Avo AI](https://docs.avohq.io/4.0/ai.html) is a paid add-on with provider
+integrations, data tools, confirmed writes and an audit trail. [Vanna](https://github.com/vanna-ai/vanna)
+(MIT) combines a web component with a user-aware text-to-SQL backend.
+[assistant-ui](https://github.com/assistant-ui/assistant-ui) (MIT) supplies
+React components and a runtime for streaming and rich chat. Station reuses
+its existing panel dialog and query pipeline. A host callback consumes plain
+text and a policy-filtered snapshot, keeping provider state in the app and
+record selection in the panel.
 
 ## Where station differs
 

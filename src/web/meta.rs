@@ -487,6 +487,14 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
+    if let Some(assistant) = &state.station.assistant {
+        let resources: Vec<_> = readable
+            .iter()
+            .filter(|resource| assistant.fields(&resource.name).is_some())
+            .map(|resource| &resource.name)
+            .collect();
+        body["assistant"] = json!({ "resources": resources });
+    }
     if let Some(menu) = &state.station.menu {
         body["menu"] = sidebar(menu, &admin, &state, &readable, &body).await;
     } else if let Some(menu) = &state.station.menu_extension {

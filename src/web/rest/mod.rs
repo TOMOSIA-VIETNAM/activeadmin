@@ -17,7 +17,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, locale::Lang, records, totals, StationState};
-use crate::{resource::relations, Action, Field, Kind, Resource, RestToken, View};
+use crate::{resource::relations, Action, Field, Resource, RestToken, View};
 
 pub(super) const PREFIX: &str = "/api/v1";
 
@@ -104,7 +104,7 @@ impl Client {
             return Err(Error::NotFound);
         }
         if !self.allows(state, name, action) {
-            return Err(Error::RestRequest(StatusCode::FORBIDDEN, "rest_api.scope"));
+            return Err(Error::Request(StatusCode::FORBIDDEN, "rest_api.scope"));
         }
         Ok(())
     }
@@ -134,7 +134,7 @@ async fn list(
     query: Result<Query<PageQuery>, QueryRejection>,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Read).await?;
-    let invalid = || Error::RestRequest(StatusCode::BAD_REQUEST, "rest_api.invalid_query");
+    let invalid = || Error::Request(StatusCode::BAD_REQUEST, "rest_api.invalid_query");
     let Query(query) = query.map_err(|_| invalid())?;
     let mut params = HashMap::new();
     if let Some(page) = query.page {
@@ -157,7 +157,7 @@ async fn list(
     relations::load_links(&state.ctx.db, &resource, &mut rows).await?;
     hydrate(admin, &state, &resource, &mut rows).await?;
     Ok(Json(json!({
-        "rows": rows.into_iter().map(|row| project(&resource, row, View::Index)).collect::<Vec<_>>(),
+        "rows": rows.into_iter().map(|row| records::project(&resource, row, View::Index)).collect::<Vec<_>>(),
         "page": query.page,
         "per_page": query.per_page,
         "total": total,
@@ -254,7 +254,7 @@ fn checked(
     action: Action,
 ) -> Result<Map<String, Value>, Error> {
     let Json(input) =
-        input.map_err(|error| Error::RestRequest(error.status(), "rest_api.invalid_body"))?;
+        input.map_err(|error| Error::Request(error.status(), "rest_api.invalid_body"))?;
     let versioned = action == Action::Update && resource.lock.is_some();
     let errors: Map<String, Value> = input
         .keys()
@@ -302,38 +302,5 @@ async fn show_row(
     mut row: Value,
 ) -> Result<Json<Value>, Error> {
     hydrate(admin, state, resource, std::slice::from_mut(&mut row)).await?;
-    Ok(Json(project(resource, row, View::Show)))
-}
-
-fn readable(field: &Field, view: View) -> bool {
-    (if view == View::Index {
-        field.on_index
-    } else {
-        field.on_show
-    }) && !matches!(
-        field.kind,
-        Kind::Hidden | Kind::Password | Kind::Heading | Kind::Preview
-    ) && !field.virtual_input
-}
-
-fn project(resource: &Resource, row: Value, view: View) -> Value {
-    let mut row = resource.present(row);
-    let fields = row.as_object_mut().expect("present returns an object");
-    let hidden = fields.remove("_hidden");
-    let blank = fields.remove("_blank");
-    let named = |mark: &Option<Value>, key: &str| {
-        mark.as_ref()
-            .and_then(Value::as_array)
-            .is_some_and(|keys| keys.iter().any(|name| name == key))
-    };
-    fields.retain(|key, _| {
-        matches!(key.as_str(), "id" | "_version")
-            || (!named(&hidden, key)
-                && !named(&blank, key)
-                && resource
-                    .fields
-                    .iter()
-                    .any(|field| field.key == *key && readable(field, view)))
-    });
-    row
+    Ok(Json(records::project(resource, row, View::Show)))
 }
