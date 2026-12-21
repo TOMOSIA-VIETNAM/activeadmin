@@ -395,6 +395,39 @@ for dashboard cards. Translate the resource card title under
 The page APIs include cards when requested with `cards=1`. Index returns
 `cards` and Show returns `_cards`.
 
+## Resource page controls
+
+Declare a toolbar to choose which controls appear and in which order. Use
+`show_controls` for the record page, `index_controls` for the list header,
+and `edit_controls` for the full-page Edit and New forms. Omitted controls
+are hidden. An empty declaration hides the entire toolbar. Pages with no
+declaration use their usual layout.
+
+```rust,ignore
+products::resource()
+    .show_controls(|c| c.back().edit().action("publish")
+        .group("More", |g| g.link("Storefront", "/shop")))
+    .index_controls(|c| c.create().export().actions())
+    .edit_controls(|c| c.save().cancel())
+```
+
+- Show offers `back`, `edit`, `delete`, `duplicate`, `public_page`, `editor`,
+  `trash_actions`, and `actions`.
+- Index offers `create`, `export`, `trash`, `views`, `columns`, `layouts`,
+  `editor`, and `actions`.
+- Edit and New offer `save`, `cancel`, `publish`, and `save_another`.
+
+`action` takes a registered action key. Use a standalone action on Index,
+and a record action on Show or Edit. New has no record until it is saved.
+`actions` offers the remaining eligible actions. `group` holds links and
+named actions. Translate link and group labels with `menu.<label>`. Add
+`.visible(|ctx, pid| async move { ... })` after a control to filter it by
+the signed-in viewer. Record and resource permissions still govern every
+built-in control and action.
+
+Mount refuses repeated controls, invalid links, nested or empty groups,
+and controls or actions unavailable in the declared toolbar.
+
 ## Keyboard shortcuts
 
 Press `?` or use **Keyboard shortcuts** in the header to see the shortcuts

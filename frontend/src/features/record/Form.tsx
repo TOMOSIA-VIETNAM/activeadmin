@@ -1,6 +1,10 @@
 import KeyHint from '../../components/KeyHint';
 import Callouts from '../../components/Callouts';
 import PageTitle from '../../components/PageTitle';
+import PageToolbar from '../../components/PageToolbar';
+import Notice from '../../components/Notice';
+import { ActionLabel, offeredActions } from '../actions/Actions';
+import useActionFlow from '../actions/useActionFlow';
 import Dialog from '../../components/Dialog';
 import DiscreetInformation from './DiscreetInformation';
 import { NestedEditors, useNestedForms } from './NestedEditor';
@@ -9,7 +13,7 @@ import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, endpoint, type Choice, type Field, request, type Resource, type Row, titleOf } from '../../api/api';
+import { ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
 import AffixButton from './AffixButton';
 import FieldError from '../../components/FieldError';
 import DerivedInput from '../../fields/widgets/DerivedInput';
@@ -161,6 +165,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const expected = parent ? `${from}/${start!.get(given[0].key)}/${given[0].key}` : undefined;
   const related = useRelatedBreadcrumbs(resource.name, source, source ? query : formTrail(query, expected), resources);
   const back = source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name));
+  const [actionNotice, setActionNotice] = useState<NoticeContent>('');
+  const actionFlow = useActionFlow(onError, setActionNotice);
   const [values, setValues] = useState<Record<string, unknown> | undefined>(
     source
       ? undefined
@@ -446,6 +452,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
       )}
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {dialog}
+      {actionFlow.form}
+      <Notice message={actionNotice} />
       {lock.heldBy !== undefined && (
         <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span>{lock.heldBy ? t('lock.held_by', { name: lock.heldBy }) : t('lock.held')}</span>
@@ -563,19 +571,45 @@ export default function Form({ resource, resources, query, id, start, onError, e
             </p>
           )}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
-            {embedded ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
-              : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>}
-            <button data-hotkey="save" type="submit" className="btn-primary order-last" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
-              {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')} <KeyHint action="save" />
-            </button>
-            {resource.drafts?.can_publish && (
-              <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn" disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
-                {live ? t('drafts.unpublish') : t('drafts.publish')}
-              </button>
-            )}
-            {!embedded && !id && !resource.singleton && <button type="submit" value="another" className="btn" disabled={saving || uploads > 0 || nested.blocked}>
-              {t('form.save_and_create_another')}
-            </button>}
+            <PageToolbar
+              controls={embedded ? undefined : resource.edit_controls}
+              defaults={['cancel', 'save', 'publish', 'save_another']}
+              buttons={{
+                cancel: embedded
+                  ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
+                  : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>,
+                save: (
+                  <button data-hotkey="save" type="submit"
+                    className={`btn-primary ${embedded || !resource.edit_controls ? 'order-last' : ''}`}
+                    disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
+                    {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')} <KeyHint action="save" />
+                  </button>
+                ),
+                publish: resource.drafts?.can_publish && (
+                  <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn"
+                    disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
+                    {live ? t('drafts.unpublish') : t('drafts.publish')}
+                  </button>
+                ),
+                save_another: !embedded && !id && !resource.singleton && (
+                  <button type="submit" value="another" className="btn" disabled={saving || uploads > 0 || nested.blocked}>
+                    {t('form.save_and_create_another')}
+                  </button>
+                ),
+              }}
+              action={(key) => {
+                if (embedded || !id || !saved || saved._trashed) return null;
+                const action = offeredActions(resource, 'show', undefined, false, saved._can?.actions).find(a => a.key === key);
+                if (!action) return null;
+                return (
+                  <button type="button" className={action.destructive ? 'btn-danger' : 'btn'}
+                    disabled={saving || actionFlow.running}
+                    onClick={() => actionFlow.choose({ resource, action, ids: [saved.id], count: 1 })}>
+                    <ActionLabel action={action} />
+                  </button>
+                );
+              }}
+            />
           </div>
         </form>
       )}

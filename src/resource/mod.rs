@@ -1,5 +1,7 @@
 //! What the panel manages. Nothing in here knows about HTTP.
 
+pub(crate) mod page_controls;
+pub use page_controls::PageControls;
 mod access;
 mod changes;
 mod checks;
@@ -112,6 +114,9 @@ pub struct Resource {
     pub(crate) default_map: bool,
     pub(crate) view_types: Vec<String>,
     pub(crate) default_view_type: Option<String>,
+    pub(crate) show_controls: Option<PageControls>,
+    pub(crate) index_controls: Option<PageControls>,
+    pub(crate) edit_controls: Option<PageControls>,
     pub(crate) row_controls: Option<RowControls>,
     pub(crate) row_tone: Option<list::RowTone>,
     pub(crate) row_actions: Vec<String>,
@@ -276,6 +281,9 @@ impl Resource {
             default_map: false,
             view_types: Vec::new(),
             default_view_type: None,
+            show_controls: None,
+            index_controls: None,
+            edit_controls: None,
             row_controls: None,
             row_tone: None,
             row_actions: Vec::new(),

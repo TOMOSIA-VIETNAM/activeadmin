@@ -7,7 +7,8 @@ import RecordPicture from './RecordPicture';
 import Crumbs from '../../components/Crumbs';
 import EditorLink from '../../components/EditorLink';
 import { useEffect, useState } from 'react';
-import Actions, { actionsOn } from '../actions/Actions';
+import Actions, { actionsOn, offeredActions } from '../actions/Actions';
+import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import { around, recall } from '../list/browse';
 import { type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
@@ -135,58 +136,60 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         </div>
         <DiscreetInformation row={row} />
         <div className="flex flex-wrap items-center gap-2">
-          <a href={back} className="btn">
-            <Icon name="back" />
-            {t('actions.back')}
-          </a>
-          {trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />}
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />
-          {/* Away from the pager and from Edit, so it isn't hit on the way to them. */}
-          {deletable && !deleteInMenu && (
-            <button type="button" className="btn-danger" onClick={remove}>
-              <Icon name="trash" />
-              {t('actions.delete')}
-            </button>
-          )}
-          {row && <EditorLink url={resource.editor_url} />}
-          {row?._public_url && (
-            <a href={row._public_url} target="_blank" rel="noopener noreferrer" className="btn">
-              <Icon name="globe" />
-              {t('actions.public_page')}
-            </a>
-          )}
-          {row?._trashed ? (
-            <TrashButtons
-              resource={resource}
-              name={heading}
-              ids={[row.id]}
-              can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
-              onDone={(gone, message) => {
-                if (gone) go(back, message);
-                else load();
-              }}
-              onError={onError}
-            />
-          ) : (
-            <>
-              {row && <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} onDone={done} onError={onError} last={deleteInMenu && (
-                <button type="button" className="menu-item flex items-center gap-2 text-red-700" onClick={remove}>
-                  <Icon name="trash" />
-                  {t('actions.delete')}
+          <PageToolbar
+            controls={resource.show_controls}
+            defaults={['back', 'neighbors', 'divider', 'delete', 'editor', 'public_page', 'trash_actions', 'actions', 'duplicate', 'edit']}
+            buttons={{
+              back: <a href={back} className="btn"><Icon name="back" />{t('actions.back')}</a>,
+              neighbors: trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />,
+              divider: <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />,
+              delete: deletable && (resource.show_controls || !deleteInMenu) && (
+                <button type="button" className="btn-danger" onClick={remove}>
+                  <Icon name="trash" />{t('actions.delete')}
                 </button>
-              )} />}
-              {row && resource.duplicate && (
-                <a href={withTrail(`${base}/new?copy=${id}`, related.trail)} className="btn">
-                  <Icon name="copy" />
-                  {t('actions.duplicate')}
+              ),
+              editor: row && resource.editor_url && <EditorLink url={resource.editor_url} />,
+              public_page: row?._public_url && (
+                <a href={row._public_url} target="_blank" rel="noopener noreferrer" className="btn">
+                  <Icon name="globe" />{t('actions.public_page')}
                 </a>
-              )}
-              {can?.update && <a data-hotkey="edit" href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
-                <Icon name="edit" />
-                {t('actions.edit')} <KeyHint action="edit" />
-              </a>}
-            </>
-          )}
+              ),
+              trash_actions: row?._trashed && (
+                <TrashButtons resource={resource} name={heading} ids={[row.id]}
+                  can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
+                  onDone={(gone, message) => {
+                    if (gone) go(back, message);
+                    else load();
+                  }}
+                  onError={onError}
+                />
+              ),
+              actions: row && !row._trashed && (
+                <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions}
+                  exclude={namedActions(resource.show_controls)} onDone={done} onError={onError}
+                  last={!resource.show_controls && deleteInMenu && (
+                    <button type="button" className="menu-item flex items-center gap-2 text-red-700" onClick={remove}>
+                      <Icon name="trash" />{t('actions.delete')}
+                    </button>
+                  )}
+                />
+              ),
+              duplicate: row && !row._trashed && resource.duplicate && (
+                <a href={withTrail(`${base}/new?copy=${id}`, related.trail)} className="btn">
+                  <Icon name="copy" />{t('actions.duplicate')}
+                </a>
+              ),
+              edit: !row?._trashed && can?.update && (
+                <a data-hotkey="edit" href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
+                  <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
+                </a>
+              ),
+            }}
+            action={(key) => row && !row._trashed && offeredActions(resource, 'show', undefined, false, row._can?.actions).some(a => a.key === key)
+              ? <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} actionKey={key} portal
+                  onDone={done} onError={onError} />
+              : null}
+          />
         </div>
       </div>
       <RecordPicture image={row?._images?.cover} recordUrl={recordUrl} kind="cover" large

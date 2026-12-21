@@ -1,6 +1,7 @@
 import KeyHint from '../../components/KeyHint';
 import { type ActionParent, type NoticeContent, type Resource } from '../../api/api';
-import Actions from '../actions/Actions';
+import Actions, { offeredActions } from '../actions/Actions';
+import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import Icon from '../../components/Icon';
 import EditorLink from '../../components/EditorLink';
 import type { ReactNode } from 'react';
@@ -50,48 +51,47 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
         </div>
       )}
       <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ml-auto' : ''}`}>
-        {reload && <button type="button" className="btn" onClick={reload} disabled={loading}>
-          {t('related_panel.reload', { resource: resource.label })}
-        </button>}
-        <EditorLink url={resource.editor_url} />
-        {!related && resource.trash && (
-          <button
-            type="button"
-            className={trashed ? 'btn bg-slate-200' : 'btn'}
-            aria-pressed={trashed}
-            onClick={() => onTrash(!trashed)}
-          >
-            <Icon name="trash" />
-            {t('list.trash')}
-          </button>
-        )}
-        {viewsMenu}
-        {layoutMenu}
-        {columnsMenu}
-        {!related && resource.exportable && (
-          <button type="button" className="btn" onClick={onExport}>
-            <Icon name="download" />
-            {t('actions.export')}
-          </button>
-        )}
-        {!trashed && (
-          <Actions
-            resource={resource}
-            parent={parent}
-            standalone
-            view="index"
-            // What's picked stays: the action didn't run on it.
-            onDone={onDone}
-            onError={onError}
-          />
-        )}
-        {relatedAction}
-        {canAdd && (
-          <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">
-            <Icon name="plus" />
-            {t('actions.new')} {!related && <KeyHint action="create" />}
-          </a>
-        )}
+        <PageToolbar
+          controls={related ? undefined : resource.index_controls}
+          defaults={['reload', 'editor', 'trash', 'views', 'layouts', 'columns', 'export', 'actions', 'related', 'create']}
+          buttons={{
+            reload: reload && (
+              <button type="button" className="btn" onClick={reload} disabled={loading}>
+                {t('related_panel.reload', { resource: resource.label })}
+              </button>
+            ),
+            editor: resource.editor_url && <EditorLink url={resource.editor_url} />,
+            trash: !related && resource.trash && (
+              <button type="button" className={trashed ? 'btn bg-slate-200' : 'btn'}
+                aria-pressed={trashed} onClick={() => onTrash(!trashed)}>
+                <Icon name="trash" />{t('list.trash')}
+              </button>
+            ),
+            views: viewsMenu,
+            layouts: layoutMenu,
+            columns: columnsMenu,
+            export: !related && resource.exportable && (
+              <button type="button" className="btn" onClick={onExport}>
+                <Icon name="download" />{t('actions.export')}
+              </button>
+            ),
+            actions: !trashed && (
+              <Actions resource={resource} parent={parent} standalone view="index"
+                exclude={related ? undefined : namedActions(resource.index_controls)}
+                onDone={onDone} onError={onError}
+              />
+            ),
+            related: relatedAction,
+            create: canAdd && (
+              <a data-hotkey={related ? undefined : 'create'} href={newPage} className="btn-primary">
+                <Icon name="plus" />{t('actions.new')} {!related && <KeyHint action="create" />}
+              </a>
+            ),
+          }}
+          action={(key) => !trashed && offeredActions(resource, 'index', undefined, true).some(a => a.key === key)
+            ? <Actions resource={resource} standalone view="index" actionKey={key} portal onDone={onDone} onError={onError} />
+            : null}
+        />
       </div>
     </div>
     {!related && trashed && (

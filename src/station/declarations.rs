@@ -81,6 +81,7 @@ impl Station {
                 return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
             }
             resource.check().map_err(found_in)?;
+            resource.check_page_controls().map_err(found_in)?;
             self.check_slots(resource).map_err(found_in)?;
             self.check_card_set(&resource.cards, true)
                 .map_err(found_in)?;
