@@ -4,8 +4,7 @@ use std::{future::Future, pin::Pin};
 
 use crate::kernel::error::{Error, Result};
 use crate::Context;
-use axum::http::HeaderMap;
-use loco_rs::app::AppContext;
+use axum::http::{request::Parts, HeaderMap};
 
 use crate::Station;
 
@@ -39,6 +38,11 @@ pub(crate) type Authenticate = Box<
         + Sync,
 >;
 
+/// Reads who is signed in from a request that carries a bearer token (for
+/// Loco, its JWT), or `None` when there is none or it is not valid. The host
+/// adapter provides it unless the app uses [`Station::authenticate`].
+pub(crate) type Bearer = Box<dyn Fn(&Parts) -> Option<String> + Send + Sync>;
+
 pub(crate) struct AuthPaths {
     pub(crate) login: String,
     pub(crate) logout: String,
@@ -62,6 +66,17 @@ impl Station {
         self
     }
 
+    /// The secret the panel signs two-step verification proof with.
+    ///
+    /// A Loco app needs not set it: the JWT secret is used. Any other app
+    /// that turns on [`Station::mfa`] must, and should keep it as strong as a
+    /// password.
+    #[must_use]
+    pub fn signing_key(mut self, key: impl Into<String>) -> Self {
+        self.signing_key = Some(key.into());
+        self
+    }
+
     /// The host app's sign-in page (GET) and session-ending endpoint (POST).
     /// Both paths must be on the panel's origin.
     #[must_use]
@@ -73,7 +88,7 @@ impl Station {
         self
     }
 
-    pub(super) fn check_authentication(&self, ctx: &AppContext) -> Result<()> {
+    pub(super) fn check_authentication(&self) -> Result<()> {
         let bad = |reason| Err(Error::Message(format!("admin station: {reason}")));
         match (&self.authenticate, &self.auth_paths) {
             (None, None) => return Ok(()),
@@ -88,12 +103,13 @@ impl Station {
             }
         }
         if self.mfa.is_some()
-            && !ctx
-                .config
-                .get_jwt_config()
-                .is_ok_and(|jwt| !jwt.secret.trim().is_empty())
+            && !self
+                .signing_key
+                .as_deref()
+                .is_some_and(|key| !key.trim().is_empty())
         {
-            return bad("custom authentication with MFA needs a Loco JWT signing secret");
+            return bad("custom authentication with MFA needs a signing key: call \
+                 `Station::signing_key`, or set a Loco JWT signing secret");
         }
         Ok(())
     }

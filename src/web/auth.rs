@@ -4,7 +4,6 @@ use axum::{
     extract::FromRequestParts,
     http::{header, request::Parts, Method},
 };
-use loco_rs::controller::extractor::auth::JWT;
 
 use super::{error::Error, locale::Lang, StationState};
 use crate::{resource::relations::Targets, write::Actor, Action, Resource, Rows};
@@ -115,15 +114,18 @@ impl FromRequestParts<StationState> for Signed {
             }
             (identity.pid, session)
         } else {
-            let jwt = JWT::from_request_parts(parts, state)
-                .await
-                .map_err(|_| Error::Unauthorized)?;
+            let pid = state
+                .station
+                .bearer
+                .as_ref()
+                .and_then(|bearer| bearer(parts))
+                .ok_or(Error::Unauthorized)?;
             let credentials = [header::AUTHORIZATION, header::COOKIE]
                 .iter()
                 .filter_map(|name| parts.headers.get(name)?.to_str().ok())
                 .collect::<Vec<_>>()
                 .join("\n");
-            (jwt.claims.pid, Some(credentials))
+            (pid, Some(credentials))
         };
         if !(state.station.authorize)(state.identity.clone(), pid.clone()).await {
             return Err(Error::Forbidden);

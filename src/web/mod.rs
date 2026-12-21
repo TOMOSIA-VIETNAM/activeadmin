@@ -38,12 +38,11 @@ use std::{collections::HashMap, sync::Arc};
 
 use crate::Context;
 use axum::{
-    extract::{DefaultBodyLimit, FromRef},
+    extract::DefaultBodyLimit,
     middleware,
     routing::{get, patch, post, put},
     Router,
 };
-use loco_rs::app::AppContext;
 use tower_http::compression::CompressionLayer;
 
 use crate::{resource::MAX_BYTES, Density, Station};
@@ -52,9 +51,6 @@ use crate::{resource::MAX_BYTES, Density, Station};
 struct StationState {
     ctx: Context,
     identity: Context,
-    // Loco's own context, for its JWT extractor and the JWT secret. It goes
-    // away with the auth port.
-    app: AppContext,
     tenant: Option<String>,
     station: Arc<Station>,
     editor_links: Arc<HashMap<String, String>>,
@@ -78,15 +74,8 @@ impl StationState {
     }
 }
 
-// Lets Loco's `JWT` extractor read its config from our state.
-impl FromRef<StationState> for AppContext {
-    fn from_ref(state: &StationState) -> Self {
-        state.app.clone()
-    }
-}
-
 pub(crate) fn router(
-    app: AppContext,
+    ctx: Context,
     station: Station,
     density: Density,
     editor_links: HashMap<String, String>,
@@ -117,9 +106,8 @@ pub(crate) fn router(
         .saturating_add(2 * 1024 * 1024);
     let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
     let state = StationState {
-        ctx: Context::from(&app),
-        identity: Context::from(&app),
-        app,
+        identity: ctx.clone(),
+        ctx,
         tenant: None,
         station: Arc::new(station),
         editor_links: Arc::new(editor_links),

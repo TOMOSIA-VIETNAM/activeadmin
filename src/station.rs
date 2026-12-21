@@ -150,6 +150,8 @@ pub struct Station {
     pub(crate) authorize: Authorize,
     pub(crate) authenticate: Option<crate::authentication::Authenticate>,
     pub(crate) auth_paths: Option<crate::authentication::AuthPaths>,
+    pub(crate) bearer: Option<crate::authentication::Bearer>,
+    pub(crate) signing_key: Option<String>,
     status_page: Option<Authorize>,
     /// Set by [`Station::field_defaults`].
     field_defaults: Option<FieldDefaults>,
@@ -214,6 +216,8 @@ impl Station {
             authorize: Box::new(|_, _| Box::pin(async { false })),
             authenticate: None,
             auth_paths: None,
+            bearer: None,
+            signing_key: None,
             status_page: None,
             field_defaults: None,
         }
@@ -956,6 +960,13 @@ impl Station {
         router: axum::Router,
         ctx: &AppContext,
     ) -> loco_rs::Result<axum::Router> {
+        let context = Context::from(ctx);
+        if self.authenticate.is_none() && self.bearer.is_none() {
+            self.bearer = Some(crate::adapters::loco::bearer(ctx));
+        }
+        if self.signing_key.is_none() {
+            self.signing_key = crate::adapters::loco::signing_key(ctx);
+        }
         let density = self
             .density
             .as_ref()
@@ -994,11 +1005,11 @@ impl Station {
         }
         self.check_view_types()?;
         self.check_declarations()?;
-        self.check_authentication(ctx)?;
+        self.check_authentication()?;
         self.appearance
             .check()
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
-        let editor_links = self.editor_links(&Context::from(ctx).environment)?;
+        let editor_links = self.editor_links(&context.environment)?;
         let repos: Vec<_> = self
             .resources
             .iter()
@@ -1043,7 +1054,7 @@ impl Station {
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
             return Err(Error::Message(format!("admin station: `csp`: {wrong}")).into());
         }
-        Ok(router.merge(web::router(ctx.clone(), self, density, editor_links)))
+        Ok(router.merge(web::router(context, self, density, editor_links)))
     }
 
     fn check_path(&self) -> Result<()> {

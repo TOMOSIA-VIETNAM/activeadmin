@@ -17,12 +17,7 @@ use crate::{
 
 /// What the app's JWT secret signs the proof with.
 fn key(state: &StationState) -> String {
-    state
-        .app
-        .config
-        .get_jwt_config()
-        .map(|c| c.secret.clone())
-        .unwrap_or_default()
+    state.station.signing_key.clone().unwrap_or_default()
 }
 
 /// The user's row in the table, if they have one.
