@@ -119,6 +119,7 @@ mod mobile_list;
 mod money;
 mod nested_forms;
 mod notices;
+mod notifications;
 mod null_values;
 mod options;
 mod overrides;

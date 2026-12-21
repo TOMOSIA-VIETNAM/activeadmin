@@ -487,6 +487,9 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
+    if state.station.notifications.is_some() {
+        body["notifications"] = true.into();
+    }
     if let Some(assistant) = &state.station.assistant {
         let resources: Vec<_> = readable
             .iter()

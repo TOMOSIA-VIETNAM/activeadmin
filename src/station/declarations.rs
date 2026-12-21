@@ -41,6 +41,9 @@ impl Station {
             ));
         }
         self.check_saved_views()?;
+        if let Some(notifications) = &self.notifications {
+            notifications.check().map_err(Error::Message)?;
+        }
         self.check_edit_locks()?;
         self.check_versions()?;
         self.check_mfa()?;
