@@ -1,7 +1,9 @@
+mod api;
 mod entity;
 mod history;
 mod install;
 mod locks;
+mod mcp;
 mod project;
 mod records;
 mod resource;
@@ -15,6 +17,7 @@ const USAGE: &str = "\
 Commands for the Station admin panel.
 
   cargo station records --help    use the station's REST API from any directory
+  cargo station mcp --help        start the MCP server over stdio
 
 Run inside a Loco app:
 
@@ -39,10 +42,10 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let result = if let ["records", rest @ ..] = args.as_slice() {
-        records::run(rest)
-    } else {
-        generate(&args)
+    let result = match args.as_slice() {
+        ["records", rest @ ..] => api::run(records::run(rest)),
+        ["mcp", rest @ ..] => api::run(mcp::run(rest)),
+        _ => generate(&args),
     };
 
     match result {

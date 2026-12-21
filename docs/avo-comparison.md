@@ -32,7 +32,7 @@ hooks closed the ones found.
 
 ## Left out on purpose
 
-Kanban, calendar and map views, notifications, comments, AI chat and MCP. They
+Kanban, calendar and map views, notifications, comments and AI chat. They
 are products of their own rather than part of administering records.
 
 ## REST API decision
@@ -67,6 +67,22 @@ table output and local login with its CLI add-on. [GitHub CLI](https://github.co
 HTTP commands, formatting and persistent sessions. Station uses typed record
 commands with JSON input and output for scripting. Its transport
 uses [Reqwest](https://github.com/seanmonstar/reqwest) (MIT or Apache-2.0).
+
+### MCP server
+
+Station ships a [local MCP server](mcp.md) in the existing CLI. Tool discovery
+comes from the current user's OpenAPI document. Record calls go through REST
+v1 so the same credential scope, tenant membership, row rules, field
+visibility, and write hooks apply. The host manages token lifecycle and can
+apply its existing request limits and record history.
+
+[Avo](https://docs.avohq.io/4.0/mcp.html) sells a remote MCP add-on with an
+in-panel OAuth consent flow, connection logs and rate limits. The
+[GitHub MCP Server](https://github.com/github/github-mcp-server) (MIT) also
+supports local stdio mode with a scoped credential and a read-only tool set.
+Station uses stdio from the [Rust MCP SDK](https://github.com/modelcontextprotocol/rust-sdk)
+(Apache-2.0) to reuse the host's existing REST integration. Browser consent
+and a remotely hosted MCP endpoint are outside this scope.
 
 ## Where station differs
 

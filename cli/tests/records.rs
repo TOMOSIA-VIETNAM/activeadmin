@@ -1,17 +1,26 @@
 use std::{
     io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
-    process::{Command, Output, Stdio},
+    process::{Child, ChildStdin, Command, Output, Stdio},
+    sync::mpsc,
     thread,
     time::Duration,
 };
+
+use serde_json::{json, Value};
 
 const BASE: &str = "/backoffice/api/v1/tenants/north";
 const AUTH: &str = "Bearer fixture-token";
 
 fn cli(url: &str, locale: &str) -> Command {
+    let mut cli = station(url, locale);
+    cli.arg("records");
+    cli
+}
+
+fn station(url: &str, locale: &str) -> Command {
     let mut cli = Command::new(env!("CARGO_BIN_EXE_cargo-station"));
-    cli.args(["station", "records"])
+    cli.arg("station")
         .current_dir(std::env::temp_dir())
         .env("STATION_URL", url)
         .env("STATION_API_TOKEN", "fixture-token")
@@ -46,6 +55,7 @@ struct Request {
 
 impl Request {
     fn read(socket: &mut TcpStream) -> Self {
+        socket.set_nonblocking(false).unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
@@ -250,4 +260,304 @@ fn credentials_and_input_are_validated_locally() {
         output.stderr,
         b"Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1.\n"
     );
+}
+
+struct Mcp {
+    child: Child,
+    input: ChildStdin,
+    responses: mpsc::Receiver<String>,
+    id: u32,
+}
+
+impl Mcp {
+    fn start(url: &str) -> Self {
+        let mut child = station(url, "vi")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let input = child.stdin.take().unwrap();
+        let output = child.stdout.take().unwrap();
+        let (send, responses) = mpsc::channel();
+        thread::spawn(move || {
+            for line in BufReader::new(output).lines().map_while(Result::ok) {
+                if send.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        let mut mcp = Self {
+            child,
+            input,
+            responses,
+            id: 0,
+        };
+        let info = mcp.request(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "Station tests", "version": "1"},
+            }),
+        );
+        assert_eq!(info["result"]["protocolVersion"], "2025-11-25", "{info}");
+        assert!(info["result"]["capabilities"]["tools"].is_object());
+        writeln!(
+            mcp.input,
+            "{}",
+            json!({
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized",
+            })
+        )
+        .unwrap();
+        mcp
+    }
+
+    fn request(&mut self, method: &str, params: Value) -> Value {
+        self.id += 1;
+        writeln!(
+            self.input,
+            "{}",
+            json!({
+                "jsonrpc": "2.0", "id": self.id, "method": method, "params": params,
+            })
+        )
+        .unwrap();
+        let line = self
+            .responses
+            .recv_timeout(Duration::from_secs(12))
+            .unwrap();
+        let response: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(response["id"], self.id, "{response}");
+        response
+    }
+
+    fn call(&mut self, name: &str, arguments: Value, success: bool) -> String {
+        let response = self.request("tools/call", json!({"name": name, "arguments": arguments}));
+        let result = &response["result"];
+        assert_eq!(result["isError"], !success, "{response}");
+        result["content"][0]["text"].as_str().unwrap().to_string()
+    }
+}
+
+impl Drop for Mcp {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn expect_request(
+    listener: &TcpListener,
+    method: &str,
+    path: &str,
+    request_body: Option<Value>,
+    status: &str,
+    body: &str,
+) {
+    let until = std::time::Instant::now() + Duration::from_secs(8);
+    let mut socket = loop {
+        match listener.accept() {
+            Ok((socket, _)) => break socket,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock
+                    && std::time::Instant::now() < until =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("Missing MCP request for {method} {path}: {error}"),
+        }
+    };
+    let request = Request::read(&mut socket);
+    assert_eq!(request.line, format!("{method} {BASE}{path} HTTP/1.1\r\n"));
+    assert_eq!(request.header("authorization"), AUTH);
+    assert_eq!(request.header("x-locale"), "vi");
+    if let Some(expected) = request_body {
+        assert_eq!(request.header("content-type"), "application/json");
+        assert_eq!(
+            serde_json::from_str::<Value>(&request.body).unwrap(),
+            expected
+        );
+    } else {
+        assert!(request.body.is_empty());
+    }
+    write!(
+        socket,
+        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    ).unwrap();
+}
+
+#[test]
+fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr = listener.local_addr().unwrap();
+    let fixture = json!({
+        "openapi": "3.1.1",
+        "paths": {
+            "/resources/categories": {"get": {}, "post": {}},
+            "/resources/categories/{id}": {"get": {}, "patch": {}, "delete": {}},
+            "/resources/products": {"get": {}},
+            "/resources/products/{id}": {"get": {}},
+        },
+    });
+    let record = r#"{"id":42,"name":"Pens"}"#;
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            let contract = fixture.to_string();
+            for _ in 0..2 {
+                expect_request(&listener, "GET", "/openapi.json", None, "200 OK", &contract);
+            }
+            expect_request(
+                &listener,
+                "GET",
+                "/resources/products?page=2",
+                None,
+                "200 OK",
+                r#"{"rows":[],"more":false}"#,
+            );
+            expect_request(
+                &listener,
+                "GET",
+                "/resources/categories/42",
+                None,
+                "200 OK",
+                record,
+            );
+            expect_request(
+                &listener,
+                "POST",
+                "/resources/categories",
+                Some(json!({"name":"Pens"})),
+                "201 Created",
+                record,
+            );
+            expect_request(
+                &listener,
+                "PATCH",
+                "/resources/categories/42",
+                Some(json!({"name":"Pens","_version":3})),
+                "200 OK",
+                record,
+            );
+            expect_request(
+                &listener,
+                "DELETE",
+                "/resources/categories/42",
+                None,
+                "204 No Content",
+                "",
+            );
+            expect_request(
+                &listener,
+                "DELETE",
+                "/resources/products/42",
+                None,
+                "403 Forbidden",
+                r#"{"message":"Token này không cấp quyền."}"#,
+            );
+            expect_request(
+                &listener,
+                "GET",
+                "/resources/products",
+                None,
+                "401 Unauthorized",
+                r#"{"message":"Phiên không hợp lệ"}"#,
+            );
+        });
+        let mut mcp = Mcp::start(&format!("http://{addr}{BASE}/"));
+        let listed = mcp.request("tools/list", json!({}));
+        let tools = listed["result"]["tools"].as_array().unwrap();
+        assert_eq!(tools.len(), 6);
+        let tool = |name: &str| tools.iter().find(|tool| tool["name"] == name).unwrap();
+        let resources = |name| &tool(name)["inputSchema"]["properties"]["resource"]["enum"];
+        assert_eq!(
+            resources("station_list_records"),
+            &json!(["categories", "products"])
+        );
+        assert_eq!(resources("station_delete_record"), &json!(["categories"]));
+        assert_eq!(
+            tool("station_delete_record")["annotations"]["destructiveHint"],
+            true
+        );
+        assert_eq!(
+            tool("station_list_records")["annotations"]["readOnlyHint"],
+            true
+        );
+        assert!(tool("station_list_records")["description"]
+            .as_str()
+            .unwrap()
+            .contains("Đọc một trang"));
+
+        let invalid = mcp.request(
+            "tools/call",
+            json!({"name":"station_list_records","arguments":{"resource":"products","page":0}}),
+        );
+        assert_eq!(invalid["error"]["code"], -32602);
+        let invalid_id = mcp.request(
+            "tools/call",
+            json!({"name":"station_get_record","arguments":{"resource":"products","id":"../openapi.json"}}),
+        );
+        assert_eq!(invalid_id["error"]["code"], -32602);
+        let openapi = mcp.call("station_openapi", json!({}), true);
+        assert_eq!(serde_json::from_str::<Value>(&openapi).unwrap(), fixture);
+        assert!(mcp
+            .call(
+                "station_list_records",
+                json!({"resource":"products","page":2}),
+                true
+            )
+            .contains("rows"));
+        assert_eq!(
+            mcp.call(
+                "station_get_record",
+                json!({"resource":"categories","id":42}),
+                true
+            ),
+            record
+        );
+        assert_eq!(
+            mcp.call(
+                "station_create_record",
+                json!({"resource":"categories","data":{"name":"Pens"}}),
+                true
+            ),
+            record
+        );
+        assert_eq!(
+            mcp.call(
+                "station_update_record",
+                json!({"resource":"categories","id":"42","data":{"name":"Pens","_version":3}}),
+                true
+            ),
+            record
+        );
+        assert_eq!(
+            mcp.call(
+                "station_delete_record",
+                json!({"resource":"categories","id":42}),
+                true
+            ),
+            "null"
+        );
+        let denied = mcp.call(
+            "station_delete_record",
+            json!({"resource":"products","id":42}),
+            false,
+        );
+        assert!(
+            denied.contains("HTTP 403") && denied.contains("không cấp quyền"),
+            "{denied}"
+        );
+        assert!(mcp
+            .call(
+                "station_list_records",
+                json!({"resource":"products"}),
+                false
+            )
+            .contains("HTTP 401"));
+    });
 }
