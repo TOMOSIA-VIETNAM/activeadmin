@@ -1,0 +1,1117 @@
+icons:
+  unknown_heroicon: "Unknown Heroicon %{name}. Use a name from Heroicons 24px Outline."
+cli_scaffold:
+  usage: |
+    cargo station action <name> --resource <module>
+    cargo station filter <name> --resource <module>
+    cargo station scope <name> --resource <module>
+    cargo station card <name>
+    cargo station dashboard <name>
+    cargo station page <name>
+  invalid_name: "Use a lowercase name starting with a letter and containing only ASCII letters, digits and underscores."
+  install_first: "Run `cargo station install` first."
+  missing_resource: "Resource module %{file} is missing. Generate it or add it first."
+  exists: "%{file} already exists."
+  created: "Created %{file}."
+  module: "Add the module declaration to src/admin/mod.rs:"
+  register_builder: "Add this to the builder chain in %{file}:"
+  register_resource: "Bind your builder to `resource` in %{file}, then return:"
+  register_station: "Bind your builder to `station` in %{file}, then return:"
+  users_left: "left out `users`, the sign-in table: add it with `cargo station resource users` if admins should manage it"
+  all_none: "No models found in %{dir}/."
+  unreadable: "left out %{table}: %{error}"
+  no_id: "left out `%{table}`: it needs an integer or UUID `id` column"
+  skipped: "skipped %{file}: it exists (use --force to replace it)"
+  join: "`%{table}` only joins `%{a}` and `%{b}`: both got a many_to_many field and it has no resource of its own"
+  join_skipped: "`%{table}`: no many_to_many to `%{target}`, which has no name, title or email column to show"
+  cycle: "`%{table}` and the tables it points to point back: `%{column}` is a plain number"
+  register_by_hand: "Add `mod %{table};` and `.resource(%{table}::resource())` to src/admin/mod.rs yourself"
+  all_done: "Done: %{made} resources written, %{skipped} left as they were. Restart the server and open /admin."
+testing:
+  jwt_config: "Set up Loco JWT authentication in the test configuration"
+  jwt_sign: "Could not sign a test token with the configured Loco JWT secret"
+  path: "Supply a resource or action name"
+  request: "Could not build the test request: %{reason}"
+  response: "Could not read the test response: %{reason}"
+language:
+  name: English
+breadcrumb:
+  navigation: Breadcrumb
+action_feedback:
+  success: Success
+  info: Information
+  warning: Warning
+  error: Error
+actions:
+  page_controls: Page controls
+  menu: Actions
+  open_in_editor: Open in editor
+  previous_record: "Previous record (K)"
+  next_record: "Next record (J)"
+  home: "Go to the first page"
+  to_list: "Back to the list"
+  retry: "Try again"
+  new: New
+  save: Save
+  cancel: Cancel
+  close: Close
+  delete: Delete
+  undo: Undo
+  edit: Edit
+  duplicate: Duplicate
+  view: View
+  back: Back
+  sign_in: Sign in
+  sign_out: Sign out
+  previous: Previous
+  next: Next
+  export: Export
+  restore: Restore
+  delete_forever: Delete forever
+  public_page: View public page
+app:
+  staff_admin: Administrator
+  staff_developer: Developer
+  tenant: Tenant
+  no_tenants: You do not have access to any tenants.
+  menu: Menu
+  account: Account
+  language: Language
+  collapse: Collapse sidebar
+  expand: Expand sidebar
+  resize_sidebar: Resize sidebar
+  back_to_top: Back to top
+  resources: Resources
+  dashboard: Dashboard
+  pages: Pages
+  page_not_drawn: No script draws this page.
+  loading: Loading…
+  no_resources: No resources yet.
+hotkeys:
+  next_record: Next record
+  previous_record: Previous record
+  help: Keyboard shortcuts
+  search: Search this list or the panel
+  global_search: Search the panel
+  create: Create a record
+  edit: Edit the record
+  save: Save or confirm
+  save_alternate: Save or confirm
+  theme: Switch theme
+theme:
+  label: Theme
+  light: Light
+  dark: Dark
+  auto: System
+login:
+  host_sign_in: Continue to sign in
+  host_sign_out_failed: Could not sign out of the application.
+  title: "Sign in to %{name}"
+  email: Email
+  password: Password
+  failed: Wrong email or password
+  expired: Your session has expired
+export:
+  title: Export
+  format: Format
+  columns: Columns
+  all_columns: All columns
+  shown_columns: Only the shown columns
+  only_selected: "Only the %{count} selected rows"
+  download: Download
+  job: "Export %{name}"
+roles:
+  title: Roles
+  new: New role
+  name: Name
+  superadmin: "Superadmin: may do everything, and set the roles"
+  superadmin_all: A superadmin may do everything with every resource.
+  members: Members
+  members_help: "The pid of each user, one per line."
+  resource: Resource
+  read: Read
+  create: Create
+  update: Update
+  delete: Delete
+  delete_sure: Yes, delete it
+  fields: Fields
+  field: Field
+  hide: Hide
+  readonly: Read-only
+  save: Save
+  saved: Saved
+  open: Until a superadmin role has a member, every user let in is a superadmin. Make one first.
+  last_superadmin: There must stay a superadmin role with someone in it.
+  name_blank: The name can't be blank.
+mfa:
+  verify_title: Two-step verification
+  verify_text: Enter the 6-digit code from your authenticator app, or a recovery code.
+  code: Code
+  verify: Verify
+  setup_title: Set up two-step sign-in
+  setup_text: Scan the QR code with an authenticator app, then enter the code it shows.
+  secret: Or type this key into the app
+  turn_on: Turn on
+  menu: Two-step sign-in
+  recovery_title: Save your recovery codes
+  recovery_text: Each works once if you lose your device. They are not shown again.
+  saved: I have saved them
+  needed: Give the code from your authenticator app to go on.
+  locked: Too many wrong codes. Try again in a few minutes.
+  wrong: That code is not right.
+jobs:
+  queued: "Queued: %{label}."
+  title: Running in the background
+  progress: "%{done} of %{total}"
+  running: Running
+  cancel: Cancel
+  cancelling: Cancelling
+  done: "Done: %{label}."
+  done_with_errors: "%{label}: %{failed} couldn't be done."
+  cancelled: "Cancelled: %{label}."
+  batch_failed: "Batch %{batch} (%{count}): %{message}"
+  dismiss: Dismiss
+  failed: "Failed: %{label}."
+  download: Download
+  expires: "Available until %{time}"
+bulk:
+  deleted: "Deleted %{count}."
+  not_deleted: "%{count} couldn't be deleted: %{reasons}"
+  title: "Edit selected (%{count})"
+  hint: Tick what to change. The rest stays as it is.
+  saved: "Saved %{count}."
+  failed: "%{count} couldn't be saved: %{reasons}"
+files:
+  enlarge: "Enlarge %{name}"
+  download: "Download"
+configuration:
+  environment: Environment
+  database_backend: Database backend
+  title: "Configuration status"
+  runtime: "Runtime configuration"
+  version: "Station version"
+  storage: "Storage configuration"
+  storage_default: "Loco default"
+  storage_local: "Local filesystem"
+  storage_external: "External provider"
+  history: "Record history"
+  configured: "Configured"
+  unconfigured: "Not configured"
+  resources: "Readable resources"
+  warnings: "Configuration warnings"
+  storage_default_warning: "Upload fields are visible and Loco is using its default storage configuration. Check how the app provides storage."
+  open_resources_warning: "Open to everyone let into the panel, for lack of an authorize rule: %{resources}"
+  closed_resources_warning: "Resources closed because they have no authorize rule: %{count}. The server log names them."
+  history_warning: "Record history is not configured."
+dashboard:
+  custom_card_unavailable: This custom card could not be displayed.
+  refresh_all: "Refresh all"
+  refresh_card: "Refresh"
+  refresh_labeled: "Refresh %{label}"
+  card_range: "Range for %{label}"
+  range: "Time range"
+  invalid_range: "Choose one of the available ranges."
+  recent_actions: "My recent actions"
+  recent_actions_empty: "No recent actions."
+  recent_action_other: "Acted on a record"
+  resource_cards: Record summaries
+  no_cards: No dashboard cards to display.
+  metric_comparison: "%{change} vs. previous period"
+  metric_comparison_unavailable: "Percentage change unavailable"
+  chart_data: View chart data
+  chart_category: Category
+  chart_value: Value
+  empty_card: No records found.
+  open_record: "Open record #%{id}"
+  "yes": "Yes"
+  "no": "No"
+search:
+  open: Search
+  placeholder: Search everything…
+  more: "More in %{resource}…"
+list_summary:
+  page: "This page"
+  all: "All matching records"
+  sum: "Sum"
+  avg: "Average"
+  count: "Count"
+  min: "Minimum"
+  max: "Maximum"
+views:
+  title: Views
+  save_current: Save this list as a view
+  name: Name
+  shared: Share with everyone who can read this list
+  save: Save
+  none: No saved views yet.
+  shared_tag: Shared
+  rename: "Rename %{name}"
+  share: "Share %{name}"
+  delete: "Delete %{name}"
+  confirm_delete: "Delete the view %{name}?"
+  failed: "The view couldn't be saved"
+hierarchy:
+  label: Date
+  all: All dates
+slider:
+  low: From
+  high: To
+translations:
+  tabs: Languages
+  missing: Nothing in this language yet
+versions:
+  title: Versions
+  compare: Compare
+  with: with
+  current: Now
+  restore: Go back to this version
+  confirm_restore: "Save the version from %{at} over this record? What it holds now stays as a version."
+  restored: Went back to the earlier version.
+  same: No differences.
+drafts:
+  save_draft: Save draft
+  publish: Publish
+  unpublish: Unpublish
+lock:
+  held_by: "%{name} is editing this record."
+  held: "Someone else is editing this record."
+  take_over: Take over
+  locked_by: "Being edited by %{name}"
+record_image:
+  avatar: Record avatar
+  cover: Record cover image
+row_tone:
+  neutral: Neutral
+  info: Information
+  success: Success
+  warning: Warning
+  danger: Danger
+reorder:
+  drag: "Drag to move record #%{id}"
+  up: "Move record #%{id} up"
+  down: "Move record #%{id} down"
+  saved: Record order saved.
+  invalid: These records could not be assigned the requested positions.
+list:
+  custom_view_unavailable: This custom view could not be displayed.
+  layout: List layout
+  view_grid: Grid
+  view_table: Table
+  view_map: Map
+  map_open: "Open %{name}"
+  map_count: "Mapped records on this page: %{count}"
+  map_empty: No records on this page have visible coordinates.
+  column_alignment:
+    left: Left-aligned column
+    center: Centered column
+    right: Right-aligned column
+  columns: Columns
+  columns_reset: Reset columns
+  column_up: "Move %{column} up"
+  column_down: "Move %{column} down"
+  no_scope_columns: "No columns are available for this view."
+  row_controls_for: "Actions for #%{id}"
+  density:
+    tight: "Compact rows"
+    normal: "Standard row spacing"
+    relaxed: "Spacious rows"
+  auto_refresh: Automatic refresh is on
+  refresh_failed: Could not refresh this list.
+  sort_by: Sort by
+  select_page: Select this page
+  search_column: "Search %{field}"
+  distribution:
+    title: "%{field} distribution"
+    blank: Blank
+    empty: No matching values.
+    failed: Could not load the distribution.
+    more: Showing the 20 most frequent values.
+  order_computed: "Sort by computed value"
+  order_display: "Sort by the linked record’s name"
+  sort_hint: "Shift+click to sort by several columns"
+  clear_filters: "Clear filters"
+  apply_filters: "Apply"
+  clear_all: "Clear all"
+  remove_filter: "Remove filter %{label}"
+  filters: Filters
+  add_condition: Add condition
+  condition_field: Field
+  condition_operator: Condition
+  condition_value: Value
+  op_contains: contains
+  op_is: is
+  op_null: is empty
+  op_not_null: is not empty
+  op_from: from
+  op_to: to
+  facet_option: "%{label} (%{count})"
+  search: Search
+  all: All
+  from: From
+  to: To
+  empty: Nothing here yet.
+  page_size: Rows per page
+  per_page: "%{count} per page"
+  selected: "%{count} selected"
+  clear_selection: Clear selection
+  select_all_matching: "Select all %{count}"
+  too_many_to_select: "%{count} match: narrow the list to %{max} or fewer to select them all."
+  too_many_selected: "Select %{max} or fewer to act on them."
+  edit_cell: "Edit %{field} of #%{id}"
+  skipped: "(Skipped %{count} this can't be done to.)"
+  select_all: Select all
+  open_record: "Open record #%{id}"
+  select_row: "Select item #%{id}"
+  confirm_standalone: "%{action}: are you sure?"
+  confirm_action: "%{action}: %{count} items. Are you sure?"
+  confirm_related_action: "Run %{action} on %{count} related records?"
+  type_to_confirm: "Type %{text} to confirm"
+  no_match: Nothing matches.
+  count: "Total: %{count}"
+  page_only: "Page %{page}"
+  select_all_uncounted: "Select all that match"
+  too_many_matching: "More than %{max} match: narrow the list to select them all."
+  page: "Page %{page}/%{total}"
+  actions: Actions
+  confirm_delete: "Delete %{name}?"
+  confirm_trash: "Move %{name} to the trash?"
+  confirm_delete_selected: "Delete %{count} items? This can't be undone."
+  confirm_trash_selected: "Move %{count} items to the trash?"
+  confirm_forever: "Delete %{name} forever? This can't be undone."
+  confirm_restore_selected: "Restore %{count} items?"
+  confirm_forever_selected: "Delete %{count} items forever? This can't be undone."
+  trash: Trash
+  in_trash: This record is in the trash.
+  viewing_trash: You are looking at records in the trash.
+  leave_trash: "Back to %{resource}"
+delete_impact:
+  loading: Checking related records…
+  unavailable: Could not check related records. Any remaining links will be checked when you confirm.
+  referenced: Related records may prevent deletion.
+  count: "%{resource} (%{count})"
+  restricted: Some related records are outside your access.
+nested:
+  add: "Add to %{resource}"
+  new: New record
+  remove: Remove
+  undo: Undo removal
+  pending_delete: This record will be removed when you save.
+  more: "Showing the first %{limit} related records."
+  invalid: The related records are invalid.
+  limit: Too many related records were submitted.
+association_table:
+  attach: Attach an existing record
+  edit: Edit link
+  updated: Link updated.
+  controls: Link actions
+  confirm_detach: "Detach %{record} from this record?"
+related_panel:
+  reload: "Reload %{resource}"
+  attach: Attach
+  attach_title: "Attach existing %{resource}"
+  attach_help: "Tick the records to attach. One already linked to another parent will move here."
+  find_record: Find an existing record
+  attach_count: "Attach (%{count})"
+  nothing_to_attach: Nothing to attach.
+  load_more: Load more
+  attached: Records attached.
+  detach: Detach
+  detach_record: "Detach record #%{id}"
+  confirm_detach: "Detach record #%{id} from this parent?"
+  detached: Record detached.
+callout:
+  dismiss: "Dismiss"
+
+section_nav:
+  title: On this page
+form:
+  search_choices: Search choices
+  no_checked_choices: None selected
+  choose_country: Choose a country
+  field_tip: "About %{field}"
+  derived_from: "Generated from %{field}."
+  deriving: Generating preview…
+  derive_failed: Could not preview the generated value.
+  null_value_help: Leave this field blank to clear its value.
+  null_values_help: "Leave this field blank or enter %{values} to clear its value."
+  confirm_save: Confirm save
+  confirm_create: Create this record?
+  confirm_update: Save changes to this record?
+  confirm_overwrite: Replace the newer changes with yours?
+  too_big: "%{field} can be at most %{size}"
+  choose_file: "Choose file"
+  pick_color: "Pick a color"
+  choose_files: "Choose files"
+  show_password: "Show"
+  hide_password: "Hide"
+  replace_file: "Replace file"
+  save_and_create_another: Save and create another
+  created_continue: Record saved. You can create another.
+  new_title: "New record in %{resource}"
+  edit_title: "Edit: %{resource} #%{id}"
+  choose: Choose…
+  no_choice: None
+  currency_first: Choose a currency first
+  add_tag: Add a tag…
+  key_header: Key
+  value_header: Value
+  add_row: Add a row
+  remove_row: "Remove %{key}"
+  add_item: Add an item
+  remove_item: "Remove item %{n}"
+  move_up: "Move item %{n} up"
+  move_down: "Move item %{n} down"
+  drag_item: "Drag item %{n} to move it"
+  markdown_write: Write
+  markdown_preview: Preview
+  markdown_empty: Nothing to preview
+  remove_tag: "Remove %{tag}"
+  leave: Leave without saving? Your changes will be lost.
+  type_to_search: Type to search…
+  dual_available: Available
+  dual_chosen: Chosen
+  dual_add: Add the selected
+  dual_remove: Remove the selected
+  no_matches: Nothing matches
+  match_count: "Matches: %{count}"
+  uploading: Uploading…
+  remove_file: Remove
+  edit_record: "Edit: %{title}"
+  duplicate_title: "Duplicate: %{title}"
+conflict:
+  title: Someone else changed this record while you were editing it
+  changed: "They changed: %{fields}"
+  field: Changed by someone else
+  reload: Load their version
+  overwrite: Save mine over it
+discreet:
+  id: ID
+  timestamps: Timestamps
+  created_at: Created at
+  updated_at: Updated at
+
+history:
+  title: History
+  empty: No changes recorded yet.
+  create: created this
+  update: edited this
+  delete: deleted this
+  restore: restored this
+  force_delete: deleted this forever
+  action: "ran “%{action}”"
+  publish: published this
+  unpublish: took this back to a draft
+  take_over: took over editing this
+  restore_version: went back to an earlier version
+  changed: changed
+  revert: "undid an edit"
+  outdated: "This has been changed again since, so undoing this edit would undo the later change too."
+  not_revertible: "This edit can't be undone from here."
+  undo: "Undo"
+  undo_confirm: "Put these fields back to what they were before this edit?"
+audit:
+  title: "Audit log"
+  empty: "No events match."
+  person: "Person"
+  resource: "Resource"
+  event: "Event"
+  from: "From"
+  to: "To"
+  any: "Any"
+  apply: "Filter"
+  clear: "Clear"
+  more: "Older events"
+  gone: "no longer available"
+  events:
+    create: "Created"
+    update: "Edited"
+    delete: "Deleted"
+    restore: "Restored"
+    force_delete: "Deleted forever"
+    revert: "Undone"
+editor:
+  attachFiles: Insert a picture
+  tooBig: Pictures must be under 10 MB
+  bold: Bold
+  italic: Italic
+  strike: Strikethrough
+  link: Link
+  unlink: Unlink
+  heading1: Heading
+  quote: Quote
+  code: Code
+  bullets: Bullets
+  numbers: Numbers
+  outdent: Decrease indent
+  indent: Increase indent
+  undo: Undo
+  redo: Redo
+  urlPlaceholder: Enter a URL…
+clipboard:
+  copy: "Copy %{field}"
+  copied: Copied to clipboard.
+  failed: Could not copy to clipboard.
+calendar:
+  open: "Open calendar"
+  previous: "Previous month"
+  next: "Next month"
+  clear: "Clear date"
+
+calendar_view:
+  title: "Calendar"
+  previous: "Previous"
+  next: "Next"
+  today: "Today"
+  week: "Week"
+  month: "Month"
+  all_day: "All day"
+  close: "Close"
+  more_events: "+%{count} more"
+  utc: "Event times are shown in UTC."
+  empty: "No events in this period."
+  failed: "Couldn't load calendar events."
+  limit: "Showing the first 500 events. Narrow the date range or apply filters to see more."
+  invalid_resource: "Calendar requires a database-backed resource list without a custom view named calendar."
+  invalid_field: "Calendar field %{field} must be a date or datetime column shown on the list. Start and end must be distinct and use the same kind."
+  invalid_range: "Choose a calendar range of 1 to 62 days using YYYY-MM-DD."
+
+array:
+  count: "Entries %{count}"
+  empty: "No entries"
+  page: "Page %{page} of %{last}"
+  edit: "Edit JSON array"
+
+area:
+  count: "Polygons %{polygons} · vertices %{vertices}"
+  map: "Area map"
+  show: "Show area map"
+  draw: "Draw on map"
+  instructions: "Click the map to add at least three points."
+  apply: "Apply polygon"
+  undo: "Undo point"
+  cancel: "Cancel drawing"
+  geojson: "GeoJSON"
+  zoom_in: "Zoom in"
+  zoom_out: "Zoom out"
+  clear: "Clear area"
+
+location:
+  latitude: "Latitude"
+  longitude: "Longitude"
+  show_map: "Show map"
+  map_title: "Location map"
+  open_map: "Open in OpenStreetMap"
+
+discovered:
+  email: "Email"
+  created_at: "Created at"
+  name: "Name"
+  price: "Price"
+  status: "Status"
+
+has_one:
+  save_first: "Save this record before adding its related record."
+  empty: "No related record available"
+  create: "Create %{resource}"
+  view: "View %{resource}"
+  edit: "Edit %{resource}"
+
+reference:
+  type: "Record type"
+  choose_type: "Choose a type"
+  record: "Related record"
+
+quick_create:
+  add: "Create a record for %{field}"
+  title: "Create %{resource}"
+  unavailable: "The record was created and is unavailable for this field."
+
+values:
+  indeterminate: "Not set"
+  opens_new_tab: "Opens in a new tab"
+  true_label: "Yes"
+  item_count: "%{count} items"
+  false_label: "No"
+  state_loading: "In progress"
+  state_success: "Succeeded"
+  state_failed: "Failed"
+  state_neutral: "No state"
+preview:
+  label: Preview
+  open: "Preview record #%{id}"
+  loading: Loading preview…
+  empty: No fields to preview.
+  failed: Couldn't load the preview.
+stars:
+  rating: "%{value} of %{max} stars"
+  clear: Clear rating
+  unrated: Unrated
+external_image:
+  avatar_unavailable: "Avatar unavailable for %{field}"
+  unavailable: "Could not display %{field}."
+errors:
+  locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."
+  sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."
+  back_to_top: "The back-to-top threshold must be greater than zero."
+  panel_path: "Invalid panel path %{path}. Use a site path such as /staff/tools."
+  session_origin: This request must come from the admin panel.
+  field_action_value: The button gave back something this field can't hold.
+  link_refused: The record could not be linked.
+  unlink_refused: The record could not be unlinked.
+  hidden_value: "%{field} has an invalid hidden value."
+  reference: "%{field} needs an available record and its type."
+  array_readonly: "%{field} is computed and does not accept a value."
+  array_rows: "%{field} needs a JSON array of objects."
+  date_picker: "%{field} falls outside the allowed calendar dates."
+  area: "%{field} needs a valid GeoJSON Polygon or MultiPolygon with closed rings and up to 2,000 positions."
+  location: "%{field} needs latitude from -90 to 90 and longitude from -180 to 180."
+  record_link_readonly: "%{field} is a computed record link and does not accept a value."
+  heading_readonly: "%{field} is a heading and does not accept a value."
+  checkbox_choice: "%{field} contains an invalid checkbox choice."
+  country_code: "%{field} must be an assigned two-letter country code."
+  image_url: "%{field} must be an absolute HTTP or HTTPS URL without credentials."
+  invalid_stars: "%{field} must be a whole rating within its star limit."
+  preview_readonly: The preview does not take a value
+  custom_style_empty: "The stylesheet is empty"
+  custom_style_invalid: "Invalid stylesheet: %{reason}"
+  action_result: "The action ran, but what it sent back couldn't be used."
+  action_step: This action step has expired or has already run. Start the action again.
+  action_file: Choose a file to upload with this action.
+  action_choice: Choose a record you can access.
+  not_found_hint: "It may have been deleted, or the address is wrong."
+  load_failed: "This page couldn't be loaded"
+  view_name: "Give the view a name of up to 80 characters."
+  view_query: "The view is too long to keep."
+  record_held: "%{name} is editing this record. Take it over to save."
+  single_exists: "There is already a record, and there can only be one."
+  confirmation: "Type %{text} exactly to confirm."
+  required: "%{field} can't be blank"
+  invalid: "%{field} is invalid"
+  too_few_items: "%{field} needs %{min} or more items"
+  too_many_items: "%{field} can have %{max} items at most"
+  key_rows: "%{field} needs a key on every row, each different"
+  too_short: "%{field} must be at least %{count} characters"
+  too_long: "%{field} must be at most %{count} characters"
+  bad_format: "%{field} isn't in the right format"
+  too_small: "%{field} must be %{min} or more"
+  too_big: "%{field} must be %{max} or less"
+  taken: "%{field} is already taken"
+  duplicate: "Not saved: a record like this already exists"
+  stale: "Not saved: someone else changed this record while you were editing it"
+  missing_reference: "%{field} doesn't exist"
+  in_use: "Can't delete: used by %{count} items in \"%{resource}\""
+  unauthorized: You're not signed in
+  forbidden: This account isn't an administrator
+  not_allowed: You don't have permission to do that
+  record_not_allowed: You can't do that to this record
+  in_use_hidden: "Can't delete: other records use it"
+  database: Database error
+  storage: Couldn't reach file storage
+  locked: "%{field} can't be changed on this record"
+  through_moved: "%{field} can't be changed along with %{link}: save one, then the other"
+  through_unavailable: "%{field} can't be changed: there is no %{link} to change it on"
+  file_upload_not_allowed: "You can't add files to %{field}"
+  file_delete_not_allowed: "You can't remove files from %{field}"
+  file_too_big: "%{field} can be at most %{size}"
+  not_in_steps: "%{field} must be in steps of %{step}"
+  file_type: "%{field} must be one of: %{types}"
+  not_a_picture: Pictures must be PNG, JPEG, GIF or WebP
+  outside_rows: "Not saved: you wouldn't be able to see this record afterwards"
+  not_found: Not found
+  card_failed: Couldn't load this card
+  page_failed: Couldn't load this page
+  source_unavailable: The record source could not complete this request.
+  slot_failed: Couldn't draw this
+  bad_selection: Choose between 1 and 500 items
+  too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
+
+record_messages:
+  created: Record created.
+  updated: Changes saved.
+  deleted: Record deleted.
+  trashed: Record moved to the trash.
+  create_failed: Could not create the record.
+  update_failed: Could not save the changes.
+  delete_failed: Could not delete the record.
+
+# Country and territory names from Unicode CLDR.
+countries:
+  AD: "Andorra"
+  AE: "United Arab Emirates"
+  AF: "Afghanistan"
+  AG: "Antigua & Barbuda"
+  AI: "Anguilla"
+  AL: "Albania"
+  AM: "Armenia"
+  AO: "Angola"
+  AQ: "Antarctica"
+  AR: "Argentina"
+  AS: "American Samoa"
+  AT: "Austria"
+  AU: "Australia"
+  AW: "Aruba"
+  AX: "Åland Islands"
+  AZ: "Azerbaijan"
+  BA: "Bosnia & Herzegovina"
+  BB: "Barbados"
+  BD: "Bangladesh"
+  BE: "Belgium"
+  BF: "Burkina Faso"
+  BG: "Bulgaria"
+  BH: "Bahrain"
+  BI: "Burundi"
+  BJ: "Benin"
+  BL: "St. Barthélemy"
+  BM: "Bermuda"
+  BN: "Brunei"
+  BO: "Bolivia"
+  BQ: "Caribbean Netherlands"
+  BR: "Brazil"
+  BS: "Bahamas"
+  BT: "Bhutan"
+  BV: "Bouvet Island"
+  BW: "Botswana"
+  BY: "Belarus"
+  BZ: "Belize"
+  CA: "Canada"
+  CC: "Cocos (Keeling) Islands"
+  CD: "Congo - Kinshasa"
+  CF: "Central African Republic"
+  CG: "Congo - Brazzaville"
+  CH: "Switzerland"
+  CI: "Côte d’Ivoire"
+  CK: "Cook Islands"
+  CL: "Chile"
+  CM: "Cameroon"
+  CN: "China"
+  CO: "Colombia"
+  CR: "Costa Rica"
+  CU: "Cuba"
+  CV: "Cape Verde"
+  CW: "Curaçao"
+  CX: "Christmas Island"
+  CY: "Cyprus"
+  CZ: "Czechia"
+  DE: "Germany"
+  DJ: "Djibouti"
+  DK: "Denmark"
+  DM: "Dominica"
+  DO: "Dominican Republic"
+  DZ: "Algeria"
+  EC: "Ecuador"
+  EE: "Estonia"
+  EG: "Egypt"
+  EH: "Western Sahara"
+  ER: "Eritrea"
+  ES: "Spain"
+  ET: "Ethiopia"
+  FI: "Finland"
+  FJ: "Fiji"
+  FK: "Falkland Islands"
+  FM: "Micronesia"
+  FO: "Faroe Islands"
+  FR: "France"
+  GA: "Gabon"
+  GB: "United Kingdom"
+  GD: "Grenada"
+  GE: "Georgia"
+  GF: "French Guiana"
+  GG: "Guernsey"
+  GH: "Ghana"
+  GI: "Gibraltar"
+  GL: "Greenland"
+  GM: "Gambia"
+  GN: "Guinea"
+  GP: "Guadeloupe"
+  GQ: "Equatorial Guinea"
+  GR: "Greece"
+  GS: "South Georgia & South Sandwich Islands"
+  GT: "Guatemala"
+  GU: "Guam"
+  GW: "Guinea-Bissau"
+  GY: "Guyana"
+  HK: "Hong Kong SAR China"
+  HM: "Heard & McDonald Islands"
+  HN: "Honduras"
+  HR: "Croatia"
+  HT: "Haiti"
+  HU: "Hungary"
+  ID: "Indonesia"
+  IE: "Ireland"
+  IL: "Israel"
+  IM: "Isle of Man"
+  IN: "India"
+  IO: "British Indian Ocean Territory"
+  IQ: "Iraq"
+  IR: "Iran"
+  IS: "Iceland"
+  IT: "Italy"
+  JE: "Jersey"
+  JM: "Jamaica"
+  JO: "Jordan"
+  JP: "Japan"
+  KE: "Kenya"
+  KG: "Kyrgyzstan"
+  KH: "Cambodia"
+  KI: "Kiribati"
+  KM: "Comoros"
+  KN: "St. Kitts & Nevis"
+  KP: "North Korea"
+  KR: "South Korea"
+  KW: "Kuwait"
+  KY: "Cayman Islands"
+  KZ: "Kazakhstan"
+  LA: "Laos"
+  LB: "Lebanon"
+  LC: "St. Lucia"
+  LI: "Liechtenstein"
+  LK: "Sri Lanka"
+  LR: "Liberia"
+  LS: "Lesotho"
+  LT: "Lithuania"
+  LU: "Luxembourg"
+  LV: "Latvia"
+  LY: "Libya"
+  MA: "Morocco"
+  MC: "Monaco"
+  MD: "Moldova"
+  ME: "Montenegro"
+  MF: "St. Martin"
+  MG: "Madagascar"
+  MH: "Marshall Islands"
+  MK: "North Macedonia"
+  ML: "Mali"
+  MM: "Myanmar (Burma)"
+  MN: "Mongolia"
+  MO: "Macao SAR China"
+  MP: "Northern Mariana Islands"
+  MQ: "Martinique"
+  MR: "Mauritania"
+  MS: "Montserrat"
+  MT: "Malta"
+  MU: "Mauritius"
+  MV: "Maldives"
+  MW: "Malawi"
+  MX: "Mexico"
+  MY: "Malaysia"
+  MZ: "Mozambique"
+  NA: "Namibia"
+  NC: "New Caledonia"
+  NE: "Niger"
+  NF: "Norfolk Island"
+  NG: "Nigeria"
+  NI: "Nicaragua"
+  NL: "Netherlands"
+  NO: "Norway"
+  NP: "Nepal"
+  NR: "Nauru"
+  NU: "Niue"
+  NZ: "New Zealand"
+  OM: "Oman"
+  PA: "Panama"
+  PE: "Peru"
+  PF: "French Polynesia"
+  PG: "Papua New Guinea"
+  PH: "Philippines"
+  PK: "Pakistan"
+  PL: "Poland"
+  PM: "St. Pierre & Miquelon"
+  PN: "Pitcairn Islands"
+  PR: "Puerto Rico"
+  PS: "Palestinian Territories"
+  PT: "Portugal"
+  PW: "Palau"
+  PY: "Paraguay"
+  QA: "Qatar"
+  RE: "Réunion"
+  RO: "Romania"
+  RS: "Serbia"
+  RU: "Russia"
+  RW: "Rwanda"
+  SA: "Saudi Arabia"
+  SB: "Solomon Islands"
+  SC: "Seychelles"
+  SD: "Sudan"
+  SE: "Sweden"
+  SG: "Singapore"
+  SH: "St. Helena"
+  SI: "Slovenia"
+  SJ: "Svalbard & Jan Mayen"
+  SK: "Slovakia"
+  SL: "Sierra Leone"
+  SM: "San Marino"
+  SN: "Senegal"
+  SO: "Somalia"
+  SR: "Suriname"
+  SS: "South Sudan"
+  ST: "São Tomé & Príncipe"
+  SV: "El Salvador"
+  SX: "Sint Maarten"
+  SY: "Syria"
+  SZ: "Eswatini"
+  TC: "Turks & Caicos Islands"
+  TD: "Chad"
+  TF: "French Southern Territories"
+  TG: "Togo"
+  TH: "Thailand"
+  TJ: "Tajikistan"
+  TK: "Tokelau"
+  TL: "Timor-Leste"
+  TM: "Turkmenistan"
+  TN: "Tunisia"
+  TO: "Tonga"
+  TR: "Türkiye"
+  TT: "Trinidad & Tobago"
+  TV: "Tuvalu"
+  TW: "Taiwan"
+  TZ: "Tanzania"
+  UA: "Ukraine"
+  UG: "Uganda"
+  UM: "U.S. Outlying Islands"
+  US: "United States"
+  UY: "Uruguay"
+  UZ: "Uzbekistan"
+  VA: "Vatican City"
+  VC: "St. Vincent & Grenadines"
+  VE: "Venezuela"
+  VG: "British Virgin Islands"
+  VI: "U.S. Virgin Islands"
+  VN: "Vietnam"
+  VU: "Vanuatu"
+  WF: "Wallis & Futuna"
+  WS: "Samoa"
+  YE: "Yemen"
+  YT: "Mayotte"
+  ZA: "South Africa"
+  ZM: "Zambia"
+  ZW: "Zimbabwe"
+
+plurals:
+  values:
+    item_count:
+      one: "%{count} item"
+      other: "%{count} items"
+
+plugins:
+  invalid_name: "Plugin name %{name} must start with an ASCII lowercase letter and use only lowercase letters, digits, hyphens or underscores."
+  duplicate_name: "Plugin %{name} is installed more than once."
+  invalid_field: "Registered field %{name} needs a unique key and a renderer."
+  invalid_view: "Registered view %{name} needs a unique key and a renderer."
+  missing_field: "Field %{field} needs the registered component %{name}."
+
+rest_api:
+  no_resources: "REST API needs at least one exposed resource."
+  invalid_name: "REST API resource %{resource} needs a URL name with ASCII letters, digits, hyphens, or underscores."
+  invalid_resource: "REST API resource %{resource} must name a registered resource once."
+  invalid_actions: "REST API resource %{resource} needs Read and unique, supported operations."
+  scope: "This token does not grant that REST operation."
+  invalid_query: "The REST list accepts page and per_page as positive integers."
+  invalid_body: "Send a JSON object as the request body."
+  unwritable: "This field cannot be written through the REST API."
+  openapi:
+    page: "Record page"
+    record: "Record"
+    created: "Created record"
+    updated: "Updated record"
+    deleted: "Deleted"
+    current_version: "Current version for PATCH."
+    last_version: "Version from the last read."
+    rejected: "Request rejected"
+
+record_cli:
+  usage: |-
+    Read and write records through the Station REST API.
+
+    cargo station records list <resource> [--page <number>] [--per-page <number>]
+    cargo station records show <resource> <id>
+    cargo station records create <resource> --input <file|->
+    cargo station records update <resource> <id> --input <file|->
+    cargo station records delete <resource> <id>
+    cargo station records openapi
+
+    Set STATION_URL and STATION_API_TOKEN before sending requests.
+    Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
+  resource: "Use a resource name made of ASCII letters, digits, hyphens, or underscores."
+  id: "Enter an integer or UUID record ID."
+  pagination: "Use positive integers for --page and --per-page."
+  url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
+  token: "Set STATION_API_TOKEN to a valid bearer token."
+  locale: "Set STATION_LOCALE to a valid locale code."
+  mfa: "STATION_MFA_TOKEN contains an invalid session proof."
+  input_read: "Could not read the request input."
+  input_json: "Provide a JSON object as request input."
+  connection: "Could not complete the request to Station."
+  status: "Station rejected the request."
+  response_json: "Station did not return JSON."
+  output: "Could not write the API response to standard output."
+
+mcp:
+  usage: "Run cargo station mcp to serve the Station REST API over MCP stdio. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  stream: "Could not run the Station MCP session."
+  instructions: "Use station_openapi to discover available resources, fields and write requirements. Station applies the configured REST credential and panel policies on every call."
+  contract: "Station did not return an OpenAPI document with resource paths."
+  tool: "Unknown Station MCP tool."
+  arguments: "Provide arguments that match the Station tool schema."
+  station_openapi: "Describe the REST operations and fields available to this credential."
+  station_list_records: "Read one page of records in a Station resource."
+  station_get_record: "Read a Station record by its ID."
+  station_create_record: "Create a Station record with the supplied writable fields."
+  station_update_record: "Update a Station record. Include the last read _version in data when optimistic locking is enabled."
+  station_delete_record: "Delete a Station record using its configured trash behavior."
+
+assistant:
+  title: "Assistant"
+  question: "Question"
+  send: "Send"
+  role_user: "You"
+  role_assistant: "Assistant"
+  conversation: "Conversation"
+  disclosure: "Your messages and any attached record data go to the app's configured model provider."
+  attach_record: "Include this %{resource} record"
+  attach_list: "Include a %{resource} overview"
+  waiting: "Waiting for a reply…"
+  no_resources: "The assistant needs at least one declared resource."
+  invalid_resource: "Assistant resource %{resource} must be registered and declared once."
+  too_many_fields: "Assistant resource %{resource} may expose up to 12 fields."
+  invalid_field: "Assistant resource %{resource} needs a unique, visible text, number, date, or choice field for %{field}."
+  invalid_body: "Send chat messages as a JSON object."
+  invalid_messages: "Send one to five user messages, alternating with earlier replies, within the message limits."
+  unavailable: "The assistant could not answer. Try again."
+
+notifications:
+  title: "Notifications"
+  with_unread: "Notifications (%{unread} unread)"
+  refresh: "Refresh"
+  empty: "No notifications."
+  unread: "Unread"
+  pages: "Notification pages"
+  newer: "Newer"
+  older: "Older"
+  open_record: "Open record"
+  mark_read: "Mark as read"
+  level_info: "Information"
+  level_success: "Success"
+  level_warning: "Warning"
+  level_error: "Error"
+  load_failed: "Could not load notifications."
+  read_failed: "Could not mark the notification as read."
+  invalid_page: "Use a positive integer for the notification page."
+
+media_library:
+  title: "Media library"
+  file: "File"
+  invalid_resource: "A media library needs a database resource with a list."
+  missing_permission: "A media library needs an authorization rule or station roles."
+  invalid_file: "Media field %{field} must be a single-file field on the list and detail pages. Use per-user field visibility."
+
+kanban:
+  title: "Kanban"
+  unassigned: "Unassigned"
+  empty_column: "No records on this page."
+  move: "Move to…"
+  move_record: "Move %{record}"
+  drag: "Drag %{record} to another column"
+  moved: "Record moved."
+  move_failed: "The record did not move to that column."
+  invalid_resource: "Kanban requires a resource list without a custom view named kanban."
+  invalid_field: "Kanban field %{field} must be a visible list select or status with at least two fixed values."

@@ -10,8 +10,8 @@ use reqwest::{
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-const ENGLISH: &str = include_str!("../../locales/en.yml");
-const VIETNAMESE: &str = include_str!("../../locales/vi.yml");
+const ENGLISH: &str = include_str!("../locales/en.yml");
+const VIETNAMESE: &str = include_str!("../locales/vi.yml");
 
 #[derive(Deserialize)]
 pub(crate) struct Catalog {
@@ -197,5 +197,31 @@ impl Api {
             return Err(error);
         }
         body.map_err(|_| self.messages.text("response_json").into())
+    }
+}
+
+#[cfg(test)]
+mod locale_copies {
+    /// `cli/locales` is a copy of the library's, because a published crate
+    /// cannot read outside its own folder. This stops the two drifting apart.
+    #[test]
+    fn match_the_librarys_locales() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../locales");
+        if !root.is_dir() {
+            return; // built from the published package
+        }
+        for name in ["en.yml", "vi.yml"] {
+            let library = std::fs::read_to_string(root.join(name)).unwrap();
+            let copy = std::fs::read_to_string(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("locales")
+                    .join(name),
+            )
+            .unwrap();
+            assert!(
+                library == copy,
+                "cli/locales/{name} differs from locales/{name}: copy it again"
+            );
+        }
     }
 }

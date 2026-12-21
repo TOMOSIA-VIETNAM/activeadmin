@@ -1,7 +1,6 @@
 use crate::project::Project;
 
-const DEPENDENCY: &str =
-    "station-admin = { git = \"https://github.com/tungnt1203/station-admin\" }\n";
+const DEPENDENCY: &str = "station-admin = \"0.1\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 

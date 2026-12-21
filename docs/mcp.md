@@ -7,7 +7,7 @@ credential for the panel user whose permissions the client should use.
 
 ## Connect a client
 
-Install the binary with `cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli`.
+Install the binary with `cargo install station-admin-cli`.
 Configure the client to run `cargo-station mcp` over stdio. This example uses
 the `mcpServers` configuration format. Set the command to the binary's
 absolute path if it is outside your client's PATH.

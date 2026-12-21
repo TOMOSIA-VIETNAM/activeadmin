@@ -27,6 +27,9 @@ jobs:
       - run: cargo test -p station-admin --no-default-features
       - name: Loco stays out of the dependency tree without the `loco` feature
         run: "! cargo tree -p station-admin --no-default-features -e normal | grep -i loco"
+      # Both crates build from their packaged files, which is what crates.io
+      # users get. A file read from outside a crate's folder fails here.
+      - run: cargo package -p station-admin -p station-admin-cli
 
   frontend:
     runs-on: ubuntu-latest

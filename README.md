@@ -49,7 +49,7 @@ Related lists can [load on demand](docs/relations.md#load-related-lists-on-deman
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli
+cargo install station-admin-cli
 
 cargo station install            # add the panel to the app
 cargo station resource product   # manage a table

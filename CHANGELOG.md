@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0
+
+The first release. Station is a declarative admin panel in the spirit of
+Rails' Avo: describe your tables in Rust and get an admin at `/admin`, with no
+frontend to write. The README and `docs/` list what it does.
+
+- **Loco** is the default: `Station::mount(router, &ctx)` signs users in with
+  the app's own JWT and uses its storage.
+- **Plain axum and other hosts**: build with `default-features = false` and use
+  `Station::mount_with(router, Context::new(db, storage, environment, host))`
+  with your own sign-in (`Station::authenticate`) and `StorageDriver`. See
+  [Mount without Loco](docs/getting-started.md).
+- **SeaORM** is the data layer, on purpose (Postgres, MySQL and SQLite).
+- Callbacks (`authorize`, actions, filters, cards, hooks) receive a
+  `station::Context` with `db`, `storage` and `environment`, not a Loco
+  `AppContext`. The Loco `AppContext` converts into it.
+- `cargo station` (the `station-admin-cli` crate): `install`, `resource` and the
+  other generators work inside a Loco app. `records` and `mcp` work from any
+  directory.
+- Plugins: the `Plugin` trait, field and view renderers and styles. See
+  `docs/plugins.md`.
