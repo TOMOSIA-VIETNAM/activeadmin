@@ -1,5 +1,7 @@
 # stationmaster
 
+**English** | [日本語](README.ja.md)
+
 A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
 tables in Rust and get an admin panel at `/admin`, without writing any frontend.
 
