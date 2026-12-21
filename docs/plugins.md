@@ -7,8 +7,8 @@ The [badge example crate](../examples/badge-plugin) adds a text field renderer,
 a compact list view, a documentation link, and CSS. In the host app:
 
 ```rust
-use stationmaster::{Resource, Station};
-use stationmaster_badge_plugin::{badge, BadgePlugin};
+use station::{Resource, Station};
+use station_badge_plugin::{badge, BadgePlugin};
 
 Station::new("Shop")
     .plugin(BadgePlugin)
@@ -21,7 +21,7 @@ Station::new("Shop")
 ```
 
 The example belongs to this project's Cargo workspace. Run
-`cargo check -p stationmaster-badge-plugin` to compile it. Use a path or Git
+`cargo check -p station-badge-plugin` to compile it. Use a path or Git
 dependency to install it in a different app.
 
 ## Register an extension
@@ -53,7 +53,7 @@ For example, in `config/locales/vi.yml`:
 
 ```yaml
 menu:
-  Stationmaster guide: Hướng dẫn Stationmaster
+  Station guide: Hướng dẫn Station
 view_types:
   example-compact: Danh sách thu gọn
 ```

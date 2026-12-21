@@ -8,7 +8,7 @@ use axum::{
     routing::get,
     Router,
 };
-use stationmaster::Csp;
+use station::Csp;
 use tower::ServiceExt;
 
 use crate::{
@@ -50,7 +50,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
         let (status, headers, html) = fetch(&app, &format!("{base}{path}")).await;
         assert_eq!(status, StatusCode::OK);
         assert!(headers.contains_key(header::CONTENT_SECURITY_POLICY));
-        assert!(html.contains(&format!("data-stationmaster-path=\"{base}\"")));
+        assert!(html.contains(&format!("data-station-path=\"{base}\"")));
         assert!(!html.contains("/admin/"));
         for asset in [
             "static/theme.js",
@@ -147,7 +147,7 @@ async fn root_mount_has_absolute_assets() {
     };
     let (status, _, html) = fetch(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(html.contains("data-stationmaster-path=\"\""));
+    assert!(html.contains("data-station-path=\"\""));
     assert!(html.contains("src=\"/static/js/index.js\""));
     assert_eq!(fetch(&app, "/static/theme.js").await.0, StatusCode::OK);
     assert_eq!(fetch(&app, "/api/locale").await.0, StatusCode::OK);

@@ -1,7 +1,7 @@
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
-const serverBase = process.env.STATIONMASTER_PATH ?? '/admin';
+const serverBase = process.env.STATION_PATH ?? '/admin';
 const panelBase = serverBase.replace(/\/$/, '');
 
 // `dist/` is committed: the Rust crate embeds it, so apps using the panel
@@ -13,7 +13,7 @@ export default defineConfig(({ command }) => ({
   plugins: [pluginReact()],
   html: {
     title: 'Admin',
-    meta: command === 'dev' ? { 'stationmaster-path': panelBase } : undefined,
+    meta: command === 'dev' ? { 'station-path': panelBase } : undefined,
     tags: [{ tag: 'script', attrs: { src: 'static/theme.js' }, head: true, append: false }],
   },
   output: {

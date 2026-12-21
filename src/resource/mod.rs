@@ -461,7 +461,7 @@ impl Resource {
     /// `key`:
     ///
     /// ```js
-    /// stationmaster.slot('product-chart', {
+    /// station.slot('product-chart', {
     ///   render(el, subject) { el.textContent = subject.name ?? ''; },
     /// });
     /// ```

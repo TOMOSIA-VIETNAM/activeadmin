@@ -4,7 +4,7 @@
 with one resource, give it a rule:
 
 ```rust
-use stationmaster::Action;
+use station::Action;
 
 // Everyone may look, only owners may change things.
 products::resource().authorize(|ctx, user_pid, action| async move {
@@ -70,7 +70,7 @@ own database or schema, plus a dedicated storage namespace and appropriately
 scoped services for any app callbacks that use them.
 
 ```rust,ignore
-use stationmaster::{Rows, Station, Tenant};
+use station::{Rows, Station, Tenant};
 
 let panel = Station::new("Shops")
     .authorize(may_use_admin)
@@ -90,7 +90,7 @@ let panel = Station::new("Shops")
 panel.mount(router, &identity_app)?;
 ```
 
-Run the resources' migrations and any enabled Stationmaster migrations for
+Run the resources' migrations and any enabled Station migrations for
 history, versions, locks, saved views and roles in each tenant database.
 Sign-in, the membership lookup and two-step sign-in use the identity context
 passed to `mount`. The tenant discovery route lists only the registered keys
@@ -119,7 +119,7 @@ records**: one shop's orders, or an author's own posts.
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
-use stationmaster::Rows;
+use station::Rows;
 
 orders::resource().rows(|ctx, user_pid| async move {
     match shop_of(&ctx, &user_pid).await {
@@ -148,7 +148,7 @@ Hide a field from some users, or let them see it without changing it:
 
 ```rust
 use loco_rs::app::AppContext;
-use stationmaster::Field;
+use station::Field;
 
 async fn manager(ctx: AppContext, user_pid: String) -> bool {
     is_manager(&ctx, &user_pid).await

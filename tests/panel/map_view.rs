@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, GridCard, Resource, Station};
+use station::{Field, GridCard, Resource, Station};
 
 use crate::{
     location::places,

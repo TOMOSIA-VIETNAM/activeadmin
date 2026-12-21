@@ -5,7 +5,7 @@ use axum::{
     http::{header, HeaderMap, Request, StatusCode},
     Router,
 };
-use stationmaster::{Csp, Station};
+use station::{Csp, Station};
 use tower::ServiceExt;
 
 use crate::support::{context, App};
@@ -45,7 +45,7 @@ fn nonce_in(page: &str) -> String {
 #[tokio::test]
 async fn pages_carry_a_policy_that_lets_nothing_inline_run() {
     let station = Station::new("Test")
-        .script("window.stationmaster.field('x', () => null);")
+        .script("window.station.field('x', () => null);")
         .style("body { color: red }")
         .csp(Csp::strict());
     let app = app_with(station).await;

@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Mutex};
 use axum::{http::StatusCode, routing::get, Json, Router};
 use sea_orm::ColumnType;
 use serde_json::{json, Map, Value};
-use stationmaster::{
+use station::{
     Action, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage, SourceQuery, Station,
 };
 

@@ -8,7 +8,7 @@ or override it on one resource. Related tables use the child resource's
 settings.
 
 ```rust
-use stationmaster::{RowControls, Station};
+use station::{RowControls, Station};
 
 let station = Station::new("Shop")
     .row_controls(RowControls::left().on_hover());
@@ -78,7 +78,7 @@ users may read it.
 including `has_many` tables.
 
 ```rust
-use stationmaster::{Density, Station};
+use station::{Density, Station};
 
 let station = Station::new("Shop").density(Density::Tight);
 ```
@@ -100,7 +100,7 @@ its usual actions. You can select individual cards or the whole page, sort by
 the card's sortable fields, and edit inline fields in place.
 
 ```rust
-use stationmaster::{Breakpoint, Field};
+use station::{Breakpoint, Field};
 
 products::resource()
     .field(Field::text("sku").visible_from(Breakpoint::Md))
@@ -301,7 +301,7 @@ a dropdown, or types:
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
-use stationmaster::CustomFilter;
+use station::CustomFilter;
 
 products::resource()
     .filter(CustomFilter::select(
@@ -489,7 +489,7 @@ endpoint.
 Use `.summary(...)` to show figures for the current page and all matching rows.
 
 ```rust
-use stationmaster::{Field, Summary};
+use station::{Field, Summary};
 
 Field::number("price")
     .summary(Summary::Sum)
@@ -593,7 +593,7 @@ Let users save a list as it is (search, filters, sorting, tab and columns)
 under a name, and open it again later:
 
 ```sh
-cargo stationmaster saved-views   # with your database running
+cargo station saved-views   # with your database running
 ```
 
 That creates an `admin_views` table and adds it to your panel:
@@ -707,7 +707,7 @@ one stops `mount`.
 ## Export
 
 ```rust
-use stationmaster::ExportFormat::{Csv, Json, Xlsx};
+use station::ExportFormat::{Csv, Json, Xlsx};
 
 products::resource().exportable()                         // CSV
 products::resource().export_formats(&[Csv, Xlsx, Json])   // the first is the usual one
@@ -778,7 +778,7 @@ Offer a grid alongside the table with `.grid()`. Use `.default_grid()`
 to open the grid first:
 
 ```rust
-use stationmaster::GridCard;
+use station::GridCard;
 
 products::resource()
     .grid(|row| GridCard {
@@ -830,7 +830,7 @@ The application's `admin.js` registers the renderer. This example links to
 each visible record on the current page:
 
 ```js
-stationmaster.view("timeline", {
+station.view("timeline", {
   render(el, rows, info) {
     const list = document.createElement("ol");
     for (const row of rows) {
@@ -863,7 +863,7 @@ resource's enabled and default layouts.
 Use `.row_tone()` to color rows and cards by a value in the current list:
 
 ```rust
-use stationmaster::Tone;
+use station::Tone;
 
 products::resource()
     .row_tone(|record| (record["stock"] == 0).then_some(Tone::Danger))

@@ -6,7 +6,7 @@ use axum::{
 use loco_rs::{app::AppContext, auth::jwt::JWT};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Identity, Station};
+use station::{Identity, Station};
 use tower::ServiceExt;
 
 use crate::support::{categories_resource, context, products_resource, SECRET};
@@ -139,7 +139,7 @@ async fn custom_sessions_authenticate_and_apply_the_same_access_rules() {
 async fn custom_session_writes_require_the_panel_request_header_and_origin() {
     let panel = station().mount(Router::new(), &context().await).unwrap();
     let cookie = ("cookie", "host_session=session-one");
-    let marker = ("x-stationmaster-request", "1");
+    let marker = ("x-station-request", "1");
     let post = || Some(json!({"name": "Supplies"}));
     for headers in [
         &[cookie][..],
@@ -178,7 +178,7 @@ async fn mfa_proof_is_bound_to_the_verified_host_session() {
         .unwrap();
     let signed = [
         ("cookie", "host_session=session-one"),
-        ("x-stationmaster-request", "1"),
+        ("x-station-request", "1"),
     ];
     let (status, _, setup) =
         call(&panel, Method::POST, "/admin/api/mfa/setup", &signed, None).await;

@@ -10,7 +10,7 @@ export type Appearance = {
   logo_mobile?: string | null;
 };
 
-const KEY = 'stationmaster_theme';
+const KEY = 'station_theme';
 const MEDIA = '(prefers-color-scheme: dark)';
 let appearance: Appearance = { scheme: 'light', locked: false };
 

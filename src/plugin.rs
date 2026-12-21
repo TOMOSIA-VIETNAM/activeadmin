@@ -32,7 +32,7 @@ pub(crate) struct Renderer {
 impl Renderer {
     pub(crate) fn script(&self, method: &str) -> String {
         let key = serde_json::Value::String(self.key.clone());
-        format!("stationmaster.{method}({key}, (\n{}\n));", self.source)
+        format!("station.{method}({key}, (\n{}\n));", self.source)
     }
 }
 

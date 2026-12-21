@@ -163,7 +163,7 @@ Field::country("shipping_country").display_code().include_blank(false)
 ```
 
 The form searches countries and territories by localized name or their two-letter
-code. Stationmaster stores assigned ISO 3166-1 alpha-2 codes in uppercase in a
+code. Station stores assigned ISO 3166-1 alpha-2 codes in uppercase in a
 text column. Defaults are uppercase codes. Lists and record pages use
 localized names unless you call `.display_code()`. CSV and history use names.
 
@@ -227,7 +227,7 @@ Field::textarea("description").null_values(&["", "—", "none"])
 ```
 
 Use `.nullable()` to explicitly let an optional field clear its stored value.
-Blank text and JSON `null` save as SQL `NULL`. Stationmaster already handles
+Blank text and JSON `null` save as SQL `NULL`. Station already handles
 blank input on compatible nullable columns. This builder also documents
 the behavior in the form and checks at mount that the column accepts `NULL`.
 
@@ -418,7 +418,7 @@ let resource = resource
 ```
 
 A heading uses its label as text by default. Use `heading_html` for formatted
-content. Stationmaster cleans configured and translated HTML before rendering.
+content. Station cleans configured and translated HTML before rendering.
 For the example, the translation keys are
 `resources.<resource>.fields.heading_contact_information` and, with HTML,
 `resources.<resource>.heading_html.heading_contact_information`.
@@ -491,7 +491,7 @@ colored label. By default the colors only tell the choices apart. To have them
 mean something:
 
 ```rust
-use stationmaster::Tone;
+use station::Tone;
 
 Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Failed")])
     .color("done", Tone::Success)
@@ -579,7 +579,7 @@ Configuration or a script, typed into an editor with colors, line numbers and
 indentation:
 
 ```rust
-use stationmaster::Language;
+use station::Language;
 
 Field::code("config").language(Language::Yaml).rows(12)
 ```
@@ -938,7 +938,7 @@ people, use [`visible_if`](permissions.md#fields-per-user).
 `parse` tidies what's sent for a field. `format` words what's shown.
 
 ```rust
-use stationmaster::View;
+use station::View;
 
 Field::email("email").parse(|v| v.as_str().map(|s| s.trim().to_lowercase().into()))
 Field::number("price").format(|price, _record| format!("{price} ₫"))

@@ -555,7 +555,7 @@ impl Station {
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
-    /// `created_at`; `cargo stationmaster history` creates it.
+    /// `created_at`; `cargo station history` creates it.
     ///
     /// ```ignore
     /// .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -610,7 +610,7 @@ impl Station {
     ///
     /// The table needs `resource` and `record_id` (text), `owner_pid` (text)
     /// and `expires_at` (a timestamp with a time zone);
-    /// `cargo stationmaster locks` creates it.
+    /// `cargo station locks` creates it.
     ///
     /// ```ignore
     /// .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
@@ -636,7 +636,7 @@ impl Station {
     ///
     /// The table needs `resource`, `record_id` and `user_pid` (text),
     /// `snapshot` (JSON) and `created_at` (a timestamp);
-    /// `cargo stationmaster versions` creates it.
+    /// `cargo station versions` creates it.
     ///
     /// ```ignore
     /// .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
@@ -789,7 +789,7 @@ impl Station {
         }
         if self.explicit_authorization && !self.unruled.is_empty() {
             tracing::warn!(
-                target: "loco_rs::stationmaster",
+                target: "loco_rs::station",
                 resources = %self.unruled.join(", "),
                 "admin resources without an `authorize` rule are closed by `explicit_authorization`"
             );

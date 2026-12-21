@@ -13,7 +13,7 @@ use sea_orm::{
     QueryFilter, Schema,
 };
 use serde_json::{json, Value};
-use stationmaster::{CustomAction, Field, Id, Resource, Station};
+use station::{CustomAction, Field, Id, Resource, Station};
 use tower::ServiceExt;
 
 mod authors {

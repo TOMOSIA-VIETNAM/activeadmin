@@ -153,7 +153,7 @@ impl Roles {
         let roles = match self.repo.rows(db, &query, 0, MOST).await {
             Ok(rows) => Arc::new(rows.iter().map(Role::from_row).collect::<Vec<_>>()),
             Err(error) => {
-                tracing::error!(target: "loco_rs::stationmaster", %error, "couldn't read the admin roles");
+                tracing::error!(target: "loco_rs::station", %error, "couldn't read the admin roles");
                 // Better to take rights away than to guess them.
                 return Arc::new(vec![]);
             }

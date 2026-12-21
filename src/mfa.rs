@@ -184,7 +184,7 @@ pub(crate) fn use_recovery(hashes: &[String], code: &str) -> Option<Vec<String>>
 }
 
 fn mac(key: &str, pid: &str, until: u64, session: &str) -> Hmac<Sha256> {
-    let mut mac = Hmac::<Sha256>::new_from_slice(format!("stationmaster-mfa:{key}").as_bytes())
+    let mut mac = Hmac::<Sha256>::new_from_slice(format!("station-mfa:{key}").as_bytes())
         .expect("a key of any length");
     mac.update(format!("{pid}|{until}|{session}").as_bytes());
     mac

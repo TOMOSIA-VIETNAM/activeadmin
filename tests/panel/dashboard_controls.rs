@@ -10,7 +10,7 @@ use std::{
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Action, Card, CustomAction, Dashboard, DashboardControls, Station};
+use station::{Action, Card, CustomAction, Dashboard, DashboardControls, Station};
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 

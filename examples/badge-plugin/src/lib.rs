@@ -1,10 +1,10 @@
-//! A reusable Stationmaster component for text badges.
+//! A reusable Station component for text badges.
 
-use stationmaster::{Field, Menu, MenuTarget, Plugin, Station};
+use station::{Field, Menu, MenuTarget, Plugin, Station};
 
 const COMPONENT: &str = "example-text-badge";
 
-/// A text field with a badge renderer, using Stationmaster's text validation.
+/// A text field with a badge renderer, using Station's text validation.
 pub fn badge(key: &str) -> Field {
     Field::text(key).registered_component(COMPONENT)
 }
@@ -24,8 +24,8 @@ impl Plugin for BadgePlugin {
             .register_view_type("example-compact", "Compact list", include_str!("list.js"))
             .extend_style(include_str!("badge.css"))
             .extend_menu(Menu::new().link(
-                "Stationmaster guide",
-                "https://github.com/tungnt1203/stationmaster",
+                "Station guide",
+                "https://github.com/tungnt1203/station-admin",
                 MenuTarget::External,
             ))
     }

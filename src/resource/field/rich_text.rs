@@ -75,7 +75,7 @@ fn addresses<'u>(
                 .any(|scheme| lower.starts_with(scheme))
         }
         ("img", "src") => {
-            // Only serve recognized Stationmaster picture keys at this mount,
+            // Only serve recognized Station picture keys at this mount,
             // including keys in HTML saved under a previous mount path.
             let (picture, tenant) = Picture::at(value, base)?;
             return Some(Cow::Owned(picture.url(base, tenant)));

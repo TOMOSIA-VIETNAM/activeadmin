@@ -4,7 +4,7 @@ use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 use tower::ServiceExt;
 
 use crate::support::{context, documents, page, rich_documents, App, DOCUMENTS};
@@ -99,7 +99,7 @@ async fn formatted_text_is_plain_in_the_export_and_the_history() {
 /// storage that can list its files.
 async fn illustrated_documents() -> (App, AppContext, Station) {
     let mut ctx = context().await;
-    let dir = std::env::temp_dir().join(format!("stationmaster-{}", uuid::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("station-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     ctx.storage = loco_rs::storage::Storage::single(
         loco_rs::storage::drivers::local::new_with_prefix(&dir).unwrap(),
@@ -244,7 +244,7 @@ async fn only_pictures_are_taken_and_only_pictures_are_served() {
     // A file that isn't one of the pictures can't be reached this way.
     ctx.storage
         .upload(
-            std::path::Path::new("stationmaster/documents/attachment/ab/image.png"),
+            std::path::Path::new("station/documents/attachment/ab/image.png"),
             &PNG.to_vec().into(),
         )
         .await

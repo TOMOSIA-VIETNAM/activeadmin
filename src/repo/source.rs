@@ -186,10 +186,10 @@ impl<S: CustomRepo> SourceRepo<S> {
     }
 }
 
-pub(crate) const SOURCE_UNAVAILABLE: &str = "stationmaster source unavailable";
+pub(crate) const SOURCE_UNAVAILABLE: &str = "station source unavailable";
 
 fn source_error(reason: impl std::fmt::Display) -> DbErr {
-    tracing::warn!(target: "loco_rs::stationmaster", %reason, "custom resource request failed");
+    tracing::warn!(target: "loco_rs::station", %reason, "custom resource request failed");
     DbErr::Custom(SOURCE_UNAVAILABLE.into())
 }
 

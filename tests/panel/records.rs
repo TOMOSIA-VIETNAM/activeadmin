@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 
 use crate::support::{categories, context, App, CATEGORIES, PRODUCTS};
 
@@ -180,8 +180,8 @@ mod countries {
 #[tokio::test]
 async fn an_id_that_is_text_is_refused_at_boot() {
     let ctx = crate::support::context().await;
-    let error = stationmaster::Station::new("Test")
-        .resource(stationmaster::Resource::new::<
+    let error = station::Station::new("Test")
+        .resource(station::Resource::new::<
             countries::Entity,
             countries::ActiveModel,
         >("countries", "Countries"))

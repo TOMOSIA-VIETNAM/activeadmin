@@ -2,11 +2,11 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Resource, Slot, Station};
+use station::{Resource, Slot, Station};
 
 use crate::support::{categories, categories_resource, context, page, products_resource, App};
 
-const SCRIPT: &str = "stationmaster.slot('chart', { render() {} });";
+const SCRIPT: &str = "station.slot('chart', { render() {} });";
 
 fn charted() -> Resource {
     categories_resource()
@@ -93,7 +93,7 @@ async fn refuses_slots_that_cant_work() {
                 Resource::singleton::<categories::Entity, categories::ActiveModel>(
                     "settings", "Settings",
                 )
-                .field(stationmaster::Field::text("name"))
+                .field(station::Field::text("name"))
                 .slot(Slot::IndexAfter, "chart"),
             ),
             "is for a list, and this resource is a singleton",

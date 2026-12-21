@@ -34,7 +34,7 @@ pub(super) async fn show(
     };
     let data = page.data(request).await.map_err(|error| {
         // The details may name tables or hosts: log, don't show.
-        tracing::error!(target: "loco_rs::stationmaster", page = %key, %error, "admin panel page failed");
+        tracing::error!(target: "loco_rs::station", page = %key, %error, "admin panel page failed");
         Error::PageFailed
     })?;
     Ok(Json(json!({ "data": data })))

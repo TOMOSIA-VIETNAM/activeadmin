@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use stationmaster::{Breadcrumb, Page, Rows, Station};
+use station::{Breadcrumb, Page, Rows, Station};
 
 use crate::support::{
     categories, categories_with_products, context, products, products_resource, App, CATEGORIES,
@@ -79,7 +79,7 @@ async fn shares_initial_and_custom_page_links_and_localizes_the_landmark() {
                     .breadcrumb(Breadcrumb::new("reports", "Reports", "/reports"))
                     .authorize(|_, pid| async move { pid == "admin" }),
             )
-            .script("stationmaster.page('sales', { render() {} });")
+            .script("station.page('sales', { render() {} });")
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
             .unwrap(),

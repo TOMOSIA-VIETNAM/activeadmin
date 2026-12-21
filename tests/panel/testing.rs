@@ -5,7 +5,7 @@ use axum::{http::StatusCode, Router};
 use loco_rs::config::{JWTLocation, JWTLocationConfig};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Map, Value};
-use stationmaster::{
+use station::{
     testing::{ActionRequest, Client},
     CustomAction, Field, Id, Rows, Station,
 };

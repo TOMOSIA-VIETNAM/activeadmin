@@ -5,10 +5,10 @@
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli
 
-cargo stationmaster install            # add the panel to the app
-cargo stationmaster resource product   # manage a table
+cargo station install            # add the panel to the app
+cargo station resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -27,7 +27,7 @@ first. Columns that look secret (passwords, tokens) are left out.
 To do every table at once:
 
 ```sh
-cargo stationmaster resource --all
+cargo station resource --all
 ```
 
 It writes a resource for each model, each after the tables it points to, so a
@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-stationmaster = { git = "https://github.com/tungnt1203/stationmaster" }
+station-admin = { git = "https://github.com/tungnt1203/station-admin" }
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with
@@ -102,17 +102,17 @@ that owns the root path can use `/`. The mount step rejects invalid paths such
 as URLs with a host, query or fragment, or route parameters.
 
 When running the frontend development server separately, set its matching path
-with `STATIONMASTER_PATH=/staff/backoffice npm run dev` in `frontend/`.
+with `STATION_PATH=/staff/backoffice npm run dev` in `frontend/`.
 
 ## Use the app's own sign-in
 
-Stationmaster uses the Loco JWT login by default. When your app already uses
+Station uses the Loco JWT login by default. When your app already uses
 cookie sessions or an OAuth/OIDC provider, configure the panel with the app's
 identity lookup and sign-in and sign-out routes.
 
 ```rust,ignore
 use axum_extra::extract::cookie::CookieJar;
-use stationmaster::Station;
+use station::Station;
 
 let panel = Station::new("Shop")
     .authenticate(|app, headers| async move {
@@ -139,13 +139,13 @@ page may initiate an SSO redirect and return to `/admin` after it establishes
 the app session. Sign-out sends a same-origin POST to the configured path.
 Handle it by revoking the session, clearing its cookie, and returning a
 successful response such as `204 No Content`. The panel sends the
-`X-Stationmaster-Request: 1` header on sign-out and authenticated writes.
+`X-Station-Request: 1` header on sign-out and authenticated writes.
 Apply your app's CSRF checks to its sign-out endpoint. Keep credentialed CORS
 for the panel and the sign-out route restricted to the panel's origin. When
 the browser sends Fetch Metadata, the panel checks the request site as well.
 
-With Stationmaster MFA enabled, return
-`Some(stationmaster::Identity::session(session.user_pid, session.id))`
+With Station MFA enabled, return
+`Some(station::Identity::session(session.user_pid, session.id))`
 instead of the PID alone. Use an identifier from the verified session that
 changes at every new sign-in. The panel uses it to bind MFA proof to that
 session. Its proof signing uses the Loco JWT secret from the mount context.

@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 
 use crate::support::{self, products, PRODUCTS};
 

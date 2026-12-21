@@ -1,5 +1,5 @@
 {
-  "name": "stationmaster-frontend",
+  "name": "station-frontend",
   "private": true,
   "type": "module",
   "scripts": {

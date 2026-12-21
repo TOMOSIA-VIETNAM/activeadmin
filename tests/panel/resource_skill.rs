@@ -2,11 +2,11 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{CustomFilter, Station};
+use station::{CustomFilter, Station};
 
 use crate::support::{context, App, PRODUCTS};
 
-#[path = "../../skills/stationmaster-resource/assets/products.rs"]
+#[path = "../../skills/station-resource/assets/products.rs"]
 mod sample;
 
 #[tokio::test]

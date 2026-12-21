@@ -611,7 +611,7 @@ impl<'a> Actor<'a> {
         let reach = self.rows(resource).await;
         let row = resource.repo.find(&self.ctx.db, id, &reach).await?;
         row.ok_or_else(|| {
-            tracing::warn!(target: "loco_rs::stationmaster", resource = %resource.name, ?id, "save_with wrote a record this user can't reach");
+            tracing::warn!(target: "loco_rs::station", resource = %resource.name, ?id, "save_with wrote a record this user can't reach");
             Failure::OutsideRows
         })
     }

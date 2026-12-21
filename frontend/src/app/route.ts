@@ -6,7 +6,7 @@ import { panelBase, panelPath as href } from '../lib/panelPath.ts';
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
-export const NAVIGATED = 'stationmaster:navigated';
+export const NAVIGATED = 'station:navigated';
 
 /** What the server serves itself, so a link there is left to the browser. */
 const SERVED = /^(api|static|pictures)(\/|$)|^custom\.(css|js)$/;

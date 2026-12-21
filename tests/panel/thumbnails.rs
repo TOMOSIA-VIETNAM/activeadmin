@@ -7,7 +7,7 @@ use image::{DynamicImage, ImageFormat};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use stationmaster::{Field, FileAction, Resource, Station};
+use station::{Field, FileAction, Resource, Station};
 
 use crate::support::{context, documents, App, DOCUMENTS};
 
@@ -49,7 +49,7 @@ async fn holding(name: &str, content: &[u8]) -> (App, AppContext, String, String
 }
 
 async fn kept(ctx: &AppContext, path: &str) -> Option<Vec<u8>> {
-    let at = format!("stationmaster-thumbnails/{path}");
+    let at = format!("station-thumbnails/{path}");
     ctx.storage.download(Path::new(&at)).await.ok()
 }
 

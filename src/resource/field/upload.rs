@@ -81,7 +81,7 @@ impl Resource {
     /// Where uploads for `field` go. Only paths under here can be saved in
     /// it, so nobody can point a record at some other file and download it.
     pub(crate) fn upload_folder(&self, field: &str) -> String {
-        format!("stationmaster/{}/{field}/", self.repo.table())
+        format!("station/{}/{field}/", self.repo.table())
     }
 
     /// Whether `path` has the shape of one this panel made for `field`:

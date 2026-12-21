@@ -1,11 +1,11 @@
 //! What an empty list says.
 
 use axum::Router;
-use stationmaster::Station;
+use station::Station;
 
 use crate::support::{categories_resource, context, products_resource, App};
 
-async fn meta_of(products: stationmaster::Resource) -> serde_json::Value {
+async fn meta_of(products: station::Resource) -> serde_json::Value {
     let ctx = context().await;
     let app = App {
         router: Station::new("Test")

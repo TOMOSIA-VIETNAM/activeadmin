@@ -1,14 +1,17 @@
 [package]
-name = "stationmaster"
+name = "station-admin"
 version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
 description = "Declarative admin panel for Loco apps"
-repository = "https://github.com/tungnt1203/stationmaster"
+repository = "https://github.com/tungnt1203/station-admin"
 
 [workspace]
 members = ["cli", "examples/badge-plugin"]
+
+[lib]
+name = "station"
 
 [features]
 testing = ["dep:tower"]

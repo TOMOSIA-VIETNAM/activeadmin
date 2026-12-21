@@ -475,10 +475,10 @@ where
             .column_as(column::<E>("id")?, "linked_id")
             .column_as(column::<E>(name)?, "linked_value")
             .into_query();
-        let alias = Alias::new(if table == "stationmaster_related_order" {
-            "stationmaster_linked_order"
+        let alias = Alias::new(if table == "station_related_order" {
+            "station_linked_order"
         } else {
-            "stationmaster_related_order"
+            "station_related_order"
         });
         Ok(sea_orm::sea_query::Query::select()
             .column((alias.clone(), Alias::new("linked_value")))

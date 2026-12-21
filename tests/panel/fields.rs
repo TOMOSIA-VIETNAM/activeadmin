@@ -4,7 +4,7 @@ use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 
 use crate::support::{
     accounts, app_with, categories, context, documents, page, products, products_resource,
@@ -325,7 +325,7 @@ async fn a_field_can_be_drawn_by_the_apps_script() {
             Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
                 .field(Field::text("name").component("shout")),
         )
-        .script("stationmaster.field('shout', {})")
+        .script("station.field('shout', {})")
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -335,8 +335,8 @@ async fn a_field_can_be_drawn_by_the_apps_script() {
     assert_eq!(meta["resources"][0]["fields"][0]["component"], "shout");
     let (status, script) = page(&app, "/admin/custom.js").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(script.starts_with("window.stationmaster"), "{script}");
-    assert!(script.contains("stationmaster.field('shout', {})"));
+    assert!(script.starts_with("window.station"), "{script}");
+    assert!(script.contains("station.field('shout', {})"));
     // Loaded ahead of the panel's own script.
     let html = page(&app, "/admin").await.1;
     let custom = html.find("/admin/custom.js").unwrap();

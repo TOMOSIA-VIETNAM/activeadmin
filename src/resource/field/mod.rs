@@ -899,7 +899,7 @@ impl Field {
     }
 
     /// Draw it with your own JavaScript, registered under this name with
-    /// `stationmaster.field(name, { show, edit })` in a [`Station::script`].
+    /// `station.field(name, { show, edit })` in a [`Station::script`].
     /// The field's kind still decides what may be saved.
     ///
     /// ```ignore

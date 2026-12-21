@@ -380,7 +380,7 @@ fn present(admin: &Admin, card: &Card, data: Option<Result<Value, String>>) -> V
         Some(Ok(data)) => json!({ "key": card.key, "label": label, "data": data }),
         Some(Err(error)) => {
             // The details may name tables or hosts: log, don't show.
-            tracing::error!(target: "loco_rs::stationmaster", card = %card.key, %error, "admin panel card failed");
+            tracing::error!(target: "loco_rs::station", card = %card.key, %error, "admin panel card failed");
             let message = messages.t("errors.card_failed", &[]);
             json!({ "key": card.key, "label": label, "error": message })
         }

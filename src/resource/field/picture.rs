@@ -13,7 +13,7 @@ use crate::resource::{Field, Resource};
 /// Where the panel serves pictures.
 const PICTURES: &str = "/pictures/";
 /// Where they are in the app's storage.
-const FOLDER: &str = "stationmaster-pictures/";
+const FOLDER: &str = "station-pictures/";
 
 /// The kinds a picture may be, as its extension and content type. No SVG: it
 /// can carry script.
@@ -223,7 +223,7 @@ mod tests {
         assert_eq!((picture.table, picture.field), ("posts", "body"));
         assert_eq!(
             picture.path(),
-            "stationmaster-pictures/posts/body/ab-12/image.png"
+            "station-pictures/posts/body/ab-12/image.png"
         );
         for other in [
             "/admin/pictures/posts/body/ab/image.svg",

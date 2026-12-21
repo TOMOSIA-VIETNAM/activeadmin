@@ -1,4 +1,4 @@
-# stationmaster
+# station
 
 A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
 tables in Rust and get an admin panel at `/admin`, without writing any frontend.
@@ -49,10 +49,10 @@ Related lists can [load on demand](docs/relations.md#load-related-lists-on-deman
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli
 
-cargo stationmaster install            # add the panel to the app
-cargo stationmaster resource product   # manage a table
+cargo station install            # add the panel to the app
+cargo station resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -78,7 +78,7 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
 
-Use `cargo stationmaster action publish --resource products` to scaffold
+Use `cargo station action publish --resource products` to scaffold
 an action. The CLI also generates filters, scopes, cards, dashboard groups
 and pages. See [CLI generators](docs/generators.md) for registration examples.
 
@@ -88,7 +88,7 @@ and pages. See [CLI generators](docs/generators.md) for registration examples.
 timestamps and links on record pages.
 
 For coding agents, use the [API map](llms.txt) and the
-[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
+[station-resource skill](skills/station-resource/SKILL.md).
 Copy the skill folder into your agent's skills directory to use it in a
 Loco app. Keep its `assets/` folder with the instructions.
 
@@ -121,7 +121,7 @@ another crate with `Station::plugin`. See the
 ## Using icons
 
 Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
-filter. Import `stationmaster::Icon` and choose a name from
+filter. Import `station::Icon` and choose a name from
 [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline).
 The panel ships the SVGs, and `Station::mount` reports unknown Heroicons.
 Existing values such as `.icon("📦")`, built-in icon names, and app-served SVG
@@ -129,11 +129,11 @@ paths work with the same builders.
 
 ## Testing an action
 
-Enable Stationmaster's `testing` feature in your app's dev-dependency. With
+Enable Station's `testing` feature in your app's dev-dependency. With
 your Loco test context, configured panel, and a product fixture:
 
 ```rust
-use stationmaster::testing::{ActionRequest, Client};
+use station::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {

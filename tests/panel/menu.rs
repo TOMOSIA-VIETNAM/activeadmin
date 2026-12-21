@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{
+use station::{
     Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Station,
 };
 
@@ -44,7 +44,7 @@ fn arranged() -> Station {
             "Orders",
             |_| async { Ok(1_i64) },
         )))
-        .script("stationmaster.page('reports', { render() {} });")
+        .script("station.page('reports', { render() {} });")
         .menu(
             Menu::new()
                 .section("Shop", |section| {
@@ -125,7 +125,7 @@ async fn a_menu_nests_groups_actions_and_the_other_bars() {
             )
             .resource(categories_resource())
             .page(Page::new("reports", "Reports"))
-            .script("stationmaster.page('reports', { render() {} });")
+            .script("station.page('reports', { render() {} });")
             .menu(Menu::new().section("Shop", |section| {
                 section
                     .icon("store")

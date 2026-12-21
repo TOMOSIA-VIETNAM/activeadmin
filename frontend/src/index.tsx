@@ -8,7 +8,7 @@ import { panelPath } from './lib/panelPath';
 // load it here when it is missing. Pages, fields, views and slots read it
 // on the first render.
 function appScript(): Promise<void> {
-  if (window.stationmaster) return Promise.resolve();
+  if (window.station) return Promise.resolve();
   return new Promise((resolve) => {
     const script = document.createElement('script');
     script.src = panelPath('custom.js');

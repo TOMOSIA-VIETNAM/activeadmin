@@ -4,7 +4,7 @@ use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Action, Field, Resource, Station};
+use station::{Action, Field, Resource, Station};
 
 use crate::support::{context, documents, App, DOCUMENTS};
 
@@ -39,7 +39,7 @@ async fn a_file_is_uploaded_saved_and_downloaded_as_an_attachment() {
     // Bigger than axum's usual limit.
     let content = vec![7u8; 3 * 1024 * 1024];
     let path = app.upload("..%2F..%2Fmy%20page.html", &content).await;
-    assert!(path.starts_with("stationmaster/documents/attachment/"));
+    assert!(path.starts_with("station/documents/attachment/"));
     assert!(path.ends_with("/my_page.html"), "{path}");
 
     let (status, row) = app
@@ -76,10 +76,10 @@ async fn a_record_cannot_point_at_some_other_file() {
     for path in [
         "secrets.env",
         "/etc/passwd",
-        "stationmaster/documents/attachment/../../../secrets.env",
-        "stationmaster/documents/attachment/a/../secret",
-        "stationmaster/documents/attachment/a/b/c",
-        "stationmaster/other/attachment/abc/file",
+        "station/documents/attachment/../../../secrets.env",
+        "station/documents/attachment/a/../secret",
+        "station/documents/attachment/a/b/c",
+        "station/other/attachment/abc/file",
     ] {
         let (status, body) = app
             .post(DOCUMENTS, json!({ "name": "A", "attachment": path }))
@@ -205,7 +205,7 @@ async fn abandoned_uploads_can_be_swept() {
 
 #[tokio::test]
 async fn abandoned_uploads_can_be_swept_from_disk() {
-    let dir = std::env::temp_dir().join(format!("stationmaster-sweep-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("station-sweep-{}", std::process::id()));
     let mut ctx = context().await;
     ctx.storage = loco_rs::storage::Storage::single(
         loco_rs::storage::drivers::local::new_with_prefix(&dir).unwrap(),

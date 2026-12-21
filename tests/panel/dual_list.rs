@@ -1,5 +1,5 @@
 use axum::Router;
-use stationmaster::{Field, Station};
+use station::{Field, Station};
 
 use crate::pivots::memberships;
 use crate::support::{categories_resource, context, products_resource};

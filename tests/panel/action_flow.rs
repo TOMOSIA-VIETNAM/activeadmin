@@ -2,7 +2,7 @@ use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
-use stationmaster::{ActionResult, CustomAction, Field, FileAction, Station};
+use station::{ActionResult, CustomAction, Field, FileAction, Station};
 
 use crate::support::{
     categories, categories_resource, category, context, products_resource, App, PRODUCTS,

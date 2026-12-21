@@ -1,5 +1,5 @@
 use axum::{http::StatusCode, Router};
-use stationmaster::{CustomAction, Field, Resource, Station, View};
+use station::{CustomAction, Field, Resource, Station, View};
 
 use crate::support::{self, products, PRODUCTS};
 

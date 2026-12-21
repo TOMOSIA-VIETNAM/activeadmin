@@ -133,12 +133,12 @@ impl Error {
     /// What the app's developer needs to know, that the user isn't told.
     fn log(&self) {
         if let Self::Storage(err) = self {
-            tracing::error!(target: "loco_rs::stationmaster", error = %err, "admin panel storage error");
+            tracing::error!(target: "loco_rs::station", error = %err, "admin panel storage error");
         }
         if let Self::Database(err) = self {
             // Logged under `loco_rs` because Loco's default filter hides other
             // crates.
-            tracing::error!(target: "loco_rs::stationmaster", error = %err, "admin panel database error");
+            tracing::error!(target: "loco_rs::station", error = %err, "admin panel database error");
         }
     }
 

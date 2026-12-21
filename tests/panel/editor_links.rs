@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use loco_rs::environment::Environment;
-use stationmaster::{Action, Editor, Station};
+use station::{Action, Editor, Station};
 
 use crate::support::{categories_resource, context, products_resource, App};
 
