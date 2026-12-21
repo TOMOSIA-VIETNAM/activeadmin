@@ -681,8 +681,8 @@ impl Station {
         }
         let mut declared = HashSet::new();
         for (key, label) in &self.view_types {
-            let valid =
-                crate::plugin::valid_key(key) && !matches!(key.as_str(), "table" | "grid" | "map");
+            let valid = crate::extension::plugin::valid_key(key)
+                && !matches!(key.as_str(), "table" | "grid" | "map");
             if !valid || label.trim().is_empty() || !declared.insert(key) {
                 return Err(Error::Message(format!(
                     "admin view type `{key}`: expected a unique custom key and a label"
