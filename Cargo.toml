@@ -13,6 +13,18 @@ members = ["cli", "examples/badge-plugin"]
 [lib]
 name = "station"
 
+# These need Loco's test context, so they only build with the `loco` feature.
+# `tests/plain_axum.rs` is the one that runs without it.
+[[test]]
+name = "panel"
+path = "tests/panel/main.rs"
+required-features = ["loco"]
+
+[[test]]
+name = "uuid"
+path = "tests/uuid.rs"
+required-features = ["loco"]
+
 [features]
 default = ["loco"]
 # Loco integration: `Station::mount` for a Loco app, and its sign-in, storage
