@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use loco_rs::{Error, Result};
+use crate::kernel::error::{Error, Result};
 
 use super::{Station, RESERVED};
 use crate::history;

@@ -87,3 +87,30 @@ impl From<AppContext> for Context {
         Context::from(&app)
     }
 }
+
+impl From<crate::kernel::error::Error> for loco_rs::Error {
+    fn from(error: crate::kernel::error::Error) -> Self {
+        match error {
+            crate::kernel::error::Error::Message(message) => Self::Message(message),
+            crate::kernel::error::Error::Io(error) => Self::IO(error),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::kernel::error::Error;
+
+    #[test]
+    fn a_message_becomes_a_loco_message_with_the_same_text() {
+        let error = loco_rs::Error::from(Error::Message("admin station: wrong".into()));
+        assert!(matches!(&error, loco_rs::Error::Message(text) if text == "admin station: wrong"));
+        assert_eq!(error.to_string(), "admin station: wrong");
+    }
+
+    #[test]
+    fn an_io_error_becomes_a_loco_io_error() {
+        let error = loco_rs::Error::from(Error::from(std::io::Error::other("gone")));
+        assert!(matches!(error, loco_rs::Error::IO(_)));
+    }
+}
