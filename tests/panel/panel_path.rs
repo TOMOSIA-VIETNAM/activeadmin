@@ -8,7 +8,7 @@ use axum::{
     routing::get,
     Router,
 };
-use stationmaster::{Csp, Station};
+use stationmaster::Csp;
 use tower::ServiceExt;
 
 use crate::{
