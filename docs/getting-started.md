@@ -102,6 +102,30 @@ async fn welcome(ctx: Context, user_pid: String) -> bool {
 have, and a closure whose argument types are left to be inferred
 (`|ctx, pid| async move { ... }`) needs no change.
 
+## Mount without Loco
+
+`Station::mount` is the Loco entry point: it reads the app's JWT to sign users
+in. An app on plain axum builds a `station::Context` itself and uses
+`mount_with`:
+
+```rust
+let ctx = Context::new(db, storage, Environment::Production, ());
+let router = Station::new("My App")
+    .resource(products::resource())
+    .authenticate(session_user) // async fn(Context, HeaderMap) -> Option<Identity>
+    .auth_paths("/sign-in", "/sign-out")
+    .authorize(is_admin)
+    .signing_key(secret) // only with `mfa`
+    .mount_with(router, ctx)?;
+```
+
+- `storage` is a `station::Storage` over your own `StorageDriver` (`upload`,
+  `download`, `delete`, `list`).
+- The last argument of `Context::new` is whatever state of your app callbacks
+  should be able to reach with `ctx.host::<T>()`; `()` if there is none.
+- `mount_with` fails when nothing signs users in, so `authenticate` and
+  `auth_paths` are not optional here. The error is a `station::Error`.
+
 ## Mount at a custom path
 
 Set the path before calling `mount` in `Hooks::after_routes`:

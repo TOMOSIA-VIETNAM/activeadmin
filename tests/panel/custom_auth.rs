@@ -279,3 +279,50 @@ async fn an_explicit_signing_key_lets_custom_auth_use_mfa_without_a_jwt_secret()
         );
     }
 }
+
+/// A context as a host that is not on Loco would build it: no `AppContext`
+/// anywhere in it.
+async fn bare_context() -> Context {
+    let app = context().await;
+    Context::new(
+        app.db.clone(),
+        Context::from(&app).storage,
+        station::Environment::Test,
+        (),
+    )
+}
+
+#[tokio::test]
+async fn mount_with_serves_a_panel_for_a_host_that_has_no_loco_app_context() {
+    let panel = station()
+        .mount_with(Router::new(), bare_context().await)
+        .unwrap();
+    let session = [("cookie", "host_session=session-one")];
+
+    let (status, _, meta) = call(&panel, Method::GET, META, &session, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(meta["resources"].as_array().unwrap().len(), 2);
+    let (status, _, _) = call(&panel, Method::GET, META, &[], None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _, _) = call(
+        &panel,
+        Method::GET,
+        META,
+        &[("cookie", "host_session=staff")],
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn mount_with_needs_something_that_signs_users_in() {
+    let result: Result<Router, station::Error> = Station::new("Test")
+        .authorize(|_, _| async { true })
+        .mount_with(Router::new(), bare_context().await);
+
+    assert!(
+        matches!(&result, Err(error) if error.to_string().contains("nothing signs users in")),
+        "{result:?}"
+    );
+}
