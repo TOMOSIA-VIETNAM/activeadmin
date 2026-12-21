@@ -86,7 +86,7 @@ export default function JobsPanel({ onError }: { onError: (e: unknown) => void }
   useEffect(() => void refresh(), []);
   if (!jobs.length) return null;
   return (
-    <section aria-label={t('jobs.title')} className="fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm">
+    <section aria-label={t('jobs.title')} className="print:hidden fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm">
       <ul className="flex flex-col gap-2">
         {jobs.map((job) => (
           <Row key={job.id} job={job} onError={onError} />

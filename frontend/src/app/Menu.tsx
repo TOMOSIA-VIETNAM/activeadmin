@@ -186,7 +186,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
             {drawn ?? (narrow && <span className="max-md:hidden">{[...label][0]?.toUpperCase()}</span>)}
           </span>
         )}
-        <span className={narrow ? 'md:sr-only' : undefined}>{label}{external && <span aria-hidden="true"> ↗</span>}</span>
+        <span className={narrow ? 'md:sr-only' : 'min-w-0 md:truncate'}>{label}{external && <span aria-hidden="true"> ↗</span>}</span>
         <KeyHint menu={hotkey} className={`ml-auto text-slate-500 ${narrow ? 'md:hidden' : ''}`} />
       </a>
     </Tip>
@@ -198,7 +198,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
       <button type="button" key={`${item.action.resource}/${item.action.key}`} onClick={() => chooseAction(item.action!.resource, item.action!.key)}
         className={`${link} w-full cursor-pointer text-left ${narrow ? 'md:justify-center md:px-0' : ''}`}>
         {(icons || narrow) && <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center">{picture}</span>}
-        <span className={narrow ? 'md:sr-only' : undefined}>{item.label}</span>
+        <span className={narrow ? 'md:sr-only' : 'min-w-0 md:truncate'}>{item.label}</span>
         <KeyHint menu={item.hotkey} className={`ml-auto text-slate-500 ${narrow ? 'md:hidden' : ''}`} />
       </button>
     ) : entry(item.href, item.label, picture, item.external, item.hotkey);
@@ -228,7 +228,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
           className={`flex cursor-pointer items-center gap-1 px-2.5 pb-0.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800 ${narrow ? 'md:sr-only' : ''}`}>
           <span aria-hidden className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
           {icon && <MenuIcon icon={icon} />}
-          {label}
+          <span className="min-w-0 md:truncate">{label}</span>
         </button>
         {open && members}
       </div>
@@ -274,7 +274,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
                 className={`flex cursor-pointer items-center gap-1 px-2.5 pb-0.5 text-left text-xs font-medium text-slate-500 hover:text-slate-800 ${narrow ? 'md:sr-only' : ''}`}
               >
                 <span aria-hidden className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
-                {heading}
+                <span className="min-w-0 md:truncate">{heading}</span>
               </button>
               {open && members.map((e) => entry(e.href, e.label, e.icon ? <MenuIcon icon={e.icon} /> : null))}
             </div>

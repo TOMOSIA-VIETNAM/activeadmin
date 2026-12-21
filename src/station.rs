@@ -72,6 +72,7 @@ pub struct Station {
     path: String,
     pub(crate) hotkeys: crate::Hotkeys,
     pub(crate) appearance: crate::Appearance,
+    pub(crate) layout: crate::layout::PanelLayout,
     pub(crate) editor: Option<crate::Editor>,
     pub(crate) click_row_to_view: bool,
     /// Offered languages; the first is the default.
@@ -158,6 +159,7 @@ impl Station {
             path: DEFAULT_PATH.to_string(),
             hotkeys: crate::Hotkeys::default(),
             appearance: crate::Appearance::light(),
+            layout: crate::layout::PanelLayout::default(),
             editor: None,
             click_row_to_view: false,
             locales: vec!["en".to_string()],
@@ -1000,6 +1002,7 @@ impl Station {
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
         self.check_path()?;
+        self.check_layout()?;
         self.check_icons()?;
         let base = self.base();
         if base != DEFAULT_PATH {

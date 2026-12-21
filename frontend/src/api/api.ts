@@ -331,7 +331,12 @@ export type MenuRef = {
 };
 export type MenuSection = { key: string; label: string; icon?: string | null; collapsed?: boolean; items: MenuRef[] };
 export type MenuNode = MenuSection | MenuRef;
-export type Meta = { hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
+export type PanelLayout = {
+  sidebar: { width: number; min_width: number; max_width: number; resizable: boolean };
+  container_width: 'sm' | 'md' | 'lg' | 'full';
+  back_to_top: number | null;
+};
+export type Meta = { layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };

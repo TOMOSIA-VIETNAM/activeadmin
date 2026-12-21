@@ -835,11 +835,38 @@ tone, and `.visible` with nothing before it.
 sign-out. `.header_menu` adds links along the top of the page. Both hold
 links only.
 
+## Panel layout
+
+```rust
+use stationmaster::{ContainerWidth, Station};
+
+Station::new("Shop")
+    .sidebar_width(280)
+    .container_width(ContainerWidth::Full)
+    .back_to_top(Some(600))
+```
+
+On desktop, collapse the sidebar to icons or drag its right edge to resize it.
+With the resize handle focused, use the left and right arrow keys, or Home and
+End to reach a limit. The panel remembers the expanded width in the browser.
+A smaller window may render it narrower until there is enough space again.
+Set `.sidebar_resizable(false)` to use the declared width and hide the handle.
+The initial width defaults to 224px and must be between 160px and 480px.
+
+On mobile, the Menu button opens the navigation. Choosing another page folds
+it again. The main content defaults to `ContainerWidth::Lg` (96rem). Choose
+`Sm` (56rem), `Md` (72rem), or `Full` to change it.
+
+The back-to-top button appears after 400px of scrolling by default. Set a
+positive threshold in pixels with `.back_to_top(Some(pixels))`, or pass
+`None` to hide it. Printing uses the available page width and hides the
+sidebar, account bar, and floating controls.
+
 ## What the panel remembers
 
 The browser keeps how the panel looks for next time, nothing about the data:
 
-- whether the sidebar is down to its icons;
+- the desktop sidebar width and whether it is down to its icons;
 - which menu groups are folded (click a group's heading; the group of the page
   being looked at stays open, so it can be found). A heading declared
   [collapsed](#menu) starts that way until the person opens it;

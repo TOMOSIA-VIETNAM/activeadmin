@@ -79,6 +79,8 @@ app:
   language: Ngôn ngữ
   collapse: Thu gọn thanh bên
   expand: Mở rộng thanh bên
+  resize_sidebar: Thay đổi độ rộng thanh bên
+  back_to_top: Lên đầu trang
   resources: Dữ liệu
   dashboard: Tổng quan
   pages: Trang
@@ -630,6 +632,8 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  sidebar_width: "Độ rộng thanh bên phải từ %{min} đến %{max} pixel."
+  back_to_top: "Ngưỡng hiển thị nút lên đầu trang phải lớn hơn 0."
   panel_path: "Đường dẫn panel %{path} không hợp lệ. Hãy dùng đường dẫn nội bộ như /staff/tools."
   session_origin: Yêu cầu này phải đến từ trang quản trị.
   field_action_value: Nút trả về giá trị mà ô này không nhận được.
