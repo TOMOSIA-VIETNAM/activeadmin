@@ -1,27 +1,25 @@
-//! Keeps the layering honest: the kernel and the extension points must not
-//! reach into a web framework, a host app or an adapter. See `src/kernel/mod.rs`.
+//! Keeps the layering honest.
+//!
+//! Everything in `src/` is the core, except the adapters: `src/web` (the HTTP
+//! handlers, built on axum), `src/adapters` and `src/testing.rs` (the Loco test
+//! harness). The core may not name axum, Loco or an adapter, which is what lets
+//! it build without Loco, and later become a crate of its own. See
+//! `src/kernel/mod.rs`.
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
-/// Code under `dir` may not mention any of `forbidden`.
-struct Rule {
-    dir: &'static str,
-    forbidden: &'static [&'static str],
-    why: &'static str,
-}
+/// Where the web framework and the host app are allowed.
+const ADAPTERS: &[&str] = &["src/web", "src/adapters", "src/testing.rs"];
 
-const RULES: &[Rule] = &[
-    Rule {
-        dir: "src/kernel",
-        forbidden: &["axum", "loco_rs", "adapters::"],
-        why: "the kernel knows no web framework, host app or adapter",
-    },
-    Rule {
-        dir: "src/extension",
-        forbidden: &["adapters::"],
-        why: "extension points depend on the kernel, never on an adapter",
-    },
-];
+/// What the core may not name.
+const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::", "crate::web"];
+
+/// The name the panel logs under, which has to say `loco_rs` because Loco's
+/// default log filter hides every other target. It is a string, not a use.
+const LOG_TARGET: &str = "\"loco_rs::station\"";
 
 /// Lines that are neither blank nor a `//` comment, so documentation may name
 /// the things the code must not use.
@@ -36,14 +34,17 @@ fn code_lines(source: &str) -> impl Iterator<Item = (usize, &str)> {
         })
 }
 
-fn violations(source: &str, forbidden: &[&str]) -> Vec<(usize, String)> {
+fn violations(source: &str) -> Vec<(usize, String)> {
     code_lines(source)
-        .filter(|(_, line)| forbidden.iter().any(|word| line.contains(word)))
+        .filter(|(_, line)| {
+            let line = line.replace(LOG_TARGET, "");
+            FORBIDDEN.iter().any(|word| line.contains(word))
+        })
         .map(|(n, line)| (n, line.trim().to_string()))
         .collect()
 }
 
-fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -58,30 +59,48 @@ fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 #[test]
-fn layers_only_depend_downwards() {
+fn the_core_names_no_web_framework_host_app_or_adapter() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for adapter in ADAPTERS {
+        assert!(root.join(adapter).exists(), "{adapter} is not there");
+    }
+
+    let mut files = Vec::new();
+    rust_files(&root.join("src"), &mut files);
+    let core: Vec<_> = files
+        .iter()
+        .filter_map(|file| file.strip_prefix(root).ok())
+        .filter(|file| !ADAPTERS.iter().any(|adapter| file.starts_with(adapter)))
+        .collect();
+    assert!(core.len() > 100, "found only {} core files", core.len());
+
     let mut found = Vec::new();
-    for rule in RULES {
-        let mut files = Vec::new();
-        rust_files(&root.join(rule.dir), &mut files);
-        assert!(!files.is_empty(), "{} has no source files", rule.dir);
-        for file in files {
-            let source = fs::read_to_string(&file).unwrap();
-            for (line, text) in violations(&source, rule.forbidden) {
-                let name = file.strip_prefix(root).unwrap().display();
-                found.push(format!("{name}:{line}: `{text}` ({})", rule.why));
-            }
+    for file in core {
+        let source = fs::read_to_string(root.join(file)).unwrap();
+        for (line, text) in violations(&source) {
+            found.push(format!("{}:{line}: `{text}`", file.display()));
         }
     }
-    assert!(found.is_empty(), "layering broken:\n{}", found.join("\n"));
+    assert!(
+        found.is_empty(),
+        "the core may not name a web framework, Loco or an adapter:\n{}",
+        found.join("\n")
+    );
 }
 
 #[test]
 fn the_check_sees_code_but_not_comments() {
-    let source = "//! mentions axum and loco_rs\n\nuse axum::Router;\n    // loco_rs\nuse crate::adapters::http;\n";
-    let found = violations(source, &["axum", "loco_rs", "adapters::"]);
+    let source = "//! mentions axum and loco_rs\n\nuse axum::Router;\n    // loco_rs\nuse crate::adapters::http;\nuse crate::web::router;\n";
+    let found = violations(source);
     assert_eq!(
         found.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
-        vec![3, 5]
+        vec![3, 5, 6]
     );
+}
+
+#[test]
+fn the_log_target_is_not_a_use_of_loco() {
+    let source = "tracing::warn!(target: \"loco_rs::station\", \"saved\");\nuse loco_rs::Error;\n";
+    let found = violations(source);
+    assert_eq!(found.iter().map(|(n, _)| *n).collect::<Vec<_>>(), vec![2]);
 }

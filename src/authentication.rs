@@ -4,7 +4,7 @@ use std::{future::Future, pin::Pin};
 
 use crate::kernel::error::{Error, Result};
 use crate::Context;
-use axum::http::{request::Parts, HeaderMap};
+use http::{request::Parts, HeaderMap};
 
 use crate::Station;
 
