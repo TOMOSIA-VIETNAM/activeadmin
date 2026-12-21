@@ -5,7 +5,7 @@ Git revision for the normal and dev dependencies.
 
 ```toml
 [dev-dependencies]
-station-admin = { git = "https://github.com/tungnt1203/station-admin", features = ["testing"] }
+station-admin = { version = "0.1", features = ["testing"] }
 ```
 
 `Client::mount(station, &ctx)` mounts the panel using your Loco test context.

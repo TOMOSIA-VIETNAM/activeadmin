@@ -1,0 +1,1117 @@
+icons:
+  unknown_heroicon: "Không tìm thấy biểu tượng Heroicons %{name}. Hãy dùng tên trong bộ Heroicons 24px Outline."
+cli_scaffold:
+  usage: |
+    cargo station action <tên> --resource <mô-đun>
+    cargo station filter <tên> --resource <mô-đun>
+    cargo station scope <tên> --resource <mô-đun>
+    cargo station card <tên>
+    cargo station dashboard <tên>
+    cargo station page <tên>
+  invalid_name: "Tên phải bắt đầu bằng chữ thường và chỉ chứa chữ cái ASCII viết thường, chữ số và dấu gạch dưới."
+  install_first: "Hãy chạy `cargo station install` trước."
+  missing_resource: "Thiếu mô-đun tài nguyên %{file}. Hãy tạo mô-đun trước."
+  exists: "%{file} đã tồn tại."
+  created: "Đã tạo %{file}."
+  module: "Thêm khai báo mô-đun vào src/admin/mod.rs:"
+  register_builder: "Thêm đoạn sau vào chuỗi cấu hình trong %{file}:"
+  register_resource: "Gán cấu hình vào biến `resource` trong %{file}, rồi trả về:"
+  register_station: "Gán cấu hình vào biến `station` trong %{file}, rồi trả về:"
+  users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo station resource users` nếu quản trị viên cần quản lý nó"
+  all_none: "Không tìm thấy model nào trong %{dir}/."
+  unreadable: "bỏ qua %{table}: %{error}"
+  no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên hoặc UUID"
+  skipped: "bỏ qua %{file}: đã có (dùng --force để ghi đè)"
+  join: "`%{table}` chỉ nối `%{a}` và `%{b}`: cả hai có trường many_to_many và bảng này không có resource riêng"
+  join_skipped: "`%{table}`: không tạo many_to_many tới `%{target}` vì bảng đó không có cột name, title hay email để hiển thị"
+  cycle: "`%{table}` và các bảng nó trỏ tới trỏ vòng lại nhau: `%{column}` chỉ là số thường"
+  register_by_hand: "Hãy tự thêm `mod %{table};` và `.resource(%{table}::resource())` vào src/admin/mod.rs"
+  all_done: "Xong: ghi %{made} resource, giữ nguyên %{skipped}. Khởi động lại server và mở /admin."
+testing:
+  jwt_config: "Hãy thiết lập xác thực JWT của Loco trong cấu hình kiểm thử"
+  jwt_sign: "Không thể ký token kiểm thử bằng khóa bí mật JWT của Loco"
+  path: "Hãy nhập tên tài nguyên hoặc thao tác"
+  request: "Không thể tạo yêu cầu kiểm thử: %{reason}"
+  response: "Không thể đọc phản hồi kiểm thử: %{reason}"
+language:
+  name: Tiếng Việt
+breadcrumb:
+  navigation: Đường dẫn điều hướng
+action_feedback:
+  success: Thành công
+  info: Thông tin
+  warning: Cảnh báo
+  error: Lỗi
+actions:
+  page_controls: Điều khiển trang
+  menu: Thao tác
+  open_in_editor: Mở trong trình soạn thảo
+  previous_record: "Bản ghi trước (K)"
+  next_record: "Bản ghi sau (J)"
+  home: "Về trang đầu"
+  to_list: "Về danh sách"
+  retry: "Thử lại"
+  new: Thêm mới
+  export: Xuất
+  restore: Khôi phục
+  delete_forever: Xoá vĩnh viễn
+  save: Lưu
+  cancel: Huỷ
+  close: Đóng
+  delete: Xoá
+  undo: Hoàn tác
+  edit: Sửa
+  duplicate: Nhân bản
+  view: Xem
+  back: Quay lại
+  sign_in: Đăng nhập
+  sign_out: Đăng xuất
+  previous: Trước
+  next: Sau
+  public_page: Xem trang công khai
+app:
+  staff_admin: Quản trị viên
+  staff_developer: Nhà phát triển
+  tenant: Không gian làm việc
+  no_tenants: Bạn không có quyền truy cập không gian làm việc nào.
+  menu: Menu
+  account: Tài khoản
+  language: Ngôn ngữ
+  collapse: Thu gọn thanh bên
+  expand: Mở rộng thanh bên
+  resize_sidebar: Thay đổi độ rộng thanh bên
+  back_to_top: Lên đầu trang
+  resources: Dữ liệu
+  dashboard: Tổng quan
+  pages: Trang
+  page_not_drawn: Chưa có script nào vẽ trang này.
+  loading: Đang tải…
+  no_resources: Chưa có resource nào.
+hotkeys:
+  next_record: Bản ghi tiếp theo
+  previous_record: Bản ghi trước
+  help: Phím tắt
+  search: Tìm trong danh sách hoặc trang quản trị
+  global_search: Tìm trong trang quản trị
+  create: Tạo bản ghi
+  edit: Sửa bản ghi
+  save: Lưu hoặc xác nhận
+  save_alternate: Lưu hoặc xác nhận
+  theme: Đổi giao diện
+theme:
+  label: Giao diện
+  light: Sáng
+  dark: Tối
+  auto: Theo hệ thống
+login:
+  host_sign_in: Tiếp tục đăng nhập
+  host_sign_out_failed: Không thể đăng xuất khỏi ứng dụng.
+  title: "Đăng nhập %{name}"
+  email: Email
+  password: Mật khẩu
+  failed: Email hoặc mật khẩu không đúng
+  expired: Phiên đăng nhập đã hết hạn
+export:
+  title: Xuất dữ liệu
+  format: Định dạng
+  columns: Cột
+  all_columns: Tất cả các cột
+  shown_columns: Chỉ các cột đang hiện
+  only_selected: "Chỉ %{count} dòng đã chọn"
+  download: Tải về
+  job: "Xuất %{name}"
+roles:
+  title: Vai trò
+  new: Vai trò mới
+  name: Tên
+  superadmin: "Superadmin: làm được mọi thứ và đặt vai trò"
+  superadmin_all: Superadmin làm được mọi thứ với mọi resource.
+  members: Thành viên
+  members_help: "Pid của từng người dùng, mỗi dòng một người."
+  resource: Resource
+  read: Xem
+  create: Tạo
+  update: Sửa
+  delete: Xoá
+  delete_sure: Đúng, xoá nó
+  fields: Trường
+  field: Trường
+  hide: Ẩn
+  readonly: Chỉ đọc
+  save: Lưu
+  saved: Đã lưu
+  open: Chừng nào chưa có thành viên nào trong một vai trò superadmin, mọi người dùng được vào panel đều là superadmin. Hãy tạo trước một vai trò.
+  last_superadmin: Phải còn lại ít nhất một vai trò superadmin có người trong đó.
+  name_blank: Tên không được để trống.
+mfa:
+  verify_title: Xác thực hai lớp
+  verify_text: Nhập mã gồm 6 chữ số từ ứng dụng xác thực, hoặc một mã khôi phục.
+  code: Mã
+  verify: Xác nhận
+  setup_title: Cài đặt đăng nhập hai lớp
+  setup_text: Quét mã QR bằng ứng dụng xác thực, rồi nhập mã mà ứng dụng hiển thị.
+  secret: Hoặc nhập khoá này vào ứng dụng
+  turn_on: Bật
+  menu: Đăng nhập hai lớp
+  recovery_title: Lưu các mã khôi phục
+  recovery_text: Mỗi mã dùng được một lần nếu bạn mất thiết bị. Các mã sẽ không hiện lại.
+  saved: Tôi đã lưu
+  needed: Nhập mã từ ứng dụng xác thực để tiếp tục.
+  locked: Nhập sai quá nhiều lần. Hãy thử lại sau vài phút.
+  wrong: Mã không đúng.
+jobs:
+  queued: "Đã xếp hàng: %{label}."
+  title: Đang chạy nền
+  progress: "%{done} / %{total}"
+  running: Đang chạy
+  cancel: Huỷ
+  cancelling: Đang huỷ
+  done: "Xong: %{label}."
+  done_with_errors: "%{label}: %{failed} bản ghi không làm được."
+  cancelled: "Đã huỷ: %{label}."
+  batch_failed: "Lô %{batch} (%{count}): %{message}"
+  dismiss: Ẩn
+  failed: "Lỗi: %{label}."
+  download: Tải về
+  expires: "Tải được đến %{time}"
+bulk:
+  deleted: "Đã xoá %{count}."
+  not_deleted: "%{count} mục không xoá được: %{reasons}"
+  title: "Sửa %{count} mục"
+  hint: Tick ô muốn đổi. Những ô còn lại giữ nguyên.
+  saved: "Đã lưu %{count} mục."
+  failed: "%{count} mục không lưu được: %{reasons}"
+files:
+  enlarge: "Phóng to %{name}"
+  download: "Tải xuống"
+configuration:
+  environment: Môi trường
+  database_backend: Hệ quản trị cơ sở dữ liệu
+  title: "Trạng thái cấu hình"
+  runtime: "Cấu hình hệ thống"
+  version: "Phiên bản Station"
+  storage: "Cấu hình lưu trữ"
+  storage_default: "Mặc định của Loco"
+  storage_local: "Hệ thống tệp cục bộ"
+  storage_external: "Nhà cung cấp bên ngoài"
+  history: "Lịch sử bản ghi"
+  configured: "Đã cấu hình"
+  unconfigured: "Chưa cấu hình"
+  resources: "Resource có thể xem"
+  warnings: "Cảnh báo cấu hình"
+  storage_default_warning: "Có trường tải tệp và Loco đang dùng cấu hình lưu trữ mặc định. Hãy kiểm tra cách ứng dụng cung cấp lưu trữ."
+  open_resources_warning: "Đang mở cho mọi người vào được panel vì chưa có rule authorize: %{resources}"
+  closed_resources_warning: "Số resource bị đóng vì chưa có rule authorize: %{count}. Tên của chúng có trong log của server."
+  history_warning: "Chưa cấu hình lịch sử bản ghi."
+dashboard:
+  custom_card_unavailable: Không thể hiển thị thẻ tùy chỉnh này.
+  refresh_all: "Làm mới tất cả"
+  refresh_card: "Làm mới"
+  refresh_labeled: "Làm mới %{label}"
+  card_range: "Khoảng thời gian cho %{label}"
+  range: "Khoảng thời gian"
+  invalid_range: "Chọn một khoảng thời gian có sẵn."
+  recent_actions: "Thao tác gần đây của tôi"
+  recent_actions_empty: "Chưa có thao tác gần đây."
+  recent_action_other: "Đã thao tác trên bản ghi"
+  resource_cards: Tổng quan bản ghi
+  no_cards: Không có thẻ nào để hiển thị.
+  metric_comparison: "%{change} so với kỳ trước"
+  metric_comparison_unavailable: "Không thể tính phần trăm thay đổi"
+  chart_data: Xem dữ liệu biểu đồ
+  chart_category: Danh mục
+  chart_value: Giá trị
+  empty_card: Không tìm thấy bản ghi.
+  open_record: "Mở bản ghi #%{id}"
+  "yes": Có
+  "no": Không
+search:
+  open: Tìm kiếm
+  placeholder: Tìm trong tất cả…
+  more: "Xem thêm trong %{resource}…"
+list_summary:
+  page: "Trang này"
+  all: "Tất cả bản ghi phù hợp"
+  sum: "Tổng"
+  avg: "Trung bình"
+  count: "Số lượng"
+  min: "Nhỏ nhất"
+  max: "Lớn nhất"
+views:
+  title: Chế độ xem
+  save_current: Lưu danh sách này thành chế độ xem
+  name: Tên
+  shared: Chia sẻ với mọi người đọc được danh sách này
+  save: Lưu
+  none: Chưa có chế độ xem nào được lưu.
+  shared_tag: Đã chia sẻ
+  rename: "Đổi tên %{name}"
+  share: "Chia sẻ %{name}"
+  delete: "Xoá %{name}"
+  confirm_delete: "Xoá chế độ xem %{name}?"
+  failed: "Không lưu được chế độ xem"
+hierarchy:
+  label: Ngày
+  all: Mọi ngày
+slider:
+  low: Từ
+  high: Đến
+translations:
+  tabs: Ngôn ngữ
+  missing: Chưa có nội dung ở ngôn ngữ này
+versions:
+  title: Phiên bản
+  compare: So sánh
+  with: với
+  current: Hiện tại
+  restore: Quay về phiên bản này
+  confirm_restore: "Lưu phiên bản lúc %{at} đè lên bản ghi này? Nội dung hiện tại vẫn được giữ thành một phiên bản."
+  restored: Đã quay về phiên bản trước.
+  same: Không có khác biệt.
+drafts:
+  save_draft: Lưu nháp
+  publish: Xuất bản
+  unpublish: Gỡ xuất bản
+lock:
+  held_by: "%{name} đang sửa bản ghi này."
+  held: "Có người khác đang sửa bản ghi này."
+  take_over: Tiếp quản
+  locked_by: "%{name} đang sửa"
+record_image:
+  avatar: Ảnh đại diện bản ghi
+  cover: Ảnh bìa bản ghi
+row_tone:
+  neutral: Trung tính
+  info: Thông tin
+  success: Thành công
+  warning: Cảnh báo
+  danger: Nguy hiểm
+reorder:
+  drag: "Kéo để di chuyển bản ghi #%{id}"
+  up: "Di chuyển bản ghi #%{id} lên"
+  down: "Di chuyển bản ghi #%{id} xuống"
+  saved: Đã lưu thứ tự bản ghi.
+  invalid: Không thể xếp các bản ghi vào vị trí đã chọn.
+list:
+  custom_view_unavailable: Không thể hiển thị kiểu xem tùy chỉnh này.
+  layout: Bố cục danh sách
+  view_grid: Lưới
+  view_table: Bảng
+  view_map: Bản đồ
+  map_open: "Mở %{name}"
+  map_count: "Bản ghi trên bản đồ ở trang này: %{count}"
+  map_empty: Trang này không có bản ghi nào có tọa độ hiển thị.
+  column_alignment:
+    left: Cột căn trái
+    center: Cột căn giữa
+    right: Cột căn phải
+  columns: Cột
+  columns_reset: Đặt lại cột
+  column_up: "Chuyển %{column} lên"
+  column_down: "Chuyển %{column} xuống"
+  no_scope_columns: "Chế độ xem này không có cột nào có thể hiển thị."
+  row_controls_for: "Thao tác cho #%{id}"
+  density:
+    tight: "Hàng gọn"
+    normal: "Khoảng cách hàng tiêu chuẩn"
+    relaxed: "Hàng thoáng"
+  auto_refresh: Đang bật tự làm mới
+  refresh_failed: Không thể làm mới danh sách.
+  sort_by: Sắp xếp theo
+  select_page: Chọn cả trang
+  search_column: "Tìm theo %{field}"
+  distribution:
+    title: "Phân bố của %{field}"
+    blank: Trống
+    empty: Không có giá trị phù hợp.
+    failed: Không tải được biểu đồ phân bố.
+    more: Đang hiển thị 20 giá trị phổ biến nhất.
+  order_computed: "Sắp xếp theo giá trị tính toán"
+  order_display: "Sắp xếp theo tên bản ghi liên kết"
+  sort_hint: "Shift+click để sắp theo nhiều cột"
+  apply_filters: "Áp dụng"
+  clear_all: "Xoá tất cả"
+  remove_filter: "Bỏ bộ lọc %{label}"
+  clear_filters: "Xoá bộ lọc"
+  filters: Bộ lọc
+  add_condition: Thêm điều kiện
+  condition_field: Cột
+  condition_operator: Điều kiện
+  condition_value: Giá trị
+  op_contains: chứa
+  op_is: là
+  op_null: trống
+  op_not_null: có giá trị
+  op_from: từ
+  op_to: đến
+  facet_option: "%{label} (%{count})"
+  search: Tìm kiếm
+  all: Tất cả
+  from: Từ
+  to: Đến
+  empty: Không có dữ liệu.
+  page_size: Số dòng mỗi trang
+  per_page: "%{count} dòng / trang"
+  selected: "Đã chọn %{count}"
+  clear_selection: Bỏ chọn
+  select_all_matching: "Chọn tất cả %{count}"
+  too_many_to_select: "Có %{count} mục khớp: lọc còn tối đa %{max} để chọn tất cả."
+  too_many_selected: "Chọn tối đa %{max} mục để thao tác."
+  edit_cell: "Sửa %{field} của #%{id}"
+  skipped: "(Đã bỏ qua %{count} mục không áp dụng được.)"
+  select_all: Chọn tất cả
+  open_record: "Mở bản ghi #%{id}"
+  select_row: "Chọn mục #%{id}"
+  confirm_standalone: "%{action}: bạn chắc chứ?"
+  confirm_action: "%{action}: %{count} mục. Bạn chắc chứ?"
+  confirm_related_action: "Chạy %{action} trên %{count} bản ghi liên kết?"
+  type_to_confirm: "Gõ %{text} để xác nhận"
+  no_match: Không có kết quả phù hợp.
+  count: "%{count} mục"
+  page_only: "Trang %{page}"
+  select_all_uncounted: "Chọn tất cả mục khớp"
+  too_many_matching: "Có hơn %{max} mục khớp: hãy lọc bớt để chọn tất cả."
+  page: "Trang %{page}/%{total}"
+  actions: Thao tác
+  confirm_delete: "Xoá %{name}?"
+  confirm_trash: "Chuyển %{name} vào thùng rác?"
+  confirm_delete_selected: "Xoá %{count} mục? Không thể hoàn tác."
+  confirm_trash_selected: "Chuyển %{count} mục vào thùng rác?"
+  confirm_forever: "Xoá vĩnh viễn %{name}? Không thể hoàn tác."
+  confirm_restore_selected: "Khôi phục %{count} mục?"
+  confirm_forever_selected: "Xoá vĩnh viễn %{count} mục? Không thể hoàn tác."
+  trash: Thùng rác
+  in_trash: Bản ghi này đang ở trong thùng rác.
+  viewing_trash: Bạn đang xem các bản ghi trong thùng rác.
+  leave_trash: "Quay lại %{resource}"
+delete_impact:
+  loading: Đang kiểm tra bản ghi liên quan…
+  unavailable: Chưa kiểm tra được bản ghi liên quan. Liên kết sẽ được kiểm tra khi bạn xác nhận.
+  referenced: Bản ghi liên quan có thể cản trở việc xóa.
+  count: "%{resource} (%{count})"
+  restricted: Một số bản ghi liên quan nằm ngoài phạm vi truy cập của bạn.
+nested:
+  add: "Thêm vào %{resource}"
+  new: Bản ghi mới
+  remove: Xóa
+  undo: Hoàn tác xóa
+  pending_delete: Bản ghi này sẽ bị xóa khi bạn lưu.
+  more: "Đang hiển thị %{limit} bản ghi liên kết đầu tiên."
+  invalid: Dữ liệu bản ghi liên kết không hợp lệ.
+  limit: Đã gửi quá nhiều bản ghi liên kết.
+association_table:
+  attach: Gắn bản ghi có sẵn
+  edit: Sửa liên kết
+  updated: Đã cập nhật liên kết.
+  controls: Thao tác liên kết
+  confirm_detach: "Gỡ liên kết với %{record}?"
+related_panel:
+  reload: "Tải lại %{resource}"
+  attach: Gắn
+  attach_title: "Gắn bản ghi có sẵn từ %{resource}"
+  attach_help: "Chọn các bản ghi cần gắn. Bản ghi đang liên kết với bản ghi cha khác sẽ được chuyển sang đây."
+  find_record: Tìm bản ghi có sẵn
+  attach_count: "Gắn (%{count})"
+  nothing_to_attach: Không có gì để gắn.
+  load_more: Tải thêm
+  attached: Đã gắn các bản ghi.
+  detach: Gỡ
+  detach_record: "Gỡ bản ghi #%{id}"
+  confirm_detach: "Gỡ liên kết của bản ghi #%{id} với bản ghi cha này?"
+  detached: Đã gỡ liên kết bản ghi.
+callout:
+  dismiss: "Đóng"
+
+section_nav:
+  title: Mục lục trang này
+form:
+  search_choices: Tìm lựa chọn
+  no_checked_choices: Chưa chọn mục nào
+  choose_country: Chọn quốc gia
+  field_tip: "Về trường %{field}"
+  derived_from: "Tự tạo từ trường %{field}."
+  deriving: Đang tạo bản xem trước…
+  derive_failed: Không xem trước được giá trị tự tạo.
+  null_value_help: Để trống trường này để xóa giá trị.
+  null_values_help: "Để trống hoặc nhập %{values} để xóa giá trị của trường này."
+  confirm_save: Xác nhận lưu
+  confirm_create: Tạo bản ghi này?
+  confirm_update: Lưu thay đổi cho bản ghi này?
+  confirm_overwrite: Ghi đè các thay đổi mới hơn bằng thay đổi của bạn?
+  too_big: "%{field} không được lớn hơn %{size}"
+  leave: Rời trang mà không lưu? Những thay đổi sẽ mất.
+  choose_file: "Chọn file"
+  pick_color: "Chọn màu"
+  choose_files: "Chọn các file"
+  show_password: "Hiện"
+  hide_password: "Ẩn"
+  replace_file: "Đổi file khác"
+  save_and_create_another: Lưu và tạo tiếp
+  created_continue: Đã lưu bản ghi. Bạn có thể tạo thêm.
+  new_title: "Thêm mới: %{resource}"
+  edit_title: "Sửa %{resource} #%{id}"
+  choose: Chọn…
+  no_choice: Không chọn
+  currency_first: Chọn loại tiền trước
+  add_tag: Thêm tag…
+  key_header: Khoá
+  value_header: Giá trị
+  add_row: Thêm dòng
+  remove_row: "Gỡ %{key}"
+  add_item: Thêm mục
+  remove_item: "Gỡ mục %{n}"
+  move_up: "Đưa mục %{n} lên"
+  move_down: "Đưa mục %{n} xuống"
+  drag_item: "Kéo mục %{n} để đổi chỗ"
+  markdown_write: Soạn
+  markdown_preview: Xem trước
+  markdown_empty: Chưa có gì để xem trước
+  remove_tag: "Gỡ %{tag}"
+  type_to_search: Gõ để tìm…
+  dual_available: Có sẵn
+  dual_chosen: Đã chọn
+  dual_add: Thêm các mục đã chọn
+  dual_remove: Bỏ các mục đã chọn
+  no_matches: Không tìm thấy
+  match_count: "Số kết quả: %{count}"
+  uploading: Đang tải lên…
+  remove_file: Gỡ file
+  edit_record: "Sửa %{title}"
+  duplicate_title: "Nhân bản %{title}"
+conflict:
+  title: Người khác đã sửa bản ghi này trong lúc bạn đang sửa
+  changed: "Họ đã đổi: %{fields}"
+  field: Người khác vừa đổi ô này
+  reload: Tải bản của họ
+  overwrite: Ghi đè bằng bản của tôi
+discreet:
+  id: Mã bản ghi
+  timestamps: Thời gian
+  created_at: Tạo lúc
+  updated_at: Cập nhật lúc
+
+history:
+  title: Lịch sử
+  empty: Chưa ghi nhận thay đổi nào.
+  create: đã tạo
+  update: đã sửa
+  delete: đã xoá
+  restore: đã khôi phục
+  force_delete: đã xoá vĩnh viễn
+  action: "đã chạy “%{action}”"
+  publish: đã xuất bản bản ghi này
+  unpublish: đã chuyển bản ghi này về bản nháp
+  take_over: đã tiếp quản việc sửa bản ghi này
+  restore_version: đã quay về một phiên bản trước
+  changed: đã đổi
+  revert: "đã hoàn tác một lần sửa"
+  outdated: "Dữ liệu đã được sửa tiếp sau đó, nên hoàn tác lần sửa này sẽ xoá luôn thay đổi mới hơn."
+  not_revertible: "Không thể hoàn tác lần sửa này từ đây."
+  undo: "Hoàn tác"
+  undo_confirm: "Đưa các trường này về giá trị trước lần sửa này?"
+audit:
+  title: "Nhật ký hoạt động"
+  empty: "Không có sự kiện nào khớp."
+  person: "Người thực hiện"
+  resource: "Loại dữ liệu"
+  event: "Sự kiện"
+  from: "Từ ngày"
+  to: "Đến ngày"
+  any: "Tất cả"
+  apply: "Lọc"
+  clear: "Xoá lọc"
+  more: "Sự kiện cũ hơn"
+  gone: "không còn nữa"
+  events:
+    create: "Tạo"
+    update: "Sửa"
+    delete: "Xoá"
+    restore: "Khôi phục"
+    force_delete: "Xoá vĩnh viễn"
+    revert: "Hoàn tác"
+editor:
+  attachFiles: Chèn ảnh
+  tooBig: Ảnh phải nhỏ hơn 10 MB
+  bold: In đậm
+  italic: In nghiêng
+  strike: Gạch ngang
+  link: Chèn liên kết
+  unlink: Bỏ liên kết
+  heading1: Tiêu đề
+  quote: Trích dẫn
+  code: Mã
+  bullets: Danh sách chấm
+  numbers: Danh sách số
+  outdent: Giảm thụt lề
+  indent: Tăng thụt lề
+  undo: Hoàn tác
+  redo: Làm lại
+  urlPlaceholder: Nhập địa chỉ liên kết…
+clipboard:
+  copy: "Sao chép %{field}"
+  copied: Đã sao chép vào bảng tạm.
+  failed: Không sao chép được vào bảng tạm.
+calendar:
+  open: "Mở lịch"
+  previous: "Tháng trước"
+  next: "Tháng sau"
+  clear: "Xóa ngày"
+
+calendar_view:
+  title: "Lịch"
+  previous: "Trước"
+  next: "Sau"
+  today: "Hôm nay"
+  week: "Tuần"
+  month: "Tháng"
+  all_day: "Cả ngày"
+  close: "Đóng"
+  more_events: "+%{count} sự kiện"
+  utc: "Giờ sự kiện được hiển thị theo UTC."
+  empty: "Không có sự kiện trong khoảng thời gian này."
+  failed: "Không tải được sự kiện trên lịch."
+  limit: "Đang hiển thị 500 sự kiện đầu tiên. Thu hẹp khoảng ngày hoặc dùng bộ lọc để xem thêm."
+  invalid_resource: "Lịch cần danh sách resource lưu trong cơ sở dữ liệu và không được trùng với chế độ xem tuỳ chỉnh tên calendar."
+  invalid_field: "Trường lịch %{field} phải là cột ngày hoặc ngày giờ hiển thị trên danh sách. Trường bắt đầu và kết thúc phải khác nhau và cùng kiểu."
+  invalid_range: "Chọn khoảng lịch từ 1 đến 62 ngày theo định dạng YYYY-MM-DD."
+
+array:
+  count: "Số mục %{count}"
+  empty: "Chưa có mục nào"
+  page: "Trang %{page} trên %{last}"
+  edit: "Sửa mảng JSON"
+
+area:
+  count: "Đa giác %{polygons} · đỉnh %{vertices}"
+  map: "Bản đồ khu vực"
+  show: "Hiện bản đồ khu vực"
+  draw: "Vẽ trên bản đồ"
+  instructions: "Bấm trên bản đồ để thêm ít nhất ba điểm."
+  apply: "Áp dụng đa giác"
+  undo: "Bỏ điểm cuối"
+  cancel: "Hủy vẽ"
+  geojson: "GeoJSON"
+  zoom_in: "Phóng to"
+  zoom_out: "Thu nhỏ"
+  clear: "Xóa vùng"
+
+location:
+  latitude: "Vĩ độ"
+  longitude: "Kinh độ"
+  show_map: "Hiện bản đồ"
+  map_title: "Bản đồ vị trí"
+  open_map: "Mở trong OpenStreetMap"
+
+discovered:
+  email: "Email"
+  created_at: "Ngày tạo"
+  name: "Tên"
+  price: "Giá"
+  status: "Trạng thái"
+
+has_one:
+  save_first: "Lưu bản ghi này trước khi thêm bản ghi liên kết."
+  empty: "Chưa có bản ghi liên kết để hiển thị"
+  create: "Tạo %{resource}"
+  view: "Xem %{resource}"
+  edit: "Sửa %{resource}"
+
+reference:
+  type: "Loại bản ghi"
+  choose_type: "Chọn loại"
+  record: "Bản ghi liên kết"
+
+quick_create:
+  add: "Tạo bản ghi cho %{field}"
+  title: "Tạo %{resource}"
+  unavailable: "Bản ghi đã được tạo và không khả dụng cho trường này."
+
+values:
+  indeterminate: "Chưa đặt"
+  opens_new_tab: "Mở trong thẻ mới"
+  true_label: Có
+  item_count: "%{count} mục"
+  false_label: Không
+  state_loading: Đang xử lý
+  state_success: Thành công
+  state_failed: Thất bại
+  state_neutral: Chưa có trạng thái
+preview:
+  label: Xem nhanh
+  open: "Xem nhanh bản ghi #%{id}"
+  loading: Đang tải bản xem nhanh…
+  empty: Không có trường nào để xem nhanh.
+  failed: Không tải được bản xem nhanh.
+stars:
+  rating: "%{value} trên %{max} sao"
+  clear: Xóa đánh giá
+  unrated: Chưa đánh giá
+external_image:
+  avatar_unavailable: "Không có ảnh đại diện cho %{field}"
+  unavailable: "Không thể hiển thị %{field}."
+errors:
+  locale_code: "Mã ngôn ngữ %{locale} không hợp lệ. Hãy dùng thẻ ngôn ngữ như ar hoặc he-IL."
+  sidebar_width: "Độ rộng thanh bên phải từ %{min} đến %{max} pixel."
+  back_to_top: "Ngưỡng hiển thị nút lên đầu trang phải lớn hơn 0."
+  panel_path: "Đường dẫn panel %{path} không hợp lệ. Hãy dùng đường dẫn nội bộ như /staff/tools."
+  session_origin: Yêu cầu này phải đến từ trang quản trị.
+  field_action_value: Nút trả về giá trị mà ô này không nhận được.
+  link_refused: Không thể gắn liên kết cho bản ghi.
+  unlink_refused: Không thể gỡ liên kết của bản ghi.
+  hidden_value: "Giá trị ẩn của %{field} không hợp lệ."
+  reference: "%{field} cần một bản ghi khả dụng và loại tương ứng."
+  array_readonly: "%{field} được tính toán và không nhận giá trị."
+  array_rows: "%{field} cần một mảng các đối tượng JSON."
+  date_picker: "%{field} nằm ngoài các ngày được phép chọn."
+  area: "%{field} cần Polygon hoặc MultiPolygon GeoJSON hợp lệ, có vòng khép kín và tối đa 2.000 tọa độ."
+  location: "%{field} cần vĩ độ từ -90 đến 90 và kinh độ từ -180 đến 180."
+  record_link_readonly: "%{field} là liên kết bản ghi tính toán và không nhận giá trị."
+  heading_readonly: "%{field} là tiêu đề và không nhận giá trị."
+  checkbox_choice: "%{field} có lựa chọn không hợp lệ."
+  country_code: "%{field} phải là mã quốc gia gồm hai chữ cái hợp lệ."
+  image_url: "%{field} phải là URL HTTP hoặc HTTPS tuyệt đối và không chứa thông tin đăng nhập."
+  invalid_stars: "%{field} phải là số sao nguyên trong giới hạn cho phép."
+  preview_readonly: Không thể nhập giá trị cho nút xem nhanh
+  custom_style_empty: "Tệp CSS trống"
+  custom_style_invalid: "CSS không hợp lệ: %{reason}"
+  action_result: "Action đã chạy, nhưng không dùng được kết quả nó gửi về."
+  action_step: Bước này đã hết hạn hoặc đã chạy. Hãy bắt đầu lại.
+  action_file: Chọn một tệp để gửi cùng thao tác này.
+  action_choice: Chọn bản ghi bạn có quyền truy cập.
+  not_found_hint: "Có thể nó đã bị xoá, hoặc địa chỉ không đúng."
+  load_failed: "Không tải được trang này"
+  view_name: "Hãy đặt tên cho chế độ xem, tối đa 80 ký tự."
+  view_query: "Chế độ xem quá dài để lưu."
+  record_held: "%{name} đang sửa bản ghi này. Hãy tiếp quản để lưu."
+  single_exists: "Đã có bản ghi, và chỉ có thể có một."
+  confirmation: "Gõ đúng %{text} để xác nhận."
+  required: "%{field} không được để trống"
+  invalid: "%{field} không hợp lệ"
+  too_few_items: "%{field} cần ít nhất %{min} mục"
+  too_many_items: "%{field} chỉ có thể có tối đa %{max} mục"
+  key_rows: "%{field} cần một khoá ở mỗi dòng, không trùng nhau"
+  too_short: "%{field} phải có ít nhất %{count} ký tự"
+  too_long: "%{field} không được quá %{count} ký tự"
+  bad_format: "%{field} không đúng định dạng"
+  too_small: "%{field} phải từ %{min} trở lên"
+  too_big: "%{field} không được lớn hơn %{max}"
+  taken: "%{field} đã được dùng"
+  duplicate: "Không lưu được: đã có bản ghi giống thế này"
+  stale: "Chưa lưu: người khác đã sửa bản ghi này trong lúc bạn đang sửa"
+  missing_reference: "%{field} không tồn tại"
+  in_use: "Không thể xoá: đang được dùng bởi %{count} mục trong \"%{resource}\""
+  unauthorized: Bạn chưa đăng nhập
+  forbidden: Tài khoản này không có quyền quản trị
+  not_allowed: Bạn không có quyền thực hiện thao tác này
+  record_not_allowed: Không thể thực hiện thao tác này trên bản ghi này
+  in_use_hidden: "Không thể xoá: đang được dùng ở nơi khác"
+  database: Lỗi cơ sở dữ liệu
+  storage: Không truy cập được kho lưu file
+  locked: "Không thể sửa %{field} ở bản ghi này"
+  through_moved: "Không thể sửa %{field} cùng lúc với %{link}: hãy lưu một cái trước, rồi đến cái kia"
+  through_unavailable: "Không thể sửa %{field}: không có %{link} nào để sửa"
+  file_upload_not_allowed: "Bạn không được thêm file vào %{field}"
+  file_delete_not_allowed: "Bạn không được xoá file khỏi %{field}"
+  file_too_big: "%{field} không được lớn hơn %{size}"
+  not_in_steps: "%{field} phải theo bước %{step}"
+  file_type: "%{field} chỉ nhận: %{types}"
+  not_a_picture: Ảnh phải là PNG, JPEG, GIF hoặc WebP
+  outside_rows: "Không lưu được: sau khi lưu bạn sẽ không còn thấy bản ghi này"
+  not_found: Không tìm thấy
+  card_failed: Không tải được thẻ này
+  page_failed: Không tải được trang này
+  source_unavailable: Nguồn dữ liệu bản ghi không thể thực hiện yêu cầu này.
+  slot_failed: Không vẽ được phần này
+  bad_selection: Hãy chọn từ 1 đến 500 mục
+  too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"
+
+record_messages:
+  created: Đã tạo bản ghi.
+  updated: Đã lưu thay đổi.
+  deleted: Đã xoá bản ghi.
+  trashed: Đã chuyển bản ghi vào thùng rác.
+  create_failed: Không thể tạo bản ghi.
+  update_failed: Không thể lưu thay đổi.
+  delete_failed: Không thể xoá bản ghi.
+
+# Country and territory names from Unicode CLDR.
+countries:
+  AD: "Andorra"
+  AE: "Các Tiểu Vương quốc Ả Rập Thống nhất"
+  AF: "Afghanistan"
+  AG: "Antigua và Barbuda"
+  AI: "Anguilla"
+  AL: "Albania"
+  AM: "Armenia"
+  AO: "Angola"
+  AQ: "Nam Cực"
+  AR: "Argentina"
+  AS: "Samoa thuộc Mỹ"
+  AT: "Áo"
+  AU: "Úc"
+  AW: "Aruba"
+  AX: "Quần đảo Åland"
+  AZ: "Azerbaijan"
+  BA: "Bosnia và Herzegovina"
+  BB: "Barbados"
+  BD: "Bangladesh"
+  BE: "Bỉ"
+  BF: "Burkina Faso"
+  BG: "Bulgaria"
+  BH: "Bahrain"
+  BI: "Burundi"
+  BJ: "Benin"
+  BL: "St. Barthélemy"
+  BM: "Bermuda"
+  BN: "Brunei"
+  BO: "Bolivia"
+  BQ: "Ca-ri-bê Hà Lan"
+  BR: "Brazil"
+  BS: "Bahamas"
+  BT: "Bhutan"
+  BV: "Đảo Bouvet"
+  BW: "Botswana"
+  BY: "Belarus"
+  BZ: "Belize"
+  CA: "Canada"
+  CC: "Quần đảo Cocos (Keeling)"
+  CD: "Congo - Kinshasa"
+  CF: "Cộng hòa Trung Phi"
+  CG: "Congo - Brazzaville"
+  CH: "Thụy Sĩ"
+  CI: "Côte d’Ivoire"
+  CK: "Quần đảo Cook"
+  CL: "Chile"
+  CM: "Cameroon"
+  CN: "Trung Quốc"
+  CO: "Colombia"
+  CR: "Costa Rica"
+  CU: "Cuba"
+  CV: "Cape Verde"
+  CW: "Curaçao"
+  CX: "Đảo Giáng Sinh"
+  CY: "Síp"
+  CZ: "Séc"
+  DE: "Đức"
+  DJ: "Djibouti"
+  DK: "Đan Mạch"
+  DM: "Dominica"
+  DO: "Cộng hòa Dominica"
+  DZ: "Algeria"
+  EC: "Ecuador"
+  EE: "Estonia"
+  EG: "Ai Cập"
+  EH: "Tây Sahara"
+  ER: "Eritrea"
+  ES: "Tây Ban Nha"
+  ET: "Ethiopia"
+  FI: "Phần Lan"
+  FJ: "Fiji"
+  FK: "Quần đảo Falkland"
+  FM: "Micronesia"
+  FO: "Quần đảo Faroe"
+  FR: "Pháp"
+  GA: "Gabon"
+  GB: "Vương quốc Anh"
+  GD: "Grenada"
+  GE: "Georgia"
+  GF: "Guiana thuộc Pháp"
+  GG: "Guernsey"
+  GH: "Ghana"
+  GI: "Gibraltar"
+  GL: "Greenland"
+  GM: "Gambia"
+  GN: "Guinea"
+  GP: "Guadeloupe"
+  GQ: "Guinea Xích Đạo"
+  GR: "Hy Lạp"
+  GS: "Nam Georgia & Quần đảo Nam Sandwich"
+  GT: "Guatemala"
+  GU: "Guam"
+  GW: "Guinea-Bissau"
+  GY: "Guyana"
+  HK: "Đặc khu Hành chính Hồng Kông, Trung Quốc"
+  HM: "Quần đảo Heard và McDonald"
+  HN: "Honduras"
+  HR: "Croatia"
+  HT: "Haiti"
+  HU: "Hungary"
+  ID: "Indonesia"
+  IE: "Ireland"
+  IL: "Israel"
+  IM: "Đảo Man"
+  IN: "Ấn Độ"
+  IO: "Lãnh thổ Ấn Độ Dương thuộc Anh"
+  IQ: "Iraq"
+  IR: "Iran"
+  IS: "Iceland"
+  IT: "Italy"
+  JE: "Jersey"
+  JM: "Jamaica"
+  JO: "Jordan"
+  JP: "Nhật Bản"
+  KE: "Kenya"
+  KG: "Kyrgyzstan"
+  KH: "Campuchia"
+  KI: "Kiribati"
+  KM: "Comoros"
+  KN: "St. Kitts và Nevis"
+  KP: "Triều Tiên"
+  KR: "Hàn Quốc"
+  KW: "Kuwait"
+  KY: "Quần đảo Cayman"
+  KZ: "Kazakhstan"
+  LA: "Lào"
+  LB: "Li-băng"
+  LC: "St. Lucia"
+  LI: "Liechtenstein"
+  LK: "Sri Lanka"
+  LR: "Liberia"
+  LS: "Lesotho"
+  LT: "Litva"
+  LU: "Luxembourg"
+  LV: "Latvia"
+  LY: "Libya"
+  MA: "Ma-rốc"
+  MC: "Monaco"
+  MD: "Moldova"
+  ME: "Montenegro"
+  MF: "St. Martin"
+  MG: "Madagascar"
+  MH: "Quần đảo Marshall"
+  MK: "Bắc Macedonia"
+  ML: "Mali"
+  MM: "Myanmar (Miến Điện)"
+  MN: "Mông Cổ"
+  MO: "Đặc khu Hành chính Macao, Trung Quốc"
+  MP: "Quần đảo Bắc Mariana"
+  MQ: "Martinique"
+  MR: "Mauritania"
+  MS: "Montserrat"
+  MT: "Malta"
+  MU: "Mauritius"
+  MV: "Maldives"
+  MW: "Malawi"
+  MX: "Mexico"
+  MY: "Malaysia"
+  MZ: "Mozambique"
+  NA: "Namibia"
+  NC: "New Caledonia"
+  NE: "Niger"
+  NF: "Đảo Norfolk"
+  NG: "Nigeria"
+  NI: "Nicaragua"
+  NL: "Hà Lan"
+  NO: "Na Uy"
+  NP: "Nepal"
+  NR: "Nauru"
+  NU: "Niue"
+  NZ: "New Zealand"
+  OM: "Oman"
+  PA: "Panama"
+  PE: "Peru"
+  PF: "Polynesia thuộc Pháp"
+  PG: "Papua New Guinea"
+  PH: "Philippines"
+  PK: "Pakistan"
+  PL: "Ba Lan"
+  PM: "Saint Pierre và Miquelon"
+  PN: "Quần đảo Pitcairn"
+  PR: "Puerto Rico"
+  PS: "Lãnh thổ Palestine"
+  PT: "Bồ Đào Nha"
+  PW: "Palau"
+  PY: "Paraguay"
+  QA: "Qatar"
+  RE: "Réunion"
+  RO: "Romania"
+  RS: "Serbia"
+  RU: "Nga"
+  RW: "Rwanda"
+  SA: "Ả Rập Xê-út"
+  SB: "Quần đảo Solomon"
+  SC: "Seychelles"
+  SD: "Sudan"
+  SE: "Thụy Điển"
+  SG: "Singapore"
+  SH: "St. Helena"
+  SI: "Slovenia"
+  SJ: "Svalbard và Jan Mayen"
+  SK: "Slovakia"
+  SL: "Sierra Leone"
+  SM: "San Marino"
+  SN: "Senegal"
+  SO: "Somalia"
+  SR: "Suriname"
+  SS: "Nam Sudan"
+  ST: "São Tomé và Príncipe"
+  SV: "El Salvador"
+  SX: "Sint Maarten"
+  SY: "Syria"
+  SZ: "Eswatini"
+  TC: "Quần đảo Turks và Caicos"
+  TD: "Chad"
+  TF: "Lãnh thổ phía Nam Thuộc Pháp"
+  TG: "Togo"
+  TH: "Thái Lan"
+  TJ: "Tajikistan"
+  TK: "Tokelau"
+  TL: "Timor-Leste"
+  TM: "Turkmenistan"
+  TN: "Tunisia"
+  TO: "Tonga"
+  TR: "Thổ Nhĩ Kỳ"
+  TT: "Trinidad và Tobago"
+  TV: "Tuvalu"
+  TW: "Đài Loan"
+  TZ: "Tanzania"
+  UA: "Ukraina"
+  UG: "Uganda"
+  UM: "Các tiểu đảo xa của Hoa Kỳ"
+  US: "Hoa Kỳ"
+  UY: "Uruguay"
+  UZ: "Uzbekistan"
+  VA: "Thành Vatican"
+  VC: "St. Vincent và Grenadines"
+  VE: "Venezuela"
+  VG: "Quần đảo Virgin thuộc Anh"
+  VI: "Quần đảo Virgin thuộc Hoa Kỳ"
+  VN: "Việt Nam"
+  VU: "Vanuatu"
+  WF: "Wallis và Futuna"
+  WS: "Samoa"
+  YE: "Yemen"
+  YT: "Mayotte"
+  ZA: "Nam Phi"
+  ZM: "Zambia"
+  ZW: "Zimbabwe"
+
+plurals:
+  values:
+    item_count:
+      one: "%{count} mục"
+      other: "%{count} mục"
+
+plugins:
+  invalid_name: "Tên plugin %{name} phải bắt đầu bằng chữ thường ASCII và chỉ chứa chữ thường, chữ số, dấu gạch ngang hoặc gạch dưới."
+  duplicate_name: "Plugin %{name} được cài nhiều lần."
+  invalid_field: "Field đăng ký %{name} cần khoá duy nhất và mã hiển thị."
+  invalid_view: "Kiểu hiển thị đăng ký %{name} cần khoá duy nhất và mã hiển thị."
+  missing_field: "Field %{field} cần component đã đăng ký %{name}."
+
+rest_api:
+  no_resources: "REST API cần công khai ít nhất một resource."
+  invalid_name: "Tên URL của resource REST API %{resource} chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
+  invalid_resource: "Resource REST API %{resource} phải được đăng ký và chỉ khai báo một lần."
+  invalid_actions: "Resource REST API %{resource} cần quyền Read và các thao tác được hỗ trợ, không trùng lặp."
+  scope: "Token này không cấp quyền cho thao tác REST đó."
+  invalid_query: "Danh sách REST chỉ nhận page và per_page là số nguyên dương."
+  invalid_body: "Hãy gửi một đối tượng JSON trong nội dung yêu cầu."
+  unwritable: "Không thể ghi trường này qua REST API."
+  openapi:
+    page: "Trang bản ghi"
+    record: "Bản ghi"
+    created: "Bản ghi đã tạo"
+    updated: "Bản ghi đã cập nhật"
+    deleted: "Đã xoá"
+    current_version: "Phiên bản hiện tại cho PATCH."
+    last_version: "Phiên bản từ lần đọc gần nhất."
+    rejected: "Yêu cầu bị từ chối"
+
+record_cli:
+  usage: |-
+    Đọc và ghi bản ghi qua REST API của Station.
+
+    cargo station records list <resource> [--page <number>] [--per-page <number>]
+    cargo station records show <resource> <id>
+    cargo station records create <resource> --input <file|->
+    cargo station records update <resource> <id> --input <file|->
+    cargo station records delete <resource> <id>
+    cargo station records openapi
+
+    Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
+    Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
+  resource: "Tên resource chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
+  id: "Hãy nhập ID bản ghi là số nguyên hoặc UUID."
+  pagination: "Dùng số nguyên dương cho --page và --per-page."
+  url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
+  token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."
+  locale: "Hãy đặt STATION_LOCALE thành mã ngôn ngữ hợp lệ."
+  mfa: "STATION_MFA_TOKEN chứa mã xác minh phiên không hợp lệ."
+  input_read: "Không thể đọc dữ liệu đầu vào."
+  input_json: "Hãy cung cấp một đối tượng JSON làm dữ liệu đầu vào."
+  connection: "Không thể hoàn tất yêu cầu đến Station."
+  status: "Station đã từ chối yêu cầu."
+  response_json: "Station không trả về JSON."
+  output: "Không thể ghi phản hồi API ra đầu ra chuẩn."
+
+mcp:
+  usage: "Chạy cargo station mcp để dùng REST API của Station qua MCP stdio. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  stream: "Không thể chạy phiên MCP của Station."
+  instructions: "Dùng station_openapi để xem resource, trường và yêu cầu ghi. Station áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
+  contract: "Station không trả về tài liệu OpenAPI có đường dẫn resource."
+  tool: "Không tìm thấy công cụ MCP của Station."
+  arguments: "Hãy cung cấp tham số phù hợp với schema của công cụ Station."
+  station_openapi: "Xem các thao tác REST và trường mà thông tin xác thực này có quyền truy cập."
+  station_list_records: "Đọc một trang bản ghi trong resource của Station."
+  station_get_record: "Đọc một bản ghi Station theo ID."
+  station_create_record: "Tạo bản ghi Station với các trường có quyền ghi đã cung cấp."
+  station_update_record: "Cập nhật bản ghi Station. Hãy gửi _version từ lần đọc gần nhất trong data khi bật khoá lạc quan."
+  station_delete_record: "Xoá bản ghi Station theo cấu hình thùng rác."
+
+assistant:
+  title: "Trợ lý"
+  question: "Câu hỏi"
+  send: "Gửi"
+  role_user: "Bạn"
+  role_assistant: "Trợ lý"
+  conversation: "Cuộc trò chuyện"
+  disclosure: "Tin nhắn và dữ liệu bản ghi đính kèm được gửi đến nhà cung cấp mô hình do ứng dụng cấu hình."
+  attach_record: "Đính kèm bản ghi %{resource} này"
+  attach_list: "Đính kèm tổng quan %{resource}"
+  waiting: "Đang chờ phản hồi…"
+  no_resources: "Trợ lý cần ít nhất một resource được khai báo."
+  invalid_resource: "Resource %{resource} của trợ lý phải được đăng ký và chỉ khai báo một lần."
+  too_many_fields: "Resource %{resource} của trợ lý chỉ được chia sẻ tối đa 12 trường."
+  invalid_field: "Trường %{field} của resource %{resource} phải hiển thị, không trùng lặp và thuộc kiểu văn bản, số, ngày hoặc lựa chọn."
+  invalid_body: "Hãy gửi tin nhắn dưới dạng đối tượng JSON."
+  invalid_messages: "Hãy gửi từ một đến năm tin nhắn người dùng, xen kẽ các phản hồi trước đó và trong giới hạn độ dài."
+  unavailable: "Trợ lý chưa thể trả lời. Hãy thử lại."
+
+notifications:
+  title: "Thông báo"
+  with_unread: "Thông báo (%{unread} chưa đọc)"
+  refresh: "Làm mới"
+  empty: "Chưa có thông báo."
+  unread: "Chưa đọc"
+  pages: "Các trang thông báo"
+  newer: "Mới hơn"
+  older: "Cũ hơn"
+  open_record: "Mở bản ghi"
+  mark_read: "Đánh dấu đã đọc"
+  level_info: "Thông tin"
+  level_success: "Thành công"
+  level_warning: "Cảnh báo"
+  level_error: "Lỗi"
+  load_failed: "Không thể tải thông báo."
+  read_failed: "Không thể đánh dấu thông báo là đã đọc."
+  invalid_page: "Hãy dùng số nguyên dương cho trang thông báo."
+
+media_library:
+  title: "Thư viện media"
+  file: "Tệp"
+  invalid_resource: "Thư viện media cần resource có danh sách và bảng dữ liệu."
+  missing_permission: "Thư viện media cần quy tắc cấp quyền hoặc vai trò của panel."
+  invalid_file: "Trường media %{field} phải là trường một tệp trên trang danh sách và chi tiết. Hãy dùng quy tắc hiển thị theo người dùng."
+
+kanban:
+  title: "Kanban"
+  unassigned: "Chưa phân loại"
+  empty_column: "Trang này không có bản ghi."
+  move: "Chuyển đến…"
+  move_record: "Chuyển %{record}"
+  drag: "Kéo %{record} sang cột khác"
+  moved: "Đã chuyển bản ghi."
+  move_failed: "Bản ghi chưa được chuyển sang cột đó."
+  invalid_resource: "Kanban cần danh sách resource và không được trùng với chế độ xem tuỳ chỉnh tên kanban."
+  invalid_field: "Trường Kanban %{field} phải hiển thị trong danh sách và là trường lựa chọn hoặc trạng thái có ít nhất hai giá trị cố định."

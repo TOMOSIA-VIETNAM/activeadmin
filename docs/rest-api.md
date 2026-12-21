@@ -82,7 +82,7 @@ station's locale header `X-Locale` to request a configured language.
 
 ## Command-line client
 
-Install the CLI with `cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli`.
+Install the CLI with `cargo install station-admin-cli`.
 Use `cargo station records` from any directory. Set `STATION_URL` to the full
 REST API base URL and supply `STATION_API_TOKEN` through the environment.
 For a tenant station, include `/tenants/{key}` in the base URL. Set

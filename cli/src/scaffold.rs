@@ -121,9 +121,9 @@ pub fn register(station: Station) -> Station {{
 fn messages(locale: &str) -> HashMap<String, String> {
     let language = locale.split(['-', '_', '.']).next().unwrap_or_default();
     let source = if language == "vi" {
-        include_str!("../../locales/vi.yml")
+        include_str!("../locales/vi.yml")
     } else {
-        include_str!("../../locales/en.yml")
+        include_str!("../locales/en.yml")
     };
     // The full catalogs contain nested maps, so deserialize only this section.
     #[derive(serde::Deserialize)]

@@ -5,7 +5,7 @@
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/station-admin station-admin-cli
+cargo install station-admin-cli
 
 cargo station install            # add the panel to the app
 cargo station resource product   # manage a table
@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-station-admin = { git = "https://github.com/tungnt1203/station-admin" }
+station-admin = "0.1"
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with
@@ -109,7 +109,7 @@ in. An app on plain axum leaves Loco out of the build, builds a
 `station::Context` itself and uses `mount_with`:
 
 ```toml
-station-admin = { git = "https://github.com/tungnt1203/station-admin", default-features = false }
+station-admin = { version = "0.1", default-features = false }
 ```
 
 ```rust
