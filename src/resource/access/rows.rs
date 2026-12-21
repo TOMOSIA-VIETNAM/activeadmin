@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::Condition;
 
 use crate::resource::Resource;
@@ -25,7 +25,7 @@ impl From<Condition> for Rows {
 }
 
 type Decide<A> =
-    Arc<dyn Fn(AppContext, String, A) -> Pin<Box<dyn Future<Output = Rows> + Send>> + Send + Sync>;
+    Arc<dyn Fn(Context, String, A) -> Pin<Box<dyn Future<Output = Rows> + Send>> + Send + Sync>;
 
 #[derive(Clone)]
 pub(crate) enum RowRule {
@@ -55,7 +55,7 @@ impl Resource {
     #[must_use]
     pub fn rows<F, Fut, R>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
@@ -71,7 +71,7 @@ impl Resource {
     #[must_use]
     pub fn tenant_rows<F, Fut, R>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
@@ -87,7 +87,7 @@ impl Resource {
     }
 
     /// What user `pid` may reach here.
-    pub(crate) async fn rows_for(&self, ctx: &AppContext, pid: &str, tenant: Option<&str>) -> Rows {
+    pub(crate) async fn rows_for(&self, ctx: &Context, pid: &str, tenant: Option<&str>) -> Rows {
         match (&self.row_rule, tenant) {
             (Some(RowRule::User(rule)), _) => rule(ctx.clone(), pid.to_string(), ()).await,
             (Some(RowRule::Tenant(rule)), Some(key)) => {

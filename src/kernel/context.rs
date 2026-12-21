@@ -8,13 +8,39 @@
 //! Loco that is a `From<&AppContext>` in `adapters::loco`, so
 //! `Station::mount(router, &ctx)` keeps working as it does today.
 //!
-//! Configuration is not here yet; it follows once the callers that read it move.
+//! The one thing it does not carry is the app's sign-in configuration (the JWT
+//! secret). That belongs to the auth port and is still read from the Loco
+//! `AppContext` kept as the host state.
 
 use std::{any::Any, sync::Arc};
 
 use sea_orm::DatabaseConnection;
 
 use super::ports::storage::Storage;
+
+/// Which environment the host app runs in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Environment {
+    /// Local development.
+    Development,
+    /// Live traffic.
+    Production,
+    /// Automated tests.
+    Test,
+    /// Any other name the app uses.
+    Other(String),
+}
+
+impl std::fmt::Display for Environment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Development => f.write_str("development"),
+            Self::Production => f.write_str("production"),
+            Self::Test => f.write_str("test"),
+            Self::Other(name) => f.write_str(name),
+        }
+    }
+}
 
 /// What the panel needs from the app it is mounted in.
 ///
@@ -25,19 +51,27 @@ pub struct Context {
     pub db: DatabaseConnection,
     /// Where uploaded files live.
     pub storage: Storage,
+    /// Which environment the app runs in.
+    pub environment: Environment,
     host: Arc<dyn Any + Send + Sync>,
 }
 
 impl Context {
-    /// Builds a context from a connection, file storage and the host app's own
-    /// state.
+    /// Builds a context from a connection, file storage, the environment and the
+    /// host app's own state.
     ///
     /// `host` is kept so callbacks can get the full host state back with
     /// [`Context::host`]; pass `()` when there is none.
-    pub fn new<H: Any + Send + Sync>(db: DatabaseConnection, storage: Storage, host: H) -> Self {
+    pub fn new<H: Any + Send + Sync>(
+        db: DatabaseConnection,
+        storage: Storage,
+        environment: Environment,
+        host: H,
+    ) -> Self {
         Self {
             db,
             storage,
+            environment,
             host: Arc::new(host),
         }
     }

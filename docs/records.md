@@ -166,7 +166,7 @@ That creates an `admin_changes` table and adds it to your panel:
 ```rust
 Station::new("My App")
     .history::<admin_changes::Entity, admin_changes::ActiveModel>()
-    .user_name(user_name) // async fn(AppContext, user_pid: String) -> Option<String>
+    .user_name(user_name) // async fn(Context, user_pid: String) -> Option<String>
 ```
 
 `user_name` also supplies the fallback name for the signed-in user's

@@ -11,6 +11,7 @@ use std::{
 };
 
 use crate::resource::MAX_PER_PAGE;
+use crate::Context;
 use loco_rs::{app::AppContext, Error, Result};
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
@@ -22,7 +23,7 @@ use crate::{
 };
 
 type Authorize =
-    Box<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+    Box<dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
 pub(crate) const DEFAULT_PATH: &str = "/admin";
 
@@ -738,7 +739,7 @@ impl Station {
     #[must_use]
     pub fn audit_log<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.audit_log = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
@@ -749,7 +750,7 @@ impl Station {
         self.audit_log.is_some()
     }
 
-    pub(crate) async fn shows_audit_log(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn shows_audit_log(&self, ctx: &Context, pid: &str) -> bool {
         match &self.audit_log {
             Some(check) => check(ctx.clone(), pid.to_string()).await,
             None => false,
@@ -804,7 +805,7 @@ impl Station {
     #[must_use]
     pub fn user_name<F, Fut>(mut self, name: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Option<String>> + Send + 'static,
     {
         self.user_name = Some(Box::new(move |ctx, pid| Box::pin(name(ctx, pid))));
@@ -815,7 +816,7 @@ impl Station {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.authorize = Box::new(move |ctx, pid| Box::pin(check(ctx, pid)));
@@ -827,7 +828,7 @@ impl Station {
     #[must_use]
     pub fn status_page<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.status_page = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
@@ -836,7 +837,7 @@ impl Station {
 
     pub(crate) async fn shows_status(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         pid: &str,
         role: Option<crate::StaffRole>,
     ) -> bool {
@@ -860,9 +861,10 @@ impl Station {
     /// ```
     pub async fn delete_unused_uploads(
         &self,
-        ctx: &AppContext,
+        ctx: impl Into<Context>,
         older_than: Duration,
     ) -> Result<usize> {
+        let ctx = &ctx.into();
         let Some(cutoff) = SystemTime::now().checked_sub(older_than) else {
             return Ok(0);
         };
@@ -881,7 +883,7 @@ impl Station {
 
     async fn sweep_uploads(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         tenant: Option<&str>,
         cutoff: SystemTime,
     ) -> Result<usize> {
@@ -991,7 +993,7 @@ impl Station {
         self.appearance
             .check()
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
-        let editor_links = self.editor_links(&ctx.environment)?;
+        let editor_links = self.editor_links(&Context::from(ctx).environment)?;
         let repos: Vec<_> = self
             .resources
             .iter()

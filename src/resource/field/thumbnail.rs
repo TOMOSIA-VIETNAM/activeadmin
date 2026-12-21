@@ -8,8 +8,8 @@
 
 use std::{io::Cursor, path::Path};
 
+use crate::Context;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
-use loco_rs::app::AppContext;
 use tokio::sync::Semaphore;
 
 const FOLDER: &str = "station-thumbnails/";
@@ -54,9 +54,9 @@ fn scaled(content: &[u8]) -> Option<Vec<u8>> {
 
 /// The thumbnail of the upload at `path`, made now if there is none yet.
 /// `None` when the file isn't a picture that can be scaled.
-pub(crate) async fn of(ctx: &AppContext, path: &str) -> Option<Vec<u8>> {
+pub(crate) async fn of(ctx: &Context, path: &str) -> Option<Vec<u8>> {
     let kept = kept_at(path);
-    if let Ok(thumbnail) = ctx.storage.download::<Vec<u8>>(Path::new(&kept)).await {
+    if let Ok(thumbnail) = ctx.storage.download(Path::new(&kept)).await {
         return Some(thumbnail);
     }
     let _turn = MAKING.acquire().await.ok()?;
@@ -75,7 +75,7 @@ pub(crate) async fn of(ctx: &AppContext, path: &str) -> Option<Vec<u8>> {
 }
 
 /// Delete the thumbnail of `path`, if one was ever made.
-pub(crate) async fn forget(ctx: &AppContext, path: &str) {
+pub(crate) async fn forget(ctx: &Context, path: &str) {
     let _ = ctx.storage.delete(Path::new(&kept_at(path))).await;
 }
 

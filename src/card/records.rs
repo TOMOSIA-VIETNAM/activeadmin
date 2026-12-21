@@ -1,13 +1,13 @@
 use std::{collections::HashSet, future::Future, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{Boxed, Card, Source};
 use crate::{resource::MAX_PER_PAGE, Density, Id, Kind, Resource};
 
-type TableLoad = dyn Fn(AppContext) -> Boxed<Result<Vec<CardRow>, String>> + Send + Sync;
+type TableLoad = dyn Fn(Context) -> Boxed<Result<Vec<CardRow>, String>> + Send + Sync;
 
 #[derive(Clone)]
 pub(crate) struct TableCard {
@@ -50,7 +50,7 @@ impl Card {
     /// translations and a label. Cells follow the order of the headers.
     pub fn table<F, Fut>(key: &str, label: &str, headers: &[(&str, &str)], load: F) -> Self
     where
-        F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+        F: Fn(Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Vec<CardRow>, String>> + Send + 'static,
     {
         Self::new(

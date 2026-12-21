@@ -24,7 +24,7 @@ pub(crate) use save::MoveRecords;
 
 use std::{borrow::Cow, collections::HashSet};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::DbErr;
 use serde_json::{Map, Value};
 
@@ -39,7 +39,7 @@ use crate::{
 
 /// Someone the panel has let in, and what they may do.
 pub(crate) struct Actor<'a> {
-    pub ctx: &'a AppContext,
+    pub ctx: &'a Context,
     pub station: &'a Station,
     pub pid: &'a str,
     pub tenant: Option<&'a str>,

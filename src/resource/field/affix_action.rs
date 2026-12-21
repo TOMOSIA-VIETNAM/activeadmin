@@ -2,7 +2,7 @@
 
 use std::{fmt, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -14,7 +14,7 @@ type Run = dyn Fn(FieldActionContext) -> Pin<Box<dyn Future<Output = Result<Valu
 
 /// What the app's code gets when someone presses a field's button.
 pub struct FieldActionContext {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// Who pressed it.
     pub user_pid: String,
     /// What the form holds now, by field key. Only declared, editable fields.

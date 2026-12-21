@@ -2,6 +2,7 @@
 
 use std::{future::Future, pin::Pin};
 
+use crate::Context;
 use axum::http::HeaderMap;
 use loco_rs::{app::AppContext, Error, Result};
 
@@ -32,7 +33,7 @@ impl From<String> for Identity {
 }
 
 pub(crate) type Authenticate = Box<
-    dyn Fn(AppContext, HeaderMap) -> Pin<Box<dyn Future<Output = Option<Identity>> + Send>>
+    dyn Fn(Context, HeaderMap) -> Pin<Box<dyn Future<Output = Option<Identity>> + Send>>
         + Send
         + Sync,
 >;
@@ -49,7 +50,7 @@ impl Station {
     #[must_use]
     pub fn authenticate<F, Fut, I>(mut self, authenticate: F) -> Self
     where
-        F: Fn(AppContext, HeaderMap) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, HeaderMap) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Option<I>> + Send + 'static,
         I: Into<Identity>,
     {

@@ -2,11 +2,11 @@
 
 use std::{borrow::Cow, fmt, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::resource::{Field, Resource};
 
-type Check = dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync;
+type Check = dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync;
 
 /// The app's yes or no about one user.
 #[derive(Clone)]
@@ -15,13 +15,13 @@ pub(crate) struct Gate(Arc<Check>);
 impl Gate {
     pub(crate) fn new<F, Fut>(check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         Self(Arc::new(move |ctx, pid| Box::pin(check(ctx, pid))))
     }
 
-    pub(crate) async fn passes(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn passes(&self, ctx: &Context, pid: &str) -> bool {
         (self.0)(ctx.clone(), pid.to_string()).await
     }
 }
@@ -43,7 +43,7 @@ impl Field {
     #[must_use]
     pub fn visible_if<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.see = Some(Gate::new(check));
@@ -59,7 +59,7 @@ impl Field {
     #[must_use]
     pub fn editable_if<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.edit = Some(Gate::new(check));
@@ -74,7 +74,7 @@ impl Resource {
     ///
     /// Use it for what the user reads and sends. Whatever must cover every
     /// column, such as cleaning up after a delete, needs the resource itself.
-    pub(crate) async fn for_user(&self, ctx: &AppContext, pid: &str) -> Cow<'_, Resource> {
+    pub(crate) async fn for_user(&self, ctx: &Context, pid: &str) -> Cow<'_, Resource> {
         let mut asked = self.actions.iter().flat_map(|a| &a.fields);
         if self
             .fields

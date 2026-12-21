@@ -6,7 +6,7 @@
 
 use std::{borrow::Cow, collections::HashSet, fmt, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serializer;
 use serde_json::Value;
 
@@ -66,7 +66,7 @@ impl Source {
     /// value is what choosing nothing sends.
     pub(crate) async fn offered(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         pid: &str,
         record: Option<Value>,
     ) -> Vec<Choice> {
@@ -150,12 +150,7 @@ impl Field {
     }
 
     /// Ask the app for this field's choices, as user `pid` gets them.
-    pub(crate) async fn fill_choices(
-        &mut self,
-        ctx: &AppContext,
-        pid: &str,
-        record: Option<Value>,
-    ) {
+    pub(crate) async fn fill_choices(&mut self, ctx: &Context, pid: &str, record: Option<Value>) {
         let Some(source) = self.source.clone() else {
             return;
         };

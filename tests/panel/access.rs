@@ -1,8 +1,8 @@
 //! Who gets into the panel, and what each resource lets them do.
 
 use axum::{body::Body, http::Request, http::StatusCode, Router};
-use loco_rs::app::AppContext;
 use serde_json::{json, Value};
+use station::Context;
 use station::{Action, Station};
 use tower::ServiceExt;
 
@@ -48,7 +48,7 @@ async fn nobody_gets_in_without_an_authorize_rule() {
 /// `categories` allow.
 async fn app_with_rules(products: &'static [Action], categories: &'static [Action]) -> App {
     let rule = |allowed: &'static [Action]| {
-        move |_: AppContext, pid: String, action: Action| async move {
+        move |_: Context, pid: String, action: Action| async move {
             pid == "admin" || allowed.contains(&action)
         }
     };

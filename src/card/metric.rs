@@ -1,12 +1,12 @@
 use std::{future::Future, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 use serde_json::{json, Value};
 
 use super::{Boxed, Card};
 
-type Previous = dyn Fn(AppContext) -> Boxed<Result<f64, String>> + Send + Sync;
+type Previous = dyn Fn(Context) -> Boxed<Result<f64, String>> + Send + Sync;
 
 /// Locale-aware number formatting for a value card.
 #[derive(Clone, Copy, Serialize)]
@@ -52,7 +52,7 @@ impl Card {
     #[must_use]
     pub fn trend<F, Fut>(mut self, previous: F) -> Self
     where
-        F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+        F: Fn(Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<f64, String>> + Send + 'static,
     {
         self.metric.get_or_insert_default().previous =
@@ -72,7 +72,7 @@ impl MetricOptions {
         Ok(())
     }
 
-    pub(crate) async fn data(&self, ctx: AppContext, value: Value) -> Result<Value, String> {
+    pub(crate) async fn data(&self, ctx: Context, value: Value) -> Result<Value, String> {
         let number = value.as_f64();
         if (self.format.is_some() || self.previous.is_some()) && number.is_none() {
             return Err("a formatted or compared metric needs a numeric value".into());

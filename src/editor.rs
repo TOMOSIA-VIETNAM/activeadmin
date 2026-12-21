@@ -5,7 +5,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use loco_rs::{environment::Environment, Error, Result};
+use crate::Environment;
+use loco_rs::{Error, Result};
 use url::Url;
 
 use crate::{Resource, Station};

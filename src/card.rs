@@ -8,7 +8,7 @@ mod resource;
 
 use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -23,9 +23,9 @@ pub(crate) use records::{ListCard, TableCard};
 pub use resource::ResourceCardContext;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type ValueLoad = dyn Fn(AppContext) -> Boxed<Result<Value, String>> + Send + Sync;
+type ValueLoad = dyn Fn(Context) -> Boxed<Result<Value, String>> + Send + Sync;
 type BarsLoad = dyn Fn(DashboardCardContext) -> Boxed<Result<Vec<Bar>, String>> + Send + Sync;
-type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 #[derive(Clone)]
 pub(crate) enum Source {
@@ -78,7 +78,7 @@ impl Card {
     /// couldn't load.
     pub fn value<F, Fut, V>(key: &str, label: &str, load: F) -> Self
     where
-        F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+        F: Fn(Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<V, String>> + Send + 'static,
         V: Into<Value>,
     {
@@ -101,7 +101,7 @@ impl Card {
     /// ```
     pub fn bars<F, Fut>(key: &str, label: &str, load: F) -> Self
     where
-        F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+        F: Fn(Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Vec<(String, f64)>, String>> + Send + 'static,
     {
         Self::bars_from(key, label, move |ctx| load(ctx.app))
@@ -198,14 +198,14 @@ impl Card {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
         self
     }
 
-    pub(crate) async fn visible_to(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
             Some(rule) => rule(ctx.clone(), pid.to_string()).await,
             None => true,

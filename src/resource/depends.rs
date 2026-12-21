@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::{Map, Value};
 
 use crate::{
@@ -173,7 +173,7 @@ impl Resource {
     /// blank.
     pub(crate) async fn unoffered(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         pid: &str,
         saving: Choices<'_>,
         messages: &Messages,

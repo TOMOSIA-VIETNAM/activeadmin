@@ -18,7 +18,7 @@ use crate::{
 /// What the app's JWT secret signs the proof with.
 fn key(state: &StationState) -> String {
     state
-        .identity
+        .app
         .config
         .get_jwt_config()
         .map(|c| c.secret.clone())

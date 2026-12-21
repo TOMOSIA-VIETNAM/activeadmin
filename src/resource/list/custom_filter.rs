@@ -2,7 +2,7 @@
 
 use std::{future::Future, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::Condition;
 
 use crate::resource::{access::Gate, field::Source, Choice, Choosing, Resource};
@@ -138,7 +138,7 @@ impl CustomFilter {
     #[must_use]
     pub fn visible_if<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.see = Some(Gate::new(check));
@@ -256,7 +256,7 @@ impl CustomFilter {
     }
 
     /// Ask the app for the choices, as user `pid` gets them.
-    pub(crate) async fn fill_choices(&mut self, ctx: &AppContext, pid: &str) {
+    pub(crate) async fn fill_choices(&mut self, ctx: &Context, pid: &str) {
         if let Some(source) = &self.source {
             self.choices = Some(source.offered(ctx, pid, None).await);
         }

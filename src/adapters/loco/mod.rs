@@ -9,15 +9,18 @@ use std::{path::Path, sync::Arc};
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use loco_rs::{app::AppContext, storage};
+use loco_rs::{app::AppContext, config::StorageConfig, environment, storage};
 
 use crate::kernel::{
-    context::Context,
-    ports::storage::{Storage, StorageDriver, StorageError, StoredFile},
+    context::{Context, Environment},
+    ports::storage::{Storage, StorageDriver, StorageError, StorageKind, StoredFile},
 };
 
 /// Loco's storage, as the panel's [`StorageDriver`].
-struct LocoStorage(Arc<storage::Storage>);
+struct LocoStorage {
+    store: Arc<storage::Storage>,
+    kind: StorageKind,
+}
 
 fn failed(error: storage::StorageError) -> StorageError {
     StorageError::new(error.to_string())
@@ -25,20 +28,24 @@ fn failed(error: storage::StorageError) -> StorageError {
 
 #[async_trait]
 impl StorageDriver for LocoStorage {
+    fn kind(&self) -> StorageKind {
+        self.kind
+    }
+
     async fn upload(&self, path: &Path, content: &Bytes) -> Result<(), StorageError> {
-        self.0.upload(path, content).await.map_err(failed)
+        self.store.upload(path, content).await.map_err(failed)
     }
 
     async fn download(&self, path: &Path) -> Result<Vec<u8>, StorageError> {
-        self.0.download::<Vec<u8>>(path).await.map_err(failed)
+        self.store.download::<Vec<u8>>(path).await.map_err(failed)
     }
 
     async fn delete(&self, path: &Path) -> Result<(), StorageError> {
-        self.0.delete(path).await.map_err(failed)
+        self.store.delete(path).await.map_err(failed)
     }
 
     async fn list(&self, path: &Path, recursive: bool) -> Result<Vec<StoredFile>, StorageError> {
-        let entries = self.0.list(path, recursive).await.map_err(failed)?;
+        let entries = self.store.list(path, recursive).await.map_err(failed)?;
         Ok(entries
             .into_iter()
             .map(|entry| StoredFile {
@@ -54,8 +61,24 @@ impl From<&AppContext> for Context {
     /// The database and storage come from the app; the `AppContext` itself is
     /// kept as the host state, so `ctx.host::<AppContext>()` returns it.
     fn from(app: &AppContext) -> Self {
-        let storage = Storage::new(LocoStorage(app.storage.clone()));
-        Context::new(app.db.clone(), storage, app.clone())
+        let kind = match app.config.storage {
+            StorageConfig::Null => StorageKind::Unconfigured,
+            StorageConfig::Local(_) => StorageKind::Local,
+            _ => StorageKind::External,
+        };
+        let store = app.storage.clone();
+        let environment = match &app.environment {
+            environment::Environment::Development => Environment::Development,
+            environment::Environment::Production => Environment::Production,
+            environment::Environment::Test => Environment::Test,
+            environment::Environment::Any(name) => Environment::Other(name.clone()),
+        };
+        Context::new(
+            app.db.clone(),
+            Storage::new(LocoStorage { store, kind }),
+            environment,
+            app.clone(),
+        )
     }
 }
 

@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::Card;
 
@@ -12,7 +12,7 @@ pub(crate) use controls::Control;
 pub use controls::DashboardControls;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 /// A dashboard of its own: a route, a menu entry and the cards on it.
 ///
@@ -146,14 +146,14 @@ impl Dashboard {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
         self
     }
 
-    pub(crate) async fn visible_to(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
             Some(rule) => rule(ctx.clone(), pid.to_string()).await,
             None => true,

@@ -2,13 +2,13 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::{json, Value};
 
 use crate::resource::Tone;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 type Applies = dyn Fn(&Value) -> bool + Send + Sync;
 
 /// A box of words above a list, a record, or every page. Its words are yours,
@@ -81,7 +81,7 @@ impl Callout {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
@@ -105,7 +105,7 @@ impl Callout {
         self.applies.as_ref().is_none_or(|applies| applies(record))
     }
 
-    pub(crate) async fn visible_to(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
             Some(rule) => rule(ctx.clone(), pid.to_string()).await,
             None => true,
@@ -166,7 +166,7 @@ impl Callout {
 }
 
 /// Of these, the ones this user may see, as the interface takes them.
-pub(crate) async fn visible(all: &[Callout], ctx: &AppContext, pid: &str) -> Vec<Value> {
+pub(crate) async fn visible(all: &[Callout], ctx: &Context, pid: &str) -> Vec<Value> {
     let mut seen = Vec::new();
     for callout in all {
         if callout.visible_to(ctx, pid).await {

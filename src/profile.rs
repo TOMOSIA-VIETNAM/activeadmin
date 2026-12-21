@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 
 use crate::{Field, Station};
@@ -47,9 +47,8 @@ pub enum StaffRole {
     Developer,
 }
 
-type Lookup<T> = Box<
-    dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = Option<T>> + Send>> + Send + Sync,
->;
+type Lookup<T> =
+    Box<dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Option<T>> + Send>> + Send + Sync>;
 
 pub(crate) type ProfileLookup = Lookup<Profile>;
 pub(crate) type StaffLookup = Lookup<StaffRole>;
@@ -60,7 +59,7 @@ impl Station {
     #[must_use]
     pub fn user_profile<F, Fut>(mut self, lookup: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Option<Profile>> + Send + 'static,
     {
         self.user_profile = Some(Box::new(move |ctx, pid| Box::pin(lookup(ctx, pid))));
@@ -73,14 +72,14 @@ impl Station {
     #[must_use]
     pub fn staff_role<F, Fut>(mut self, lookup: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Option<StaffRole>> + Send + 'static,
     {
         self.staff_role = Some(Box::new(move |ctx, pid| Box::pin(lookup(ctx, pid))));
         self
     }
 
-    pub(crate) async fn staff_role_of(&self, ctx: &AppContext, pid: &str) -> Option<StaffRole> {
+    pub(crate) async fn staff_role_of(&self, ctx: &Context, pid: &str) -> Option<StaffRole> {
         (self.staff_role.as_ref()?)(ctx.clone(), pid.to_string()).await
     }
 }

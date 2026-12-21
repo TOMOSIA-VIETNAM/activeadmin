@@ -36,6 +36,7 @@ mod views;
 
 use std::{collections::HashMap, sync::Arc};
 
+use crate::Context;
 use axum::{
     extract::{DefaultBodyLimit, FromRef},
     middleware,
@@ -49,8 +50,11 @@ use crate::{resource::MAX_BYTES, Density, Station};
 
 #[derive(Clone)]
 struct StationState {
-    ctx: AppContext,
-    identity: AppContext,
+    ctx: Context,
+    identity: Context,
+    // Loco's own context, for its JWT extractor and the JWT secret. It goes
+    // away with the auth port.
+    app: AppContext,
     tenant: Option<String>,
     station: Arc<Station>,
     editor_links: Arc<HashMap<String, String>>,
@@ -77,12 +81,12 @@ impl StationState {
 // Lets Loco's `JWT` extractor read its config from our state.
 impl FromRef<StationState> for AppContext {
     fn from_ref(state: &StationState) -> Self {
-        state.identity.clone()
+        state.app.clone()
     }
 }
 
 pub(crate) fn router(
-    ctx: AppContext,
+    app: AppContext,
     station: Station,
     density: Density,
     editor_links: HashMap<String, String>,
@@ -113,8 +117,9 @@ pub(crate) fn router(
         .saturating_add(2 * 1024 * 1024);
     let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
     let state = StationState {
-        identity: ctx.clone(),
-        ctx,
+        ctx: Context::from(&app),
+        identity: Context::from(&app),
+        app,
         tenant: None,
         station: Arc::new(station),
         editor_links: Arc::new(editor_links),

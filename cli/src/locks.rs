@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn adds_locks_to_the_installed_station() {
-        let admin = "use loco_rs::app::AppContext;\n\nuse crate::models::users;\n\n\
+        let admin = "use station::{Context, Station};\n\nuse crate::models::users;\n\n\
                      pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();

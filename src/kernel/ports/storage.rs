@@ -44,9 +44,24 @@ pub struct StoredFile {
     pub last_modified: Option<DateTime<Utc>>,
 }
 
+/// What kind of storage the app has, so the status page can say when files
+/// would go somewhere that is not meant to keep them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StorageKind {
+    /// None was configured; the host falls back to a default.
+    Unconfigured,
+    /// A folder on the machine the app runs on.
+    Local,
+    /// A service such as S3, outside the machine.
+    External,
+}
+
 /// What a host app provides so the panel can keep files.
 #[async_trait]
 pub trait StorageDriver: Send + Sync {
+    /// What kind of storage this is.
+    fn kind(&self) -> StorageKind;
+
     /// Writes `content` at `path`, replacing what is there.
     async fn upload(&self, path: &Path, content: &Bytes) -> Result<(), StorageError>;
 
@@ -65,6 +80,11 @@ pub trait StorageDriver: Send + Sync {
 pub struct Storage(Arc<dyn StorageDriver>);
 
 impl Storage {
+    /// What kind of storage this is.
+    pub fn kind(&self) -> StorageKind {
+        self.0.kind()
+    }
+
     /// Wraps a driver.
     pub fn new(driver: impl StorageDriver + 'static) -> Self {
         Self(Arc::new(driver))

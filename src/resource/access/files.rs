@@ -2,7 +2,7 @@
 
 use std::{fmt, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 
 use crate::resource::Field;
@@ -19,16 +19,15 @@ pub enum FileAction {
     Delete,
 }
 
-type Check = dyn Fn(AppContext, String, FileAction) -> Pin<Box<dyn Future<Output = bool> + Send>>
-    + Send
-    + Sync;
+type Check =
+    dyn Fn(Context, String, FileAction) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync;
 
 #[derive(Clone)]
 pub(crate) struct FileRule(Arc<Check>);
 
 impl FileRule {
     /// What this user may not do.
-    pub(crate) async fn denied(&self, ctx: &AppContext, pid: &str) -> Vec<FileAction> {
+    pub(crate) async fn denied(&self, ctx: &Context, pid: &str) -> Vec<FileAction> {
         let mut denied = Vec::new();
         for action in [FileAction::Upload, FileAction::Download, FileAction::Delete] {
             if !(self.0)(ctx.clone(), pid.to_string(), action).await {
@@ -58,7 +57,7 @@ impl Field {
     #[must_use]
     pub fn authorize_files<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String, FileAction) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String, FileAction) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.file_rule = Some(FileRule(Arc::new(move |ctx, pid, action| {

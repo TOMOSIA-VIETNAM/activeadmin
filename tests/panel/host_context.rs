@@ -5,7 +5,7 @@ use std::path::Path;
 
 use loco_rs::app::AppContext;
 use sea_orm::ConnectionTrait;
-use station::{Context, StorageError};
+use station::{Context, Environment, StorageError, StorageKind};
 
 use crate::support::context;
 
@@ -29,7 +29,12 @@ async fn host_is_none_for_another_type() {
 #[tokio::test]
 async fn a_context_without_a_host_app_holds_the_unit_value() {
     let app = context().await;
-    let ctx = Context::new(app.db.clone(), Context::from(&app).storage, ());
+    let ctx = Context::new(
+        app.db.clone(),
+        Context::from(&app).storage,
+        Environment::Test,
+        (),
+    );
 
     assert!(ctx.host::<()>().is_some());
     assert!(ctx.host::<AppContext>().is_none());
@@ -58,4 +63,14 @@ async fn files_round_trip_through_the_storage_of_the_app() {
     ctx.storage.delete(path).await.expect("delete");
     let gone: Result<_, StorageError> = ctx.storage.download(path).await;
     assert!(gone.is_err());
+}
+
+#[tokio::test]
+async fn the_environment_and_storage_kind_follow_the_app() {
+    let app = context().await;
+    let ctx = Context::from(&app);
+
+    assert_eq!(ctx.environment.to_string(), app.environment.to_string());
+    assert_eq!(ctx.environment, Environment::Test);
+    assert_eq!(ctx.storage.kind(), StorageKind::Unconfigured);
 }
