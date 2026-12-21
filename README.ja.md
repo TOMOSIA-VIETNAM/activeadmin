@@ -6,6 +6,14 @@ Loco 向けの宣言的な管理画面ライブラリです。Rails の Avo の�
 
 > 詳細なドキュメント(`docs/`)は現在英語のみです。リンク先は英語のページになります。
 
+![指標カードとグラフを並べたダッシュボード](docs/images/dashboard.jpg)
+
+| 一覧 | レコード |
+|---|---|
+| ![タブ、検索、フィルター、列の集計を備えた商品一覧](docs/images/list.jpg) | ![セクションとサイドパネルを備えた商品のレコードページ](docs/images/record.jpg) |
+
+> スクリーンショットは英語表示です。
+
 ## 主な機能
 
 - 一覧: 検索([関連レコードの名前での検索](docs/lists.md#search-everything)を含む)、フィルター、[ユーザーが追加する条件](docs/lists.md#conditions-a-person-adds)、[選択肢ごとの件数表示](docs/lists.md#how-many-each-choice-matches)、スコープ、並べ替え、自動更新、その場での編集
