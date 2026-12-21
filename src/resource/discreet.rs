@@ -79,7 +79,7 @@ fn linkable(link: &str) -> bool {
     if link.contains('\\') || link.bytes().any(|byte| byte.is_ascii_control()) {
         return false;
     }
-    let Ok(uri) = link.parse::<axum::http::Uri>() else {
+    let Ok(uri) = link.parse::<http::Uri>() else {
         return false;
     };
     if let Some(authority) = uri.authority() {
