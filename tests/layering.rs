@@ -1,8 +1,8 @@
 //! Keeps the layering honest.
 //!
 //! Everything in `src/` is the core, except the adapters: `src/adapters` (the
-//! HTTP handlers, built on axum, and the Loco integration) and `src/testing.rs`
-//! (the Loco test harness). The core may not name axum, Loco or an adapter, which is what lets
+//! HTTP handlers, built on axum, and the Loco integration with its test
+//! harness). The core may not name axum, Loco or an adapter, which is what lets
 //! it build without Loco, and later become a crate of its own. See
 //! `src/kernel/mod.rs`.
 
@@ -12,10 +12,14 @@ use std::{
 };
 
 /// Where the web framework and the host app are allowed.
-const ADAPTERS: &[&str] = &["src/adapters", "src/testing.rs"];
+const ADAPTERS: &[&str] = &["src/adapters"];
 
 /// What the core may not name.
 const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::"];
+
+/// The one place the core's root may name an adapter: re-exporting the
+/// public `station::testing` from where it now lives.
+const PUBLIC_REEXPORTS: &[&str] = &["pub use adapters::loco::testing;"];
 
 /// The name the panel logs under, which has to say `loco_rs` because Loco's
 /// default log filter hides every other target. It is a string, not a use.
@@ -78,6 +82,9 @@ fn the_core_names_no_web_framework_host_app_or_adapter() {
     for file in core {
         let source = fs::read_to_string(root.join(file)).unwrap();
         for (line, text) in violations(&source) {
+            if file == Path::new("src/lib.rs") && PUBLIC_REEXPORTS.contains(&text.as_str()) {
+                continue;
+            }
             found.push(format!("{}:{line}: `{text}`", file.display()));
         }
     }

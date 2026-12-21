@@ -3,9 +3,8 @@
 //! The core is what an admin panel *is*, independent of the web framework and
 //! the host app it runs in: resources, fields, actions, filters, menus,
 //! dashboards and cards, plus the rules for permissions, validation, history
-//! and i18n. It is every file in `src/` except the adapters (`adapters/` and
-//! `testing.rs`). This module holds the few pieces the core
-//! and the adapters meet at: the [`context`] a host hands over, the [`error`]
+//! and i18n. It is every file in `src/` except `adapters/`. This module holds the few
+//! pieces the core and the adapters meet at: the [`context`] a host hands over, the [`error`]
 //! of setting the panel up, and the [`ports`] a host fills in.
 //!
 //! # Dependency rule
