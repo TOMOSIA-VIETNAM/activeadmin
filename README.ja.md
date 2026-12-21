@@ -2,9 +2,7 @@
 
 [English](README.md) | **日本語**
 
-Loco 向けの宣言的な管理画面ライブラリです。Rails の Avo の思想に倣っています。テーブルを Rust で記述するだけで、フロントエンドを書かずに `/admin` に管理画面が用意されます。
-
-> 詳細なドキュメント(`docs/`)は現在英語のみです。リンク先は英語のページになります。
+[Loco](https://loco.rs) 向けの宣言的な管理画面ライブラリです。Rails の Avo の思想に倣っています。テーブルを Rust で記述するだけで、フロントエンドを書かずに `/admin` に管理画面が用意されます。
 
 ![指標カードとグラフを並べたダッシュボード](docs/images/dashboard.jpg)
 
@@ -12,39 +10,7 @@ Loco 向けの宣言的な管理画面ライブラリです。Rails の Avo の�
 |---|---|
 | ![タブ、検索、フィルター、列の集計を備えた商品一覧](docs/images/list.jpg) | ![セクションとサイドパネルを備えた商品のレコードページ](docs/images/record.jpg) |
 
-> スクリーンショットは英語表示です。
-
-## 主な機能
-
-- 一覧: 検索([関連レコードの名前での検索](docs/lists.md#search-everything)を含む)、フィルター、[ユーザーが追加する条件](docs/lists.md#conditions-a-person-adds)、[選択肢ごとの件数表示](docs/lists.md#how-many-each-choice-matches)、スコープ、並べ替え、自動更新、その場での編集
-  - [列の集計](docs/lists.md#column-summaries)、[値の分布](docs/lists.md#column-distributions)
-  - CSV / XLSX / JSON への[エクスポート](docs/lists.md#export)
-  - [列の配置](docs/lists.md#column-alignment-and-attributes)、[スコープごとの列](docs/lists.md#columns-per-scope)
-- 一覧とレコードページでの[フィールド値のコピー](docs/fields.md#copying-a-field-value)
-- [リレーションからのクイック作成](docs/relations.md#quick-creation): フォームから関連レコードを作成して選択
-- [ポリモーフィック参照](docs/relations.md#polymorphic-belongs-to): リソース種別とレコードを選択
-- [has-one パネル](docs/relations.md#has-one): 関連する 1 件のレコードを表示してリンク
-- [フィールドの自動検出](docs/fields.md#discovering-fields): SeaORM のカラム情報からフィールドを宣言
-- [計算値・関連値による並べ替え](docs/fields.md#sorting-by-computed-and-related-values): データベース側で並べ替え
-- [フィールドオプション](docs/fields.md#options-for-booleans-text-dates-and-selects): カレンダー、真偽値、HTML テキスト、enum の選択肢
-- [配列フィールド](docs/fields.md#arrays)、[エリアフィールド](docs/fields.md#areas)(GeoJSON の描画と表示)、[位置情報フィールド](docs/fields.md#locations)(座標の保存と地図表示)
-- [計算されたレコードリンク](docs/fields.md#computed-record-links)、[hidden 入力](docs/fields.md#hidden-inputs)、[フィールド見出し](docs/fields.md#field-headings)
-- [チェックボックスのグループとリスト](docs/fields.md#checkbox-groups-and-lists)(JSON 値用)
-- [国フィールド](docs/fields.md#countries)(ローカライズされた名称と ISO コード)
-- [アバターと Gravatar](docs/fields.md#avatars)、[外部画像フィールド](docs/fields.md#external-images)、[星評価](docs/fields.md#star-ratings)
-- フォーム: バリデーション、[null として保存](docs/fields.md#saving-empty-values-as-null)、[ヒントと自動入力](docs/fields.md#field-hints-and-autofill)、[リアクティブフィールド](docs/fields.md#reacting-to-another-field)、リレーション、ファイルアップロード、リッチテキスト
-- カスタムアクション、複数レコードの一括変更・削除、ゴミ箱、変更履歴
-- リソース・レコード・行・フィールド単位の権限管理
-- レコード、関連レコード、カスタムページのパンくずリスト
-- [管理者向けの設定状況表示](docs/customization.md#configuration-status)
-- ダッシュボード: 期間比較付きの指標、折れ線・面・縦棒・積み上げ・円・ドーナツグラフ、テーブル、リスト
-  - [更新間隔とキャッシュの設定](docs/customization.md#refresh-and-cache-dashboard-cards)
-  - [複数のダッシュボード](docs/customization.md#more-than-one-dashboard)
-  - [最近の操作](docs/customization.md#my-recent-actions)
-  - [リソースページ上の指標カード](docs/customization.md#cards-on-resource-pages)
-  - [リソースページ周辺のスロット](docs/customization.md#slots)
-  - 任意の言語で書けるカスタムページとフィールドコンポーネント
-- 関連リストの[オンデマンド読み込み](docs/relations.md#load-related-lists-on-demand)
+> スクリーンショットは英語表示です。詳細なドキュメント(`docs/`)は現在英語のみで、リンク先は英語のページになります。
 
 ## クイックスタート
 
@@ -65,21 +31,42 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
-一覧では[カラムごとの検索](docs/lists.md#search-individual-columns)も使えます。
-
 `resource` コマンドは `src/models/_entities/` のモデルを読み取り、カラムの型から各フィールドを推測して `src/admin/<table>.rs` を生成します。ラベルやオプションを変えたいときはこのファイルを編集してください。`category_id` をドロップダウンにしたい場合は、先に `category` を追加します。パスワードやトークンなど秘密情報に見えるカラムは除外されます。
 
-CLI を使わずに追加する場合は、[手動でセットアップする](docs/getting-started.md#set-it-up-by-hand)を参照してください。
+CLI を使わずに追加する場合は、[手動でセットアップする](docs/getting-started.md#set-it-up-by-hand)を参照してください。CLI はアクション、フィルター、スコープ、カード、ダッシュボードのグループ、ページも生成できます(例: `cargo stationmaster action publish --resource products`)。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
 
-リソースには説明文を表示したり、[公開ページへのリンク](docs/resources.md#resource-descriptions-and-public-pages)を付けたりできます。
+## できること
 
-アクションの雛形は `cargo stationmaster action publish --resource products` で生成できます。CLI はフィルター、スコープ、カード、ダッシュボードのグループ、ページも生成します。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
+**一覧**
+- 検索([関連レコードの名前](docs/lists.md#search-everything)や[カラムごと](docs/lists.md#search-individual-columns)の検索を含む)、フィルター、[ユーザーが追加する条件](docs/lists.md#conditions-a-person-adds)、スコープ、並べ替え、自動更新、その場での編集
+- [列の集計](docs/lists.md#column-summaries)、[値の分布](docs/lists.md#column-distributions)、CSV / XLSX / JSON への[エクスポート](docs/lists.md#export)
+- テーブル、カード、グリッド、地図のレイアウト、[行の色](docs/lists.md#row-colors)、[レコードのプレビュー](docs/lists.md#record-previews)、[手動の並べ替え](docs/lists.md#manual-record-ordering)
+
+**フォームとフィールド**
+- バリデーション、[null として保存](docs/fields.md#saving-empty-values-as-null)、[ヒントと自動入力](docs/fields.md#field-hints-and-autofill)、[リアクティブフィールド](docs/fields.md#reacting-to-another-field)、ファイルアップロード、リッチテキスト
+- 豊富なフィールド型: 日付、enum、[配列](docs/fields.md#arrays)、[GeoJSON のエリア](docs/fields.md#areas)、[地図上の位置情報](docs/fields.md#locations)、[国](docs/fields.md#countries)、[アバター](docs/fields.md#avatars)、[外部画像](docs/fields.md#external-images)、[星評価](docs/fields.md#star-ratings)など
+- SeaORM のカラム情報からの[フィールド自動検出](docs/fields.md#discovering-fields)、データベース側で行う[計算値・関連値による並べ替え](docs/fields.md#sorting-by-computed-and-related-values)、[値のコピー](docs/fields.md#copying-a-field-value)
+
+**リレーション**
+- `belongs_to`、[ポリモーフィック参照](docs/relations.md#polymorphic-belongs-to)、[has-one パネル](docs/relations.md#has-one)、ネストしたフォーム、多対多テーブル
+- フォームからの関連レコードの[クイック作成](docs/relations.md#quick-creation)、関連リストの[オンデマンド読み込み](docs/relations.md#load-related-lists-on-demand)
+
+**アクションとレコード**
+- カスタムアクション、複数レコードの一括変更・削除、ゴミ箱、変更履歴
+- ID、タイムスタンプ、リンクを表示する[レコード見出しの詳細](docs/resources.md#record-heading-details)、レコードやカスタムページのパンくずリスト
+
+**権限**
+- リソース・レコード・行・フィールド単位で管理でき、[データベースで管理するロール](docs/permissions.md#roles-in-the-database)や[2 段階認証](docs/permissions.md#two-step-sign-in)にも対応
+
+**ダッシュボード**
+- 期間比較付きの指標、折れ線・面・縦棒・積み上げ・円・ドーナツグラフ、テーブル、リスト
+- [更新間隔とキャッシュの設定](docs/customization.md#refresh-and-cache-dashboard-cards)、[複数のダッシュボード](docs/customization.md#more-than-one-dashboard)、[最近の操作](docs/customization.md#my-recent-actions)、[リソースページ上のカード](docs/customization.md#cards-on-resource-pages)
+
+**カスタマイズ**
+- 任意の言語で書けるカスタムページとフィールドコンポーネント、リソースページ周辺の[スロット](docs/customization.md#slots)、[カスタムスタイル](docs/customization.md#custom-styles)、[リソースの説明と公開ページへのリンク](docs/resources.md#resource-descriptions-and-public-pages)
+- 管理者向けの[設定状況ページ](docs/customization.md#configuration-status)と、ラベル・メッセージの翻訳
 
 ## ドキュメント
-
-[レコード見出しの詳細](docs/resources.md#record-heading-details)に、ID、タイムスタンプ、リンクを表示できます。
-
-コーディングエージェント向けには、[API マップ](llms.txt)と [stationmaster-resource スキル](skills/stationmaster-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 | ページ | 内容 |
 |---|---|
@@ -88,17 +75,16 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 | [Fields](docs/fields.md) | フィールドの種類、オプション、バリデーション、計算値 |
 | [Relations](docs/relations.md) | `belongs_to`、ネストしたフォーム、多対多、[関連の権限](docs/relations.md#association-permissions) |
 | [Files and rich text](docs/files-and-rich-text.md) | アップロードと上限、書式付きテキスト、画像 |
-| [Lists and search](docs/lists.md) | 検索、フィルター、スコープ、グリッド、地図、[行の色](docs/lists.md#row-colors)、[プレビュー](docs/lists.md#record-previews)、[手動の並べ替え](docs/lists.md#manual-record-ordering)、エクスポート |
-| [Forms](docs/forms.md) | 保存、保存の確認、複製、初期値、編集の競合 |
+| [Lists and search](docs/lists.md) | 検索、フィルター、スコープ、グリッド、地図、カスタムレイアウト、エクスポート |
+| [Forms](docs/forms.md) | 保存、[保存後の遷移先](docs/forms.md#after-saving)、複製、初期値、編集の競合 |
 | [Actions and bulk changes](docs/actions.md) | [アクションのアイコンとグループ](docs/actions.md#action-icons-and-groups)、[フィードバック](docs/actions.md#action-feedback)、バックグラウンドジョブ、一括変更 |
 | [Hooks, trash and history](docs/records.md) | 変更前後のフック、削除前の依存チェック、削除の取り消し、操作履歴 |
-| [Permissions](docs/permissions.md) | アクセス制御、[データベースで管理するロール](docs/permissions.md#roles-in-the-database)、[2 段階認証](docs/permissions.md#two-step-sign-in)、レコード・フィールドの可視範囲 |
-| [Your own UI](docs/customization.md) | [カードレイアウト](docs/customization.md#card-layout)、カスタムページ、[メニュー](docs/customization.md#menu)、フィールドコンポーネント、[カスタムスタイル](docs/customization.md#custom-styles)、[厳格な CSP](docs/customization.md#a-strict-content-security-policy) |
+| [Permissions](docs/permissions.md) | アクセス制御、レコード・フィールドの可視範囲 |
+| [Your own UI](docs/customization.md) | ダッシュボード、[カードレイアウト](docs/customization.md#card-layout)、カスタムページ、[メニュー](docs/customization.md#menu)、フィールドコンポーネント、[厳格な CSP](docs/customization.md#a-strict-content-security-policy) |
 | [Languages](docs/languages.md) | ラベル、メッセージ、リソースごとの保存・削除通知の翻訳 |
+| [Testing the panel](docs/testing.md) | アクション、一覧、作成リクエストのテストと認証の設定 |
 
-[フォームガイド](docs/forms.md#after-saving)では、保存後の遷移先や連続作成について説明しています。
-
-動作するアプリの例は [loco_admin](https://github.com/TOMOSIA-VIETNAM/loco_admin) を参照してください。
+コーディングエージェント向けには、[API マップ](llms.txt)と [stationmaster-resource スキル](skills/stationmaster-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 ## アクションのテスト
 
@@ -114,8 +100,6 @@ let (status, result) = admin.action("products", "publish", ActionRequest {
 }).await?;
 assert!(status.is_success(), "{result}");
 ```
-
-一覧や作成のリクエスト、アクションの入力、認証の設定については [Testing the panel](docs/testing.md) を参照してください。
 
 ## 開発
 

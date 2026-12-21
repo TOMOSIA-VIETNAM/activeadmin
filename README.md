@@ -2,49 +2,15 @@
 
 **English** | [日本語](README.ja.md)
 
-A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
-tables in Rust and get an admin panel at `/admin`, without writing any frontend.
+A declarative admin panel for [Loco](https://loco.rs), in the spirit of Rails'
+Avo. Describe your tables in Rust and get an admin panel at `/admin`, without
+writing any frontend.
 
 ![A dashboard with metric cards and charts](docs/images/dashboard.jpg)
 
 | Lists | Records |
 |---|---|
 | ![A products list with tabs, search, filters and column summaries](docs/images/list.jpg) | ![A product's record page with sections and a side panel](docs/images/record.jpg) |
-
-- Lists with search, including [a related record's name](docs/lists.md#search-everything), filters, [conditions a person adds](docs/lists.md#conditions-a-person-adds) and [counts beside each choice](docs/lists.md#how-many-each-choice-matches), scopes, sorting, automatic refresh, editing in place
-  with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
-  and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [column alignment](docs/lists.md#column-alignment-and-attributes) and [columns per scope](docs/lists.md#columns-per-scope)
-- [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages
-- [Quick creation from a relation](docs/relations.md#quick-creation) creates and selects related records from a form
-- [Polymorphic references](docs/relations.md#polymorphic-belongs-to) select a resource type and record
-- [Has-one panels](docs/relations.md#has-one) show and link to a single related record
-- [Field discovery](docs/fields.md#discovering-fields) declares fields from SeaORM column metadata
-- [Computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) orders rows in the database
-- [Field options](docs/fields.md#options-for-booleans-text-dates-and-selects) configure calendars, booleans, HTML text, and enum choices
-- [Array fields](docs/fields.md#arrays) display records in paged tables
-- [Area fields](docs/fields.md#areas) draw and display GeoJSON boundaries
-- [Location fields](docs/fields.md#locations) store coordinates and display maps
-- [Computed record links](docs/fields.md#computed-record-links) lead to related records
-- [Hidden inputs](docs/fields.md#hidden-inputs) submit values on create and edit forms
-- [Field headings](docs/fields.md#field-headings) organize forms, record details, and list columns
-- [Checkbox groups and lists](docs/fields.md#checkbox-groups-and-lists) for JSON values
-- [Country fields](docs/fields.md#countries) with localized names and ISO codes
-- [Avatars and Gravatar](docs/fields.md#avatars) from image URLs or email addresses
-- [External image fields](docs/fields.md#external-images) in table and card lists, record pages and forms
-- [Star ratings](docs/fields.md#star-ratings) in lists, record pages and forms
-- Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads and rich text
-- Custom actions, changing or deleting many records at once, trash and history
-- Permissions per resource, per record, per row and per field
-- Breadcrumbs for records, related records and custom pages
-- [Configuration status for maintainers](docs/customization.md#configuration-status)
-- Dashboard metrics with period comparisons, line, area, column, stacked, pie and
-  donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
-  [more than one dashboard](docs/customization.md#more-than-one-dashboard),
-  [recent actions](docs/customization.md#my-recent-actions), [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
-  [slots beside a resource's pages](docs/customization.md#slots),
-  and custom pages and field components in any language
-
-Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand).
 
 ## Quick start
 
@@ -65,30 +31,48 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
-Lists support [search by column](docs/lists.md#search-individual-columns).
-
 `resource` reads the model in `src/models/_entities/` and writes
 `src/admin/<table>.rs`, guessing each field from its column type. Edit that file
 to change labels or options. For a `category_id` dropdown, add `category`
 first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
+The CLI also generates actions, filters, scopes, cards, dashboard groups and
+pages, for example `cargo stationmaster action publish --resource products`.
+See [CLI generators](docs/generators.md) for registration examples.
 
-Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
+## What you get
 
-Use `cargo stationmaster action publish --resource products` to scaffold
-an action. The CLI also generates filters, scopes, cards, dashboard groups
-and pages. See [CLI generators](docs/generators.md) for registration examples.
+**Lists**
+- Search (including [a related record's name](docs/lists.md#search-everything) and [individual columns](docs/lists.md#search-individual-columns)), filters, [conditions a person adds](docs/lists.md#conditions-a-person-adds), scopes, sorting, automatic refresh and editing in place
+- [Column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions) and [export](docs/lists.md#export) as CSV, XLSX or JSON
+- Table, card, grid and map layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews) and [manual ordering](docs/lists.md#manual-record-ordering)
+
+**Forms and fields**
+- Validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), file uploads and rich text
+- Many field types: dates, enums, [arrays](docs/fields.md#arrays), [GeoJSON areas](docs/fields.md#areas), [locations on a map](docs/fields.md#locations), [countries](docs/fields.md#countries), [avatars](docs/fields.md#avatars), [external images](docs/fields.md#external-images), [star ratings](docs/fields.md#star-ratings) and more
+- [Field discovery](docs/fields.md#discovering-fields) from SeaORM column metadata, [computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) done in the database, and [copyable values](docs/fields.md#copying-a-field-value)
+
+**Relations**
+- `belongs_to`, [polymorphic references](docs/relations.md#polymorphic-belongs-to), [has-one panels](docs/relations.md#has-one), nested forms and many-to-many tables
+- [Quick creation](docs/relations.md#quick-creation) of related records from a form, and related lists that [load on demand](docs/relations.md#load-related-lists-on-demand)
+
+**Actions and records**
+- Custom actions, changing or deleting many records at once, trash and history
+- [Record heading details](docs/resources.md#record-heading-details) such as IDs, timestamps and links, and breadcrumbs for records and custom pages
+
+**Permissions**
+- Per resource, per record, per row and per field, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and an optional [second sign-in step](docs/permissions.md#two-step-sign-in)
+
+**Dashboards**
+- Metrics with period comparisons, line, area, column, stacked, pie and donut charts, tables and lists
+- [Configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards), [more than one dashboard](docs/customization.md#more-than-one-dashboard), [recent actions](docs/customization.md#my-recent-actions) and [cards on resource pages](docs/customization.md#cards-on-resource-pages)
+
+**Customization**
+- Your own pages and field components in any language, [slots](docs/customization.md#slots) beside a resource's pages, [custom styles](docs/customization.md#custom-styles), and [resource descriptions and public page links](docs/resources.md#resource-descriptions-and-public-pages)
+- A [configuration status](docs/customization.md#configuration-status) page for maintainers, and translations of every label and message
 
 ## Documentation
-
-[Record heading details](docs/resources.md#record-heading-details) can show IDs,
-timestamps and links on record pages.
-
-For coding agents, use the [API map](llms.txt) and the
-[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
-Copy the skill folder into your agent's skills directory to use it in a
-Loco app. Keep its `assets/` folder with the instructions.
 
 | Page | What's in it |
 |---|---|
@@ -97,18 +81,19 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
-| [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
+| [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, row colors, previews, manual ordering and export. |
+| [Forms](docs/forms.md) | Saving, [save destinations](docs/forms.md#after-saving), duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | [Action icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
-| [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
-| [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, a [menu](docs/customization.md#menu), field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
+| [Permissions](docs/permissions.md) | Who gets in, and which records and fields they see. |
+| [Your own UI](docs/customization.md) | Dashboards, [card layout](docs/customization.md#card-layout), custom pages, the [menu](docs/customization.md#menu), field components and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
 | [Languages](docs/languages.md) | Translate labels, messages and per-resource save and delete notices. |
+| [Testing the panel](docs/testing.md) | Test actions, list and create requests, and authentication setup. |
 
-The [form guide](docs/forms.md#after-saving) covers save destinations and
-creating records one after another.
-
-See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
+For coding agents, use the [API map](llms.txt) and the
+[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
+Copy the skill folder into your agent's skills directory to use it in a
+Loco app. Keep its `assets/` folder with the instructions.
 
 ## Testing an action
 
@@ -125,9 +110,6 @@ let (status, result) = admin.action("products", "publish", ActionRequest {
 }).await?;
 assert!(status.is_success(), "{result}");
 ```
-
-See [Testing the panel](docs/testing.md) for list and create requests, action
-inputs, and authentication setup.
 
 ## Development
 
