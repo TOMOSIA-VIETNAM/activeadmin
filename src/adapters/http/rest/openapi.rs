@@ -5,8 +5,8 @@ use serde_json::{json, Map, Value};
 
 use super::{writable, Client, PREFIX};
 use crate::{
+    adapters::http::{error::Error, records::readable, StationState},
     i18n::Messages,
-    web::{error::Error, records::readable, StationState},
     Action, Resource, View,
 };
 

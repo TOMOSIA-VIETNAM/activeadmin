@@ -8,19 +8,19 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::list::allowed;
-use crate::web::{auth::Admin, dashboard, error::Error, totals, StationState};
+use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, StationState};
 use crate::{
     resource::relations::{self},
     Action, Kind, Resource, ResourceCardContext, View,
 };
 
 #[derive(Deserialize)]
-pub(in crate::web) struct ShowOptions {
-    pub(in crate::web) cards: Option<String>,
+pub(in crate::adapters::http) struct ShowOptions {
+    pub(in crate::adapters::http) cards: Option<String>,
 }
 
 /// Cut a row down to what the resource shows on `view`, keeping its labels.
-pub(in crate::web) fn present(resource: &Resource, mut row: Value, view: View) -> Value {
+pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, view: View) -> Value {
     let labels = row.as_object_mut().and_then(|r| r.remove("_labels"));
     // Formatting reads the whole record, as it was.
     let mut shown = resource.present(row.clone());
@@ -61,7 +61,7 @@ pub(in crate::web) fn present(resource: &Resource, mut row: Value, view: View) -
 }
 
 /// Name what the rows' foreign keys point to, as far as this user may see.
-pub(in crate::web) async fn add_labels(
+pub(in crate::adapters::http) async fn add_labels(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,
@@ -77,7 +77,7 @@ pub(in crate::web) async fn add_labels(
 
 /// The one record of a singleton, if it has been saved: `{ "id": 1 }`, or
 /// `{ "id": null }`.
-pub(in crate::web) async fn single(
+pub(in crate::adapters::http) async fn single(
     admin: Admin,
     State(state): State<StationState>,
     Path(name): Path<String>,
@@ -93,7 +93,7 @@ pub(in crate::web) async fn single(
     ))
 }
 
-pub(in crate::web) async fn show(
+pub(in crate::adapters::http) async fn show(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -129,7 +129,7 @@ pub(in crate::web) async fn show(
         .any(|item| matches!(item, crate::Discreet::Timestamps))
     {
         let declared = relations::find(&state.station.resources, &name).ok_or(Error::NotFound)?;
-        crate::web::discreet::timestamps(declared, resource, &row)
+        crate::adapters::http::discreet::timestamps(declared, resource, &row)
     } else {
         Vec::new()
     };
@@ -142,7 +142,7 @@ pub(in crate::web) async fn show(
     if let Some(published) = published {
         row["_published"] = published.into();
     }
-    crate::web::discreet::attach(resource, &timestamps, &mut row, &admin.lang.messages);
+    crate::adapters::http::discreet::attach(resource, &timestamps, &mut row, &admin.lang.messages);
     if let Some(can) = can {
         row["_can"] = can;
     }
@@ -159,7 +159,7 @@ pub(in crate::web) async fn show(
     Ok(Json(row))
 }
 
-pub(in crate::web) async fn preview(
+pub(in crate::adapters::http) async fn preview(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -234,7 +234,7 @@ pub(in crate::web) async fn preview(
     Ok(Json(json!({ "fields": list, "row": shown })))
 }
 
-pub(in crate::web) fn readable(field: &crate::Field, view: View) -> bool {
+pub(in crate::adapters::http) fn readable(field: &crate::Field, view: View) -> bool {
     (if view == View::Index {
         field.on_index
     } else {
@@ -245,7 +245,7 @@ pub(in crate::web) fn readable(field: &crate::Field, view: View) -> bool {
     ) && !field.virtual_input
 }
 
-pub(in crate::web) fn project(resource: &Resource, row: Value, view: View) -> Value {
+pub(in crate::adapters::http) fn project(resource: &Resource, row: Value, view: View) -> Value {
     let mut row = resource.present(row);
     let fields = row.as_object_mut().expect("present returns an object");
     let hidden = fields.remove("_hidden");

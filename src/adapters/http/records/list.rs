@@ -9,13 +9,15 @@ use axum::{
 use serde_json::{json, Value};
 
 use super::show::{add_labels, present, show, ShowOptions};
-use crate::web::{auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState};
+use crate::adapters::http::{
+    auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState,
+};
 use crate::{
     resource::relations::{self, AssocAction},
     Action, Id, Resource, ResourceCardContext, Rows, View,
 };
 
-pub(in crate::web) async fn list(
+pub(in crate::adapters::http) async fn list(
     admin: Admin,
     State(state): State<StationState>,
     Path(name): Path<String>,
@@ -43,7 +45,7 @@ pub(in crate::web) async fn list(
 }
 
 /// The rows of `child` that point at record `id` of `name`.
-pub(in crate::web) async fn related(
+pub(in crate::adapters::http) async fn related(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
@@ -54,7 +56,7 @@ pub(in crate::web) async fn related(
     page_of(&admin, &state, &child, query, false, false, &summary_fields).await
 }
 
-pub(in crate::web) async fn related_one(
+pub(in crate::adapters::http) async fn related_one(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
@@ -127,7 +129,7 @@ pub(in crate::web) async fn related_one(
     Ok(Json(json!({ "record": null, "can_create": can_create })))
 }
 
-pub(in crate::web) async fn distribution(
+pub(in crate::adapters::http) async fn distribution(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, field)): Path<(String, String)>,
@@ -146,7 +148,7 @@ pub(in crate::web) async fn distribution(
 /// For each field with `facets`, how many rows each of its choices leaves.
 /// The field's own filter is left out; search, scope, the other filters,
 /// `rows` and what this person may see all still apply.
-pub(in crate::web) async fn facets(
+pub(in crate::adapters::http) async fn facets(
     admin: Admin,
     State(state): State<StationState>,
     Path(name): Path<String>,
@@ -174,7 +176,7 @@ pub(in crate::web) async fn facets(
 }
 
 /// The same counts for a related list: only the rows that point at this record.
-pub(in crate::web) async fn related_facets(
+pub(in crate::adapters::http) async fn related_facets(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
@@ -217,7 +219,7 @@ async fn count_field(
     Ok(Value::Object(Resource::choice_counts(groups)))
 }
 
-pub(in crate::web) async fn related_distribution(
+pub(in crate::adapters::http) async fn related_distribution(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, child, key, field)): Path<(String, String, String, String, String)>,
@@ -276,7 +278,7 @@ async fn related_query<'a>(
     Ok((child, query))
 }
 
-pub(in crate::web) async fn related_owner<'a>(
+pub(in crate::adapters::http) async fn related_owner<'a>(
     admin: &'a Admin,
     state: &'a StationState,
     name: &str,
@@ -311,7 +313,7 @@ pub(in crate::web) async fn related_owner<'a>(
     Ok((child, id))
 }
 
-pub(in crate::web) async fn nested_rows(
+pub(in crate::adapters::http) async fn nested_rows(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
@@ -349,12 +351,12 @@ pub(in crate::web) async fn nested_rows(
     for (row, can) in rows.iter_mut().zip(can) {
         row["_can"] = can;
     }
-    crate::web::locks::mark(&admin, &state, &resource, &mut rows).await?;
+    crate::adapters::http::locks::mark(&admin, &state, &resource, &mut rows).await?;
     Ok(Json(json!({ "rows": rows, "more": more })))
 }
 
 /// What a list page asks for: page, search, sorting, filters and scope.
-pub(in crate::web) fn list_query(
+pub(in crate::adapters::http) fn list_query(
     lang: &Lang,
     resource: &Resource,
     params: &HashMap<String, String>,
@@ -453,7 +455,7 @@ async fn page_of(
     for (row, can) in rows.iter_mut().zip(allowed) {
         row["_can"] = can;
     }
-    crate::web::locks::mark(admin, state, resource, &mut rows).await?;
+    crate::adapters::http::locks::mark(admin, state, resource, &mut rows).await?;
     let mut body = json!({
         "rows": rows,
         "total": total,
@@ -475,7 +477,7 @@ async fn page_of(
     Ok(Json(body))
 }
 
-pub(in crate::web) async fn prepare_query(
+pub(in crate::adapters::http) async fn prepare_query(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,
@@ -488,7 +490,7 @@ pub(in crate::web) async fn prepare_query(
     Ok(())
 }
 
-pub(in crate::web) async fn fetch_page(
+pub(in crate::adapters::http) async fn fetch_page(
     state: &StationState,
     resource: &Resource,
     query: &crate::repo::Query,

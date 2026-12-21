@@ -6,8 +6,9 @@
 //! loco_rs::Error` in `adapters::loco`.
 //!
 //! This is the error of setting the panel up (`Station::mount` and the checks
-//! behind it). Errors while serving a request are `web::error::Error`, which
-//! knows how to become an HTTP response; the kernel knows neither.
+//! behind it). Errors while serving a request are
+//! `adapters::http::error::Error`, which knows how to become an HTTP response;
+//! the kernel knows neither.
 
 use std::fmt;
 
