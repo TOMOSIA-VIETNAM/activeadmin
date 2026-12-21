@@ -8,12 +8,13 @@
 //! Loco that is a `From<&AppContext>` in `adapters::loco`, so
 //! `Station::mount(router, &ctx)` keeps working as it does today.
 //!
-//! Storage is not here yet: it needs a type of Station's own first, which is a
-//! separate step.
+//! Configuration is not here yet; it follows once the callers that read it move.
 
 use std::{any::Any, sync::Arc};
 
 use sea_orm::DatabaseConnection;
+
+use super::ports::storage::Storage;
 
 /// What the panel needs from the app it is mounted in.
 ///
@@ -22,17 +23,21 @@ use sea_orm::DatabaseConnection;
 pub struct Context {
     /// The app's database connection.
     pub db: DatabaseConnection,
+    /// Where uploaded files live.
+    pub storage: Storage,
     host: Arc<dyn Any + Send + Sync>,
 }
 
 impl Context {
-    /// Builds a context from a connection and the host app's own state.
+    /// Builds a context from a connection, file storage and the host app's own
+    /// state.
     ///
     /// `host` is kept so callbacks can get the full host state back with
     /// [`Context::host`]; pass `()` when there is none.
-    pub fn new<H: Any + Send + Sync>(db: DatabaseConnection, host: H) -> Self {
+    pub fn new<H: Any + Send + Sync>(db: DatabaseConnection, storage: Storage, host: H) -> Self {
         Self {
             db,
+            storage,
             host: Arc::new(host),
         }
     }

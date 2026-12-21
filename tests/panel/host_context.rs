@@ -1,9 +1,11 @@
-//! A `Context` built from a Loco `AppContext` keeps the database and hands the
-//! `AppContext` back.
+//! A `Context` built from a Loco `AppContext` keeps the database and storage and
+//! hands the `AppContext` back.
+
+use std::path::Path;
 
 use loco_rs::app::AppContext;
 use sea_orm::ConnectionTrait;
-use station::Context;
+use station::{Context, StorageError};
 
 use crate::support::context;
 
@@ -26,8 +28,34 @@ async fn host_is_none_for_another_type() {
 
 #[tokio::test]
 async fn a_context_without_a_host_app_holds_the_unit_value() {
-    let ctx = Context::new(context().await.db, ());
+    let app = context().await;
+    let ctx = Context::new(app.db.clone(), Context::from(&app).storage, ());
 
     assert!(ctx.host::<()>().is_some());
     assert!(ctx.host::<AppContext>().is_none());
+}
+
+#[tokio::test]
+async fn files_round_trip_through_the_storage_of_the_app() {
+    let ctx = Context::from(context().await);
+    let path = Path::new("host-context/a.txt");
+
+    ctx.storage
+        .upload(path, &"hello".into())
+        .await
+        .expect("upload");
+    assert_eq!(ctx.storage.download(path).await.unwrap(), b"hello");
+
+    let listed = ctx
+        .storage
+        .list(Path::new("host-context"), true)
+        .await
+        .unwrap();
+    assert!(listed
+        .iter()
+        .any(|f| !f.is_dir && f.path.ends_with("a.txt")));
+
+    ctx.storage.delete(path).await.expect("delete");
+    let gone: Result<_, StorageError> = ctx.storage.download(path).await;
+    assert!(gone.is_err());
 }
