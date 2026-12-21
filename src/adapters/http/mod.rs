@@ -1,13 +1,338 @@
 //! HTTP adapter (axum).
 //!
-//! Serves the panel as a `Router` that any axum-based app can nest under a
-//! path, which is what makes plain axum, and not only Loco, work. It will
-//! receive today's `web/` module: the JSON API handlers, the error to response
-//! mapping and the embedded frontend (`assets`).
+//! Everything HTTP: handlers read the request, call into the core, and shape
+//! the response. The panel is served as a `Router` that any axum-based app can
+//! nest under a path, which is what makes plain axum, and not only Loco, work.
 
-use axum::Router;
+mod action_steps;
+mod actions;
+mod assets;
+mod assistant;
+mod associations;
+mod audit;
+mod auth;
+mod breadcrumbs;
+mod bulk;
+mod dashboard;
+mod discreet;
+mod error;
+mod export;
+mod files;
+mod hierarchy;
+mod history;
+mod jobs;
+mod locale;
+mod locks;
+mod meta;
+mod mfa;
+mod notifications;
+mod page_controls;
+mod pages;
+mod pivots;
+mod records;
+mod rest;
+mod roles;
+mod search;
+mod status;
+mod tenancy;
+mod totals;
+mod versions;
+mod views;
 
-use crate::{kernel::error::Result, Context, Station};
+use std::{collections::HashMap, sync::Arc};
+
+use crate::Context;
+use axum::{
+    extract::DefaultBodyLimit,
+    middleware,
+    routing::{get, patch, post, put},
+    Router,
+};
+use tower_http::compression::CompressionLayer;
+
+use crate::{resource::MAX_BYTES, Density, Station};
+
+#[derive(Clone)]
+struct StationState {
+    ctx: Context,
+    identity: Context,
+    tenant: Option<String>,
+    station: Arc<Station>,
+    editor_links: Arc<HashMap<String, String>>,
+    density: Density,
+    jobs: Arc<jobs::Jobs>,
+    card_cache: Arc<dashboard::CardCache>,
+    attempts: Arc<crate::mfa::Attempts>,
+    action_steps: Arc<action_steps::Steps>,
+}
+
+impl StationState {
+    fn in_tenant(&self, tenant: &crate::Tenant) -> Self {
+        Self {
+            ctx: tenant.app.clone(),
+            tenant: Some(tenant.key.clone()),
+            jobs: Arc::default(),
+            card_cache: Arc::default(),
+            action_steps: Arc::default(),
+            ..self.clone()
+        }
+    }
+}
+
+pub(crate) fn router(
+    ctx: Context,
+    station: Station,
+    density: Density,
+    editor_links: HashMap<String, String>,
+) -> Router {
+    // Room for the biggest file any field takes; each upload is then held to
+    // its own field's limit.
+    let biggest = station
+        .resources
+        .iter()
+        .flat_map(|r| &r.fields)
+        .filter_map(|f| f.max_size)
+        .fold(MAX_BYTES, u64::max);
+    let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
+    let action_limit = station
+        .resources
+        .iter()
+        .flat_map(|resource| &resource.actions)
+        .map(|action| {
+            action
+                .fields
+                .iter()
+                .filter(|field| field.holds_files())
+                .map(|field| field.size_limit().div_ceil(3).saturating_mul(4))
+                .fold(0u64, u64::saturating_add)
+        })
+        .max()
+        .unwrap_or(0)
+        .saturating_add(2 * 1024 * 1024);
+    let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
+    let state = StationState {
+        identity: ctx.clone(),
+        ctx,
+        tenant: None,
+        station: Arc::new(station),
+        editor_links: Arc::new(editor_links),
+        density,
+        jobs: Arc::default(),
+        card_cache: Arc::default(),
+        attempts: Arc::default(),
+        action_steps: Arc::default(),
+    };
+    let api = Router::new()
+        .route("/meta", get(meta::meta))
+        .route("/status", get(status::show))
+        .route("/dashboard", get(dashboard::show))
+        .route(
+            "/dashboard/{key}",
+            get(dashboard::card).post(dashboard::refresh),
+        )
+        .route("/dashboards/{key}", get(dashboard::named))
+        .route(
+            "/dashboards/{key}/{card}",
+            get(dashboard::named_card).post(dashboard::named_refresh),
+        )
+        .route("/search", get(search::search))
+        .route("/pages/{key}", get(pages::show))
+        .route(
+            "/resources/{name}",
+            get(records::list).post(records::create),
+        )
+        .route("/resources/{name}/single", get(records::single))
+        .route(
+            "/resources/{name}/views",
+            get(views::list).post(views::create),
+        )
+        .route(
+            "/resources/{name}/views/{id}",
+            axum::routing::patch(views::modify).delete(views::remove),
+        )
+        .route("/resources/{name}/options/{field}", get(records::options))
+        .route(
+            "/resources/{name}/derive/{field}",
+            post(records::derive_field),
+        )
+        .route(
+            "/resources/{name}/fields/{field}/action",
+            post(records::field_action),
+        )
+        .route(
+            "/resources/{name}/summary/{field}",
+            get(records::distribution),
+        )
+        .route("/resources/{name}/facets", get(records::facets))
+        .route("/resources/{name}/export", get(export::download))
+        .route(
+            "/resources/{name}/actions/{key}",
+            post(actions::run).layer(DefaultBodyLimit::max(action_limit)),
+        )
+        .route(
+            "/resources/{name}/actions/{key}/options/{field}",
+            get(actions::options),
+        )
+        .route("/roles", get(roles::list).post(roles::create))
+        .route(
+            "/roles/{id}",
+            axum::routing::put(roles::replace).delete(roles::remove),
+        )
+        .route("/jobs", get(jobs::list))
+        .route("/jobs/{id}/cancel", post(jobs::cancel))
+        .route("/jobs/{id}/file", get(jobs::file))
+        .route("/resources/{name}/bulk", post(bulk::edit))
+        .route("/resources/{name}/bulk-delete", post(bulk::delete))
+        .route("/resources/{name}/delete-impact", post(bulk::delete_impact))
+        .route(
+            "/resources/{name}/uploads/{field}",
+            post(files::upload).layer(DefaultBodyLimit::max(biggest)),
+        )
+        .route("/resources/{name}/{id}/files/{field}", get(files::download))
+        .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
+        .route("/history", get(audit::show))
+        .route("/resources/{name}/{id}/history", get(history::show))
+        .route(
+            "/resources/{name}/{id}/history/{event}/revert",
+            post(history::revert),
+        )
+        .route("/resources/{name}/{id}/restore", post(records::restore))
+        .route("/resources/{name}/{id}/versions", get(versions::list))
+        .route(
+            "/resources/{name}/{id}/versions/compare",
+            get(versions::compare),
+        )
+        .route(
+            "/resources/{name}/{id}/versions/{version}/restore",
+            post(versions::restore),
+        )
+        .route(
+            "/resources/{name}/{id}/lock",
+            post(locks::take).delete(locks::release),
+        )
+        .route(
+            "/resources/{name}/{id}/has_one/{child}/{key}",
+            get(records::related_one),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}",
+            get(records::related),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/nested",
+            get(records::nested_rows),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}",
+            get(pivots::page),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/options",
+            get(pivots::options),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members",
+            post(pivots::attach),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members/{target}",
+            patch(pivots::edit).delete(pivots::detach),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/options",
+            get(associations::options),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members/{member}",
+            put(associations::change).delete(associations::change),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members",
+            post(associations::attach_many),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",
+            get(records::related_distribution),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/facets",
+            get(records::related_facets),
+        )
+        .route("/resources/{name}/{id}/preview", get(records::preview))
+        .route("/resources/{name}/reorder", post(records::reorder))
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/parent",
+            get(breadcrumbs::parent),
+        )
+        .route(
+            "/resources/{name}/{id}",
+            get(records::show)
+                .put(records::replace)
+                .patch(records::modify)
+                .delete(records::remove),
+        );
+    let api = if state.station.assistant.is_some() {
+        api.route(
+            "/assistant",
+            post(assistant::reply).layer(DefaultBodyLimit::max(256 * 1024)),
+        )
+    } else {
+        api
+    };
+    let api = if state.station.notifications.is_some() {
+        api.route("/notifications", get(notifications::list))
+            .route("/notifications/unread", get(notifications::unread))
+            .route("/notifications/{id}/read", patch(notifications::mark_read))
+    } else {
+        api
+    };
+    let global_api = Router::new()
+        .route("/locale", get(meta::locale))
+        .route("/tenants", get(tenancy::list))
+        .route("/mfa", get(mfa::status))
+        .route("/mfa/setup", post(mfa::setup))
+        .route("/mfa/enable", post(mfa::enable))
+        .route("/mfa/verify", post(mfa::verify))
+        .route("/mfa/disable", post(mfa::disable));
+    let api = match &state.station.tenancy {
+        Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
+            router.nest(
+                &format!("/tenants/{}", tenant.key),
+                api.clone().with_state(state.in_tenant(tenant)),
+            )
+        }),
+        None => global_api.merge(api),
+    };
+    // The interface's own files are text, and worth compressing. Loco's
+    // middleware doesn't reach routes added after the app's.
+    let base = state.station.base();
+    let interface = Router::new().route(&format!("{base}/"), get(assets::ui));
+    let interface = if base.is_empty() {
+        interface
+    } else {
+        interface.route(base, get(assets::ui))
+    };
+    let interface = interface
+        // Every page of the panel has its own address, and is the same page.
+        .route(&format!("{base}/{{*path}}"), get(assets::ui))
+        .route(&format!("{base}/custom.js"), get(assets::custom))
+        .route(&format!("{base}/custom.css"), get(assets::style))
+        .route_layer(CompressionLayer::new());
+    let app = Router::new()
+        .nest(&format!("{base}/api"), api)
+        .merge(interface);
+    let app = if state.station.rest_api.is_some() {
+        app.nest(&format!("{base}{}", rest::PREFIX), rest::router(&state))
+    } else {
+        app
+    };
+    app.route(&format!("{base}/pictures/{{*path}}"), get(files::picture))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            error::translate,
+        ))
+        .with_state(state)
+}
 
 impl Station {
     /// Add the panel's routes at its configured path, for an app that is not
@@ -29,9 +354,13 @@ impl Station {
     /// added but there's no script, two pages share a key or one has a key that
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
-    pub fn mount_with(self, router: Router, context: Context) -> Result<Router> {
+    pub fn mount_with(
+        self,
+        router: Router,
+        context: Context,
+    ) -> crate::kernel::error::Result<Router> {
         let prepared = self.prepare(&context)?;
-        Ok(router.merge(crate::web::router(
+        Ok(router.merge(self::router(
             context,
             prepared.station,
             prepared.density,

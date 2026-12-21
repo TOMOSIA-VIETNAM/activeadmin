@@ -76,7 +76,7 @@ impl Values {
 
 /// Local to a mounted panel. The gate prevents a cold load from overwriting a
 /// newer manual refresh, without retaining a lock for every viewer.
-pub(in crate::web) struct CardCache {
+pub(in crate::adapters::http) struct CardCache {
     values: Values,
     hash: RandomState,
     gates: [Mutex<()>; GATES],

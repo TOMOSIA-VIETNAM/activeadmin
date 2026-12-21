@@ -1,8 +1,8 @@
 //! Keeps the layering honest.
 //!
-//! Everything in `src/` is the core, except the adapters: `src/web` (the HTTP
-//! handlers, built on axum), `src/adapters` and `src/testing.rs` (the Loco test
-//! harness). The core may not name axum, Loco or an adapter, which is what lets
+//! Everything in `src/` is the core, except the adapters: `src/adapters` (the
+//! HTTP handlers, built on axum, and the Loco integration) and `src/testing.rs`
+//! (the Loco test harness). The core may not name axum, Loco or an adapter, which is what lets
 //! it build without Loco, and later become a crate of its own. See
 //! `src/kernel/mod.rs`.
 
@@ -12,10 +12,10 @@ use std::{
 };
 
 /// Where the web framework and the host app are allowed.
-const ADAPTERS: &[&str] = &["src/web", "src/adapters", "src/testing.rs"];
+const ADAPTERS: &[&str] = &["src/adapters", "src/testing.rs"];
 
 /// What the core may not name.
-const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::", "crate::web"];
+const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::"];
 
 /// The name the panel logs under, which has to say `loco_rs` because Loco's
 /// default log filter hides every other target. It is a string, not a use.
@@ -90,11 +90,11 @@ fn the_core_names_no_web_framework_host_app_or_adapter() {
 
 #[test]
 fn the_check_sees_code_but_not_comments() {
-    let source = "//! mentions axum and loco_rs\n\nuse axum::Router;\n    // loco_rs\nuse crate::adapters::http;\nuse crate::web::router;\n";
+    let source = "//! mentions axum and loco_rs\n\nuse axum::Router;\n    // loco_rs\nuse crate::adapters::http;\n";
     let found = violations(source);
     assert_eq!(
         found.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
-        vec![3, 5, 6]
+        vec![3, 5]
     );
 }
 

@@ -55,7 +55,6 @@ mod tenant;
 pub mod testing;
 mod versions;
 mod views;
-mod web;
 mod write;
 
 pub use appearance::Appearance;

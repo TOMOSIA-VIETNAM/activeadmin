@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::show::add_labels;
-use crate::web::{auth::Admin, error::Error, totals, StationState};
+use crate::adapters::http::{auth::Admin, error::Error, totals, StationState};
 use crate::{
     resource::{
         relations::{self, Wanted},
@@ -23,7 +23,7 @@ use crate::{
 
 type Input = Json<Map<String, Value>>;
 
-pub(in crate::web) async fn reorder(
+pub(in crate::adapters::http) async fn reorder(
     admin: Admin,
     State(state): State<StationState>,
     Path(name): Path<String>,
@@ -33,7 +33,7 @@ pub(in crate::web) async fn reorder(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub(in crate::web) async fn create(
+pub(in crate::adapters::http) async fn create(
     admin: Admin,
     State(state): State<StationState>,
     Path(name): Path<String>,
@@ -47,7 +47,7 @@ pub(in crate::web) async fn create(
 }
 
 /// `PUT`: the body describes the whole record.
-pub(in crate::web) async fn replace(
+pub(in crate::adapters::http) async fn replace(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -59,7 +59,7 @@ pub(in crate::web) async fn replace(
 }
 
 /// `PATCH`: only the fields in the body change.
-pub(in crate::web) async fn modify(
+pub(in crate::adapters::http) async fn modify(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -71,7 +71,7 @@ pub(in crate::web) async fn modify(
 }
 
 /// A record just written, as the user may see it.
-pub(in crate::web) async fn saved(
+pub(in crate::adapters::http) async fn saved(
     admin: &Admin,
     state: &StationState,
     name: &str,
@@ -92,7 +92,7 @@ pub(in crate::web) async fn saved(
 }
 
 /// `DELETE`: into the trash if the resource has one, unless `?forever=1`.
-pub(in crate::web) async fn remove(
+pub(in crate::adapters::http) async fn remove(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -104,7 +104,7 @@ pub(in crate::web) async fn remove(
 }
 
 /// Out of the trash.
-pub(in crate::web) async fn restore(
+pub(in crate::adapters::http) async fn restore(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, id)): Path<(String, String)>,
@@ -132,7 +132,7 @@ async fn stored(
 }
 
 /// Preview a generated field through the same rules as a form write.
-pub(in crate::web) async fn derive_field(
+pub(in crate::adapters::http) async fn derive_field(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, key)): Path<(String, String)>,
@@ -183,7 +183,7 @@ pub(in crate::web) async fn derive_field(
 }
 
 #[derive(Deserialize)]
-pub(in crate::web) struct FieldActionInput {
+pub(in crate::adapters::http) struct FieldActionInput {
     record: Option<String>,
     #[serde(default)]
     values: Map<String, Value>,
@@ -191,7 +191,7 @@ pub(in crate::web) struct FieldActionInput {
 
 /// Run the button beside a field's input, and hand back the value to fill in.
 /// Nothing is saved: the form saves it, through the usual rules.
-pub(in crate::web) async fn field_action(
+pub(in crate::adapters::http) async fn field_action(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, key)): Path<(String, String)>,
@@ -254,7 +254,7 @@ pub(in crate::web) async fn field_action(
 }
 
 /// The records a `belongs_to` or many-to-many field can point to.
-pub(in crate::web) async fn options(
+pub(in crate::adapters::http) async fn options(
     admin: Admin,
     State(state): State<StationState>,
     Path((name, field)): Path<(String, String)>,
@@ -404,13 +404,13 @@ pub(in crate::web) async fn options(
 }
 
 #[derive(Deserialize)]
-pub(in crate::web) struct DeriveInput {
+pub(in crate::adapters::http) struct DeriveInput {
     record: Option<String>,
     value: Value,
 }
 
 #[derive(Deserialize)]
-pub(in crate::web) struct Asked {
+pub(in crate::adapters::http) struct Asked {
     /// Text typed to narrow the choices.
     #[serde(default)]
     q: String,
