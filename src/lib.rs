@@ -19,6 +19,7 @@
 //! Sign-in uses the app's `POST /api/auth/login`. Until [`Station::authorize`]
 //! is set, nobody is let in.
 
+mod adapters;
 mod appearance;
 mod authentication;
 mod breadcrumb;
@@ -29,11 +30,13 @@ mod dashboard;
 mod display;
 mod edit_locks;
 mod editor;
+mod extension;
 mod history;
 mod hotkeys;
 mod i18n;
 mod icon;
 mod id;
+mod kernel;
 mod layout;
 mod menu;
 mod mfa;
