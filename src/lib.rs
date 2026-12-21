@@ -69,6 +69,7 @@ pub use history::Change;
 pub use hotkeys::Hotkeys;
 pub use icon::Icon;
 pub use id::Id;
+pub use kernel::context::Context;
 pub use layout::ContainerWidth;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use page::{Page, PageRequest};
