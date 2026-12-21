@@ -105,6 +105,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
 | [Record CLI](docs/rest-api.md#command-line-client) | List, read, create, update and delete records from a terminal or script. |
+| [Notifications](docs/notifications.md) | Deliver persistent notices to the panel inbox from app code. |
 | [Assistant](docs/assistant.md) | Let staff ask a host-provided model about records they may read. |
 | [MCP server](docs/mcp.md) | Let a local MCP client work with records through a scoped REST credential. |
 | [REST API](docs/rest-api.md) | Expose resource CRUD with scoped bearer credentials and OpenAPI. |

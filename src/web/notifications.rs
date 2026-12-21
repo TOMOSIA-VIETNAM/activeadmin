@@ -1,0 +1,181 @@
+//! The signed-in user's inbox. A linked notice requires live record access.
+
+use std::{
+    collections::{HashMap, HashSet},
+    num::NonZeroU64,
+};
+
+use axum::{
+    extract::{rejection::QueryRejection, Path, Query, State},
+    http::StatusCode,
+    Json,
+};
+use chrono::Utc;
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use super::{auth::Admin, error::Error, StationState};
+use crate::{notifications, repo::Written, Action, Id, Notifications};
+
+const PAGE_SIZE: usize = 20;
+const BATCH: u64 = 64;
+const BADGE_LIMIT: usize = 100;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct InboxPage {
+    page: Option<NonZeroU64>,
+}
+
+pub(super) async fn list(
+    admin: Admin,
+    State(state): State<StationState>,
+    query: Result<Query<InboxPage>, QueryRejection>,
+) -> Result<Json<Value>, Error> {
+    let Query(query) = query.map_err(|_| {
+        Error::Request(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "notifications.invalid_page",
+        )
+    })?;
+    let page = query.page.map_or(1, NonZeroU64::get);
+    let skip = page.saturating_sub(1).saturating_mul(PAGE_SIZE as u64);
+    let rows = visible_page(&admin, &state, false, skip, PAGE_SIZE + 1).await?;
+    let more = rows.len() > PAGE_SIZE;
+    let items: Vec<_> = rows.into_iter().take(PAGE_SIZE).map(present).collect();
+    Ok(Json(json!({ "notifications": items, "more": more })))
+}
+
+pub(super) async fn unread(
+    admin: Admin,
+    State(state): State<StationState>,
+) -> Result<Json<Value>, Error> {
+    let unread = visible_page(&admin, &state, true, 0, BADGE_LIMIT)
+        .await?
+        .len();
+    Ok(Json(json!({ "unread": unread })))
+}
+
+pub(super) async fn mark_read(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, Error> {
+    let repo = &inbox(&state)?.repo;
+    let id: Id = id.parse().map_err(|_| Error::NotFound)?;
+    let reach = notifications::active(&admin.pid, false);
+    let row = repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)?;
+    let mut allowed = visible(&admin, &state, &[row]).await?;
+    let row = allowed.pop().ok_or(Error::NotFound)?;
+    if !row["read_at"].is_null() {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+    let update = Map::from_iter([("read_at".into(), Utc::now().to_rfc3339().into())]);
+    let expected = [("read_at".into(), Value::Null)];
+    match repo
+        .update(&state.ctx.db, id, update, &reach, &expected)
+        .await?
+    {
+        Written::Saved(_) | Written::Stale => Ok(StatusCode::NO_CONTENT),
+        Written::NotFound | Written::Outside => Err(Error::NotFound),
+    }
+}
+
+fn inbox(state: &StationState) -> Result<&Notifications, Error> {
+    state.station.notifications.as_ref().ok_or(Error::NotFound)
+}
+
+async fn visible_page(
+    admin: &Admin,
+    state: &StationState,
+    unread: bool,
+    mut skip: u64,
+    limit: usize,
+) -> Result<Vec<Value>, Error> {
+    let repo = &inbox(state)?.repo;
+    let query = notifications::query(notifications::active(&admin.pid, unread), BATCH);
+    let mut offset = 0;
+    let mut found = Vec::new();
+    loop {
+        let rows = repo.rows(&state.ctx.db, &query, offset, BATCH).await?;
+        let raw_count = rows.len() as u64;
+        for row in visible(admin, state, &rows).await? {
+            if skip > 0 {
+                skip -= 1;
+                continue;
+            }
+            found.push(row);
+            if found.len() == limit {
+                return Ok(found);
+            }
+        }
+        if raw_count < BATCH {
+            return Ok(found);
+        }
+        offset += raw_count;
+    }
+}
+
+fn target(row: &Value) -> Option<(&str, Id)> {
+    Some((
+        row["resource"].as_str()?,
+        row["record_id"].as_str()?.parse().ok()?,
+    ))
+}
+
+async fn visible(
+    admin: &Admin,
+    state: &StationState,
+    notices: &[Value],
+) -> Result<Vec<Value>, Error> {
+    let mut by_resource: HashMap<&str, HashSet<Id>> = HashMap::new();
+    for (resource, id) in notices.iter().filter_map(target) {
+        by_resource.entry(resource).or_default().insert(id);
+    }
+    let mut allowed = HashSet::new();
+    for (key, ids) in by_resource {
+        let Ok(resource) = admin.resource(state, key, Action::Read).await else {
+            continue;
+        };
+        let reach = admin.rows(state, &resource).await;
+        let limit = ids.len() as u64;
+        let rows = resource
+            .repo
+            .pick(
+                &state.ctx.db,
+                Some(ids.into_iter().collect()),
+                limit,
+                &resource.live(&reach),
+            )
+            .await?;
+        allowed.extend(
+            rows.iter()
+                .filter_map(|row| Some((key, Id::from_json(&row["id"])?))),
+        );
+    }
+    Ok(notices
+        .iter()
+        .filter(|row| {
+            (row["resource"].is_null() && row["record_id"].is_null())
+                || target(row).is_some_and(|pair| allowed.contains(&pair))
+        })
+        .cloned()
+        .collect())
+}
+
+fn present(row: Value) -> Value {
+    let record =
+        target(&row).map(|(resource, id)| json!({ "resource": resource, "id": id.to_string() }));
+    json!({
+        "id": Id::from_json(&row["id"]).map(|id| id.to_string()),
+        "title": row["title"],
+        "body": row["body"],
+        "level": row["level"],
+        "created_at": row["created_at"],
+        "read": !row["read_at"].is_null(),
+        "record": record,
+    })
+}

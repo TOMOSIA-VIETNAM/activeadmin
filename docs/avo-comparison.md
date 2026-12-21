@@ -32,7 +32,7 @@ hooks closed the ones found.
 
 ## Left out on purpose
 
-Kanban, calendar and map views, notifications and comments. They
+Kanban, calendar and map views, and comments. They
 are products of their own rather than part of administering records.
 
 ## REST API decision
@@ -101,6 +101,23 @@ React components and a runtime for streaming and rich chat. Station reuses
 its existing panel dialog and query pipeline. A host callback consumes plain
 text and a policy-filtered snapshot, keeping provider state in the app and
 record selection in the panel.
+
+## Notification inbox decision
+
+Station ships an opt-in [notification inbox](notifications.md) stored in a
+table owned by the host. It provides a bell with unread counts, severity,
+read state, a link to an authorized record, and expiration with an app-operated
+cleanup job. The browser polls while visible and refreshes the inbox on
+demand. The app sends notifications from actions, save hooks and jobs.
+
+[Avo notifications](https://docs.avohq.io/4.0/notifications.html) provide a
+paid inbox with configurable notification actions and broadcast delivery.
+[Filament](https://github.com/filamentphp/filament) (MIT) supports persisted
+notifications with polling or WebSockets. [Noticed](https://github.com/excid3/noticed)
+(MIT) models per-recipient delivery in Rails and supports several channels.
+Station follows Filament's database and polling approach and uses one stored
+notice per recipient. It reuses the existing host context and data permissions
+for linked records. WebSocket delivery and external channels are outside v1.
 
 ## Where station differs
 

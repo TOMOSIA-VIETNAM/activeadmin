@@ -22,6 +22,7 @@ mod locale;
 mod locks;
 mod meta;
 mod mfa;
+mod notifications;
 mod page_controls;
 mod pages;
 mod pivots;
@@ -272,6 +273,13 @@ pub(crate) fn router(
             "/assistant",
             post(assistant::reply).layer(DefaultBodyLimit::max(256 * 1024)),
         )
+    } else {
+        api
+    };
+    let api = if state.station.notifications.is_some() {
+        api.route("/notifications", get(notifications::list))
+            .route("/notifications/unread", get(notifications::unread))
+            .route("/notifications/{id}/read", patch(notifications::mark_read))
     } else {
         api
     };

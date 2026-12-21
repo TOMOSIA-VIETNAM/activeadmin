@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
+import Notifications from '../features/notifications/Notifications';
 import Assistant from '../features/assistant/Assistant';
 import LinkedAction from '../features/actions/LinkedAction';
 import CustomPage from '../pages/CustomPage';
@@ -263,6 +264,7 @@ export default function App() {
               </div>
             )}
             <HotkeyPanel menu={shortcutsOf(meta)} />
+            {meta.notifications && <Notifications />}
             {meta.assistant && <Assistant key={visit} attachment={attachment} onError={onError} />}
             <ThemeSwitcher />
             <UserMenu

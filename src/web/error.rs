@@ -214,6 +214,8 @@ pub(super) async fn translate(
     let no_store = rest
         || path.is_some_and(|path| {
             path == "/api/assistant"
+                || path == "/api/notifications"
+                || path.starts_with("/api/notifications/")
                 || path == "/api/tenants"
                 || path.starts_with("/api/tenants/")
                 || (state.station.authenticate.is_some() && path.starts_with("/api/"))
