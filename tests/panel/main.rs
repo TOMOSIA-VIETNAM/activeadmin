@@ -113,6 +113,7 @@ mod location;
 mod many_files;
 mod map_view;
 mod markdown;
+mod media_library;
 mod menu;
 mod mfa;
 mod mobile_list;

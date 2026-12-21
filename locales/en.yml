@@ -1078,3 +1078,10 @@ notifications:
   load_failed: "Could not load notifications."
   read_failed: "Could not mark the notification as read."
   invalid_page: "Use a positive integer for the notification page."
+
+media_library:
+  title: "Media library"
+  file: "File"
+  invalid_resource: "A media library needs a database resource with a list."
+  missing_permission: "A media library needs an authorization rule or station roles."
+  invalid_file: "Media field %{field} must be a single-file field on the list and detail pages. Use per-user field visibility."

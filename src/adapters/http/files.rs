@@ -198,6 +198,9 @@ pub(super) async fn download(
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
+    if resource.media_file.is_some() && resource.trashed(&row) {
+        return Err(Error::NotFound);
+    }
     // Only what the record holds, whatever was asked for.
     let held = declared.files_in(&row[&field]);
     let path = match &path {
@@ -224,6 +227,7 @@ pub(super) async fn download(
     // page must not run as part of the panel.
     let headers = [
         (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+        (header::CACHE_CONTROL, "private, no-store".to_string()),
         (
             header::CONTENT_DISPOSITION,
             format!("attachment; filename*=UTF-8''{}", percent_encode(filename)),
