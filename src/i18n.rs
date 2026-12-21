@@ -96,6 +96,9 @@ impl Messages {
     /// `resources.{resource}.label`, else the label written in code.
     pub fn resource_label(&self, resource: &Resource) -> String {
         let key = format!("resources.{}.label", resource.name);
+        if resource.media_file.is_some() && resource.label.is_empty() {
+            return self.get_or(&key, &self.t("media_library.title", &[]));
+        }
         self.get_or(&key, &resource.label)
     }
 
@@ -198,6 +201,9 @@ impl Messages {
         let key = format!("resources.{}.fields.{}", resource.name, field.key);
         if field.kind == crate::Kind::Preview && field.label.is_empty() {
             return self.get_or(&key, &self.t("preview.label", &[]));
+        }
+        if resource.media_file.as_deref() == Some(&field.key) && field.label.is_empty() {
+            return self.get_or(&key, &self.t("media_library.file", &[]));
         }
         if field.discovered {
             let fallback = self.get_or(&format!("discovered.{}", field.key), &field.label);

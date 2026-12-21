@@ -119,6 +119,23 @@ Station follows Filament's database and polling approach and uses one stored
 notice per recipient. It reuses the existing host context and data permissions
 for linked records. WebSocket delivery and external channels are outside v1.
 
+## Media library decision
+
+Station ships an opt-in [media library](media-library.md) as a resource with
+one stored file per asset. The regular resource pages provide search, preview,
+download, replacement, and deletion under the host's resource permissions,
+rows, and field rules. Other records can reference the same asset through a
+relation. A global inventory of existing attachments and rich-text insertion
+are outside this scope.
+
+[Avo's paid media library](https://docs.avohq.io/4.0/media-library.html)
+indexes attachments and supports insertion in rich text. [Spatie Media Library](https://github.com/spatie/laravel-medialibrary)
+(MIT) associates files with Eloquent models and builds image variants.
+[Payload](https://github.com/payloadcms/payload) (MIT) exposes uploads as a
+collection that other records can reference. Station uses a dedicated asset
+resource with a file field so access, transformations and storage cleanup
+share the existing resource implementation.
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would

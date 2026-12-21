@@ -21,6 +21,7 @@ pub(crate) use field::hidden::HiddenValue;
 mod hooks;
 mod list;
 mod lock;
+mod media;
 mod prefill;
 mod public_page;
 mod record_images;
@@ -75,6 +76,7 @@ pub use save_destination::SaveDestination;
 pub struct Resource {
     pub(crate) name: String,
     pub(crate) label: String,
+    pub(crate) media_file: Option<String>,
     pub(crate) description: Option<String>,
     public_page: Option<public_page::PublicPage>,
     record_images: record_images::RecordImages,
@@ -247,6 +249,7 @@ impl Resource {
         Self {
             name: name.to_string(),
             label: label.to_string(),
+            media_file: None,
             description: None,
             public_page: None,
             record_images: record_images::RecordImages::default(),
