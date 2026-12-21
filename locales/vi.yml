@@ -1,3 +1,5 @@
+icons:
+  unknown_heroicon: "Không tìm thấy biểu tượng Heroicons %{name}. Hãy dùng tên trong bộ Heroicons 24px Outline."
 cli_scaffold:
   usage: |
     cargo stationmaster action <tên> --resource <mô-đun>

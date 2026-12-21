@@ -969,6 +969,7 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
+        self.check_icons()?;
         self.check_style()?;
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
             return Err(Error::Message(format!("admin station: `csp`: {wrong}")));

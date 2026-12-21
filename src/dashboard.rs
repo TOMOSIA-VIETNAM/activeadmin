@@ -80,8 +80,8 @@ impl Dashboard {
     /// (`"box"`, `"users"`, …; see `docs/resources.md`), the address of one your
     /// app serves (`"/static/icons/box.svg"`), or an emoji.
     #[must_use]
-    pub fn icon(mut self, icon: &str) -> Self {
-        self.icon = Some(icon.to_string());
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
         self
     }
 

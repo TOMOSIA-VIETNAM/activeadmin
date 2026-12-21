@@ -370,8 +370,8 @@ impl Resource {
     /// .icon("box")
     /// ```
     #[must_use]
-    pub fn icon(mut self, icon: &str) -> Self {
-        self.icon = Some(icon.to_string());
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
         self
     }
 

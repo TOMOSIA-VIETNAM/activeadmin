@@ -97,6 +97,7 @@ mod hidden_input;
 mod history;
 mod hooks;
 mod hotkeys;
+mod icons;
 mod inline;
 mod interface;
 mod key_value;

@@ -203,6 +203,7 @@ export type CustomAction = {
 export type CustomFilter = {
   key: string;
   label: string;
+  icon?: string;
   choices: { value: string; label: string }[] | null;
   /** Whether several of them may be picked. */
   many: boolean;

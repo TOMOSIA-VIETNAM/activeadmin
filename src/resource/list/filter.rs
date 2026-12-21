@@ -568,6 +568,13 @@ impl Resource {
         }
         for filter in &self.filters {
             let key = &filter.key;
+            if filter
+                .icon
+                .as_deref()
+                .is_some_and(crate::icon::is_blank_or_control)
+            {
+                return Some(format!("filter `{key}` icon needs a picture"));
+            }
             if filter.many && filter.choices.as_deref().is_some_and(comma) {
                 return Some(format!(
                     "filter `{key}` takes several, so no choice's value can hold a `,`"

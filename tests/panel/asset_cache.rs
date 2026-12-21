@@ -70,6 +70,25 @@ async fn files_at_a_fixed_address_are_sent_again_only_once_changed() {
 }
 
 #[tokio::test]
+async fn the_bundled_heroicon_catalog_is_served_as_svg() {
+    let app = App::new().await;
+    let path = "/admin/static/icons/heroicons.svg";
+    let (status, headers, body) = fetch(&app, path, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml");
+    assert!(body.contains("<symbol id=\"cube\""));
+    assert_eq!(
+        body,
+        include_str!("../../frontend/public/static/icons/heroicons.svg"),
+    );
+    let tag = headers[header::ETAG].to_str().unwrap();
+    assert_eq!(
+        fetch(&app, path, Some(tag)).await.0,
+        StatusCode::NOT_MODIFIED
+    );
+}
+
+#[tokio::test]
 async fn a_custom_stylesheet_follows_the_built_styles_on_every_panel_page() {
     let ctx = context().await;
     let styles = r#"main { color: rebeccapurple; &::before { content: "</head>"; } }"#;

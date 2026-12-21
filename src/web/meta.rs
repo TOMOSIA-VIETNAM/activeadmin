@@ -230,14 +230,18 @@ pub(super) async fn meta(
                         .collect()
                 });
                 let label = messages.filter_label(r, &f.key, &f.label);
-                json!({
+                let mut filter = json!({
                     "key": f.key,
                     "label": label,
                     "choices": choices,
                     "many": f.many,
                     "default": f.default,
                     "when": f.when,
-                })
+                });
+                if let Some(icon) = &f.icon {
+                    filter["icon"] = json!(icon);
+                }
+                filter
             })
             .collect();
         let sections: Vec<_> = r

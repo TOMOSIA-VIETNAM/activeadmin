@@ -57,11 +57,11 @@ export const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /**
- * What an `.icon()` string is: one of the names above, the address of a
- * picture the app serves, or else something to write as it is, like an emoji.
+ * A built-in name, a Heroicons reference, an app-served picture, or text.
  */
-export function iconKind(icon: string): 'name' | 'file' | 'text' {
+export function iconKind(icon: string): 'name' | 'heroicon' | 'file' | 'text' {
   if (Object.hasOwn(PATHS, icon)) return 'name';
+  if (/^heroicon:[a-z0-9-]+$/.test(icon)) return 'heroicon';
   // An address on this site only: `//host/…` is another one.
   return /^\/(?!\/)/.test(icon) ? 'file' : 'text';
 }
