@@ -5,9 +5,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use crate::kernel::error::{Error, Result};
 use icu_locale::{Direction, Locale, LocaleDirectionality};
 use icu_plurals::{PluralCategory, PluralRules};
-use loco_rs::{Error, Result};
 use serde_yaml_ng::Value;
 
 use crate::{Field, Resource};

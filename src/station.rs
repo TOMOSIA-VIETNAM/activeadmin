@@ -10,9 +10,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use crate::kernel::error::{Error, Result};
 use crate::resource::MAX_PER_PAGE;
 use crate::Context;
-use loco_rs::{app::AppContext, Error, Result};
+use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -950,7 +951,11 @@ impl Station {
     /// added but there's no script, two pages share a key or one has a key that
     /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
     /// be shown.
-    pub fn mount(mut self, router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+    pub fn mount(
+        mut self,
+        router: axum::Router,
+        ctx: &AppContext,
+    ) -> loco_rs::Result<axum::Router> {
         let density = self
             .density
             .as_ref()
@@ -1036,7 +1041,7 @@ impl Station {
         }
         self.check_style()?;
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
-            return Err(Error::Message(format!("admin station: `csp`: {wrong}")));
+            return Err(Error::Message(format!("admin station: `csp`: {wrong}")).into());
         }
         Ok(router.merge(web::router(ctx.clone(), self, density, editor_links)))
     }

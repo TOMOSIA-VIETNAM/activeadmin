@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use loco_rs::{Error, Result};
+use crate::kernel::error::{Error, Result};
 
 use crate::{i18n::Messages, Menu, Station};
 
