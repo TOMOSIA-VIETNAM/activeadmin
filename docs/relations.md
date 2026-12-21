@@ -74,7 +74,7 @@ field and rejects duplicate declarations of the same association.
 ### Edit children in the parent form
 
 ```rust
-use stationmaster::Nested;
+use station::Nested;
 
 categories::resource()
     .has_many("products", "category_id")
@@ -109,7 +109,7 @@ nested removal. Creating or deleting the child from its own resource still
 follows the child's permissions.
 
 ```rust
-use stationmaster::AssocAction;
+use station::AssocAction;
 
 categories::resource()
     .has_many_attachable("products", "category_id")

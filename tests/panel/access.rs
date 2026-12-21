@@ -3,7 +3,7 @@
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use serde_json::{json, Value};
-use stationmaster::{Action, Station};
+use station::{Action, Station};
 use tower::ServiceExt;
 
 use crate::support::{

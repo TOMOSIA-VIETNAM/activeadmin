@@ -1,7 +1,7 @@
 //! What an action's dialog says and how it behaves.
 
 use axum::Router;
-use stationmaster::{CustomAction, Field, Station};
+use station::{CustomAction, Field, Station};
 
 use crate::support::{app_with, categories_resource, context, products_resource};
 

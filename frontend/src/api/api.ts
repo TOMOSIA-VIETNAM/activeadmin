@@ -451,8 +451,8 @@ export type List = {
   cards?: Card[];
 };
 
-const TOKEN = 'stationmaster_token';
-const PROOF = 'stationmaster_mfa';
+const TOKEN = 'station_token';
+const PROOF = 'station_mfa';
 let hostSession = false;
 export const session = {
   useHost: () => { hostSession = true; },
@@ -493,7 +493,7 @@ async function send(url: string, init: RequestInit, type: string): Promise<Respo
     headers: {
       'Content-Type': type,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(hostSession ? { 'X-Stationmaster-Request': '1' } : {}),
+      ...(hostSession ? { 'X-Station-Request': '1' } : {}),
       ...(session.proof() ? { 'X-Mfa-Token': session.proof()! } : {}),
       ...(chosen ? { 'X-Locale': chosen } : {}),
     },
@@ -513,7 +513,7 @@ export async function endHostSession(path: string): Promise<void> {
   await checked(await fetch(path, {
     method: 'POST',
     mode: 'same-origin',
-    headers: { 'X-Stationmaster-Request': '1' },
+    headers: { 'X-Station-Request': '1' },
   }));
 }
 

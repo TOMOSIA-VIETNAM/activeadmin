@@ -1,5 +1,5 @@
 import { apiPath } from '../lib/panelPath.ts';
-const KEY = 'stationmaster_tenant';
+const KEY = 'station_tenant';
 
 export type TenantChoice = { key: string; label: string };
 

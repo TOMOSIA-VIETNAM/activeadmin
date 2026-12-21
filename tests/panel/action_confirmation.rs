@@ -7,7 +7,7 @@ use std::sync::{
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{CustomAction, Station};
+use station::{CustomAction, Station};
 
 use crate::support::{
     app_with, categories_resource, context, item, products_resource, App, PRODUCTS,

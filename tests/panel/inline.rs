@@ -2,7 +2,7 @@
 //! cover; here it's what may be marked and what the interface is told.
 
 use axum::Router;
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 
 use crate::support::{app_with, context, products, tags_field};
 

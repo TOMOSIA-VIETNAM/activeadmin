@@ -8,7 +8,7 @@ Show page:
 ```rust
 use sea_orm::ColumnType;
 use serde_json::json;
-use stationmaster::{Field, Resource, SourceColumn};
+use station::{Field, Resource, SourceColumn};
 
 let statuses = Resource::array(
     "statuses",
@@ -31,7 +31,7 @@ client and any credentials.
 ```rust,ignore
 use sea_orm::ColumnType;
 use serde_json::Value;
-use stationmaster::{CustomRepo, Field, Id, Resource, SourceColumn, SourcePage, SourceQuery};
+use station::{CustomRepo, Field, Id, Resource, SourceColumn, SourcePage, SourceQuery};
 
 struct Directory {
     client: reqwest::Client,
@@ -152,7 +152,7 @@ list column with `hide_on_index` and still display it as a cover or avatar.
 Show a record ID, timestamps or links next to the title on Show and Edit:
 
 ```rust
-use stationmaster::{Discreet, DiscreetLink};
+use station::{Discreet, DiscreetLink};
 
 products::resource().discreet(&[
     Discreet::Id,
@@ -309,7 +309,7 @@ products::resource().group("Shop").icon("box")
 
 - `Icon::heroicon("cube")`, a bundled
   [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline)
-  SVG. Import `stationmaster::Icon`. Unknown Heroicons fail at mount.
+  SVG. Import `station::Icon`. Unknown Heroicons fail at mount.
 
 - A name the panel draws itself: `bell`, `box`, `briefcase`, `building`,
   `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`,

@@ -2,7 +2,7 @@
 
 use axum::Router;
 use sea_orm::Condition;
-use stationmaster::{
+use station::{
     Card, CustomAction, CustomFilter, Dashboard, Discreet, DiscreetLink, Icon, Menu, MenuBar,
     MenuTarget, Page, Station,
 };
@@ -78,7 +78,7 @@ async fn mount_checks_heroicons_wherever_they_are_declared() {
         (
             station()
                 .page(Page::new("help", "Help").icon(icon()))
-                .script("stationmaster.page('help', { render() {} });"),
+                .script("station.page('help', { render() {} });"),
             "page `help`",
         ),
         (

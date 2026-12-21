@@ -3,7 +3,7 @@ use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbBackend, Schema, Statement,
 };
 use serde_json::{json, Value};
-use stationmaster::{Field, Id, Resource, Station};
+use station::{Field, Id, Resource, Station};
 
 use crate::support::{
     categories_resource, category, context, product_tags, products, products_resource, tags_field,

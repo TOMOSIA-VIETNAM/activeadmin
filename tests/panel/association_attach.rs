@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Action, Field, Resource, Station};
+use station::{Action, Field, Resource, Station};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::Notify;
 

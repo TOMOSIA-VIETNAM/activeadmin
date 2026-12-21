@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::ContainerWidth;
+use station::ContainerWidth;
 
 use crate::support::{context, station, App};
 

@@ -6,7 +6,7 @@ use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 use sha1::Sha1;
-use stationmaster::Station;
+use station::Station;
 use tower::ServiceExt;
 
 use crate::support::{categories_resource, context, products_resource, SECRET};

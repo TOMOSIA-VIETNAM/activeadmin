@@ -12,7 +12,7 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
 use loco_rs::app::AppContext;
 use tokio::sync::Semaphore;
 
-const FOLDER: &str = "stationmaster-thumbnails/";
+const FOLDER: &str = "station-thumbnails/";
 /// The longest side, in pixels: enough for a list's square on a dense screen.
 const SIDE: u32 = 160;
 /// Most memory decoding one picture may take. A small file can claim to be
@@ -69,7 +69,7 @@ pub(crate) async fn of(ctx: &AppContext, path: &str) -> Option<Vec<u8>> {
         .upload(Path::new(&kept), &thumbnail.clone().into())
         .await
     {
-        tracing::warn!(target: "loco_rs::stationmaster", %error, path, "couldn't keep a thumbnail");
+        tracing::warn!(target: "loco_rs::station", %error, path, "couldn't keep a thumbnail");
     }
     Some(thumbnail)
 }

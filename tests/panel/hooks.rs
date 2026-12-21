@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 use std::{sync::Arc, sync::Mutex};
 
 use crate::support::{

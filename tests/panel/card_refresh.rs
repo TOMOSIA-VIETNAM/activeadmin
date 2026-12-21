@@ -8,7 +8,7 @@ use std::{
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
+use station::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
 
 use crate::support::{self, context, products_resource, App};
 

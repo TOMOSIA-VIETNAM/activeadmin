@@ -6,7 +6,7 @@ use axum::{
     Router,
 };
 use serde_json::json;
-use stationmaster::{Csp, Field, Menu, MenuTarget, Plugin, Resource, Station};
+use station::{Csp, Field, Menu, MenuTarget, Plugin, Resource, Station};
 use tower::ServiceExt;
 
 use crate::support::{categories, context, App};
@@ -113,8 +113,8 @@ async fn plugin_supplies_renderers_menu_and_assets_without_replacing_the_hosts()
     let (status, mime, script) = get(&app, "/backoffice/custom.js").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(mime, "text/javascript; charset=utf-8");
-    assert!(script.contains("stationmaster.field(\"catalog-badge\""));
-    assert!(script.contains("stationmaster.view(\"catalog-list\""));
+    assert!(script.contains("station.field(\"catalog-badge\""));
+    assert!(script.contains("station.view(\"catalog-list\""));
     let (status, mime, css) = get(&app, "/backoffice/custom.css").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(mime, "text/css; charset=utf-8");

@@ -48,7 +48,7 @@ fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> R
 }
 
 /// What the app's scripts call to register their components and pages.
-const REGISTRY: &str = "window.stationmaster = {
+const REGISTRY: &str = "window.station = {
   fields: Object.create(null),
   field(name, component) { this.fields[name] = component; },
   pages: {},
@@ -157,7 +157,7 @@ pub(super) async fn ui(
             .replacen(
                 "<html>",
                 &format!(
-                    "<html {} data-stationmaster-path=\"{base}\">",
+                    "<html {} data-station-path=\"{base}\">",
                     appearance.attributes()
                 ),
                 1,

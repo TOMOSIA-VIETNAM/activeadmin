@@ -1,8 +1,8 @@
 use axum::Router;
-use stationmaster::{Field, Kind, Station};
+use station::{Field, Kind, Station};
 
 use crate::support::{categories_resource, context, products};
-use stationmaster::Resource;
+use station::Resource;
 
 fn products_resource() -> Resource {
     Resource::new::<products::Entity, products::ActiveModel>("products", "Products")

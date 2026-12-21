@@ -5,7 +5,7 @@ use axum::{
     http::{header, HeaderMap, Request, StatusCode},
     Router,
 };
-use stationmaster::Station;
+use station::Station;
 use tower::ServiceExt;
 
 use crate::support::{context, App};

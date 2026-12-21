@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use stationmaster::{Field, Resource, Rows, Station};
+use station::{Field, Resource, Rows, Station};
 
 use crate::support::{
     self, admin_changes, categories_resource, products, App, CATEGORIES, PRODUCTS,

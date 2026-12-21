@@ -65,7 +65,7 @@ stop `mount`.
 Choose where the form goes after a successful save:
 
 ```rust
-use stationmaster::{SaveDestination, View};
+use station::{SaveDestination, View};
 
 products::resource()
     .after_save_go_to(View::Index)
@@ -139,7 +139,7 @@ To keep a second person out while someone is editing, instead of telling them
 afterwards, make the resource lockable:
 
 ```sh
-cargo stationmaster locks   # with your database running
+cargo station locks   # with your database running
 ```
 
 That creates an `admin_locks` table and adds it to your panel:

@@ -52,7 +52,7 @@ test('section fragments preserve the current page through browser history', asyn
 });
 
 test('a nested mount follows panel links and leaves host and asset links to the browser', async () => {
-  const { window } = new JSDOM('<html data-stationmaster-path="/staff/office"><body></body></html>', {
+  const { window } = new JSDOM('<html data-station-path="/staff/office"><body></body></html>', {
     url: 'https://panel.test/staff/office/products/7?from=catalog',
   });
   Object.assign(globalThis, {

@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::json;
-use stationmaster::Station;
+use station::Station;
 
 use crate::support::{
     app_with, categories_resource, category, context, csv, page, products_resource, App,
@@ -86,7 +86,7 @@ async fn refuses_to_export_only_part_of_a_list() {
 }
 
 /// Three products, A to C, priced 1 to 3, and their ids.
-async fn three(resource: stationmaster::Resource) -> (App, Vec<i64>) {
+async fn three(resource: station::Resource) -> (App, Vec<i64>) {
     let app = app_with(resource).await;
     let mut ids = Vec::new();
     for (name, price) in [("A", 1), ("B", 2), ("C", 3)] {
@@ -170,7 +170,7 @@ async fn only_the_rows_asked_for_are_exported() {
 
 #[tokio::test]
 async fn a_list_comes_in_the_formats_the_resource_offers() {
-    use stationmaster::ExportFormat::{Csv, Json, Xlsx};
+    use station::ExportFormat::{Csv, Json, Xlsx};
     let (app, ids) = three(products_resource().export_formats(&[Json, Xlsx])).await;
     // The first is the usual one.
     let (status, headers, body) = app
@@ -243,7 +243,7 @@ async fn a_list_comes_in_the_formats_the_resource_offers() {
 
 #[tokio::test]
 async fn the_panel_is_told_the_formats_and_columns() {
-    use stationmaster::ExportFormat::{Csv, Xlsx};
+    use station::ExportFormat::{Csv, Xlsx};
     let app = app_with(products_resource().export_formats(&[Csv, Xlsx])).await;
     let meta = app.get("/admin/api/meta").await.1;
     let products = meta["resources"]
@@ -275,7 +275,7 @@ async fn the_panel_is_told_the_formats_and_columns() {
 
 #[tokio::test]
 async fn refuses_formats_that_make_no_sense() {
-    use stationmaster::ExportFormat::{Csv, Json};
+    use station::ExportFormat::{Csv, Json};
     let ctx = context().await;
     for formats in [vec![], vec![Csv, Json, Csv]] {
         let error = Station::new("Test")

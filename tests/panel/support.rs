@@ -4,7 +4,7 @@ use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT, tests_cfg::app::get_app_context};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{CustomAction, Field, Resource, Station};
+use station::{CustomAction, Field, Resource, Station};
 use tower::ServiceExt;
 
 pub mod categories {
@@ -447,7 +447,7 @@ pub async fn rich_documents() -> (App, AppContext) {
 /// whose names start with "A". Anyone else reaches nothing.
 pub async fn limited_app() -> (App, AppContext) {
     use sea_orm::{ColumnTrait, Condition};
-    use stationmaster::Rows;
+    use station::Rows;
 
     let ctx = context().await;
     for table in [

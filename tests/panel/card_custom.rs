@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Card, Dashboard, Station};
+use station::{Card, Dashboard, Station};
 
 use crate::support::{categories_resource, context, page, App};
 
 const SCRIPT: &str = r#"
-stationmaster.card("map-card", {
+station.card("map-card", {
   render(el, data, { locale, range }) {
     const address = document.createElement("p");
     address.textContent = locale === "vi" ? "Địa chỉ" : "Address";
@@ -18,7 +18,7 @@ stationmaster.card("map-card", {
     };
   },
 });
-stationmaster.card("broken", {
+station.card("broken", {
   render(el) {
     el.textContent = "Partial output";
     throw new Error("Renderer failed");

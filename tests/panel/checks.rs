@@ -2,7 +2,7 @@
 
 use axum::http::StatusCode;
 use serde_json::json;
-use stationmaster::Resource;
+use station::Resource;
 
 use crate::support::{app_with, item, products_resource, App, PRODUCTS};
 

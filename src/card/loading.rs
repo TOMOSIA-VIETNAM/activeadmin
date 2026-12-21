@@ -206,7 +206,7 @@ impl Card {
         .taking_range()
     }
 
-    /// Name the renderer that the app registers with `stationmaster.card`.
+    /// Name the renderer that the app registers with `station.card`.
     #[must_use]
     pub fn component(mut self, key: &str) -> Self {
         self.component = Some(key.to_string());

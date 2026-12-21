@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Hotkeys, MenuBar, MenuTarget, Station};
+use station::{Hotkeys, MenuBar, MenuTarget, Station};
 
 use crate::support::{context, App};
 

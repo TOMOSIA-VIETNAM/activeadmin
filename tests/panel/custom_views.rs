@@ -1,10 +1,10 @@
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::Station;
+use station::Station;
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 
-const SCRIPT: &str = r#"stationmaster.view('timeline', {
+const SCRIPT: &str = r#"station.view('timeline', {
   render(el, rows, info) {
     el.dataset.timelinePage = String(info.page);
     for (const row of rows) {

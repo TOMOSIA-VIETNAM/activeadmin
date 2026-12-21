@@ -5,7 +5,7 @@ Git revision for the normal and dev dependencies.
 
 ```toml
 [dev-dependencies]
-stationmaster = { git = "https://github.com/tungnt1203/stationmaster", features = ["testing"] }
+station-admin = { git = "https://github.com/tungnt1203/station-admin", features = ["testing"] }
 ```
 
 `Client::mount(station, &ctx)` mounts the panel using your Loco test context.
@@ -20,7 +20,7 @@ Use `.locale("vi")` to ask for Vietnamese responses on panels that offer it.
 
 ```rust
 use serde_json::json;
-use stationmaster::testing::{ActionRequest, Client};
+use station::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, row) = admin.create("products", json!({

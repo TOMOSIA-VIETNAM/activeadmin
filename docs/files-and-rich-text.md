@@ -100,7 +100,7 @@ A file field follows its resource: who may read a record may download its files,
 and who may edit it may add and remove them. To narrow that for one field:
 
 ```rust
-use stationmaster::{Field, FileAction};
+use station::{Field, FileAction};
 
 Field::file("contract").authorize_files(|ctx, pid, action| async move {
     match action {
@@ -132,7 +132,7 @@ record's page the picture is shown from the original, and a click opens it over
 the page, with a button to download it.
 
 A thumbnail is made the first time someone sees it and kept in your storage
-under `stationmaster-thumbnails/`, so pictures uploaded earlier get one too. It
+under `station-thumbnails/`, so pictures uploaded earlier get one too. It
 is deleted with its file, and needs the same permission to download. There is
 nothing to set up, and no system library to install.
 

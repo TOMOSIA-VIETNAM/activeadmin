@@ -5,7 +5,7 @@ use image::{DynamicImage, ImageFormat};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, FileAction, Resource, Station};
+use station::{Field, FileAction, Resource, Station};
 
 use crate::support::{context, documents, App, DOCUMENTS};
 

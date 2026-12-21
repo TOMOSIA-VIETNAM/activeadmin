@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Appearance, Csp, Station};
+use station::{Appearance, Csp, Station};
 
 use crate::support::{context, page, App};
 

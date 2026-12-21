@@ -98,7 +98,7 @@ impl FromRequestParts<StationState> for Signed {
                 .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
             let marked = parts
                 .headers
-                .get("x-stationmaster-request")
+                .get("x-station-request")
                 .is_some_and(|value| value == "1");
             if !allowed_site || (!safe && !marked) {
                 return Err(Error::SessionOrigin);

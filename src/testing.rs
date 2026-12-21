@@ -1,4 +1,4 @@
-//! In-process tests for a Stationmaster panel mounted in a Loco app.
+//! In-process tests for a Station panel mounted in a Loco app.
 
 use std::path::Path;
 
@@ -134,7 +134,7 @@ impl<'a> Client<'a> {
         query: &[(&str, &str)],
         body: Option<Value>,
     ) -> Result<(StatusCode, Value)> {
-        let mut url = Url::parse("http://stationmaster.test").expect("test URL");
+        let mut url = Url::parse("http://station.test").expect("test URL");
         url.set_path(&format!("{}/api/resources/", self.base));
         if path.iter().any(|part| matches!(*part, "" | "." | "..")) {
             return Err(self.error("testing.path", &[]));

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use axum::Router;
-use stationmaster::Station;
+use station::Station;
 
 use crate::support::{categories_resource, context, products_resource, App};
 

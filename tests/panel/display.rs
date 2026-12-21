@@ -2,7 +2,7 @@
 
 use axum::Router;
 use sea_orm::ConnectionTrait;
-use stationmaster::Station;
+use station::Station;
 
 use crate::support::{categories_resource, context, csv, products_resource, App};
 

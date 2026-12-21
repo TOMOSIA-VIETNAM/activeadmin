@@ -1,4 +1,4 @@
-# stationmaster docs
+# station docs
 
 | Page | What's in it |
 |---|---|
@@ -15,5 +15,5 @@
 | [Your own UI](customization.md) | A dashboard, your own pages and field components. |
 | [Languages](languages.md) | Translate labels and messages. |
 
-Working on stationmaster itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
+Working on station itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
 [the roadmap](../ROADMAP.md).

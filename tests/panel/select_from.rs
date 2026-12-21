@@ -6,7 +6,7 @@ use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use station::{Field, Resource, Station};
 
 use crate::support::{context, names, page, App};
 
@@ -162,7 +162,7 @@ async fn what_needs_choices_at_boot_is_refused() {
     let open: Open = Arc::default();
     for (field, wrong) in [
         (
-            depots(&open).color("north", stationmaster::Tone::Info),
+            depots(&open).color("north", station::Tone::Info),
             "`color`",
         ),
         (depots(&open).filterable_many(), "`filterable_many`"),
