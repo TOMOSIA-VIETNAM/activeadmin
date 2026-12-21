@@ -305,7 +305,11 @@ Group resources under headings and give them an icon:
 products::resource().group("Shop").icon("box")
 ```
 
-`.icon()` takes one of three things, on a resource or a page:
+`.icon()` accepts these values on a resource or a page:
+
+- `Icon::heroicon("cube")`, a bundled
+  [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline)
+  SVG. Import `stationmaster::Icon`. Unknown Heroicons fail at mount.
 
 - A name the panel draws itself: `bell`, `box`, `briefcase`, `building`,
   `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`,

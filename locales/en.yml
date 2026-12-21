@@ -1,3 +1,5 @@
+icons:
+  unknown_heroicon: "Unknown Heroicon %{name}. Use a name from Heroicons 24px Outline."
 cli_scaffold:
   usage: |
     cargo stationmaster action <name> --resource <module>

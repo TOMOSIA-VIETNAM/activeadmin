@@ -108,6 +108,15 @@ creating records one after another.
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
+## Using icons
+
+Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
+filter. Import `stationmaster::Icon` and choose a name from
+[Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline).
+The panel ships the SVGs, and `Station::mount` reports unknown Heroicons.
+Existing values such as `.icon("📦")`, built-in icon names, and app-served SVG
+paths work with the same builders.
+
 ## Testing an action
 
 Enable Stationmaster's `testing` feature in your app's dev-dependency. With

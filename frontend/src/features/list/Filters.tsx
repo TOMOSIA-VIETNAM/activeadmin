@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { type CustomFilter, endpoint, type Field, type Resource } from '../../api/api';
+import { MenuIcon } from '../../components/Icon';
 import { type FacetCounts, withCounts } from './facets';
 import { isShown, waitsOf } from './filtering';
 import { type Option } from '../../fields/widgets/Combobox';
@@ -157,14 +158,21 @@ function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'id' | 'opti
 }
 
 function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<DropdownProps, 'value' | 'onChange'>) {
-  if (filter.choices && filter.many) {
-    return <MultiSelect id={`filter-${filter.key}`} label={filter.label} options={filter.choices} value={value} onChange={onChange} />;
-  }
-  return filter.choices ? (
-    <Dropdown id={filter.key} label={filter.label} options={filter.choices} value={value} onChange={onChange} />
+  const props = { label: filter.label, value, onChange };
+  const control = !filter.choices ? (
+    <TextFilter {...props} />
+  ) : filter.many ? (
+    <MultiSelect {...props} id={`filter-${filter.key}`} options={filter.choices} />
   ) : (
-    <TextFilter label={filter.label} value={value} onChange={onChange} />
+    <Dropdown {...props} id={filter.key} options={filter.choices} />
   );
+
+  return filter.icon ? (
+    <div className="flex items-center gap-2 text-slate-500">
+      <span aria-hidden="true" className="inline-flex shrink-0"><MenuIcon icon={filter.icon} /></span>
+      {control}
+    </div>
+  ) : control;
 }
 
 export default function Filters({ resource, fields, values, onChange, onError, counts }: Props) {

@@ -53,6 +53,7 @@ impl FilterWhen {
 pub struct CustomFilter {
     pub(crate) key: String,
     pub(crate) label: String,
+    pub(crate) icon: Option<String>,
     /// `None` when the user types the value instead of picking it.
     pub(crate) choices: Option<Vec<Choice>>,
     /// Whether several choices may be picked, separated by `,`.
@@ -83,6 +84,7 @@ impl CustomFilter {
         Self {
             key: key.to_string(),
             label: label.to_string(),
+            icon: None,
             choices: Some(choices),
             many: false,
             default: None,
@@ -235,6 +237,7 @@ impl CustomFilter {
         Self {
             key: key.to_string(),
             label: label.to_string(),
+            icon: None,
             choices: None,
             many: false,
             default: None,
@@ -243,6 +246,13 @@ impl CustomFilter {
             when: None,
             condition: Arc::new(condition),
         }
+    }
+
+    /// A picture beside the label, such as [`Icon::heroicon`](crate::Icon::heroicon) or an emoji.
+    #[must_use]
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
     }
 
     /// Ask the app for the choices, as user `pid` gets them.

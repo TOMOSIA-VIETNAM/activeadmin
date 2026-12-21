@@ -256,9 +256,9 @@ impl MenuBar {
 
     /// A picture before the preceding link's words.
     #[must_use]
-    pub fn icon(mut self, icon: &str) -> Self {
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
         match self.links.last_mut() {
-            Some(link) => link.face.icon = Some(icon.to_string()),
+            Some(link) => link.face.icon = Some(icon.into()),
             None => self.decor_error = Some("icon must follow a menu link"),
         }
         self
@@ -435,8 +435,8 @@ impl Section {
     /// nothing has been added yet. A name the panel draws, an address the app
     /// serves, or an emoji.
     #[must_use]
-    pub fn icon(mut self, icon: &str) -> Self {
-        let written = icon.to_string();
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        let written = icon.into();
         if self.items.last().is_some_and(|item| item.group().is_some()) {
             self.refuse("a menu group cannot have an icon");
         } else if self.items.last().is_some_and(|item| item.slot().is_some()) {
@@ -839,7 +839,7 @@ fn check_face(face: &Face, hotkeys: &mut HashSet<String>) -> Result<(), String> 
 }
 
 fn check_icon(icon: &str) -> Result<(), String> {
-    if icon.trim().is_empty() || icon.chars().any(char::is_control) {
+    if crate::icon::is_blank_or_control(icon) {
         Err("menu icon needs a picture".into())
     } else {
         Ok(())
