@@ -1,3 +1,4 @@
+import Kanban from './Kanban';
 import KeyHint from '../../components/KeyHint';
 import { type ChangeEvent, lazy, Suspense, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import PageTitle from '../../components/PageTitle';
@@ -76,7 +77,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const [layout, setLayout] = useState(() => {
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
-      || custom.some((item) => item.key === requested)
+      || (requested === 'kanban' && resource.kanban) || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
   });
   const [search, setSearch] = useState(start.get('q') ?? '');
@@ -95,6 +96,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  const offerKanban = !!resource.kanban && !related && !trashed;
+  const board = offerKanban && layout === 'kanban';
   // The year, month or day a list with a date bar is narrowed to.
   const [date, setDate] = useState(() => (resource.date_hierarchy ? (start.get('date') ?? '') : ''));
   // What the filters are set to before being touched; the trash shows everything.
@@ -207,7 +210,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
   const parent = related && { resource: related.from, id: related.id, key: related.key };
-  const selectable = trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0;
+  const selectable = !board && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -273,7 +276,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || resource.kanban || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (query.page > 1) kept.set('page', String(query.page));
@@ -567,12 +570,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const layouts = [{ key: 'table', label: t('list.view_table') }];
   if (offerGrid) layouts.push({ key: 'grid', label: t('list.view_grid') });
   if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
+  if (offerKanban) layouts.push({ key: 'kanban', label: t('kanban.title') });
   if (!related && !trashed) layouts.push(...custom);
   const customView = !related && !trashed && custom.find((item) => item.key === layout);
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const applied = appliedCount(filters) + conditions.length;
   const position = resource.position;
-  const canReorder = position && !related && !trashed && !mapView && !customView &&
+  const canReorder = position && !related && !trashed && !mapView && !customView && !board &&
     !scope && !query.q && !Object.values(query.columnSearch).some(Boolean) &&
     !applied && !date && !query.sort && !hidden.size;
   const moveRow = async (from: Id, to: Id) => {
@@ -681,10 +685,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           <div role="group" className="flex gap-1" aria-label={t('list.layout')}>
             {layouts.map(({ key, label }) => <button type="button" key={key}
               className={layout === key ? 'btn-primary' : 'btn'} aria-pressed={layout === key}
-              onClick={() => setLayout(key)}>{label}</button>)}
+              onClick={() => { setLayout(key); if (offerKanban && key === 'kanban') setPicked([]); }}>{label}</button>)}
           </div>
         ) : undefined}
-        columnsMenu={mayChoose && !grid ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        columnsMenu={mayChoose && !grid && !board ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -835,8 +839,10 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
             <ListMap resource={resource} rows={data.rows} />
           </Suspense>
         )}
-        {noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
-        {customView && data ? (
+        {!board && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
+        {board ? (
+          data && <Kanban resource={resource} rows={rows} onSaved={refreshAfterAction} onError={onError} />
+        ) : customView && data ? (
           <CustomListView key={customView.key} kind={customView.key} resource={resource.name} data={data}>
             {displayRows}
           </CustomListView>

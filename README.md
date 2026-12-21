@@ -100,6 +100,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
 | [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
+| [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
 | [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
 | [Forms](docs/forms.md) | Saving, save confirmation, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](docs/actions.md) | [Multi-step inputs](docs/actions.md#multi-step-actions-and-inputs), [related lists and action links](docs/actions.md#run-from-a-related-list-or-link), [icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |

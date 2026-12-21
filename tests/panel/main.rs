@@ -102,6 +102,7 @@ mod hotkeys;
 mod icons;
 mod inline;
 mod interface;
+mod kanban;
 mod key_value;
 mod layout;
 mod lazy_associations;

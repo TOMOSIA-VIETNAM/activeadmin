@@ -10,6 +10,7 @@ mod filter;
 mod grid;
 pub(crate) mod hierarchy;
 mod inline;
+pub(super) mod kanban;
 mod layout;
 mod listed;
 mod map;

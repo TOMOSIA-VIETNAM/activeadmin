@@ -873,3 +873,36 @@ The callback receives the record ID and list fields visible to the user.
 Return a `Tone` to color the row or `None` for the standard appearance. Hover
 and keyboard focus intensify the tone. A selected row keeps its checkbox and
 gets a separate outline.
+
+## Kanban board
+
+Add a board for a resource with a static select or status field on its list.
+Declare at least two choices. The choices supply the column order and labels.
+
+```rust
+use station::{Field, GridCard};
+
+let orders = orders_resource()
+    .field(Field::select("stage", &[
+        ("new", "New"),
+        ("review", "In review"),
+        ("done", "Done"),
+    ]))
+    .kanban("stage", |row| GridCard {
+        title: row["name"].as_str().unwrap_or_default().into(),
+        body: row["reference"].as_str().map(str::to_owned),
+        ..GridCard::default()
+    });
+```
+
+The card callback receives the record ID and visible list fields. The board
+uses the current list search, filters, sort, and page. Column counts describe
+that page. Blank, unknown, and conditionally hidden values appear under
+**Unassigned**. A user who cannot see the grouping field uses the usual list
+views.
+
+Drag a card to another column or choose a destination from its **Move to…**
+control. Station saves the new field value as a normal edit, applying resource
+and record permissions, row rules, field validation, locks, hooks, and history.
+Card order follows the current list sort. The board is available on the main
+resource list and leaves its table view available.
