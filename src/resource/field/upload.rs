@@ -6,7 +6,7 @@
 
 use std::{path::Path, time::SystemTime};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::Value;
 
 use crate::resource::{Field, Kind, Resource};
@@ -102,7 +102,7 @@ impl Resource {
     /// whether it did.
     pub(crate) async fn delete_if_unused(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         field: &Field,
         path: &str,
     ) -> Result<bool, String> {
@@ -134,7 +134,7 @@ impl Resource {
     /// before `cutoff`. Returns how many went.
     pub(crate) async fn sweep_uploads(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         field: &Field,
         cutoff: SystemTime,
     ) -> Result<usize, String> {

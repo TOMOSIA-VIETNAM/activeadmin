@@ -2,17 +2,17 @@
 
 use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::Value;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type Load = dyn Fn(PageRequest) -> Boxed<Result<Value, String>> + Send + Sync;
-type Rule = dyn Fn(AppContext, String) -> Boxed<bool> + Send + Sync;
+type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 /// What a page's [`Page::load`] is told.
 #[non_exhaustive]
 pub struct PageRequest {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// The signed-in user's `pid`.
     pub user_pid: String,
     /// The language they're using, such as `en`.
@@ -107,14 +107,14 @@ impl Page {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
         self
     }
 
-    pub(crate) async fn visible_to(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
             Some(rule) => rule(ctx.clone(), pid.to_string()).await,
             None => true,

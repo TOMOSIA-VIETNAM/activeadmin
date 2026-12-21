@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::Value;
 
 use super::{Boxed, Card, Source};
@@ -15,7 +15,7 @@ pub(super) type DashboardLoad =
 
 /// The viewer and selected range for a dashboard value.
 pub struct DashboardCardContext {
-    pub app: AppContext,
+    pub app: Context,
     pub user_pid: String,
     pub locale: String,
     pub range: Option<String>,

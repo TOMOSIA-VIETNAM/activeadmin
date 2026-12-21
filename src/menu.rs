@@ -13,10 +13,10 @@ use std::{
     sync::Arc,
 };
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 type Rule =
-    Arc<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+    Arc<dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
 /// Tones an icon can take. The same names a choice uses.
 const TONES: [&str; 5] = ["neutral", "info", "success", "warning", "danger"];
@@ -107,7 +107,7 @@ pub struct MenuBar {
 
 fn rule_of<F, Fut>(rule: F) -> Rule
 where
-    F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+    F: Fn(Context, String) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = bool> + Send + 'static,
 {
     Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid)))
@@ -167,7 +167,7 @@ impl Menu {
     #[must_use]
     pub fn visible<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         match self.entries.last_mut() {
@@ -249,7 +249,7 @@ impl MenuBar {
     #[must_use]
     pub fn visible<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         match self.links.last_mut() {
@@ -498,7 +498,7 @@ impl Section {
     #[must_use]
     pub fn visible<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         let rule = Some(rule_of(rule));
@@ -548,7 +548,7 @@ impl Section {
         None
     }
 
-    pub(crate) async fn shown(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn shown(&self, ctx: &Context, pid: &str) -> bool {
         allows(&self.rule, ctx, pid).await
     }
 
@@ -674,7 +674,7 @@ impl Item {
         }
     }
 
-    pub(crate) async fn shown(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn shown(&self, ctx: &Context, pid: &str) -> bool {
         let rule = match self {
             Self::Resource { rule, .. }
             | Self::Page { rule, .. }
@@ -755,7 +755,7 @@ impl Link {
         }
     }
 
-    pub(crate) async fn shown(&self, ctx: &AppContext, pid: &str) -> bool {
+    pub(crate) async fn shown(&self, ctx: &Context, pid: &str) -> bool {
         allows(&self.rule, ctx, pid).await
     }
 
@@ -870,7 +870,7 @@ fn check_hotkey(hotkey: &str) -> Result<(), String> {
     }
 }
 
-async fn allows(rule: &Option<Rule>, ctx: &AppContext, pid: &str) -> bool {
+async fn allows(rule: &Option<Rule>, ctx: &Context, pid: &str) -> bool {
     match rule {
         Some(rule) => rule(ctx.clone(), pid.to_string()).await,
         None => true,

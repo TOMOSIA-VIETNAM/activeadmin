@@ -2,7 +2,7 @@
 
 use std::{fmt, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::Condition;
 use serde_json::Value;
 
@@ -11,7 +11,7 @@ use crate::resource::{Field, Resource};
 /// Who is choosing, and for which record, as [`Field::choices_where`] gets it.
 #[non_exhaustive]
 pub struct Choosing {
-    pub ctx: AppContext,
+    pub ctx: Context,
     pub user_pid: String,
     /// Every column as stored now; `None` for a new record, or when choosing
     /// for many at once.
@@ -60,7 +60,7 @@ impl Resource {
     pub(crate) async fn offered(
         &self,
         field: &Field,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         record: Option<&Value>,
     ) -> Option<Condition> {

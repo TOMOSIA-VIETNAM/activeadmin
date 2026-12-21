@@ -101,7 +101,7 @@ The selection is remembered in the browser tab. Every data request uses
 `/admin/api/tenants/<key>/…`, including list queries, edits, search, dashboards,
 actions and downloads. The server rechecks membership on every request.
 The selected database, storage and background-job state follow that route.
-App callbacks that receive `AppContext` get the tenant's context. Existing
+App callbacks that receive a `Context` get the tenant's context. Existing
 `rows` rules keep working there. Use `tenant_rows` instead when a rule also
 needs the resolved key.
 
@@ -147,10 +147,9 @@ looks up besides the records it was given. Nor are
 Hide a field from some users, or let them see it without changing it:
 
 ```rust
-use loco_rs::app::AppContext;
-use station::Field;
+use station::{Context, Field};
 
-async fn manager(ctx: AppContext, user_pid: String) -> bool {
+async fn manager(ctx: Context, user_pid: String) -> bool {
     is_manager(&ctx, &user_pid).await
 }
 

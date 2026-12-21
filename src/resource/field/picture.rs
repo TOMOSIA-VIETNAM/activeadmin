@@ -6,7 +6,7 @@
 
 use std::{path::Path, time::SystemTime};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::resource::{Field, Resource};
 
@@ -142,7 +142,7 @@ impl Resource {
     /// `used_in` columns mentions. Returns how many went.
     pub(crate) async fn sweep_pictures(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         field: &str,
         used_in: &[(&Resource, &str)],
         tenant: Option<&str>,

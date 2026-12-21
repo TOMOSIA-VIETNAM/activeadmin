@@ -4,7 +4,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::{
     entity::prelude::{ChronoUtc, DateTimeUtc},
     DatabaseConnection,
@@ -198,7 +198,7 @@ pub(crate) async fn held_among(
 }
 
 /// What to call `pid`: the app's name for them, else the `pid` itself.
-pub(crate) async fn name_of(ctx: &AppContext, user_name: Option<&UserName>, pid: &str) -> String {
+pub(crate) async fn name_of(ctx: &Context, user_name: Option<&UserName>, pid: &str) -> String {
     match user_name {
         Some(name) => name(ctx.clone(), pid.to_string())
             .await

@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, future::Future, pin::Pin};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::{DatabaseConnection, DbErr};
 use serde_json::{json, Map, Value};
 
@@ -28,9 +28,7 @@ pub(crate) const TABLE: TableSpec = TableSpec {
 const SHOWN: u64 = 50;
 
 pub(crate) type UserName = Box<
-    dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = Option<String>> + Send>>
-        + Send
-        + Sync,
+    dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync,
 >;
 
 /// One thing a user did to one record.
@@ -294,7 +292,7 @@ impl Change {
 
 /// What to call each of these users, for those the app can name.
 pub(crate) async fn names(
-    ctx: &AppContext,
+    ctx: &Context,
     user_name: Option<&UserName>,
     rows: &[Value],
 ) -> HashMap<String, String> {

@@ -66,7 +66,7 @@ impl FromRequestParts<StationState> for Client {
         {
             return Err(Error::Unauthorized);
         }
-        let token = (api.verify)((&state.identity).into(), value.to_string())
+        let token = (api.verify)(state.identity.clone(), value.to_string())
             .await
             .filter(|token| !token.pid.trim().is_empty())
             .ok_or(Error::Unauthorized)?;

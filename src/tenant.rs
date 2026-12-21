@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, future::Future, pin::Pin};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::Station;
 
@@ -11,24 +11,24 @@ use crate::Station;
 pub struct Tenant {
     pub(crate) key: String,
     pub(crate) label: String,
-    pub(crate) app: AppContext,
+    pub(crate) app: Context,
 }
 
 impl Tenant {
     /// Use a distinct database or schema and a dedicated storage namespace for
     /// each tenant. The key appears in panel API URLs.
     #[must_use]
-    pub fn new(key: &str, label: &str, app: AppContext) -> Self {
+    pub fn new(key: &str, label: &str, app: impl Into<Context>) -> Self {
         Self {
             key: key.to_string(),
             label: label.to_string(),
-            app,
+            app: app.into(),
         }
     }
 }
 
 type Membership =
-    dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = Vec<String>> + Send>> + Send + Sync;
+    dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Vec<String>> + Send>> + Send + Sync;
 
 pub(crate) struct Tenancy {
     pub(crate) tenants: Vec<Tenant>,
@@ -78,7 +78,7 @@ impl Station {
         memberships: F,
     ) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Vec<String>> + Send + 'static,
     {
         self.tenancy = Some(Tenancy {

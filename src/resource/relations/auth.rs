@@ -3,7 +3,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use super::HasMany;
 use crate::Resource;
@@ -31,7 +31,7 @@ pub(crate) enum RelationEnd {
 }
 
 type Callback = Arc<
-    dyn Fn(AppContext, String, AssocAction) -> Pin<Box<dyn Future<Output = bool> + Send>>
+    dyn Fn(Context, String, AssocAction) -> Pin<Box<dyn Future<Output = bool> + Send>>
         + Send
         + Sync,
 >;
@@ -47,7 +47,7 @@ impl std::fmt::Debug for AssocRule {
 
 impl HasMany {
     /// Whether this association allows `action`. No rule means it does.
-    pub(crate) async fn permits(&self, ctx: &AppContext, pid: &str, action: AssocAction) -> bool {
+    pub(crate) async fn permits(&self, ctx: &Context, pid: &str, action: AssocAction) -> bool {
         let Some(rule) = &self.rule else {
             return true;
         };
@@ -77,7 +77,7 @@ impl Resource {
     #[must_use]
     pub fn authorize_association<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String, AssocAction) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String, AssocAction) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         let rule = AssocRule(Arc::new(move |ctx, pid, action| {

@@ -1,11 +1,11 @@
 //! The opt-in configuration snapshot for developers.
 
+use crate::StorageKind;
 use axum::{
     extract::State,
     http::header::{self, HeaderName},
     Json,
 };
-use loco_rs::config::StorageConfig;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
@@ -45,10 +45,10 @@ pub(super) async fn show(
             "label": messages.resource_label(resource),
         }));
     }
-    let (storage, storage_warning) = match &state.ctx.config.storage {
-        StorageConfig::Null => ("default", uses_storage),
-        StorageConfig::Local(_) => ("local", false),
-        _ => ("external", false),
+    let (storage, storage_warning) = match state.ctx.storage.kind() {
+        StorageKind::Unconfigured => ("default", uses_storage),
+        StorageKind::Local => ("local", false),
+        StorageKind::External => ("external", false),
     };
     let history = state.station.history.is_some();
     let unruled = &state.station.unruled;

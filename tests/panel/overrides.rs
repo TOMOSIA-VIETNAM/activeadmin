@@ -7,7 +7,7 @@ use station::{Deletion, Field, Id, Resource, Saving, Station};
 
 use crate::support::{app_with, context, item, products, products_resource, App, PRODUCTS};
 
-async fn run(ctx: &loco_rs::app::AppContext, sql: String) -> Result<(), String> {
+async fn run(ctx: &station::Context, sql: String) -> Result<(), String> {
     ctx.db
         .execute_unprepared(&sql)
         .await

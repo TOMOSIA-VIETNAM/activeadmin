@@ -3,9 +3,10 @@ use axum::{
     http::{header, HeaderMap, Method, Request, StatusCode},
     Router,
 };
-use loco_rs::{app::AppContext, auth::jwt::JWT};
+use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
+use station::Context;
 use station::{Identity, Station};
 use tower::ServiceExt;
 
@@ -14,7 +15,7 @@ use crate::support::{categories_resource, context, products_resource, SECRET};
 const META: &str = "/admin/api/meta";
 const CATEGORIES: &str = "/admin/api/resources/categories";
 
-async fn resolve(_: AppContext, headers: HeaderMap) -> Option<Identity> {
+async fn resolve(_: Context, headers: HeaderMap) -> Option<Identity> {
     // The fixture stands in for a lookup of unexpired sessions in the host app.
     let session = headers
         .get(header::COOKIE)?

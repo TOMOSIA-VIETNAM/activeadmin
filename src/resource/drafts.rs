@@ -1,6 +1,7 @@
 //! Saving a record as a draft, and publishing it when it's ready.
 
 use super::{access::Gate, Resource};
+use crate::Context;
 
 /// What the status column holds.
 pub(crate) const DRAFT: &str = "draft";
@@ -42,7 +43,7 @@ impl Resource {
     #[must_use]
     pub fn publish_if<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(loco_rs::app::AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: std::future::Future<Output = bool> + Send + 'static,
     {
         self.publisher = Some(Gate::new(check));

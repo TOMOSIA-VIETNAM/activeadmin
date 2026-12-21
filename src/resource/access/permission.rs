@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::resource::Resource;
 
@@ -18,7 +18,7 @@ pub enum Action {
 }
 
 pub(crate) type Rule = Arc<
-    dyn Fn(AppContext, String, Action) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync,
+    dyn Fn(Context, String, Action) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync,
 >;
 
 impl Resource {
@@ -37,7 +37,7 @@ impl Resource {
     #[must_use]
     pub fn authorize<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String, Action) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String, Action) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.rule = Some(Arc::new(move |ctx, pid, action| {
@@ -60,7 +60,7 @@ impl Resource {
 
     /// Whether user `pid` may do `action`. Anything but reading also needs
     /// permission to read.
-    pub(crate) async fn allows(&self, ctx: &AppContext, pid: &str, action: Action) -> bool {
+    pub(crate) async fn allows(&self, ctx: &Context, pid: &str, action: Action) -> bool {
         // The one record is there to keep.
         if !self.repo.supports(action) || (self.singleton && action == Action::Delete) {
             return false;

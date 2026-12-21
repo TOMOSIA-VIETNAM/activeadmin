@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -138,7 +138,7 @@ impl ActionResult {
 /// gets it.
 #[non_exhaustive]
 pub struct ActionContext {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// Who pressed the button.
     pub user_pid: String,
     /// The language they see the panel in, such as `en`.
@@ -226,7 +226,7 @@ impl CustomAction {
     /// user, as success for `Ok` and as an error for `Err`.
     pub fn new<F, Fut>(key: &str, label: &str, run: F) -> Self
     where
-        F: Fn(AppContext, Vec<Id>) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, Vec<Id>) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<String, String>> + Send + 'static,
     {
         Self::with_input(key, label, move |ctx, ids, _| run(ctx, ids))
@@ -246,7 +246,7 @@ impl CustomAction {
     /// ```
     pub fn with_input<F, Fut>(key: &str, label: &str, run: F) -> Self
     where
-        F: Fn(AppContext, Vec<Id>, Map<String, Value>) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, Vec<Id>, Map<String, Value>) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<String, String>> + Send + 'static,
     {
         Self::with_context(key, label, move |a| run(a.ctx, a.ids, a.input))
@@ -515,7 +515,7 @@ impl CustomAction {
     #[must_use]
     pub fn allowed_if<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.allowed = Some(Gate::new(check));
@@ -544,7 +544,7 @@ impl CustomAction {
         self
     }
 
-    pub(crate) async fn allows(&self, ctx: &AppContext, user_pid: &str) -> bool {
+    pub(crate) async fn allows(&self, ctx: &Context, user_pid: &str) -> bool {
         match &self.allowed {
             Some(gate) => gate.passes(ctx, user_pid).await,
             None => true,

@@ -2,13 +2,13 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::Value;
 
 use crate::resource::{Action, Resource};
 
 pub(crate) type RecordRule = Arc<
-    dyn Fn(AppContext, String, Action, Value) -> Pin<Box<dyn Future<Output = bool> + Send>>
+    dyn Fn(Context, String, Action, Value) -> Pin<Box<dyn Future<Output = bool> + Send>>
         + Send
         + Sync,
 >;
@@ -34,7 +34,7 @@ impl Resource {
     #[must_use]
     pub fn authorize_record<F, Fut>(mut self, rule: F) -> Self
     where
-        F: Fn(AppContext, String, Action, Value) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String, Action, Value) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.record_rule = Some(Arc::new(move |ctx, pid, action, record| {
@@ -56,7 +56,7 @@ impl Resource {
 
     pub(crate) async fn allows_record(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         pid: &str,
         action: Action,
         record: &Value,

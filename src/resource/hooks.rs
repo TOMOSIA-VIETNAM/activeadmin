@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde_json::{Map, Value};
 
 use super::{Errors, Resource};
@@ -11,7 +11,7 @@ use crate::Id;
 /// A record about to be saved, as [`Resource::before_save`] gets it.
 #[non_exhaustive]
 pub struct Saving {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// Who is saving it.
     pub user_pid: String,
     /// Every column as stored now, or `None` for a new record.
@@ -61,7 +61,7 @@ impl Saving {
 /// A record just saved, as [`Resource::after_save`] gets it.
 #[non_exhaustive]
 pub struct Saved {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// Who saved it.
     pub user_pid: String,
     /// Every column as it was, or `None` if the record is new.
@@ -77,7 +77,7 @@ pub struct Saved {
 /// [`Resource::after_delete`] get it.
 #[non_exhaustive]
 pub struct Deletion {
-    pub ctx: AppContext,
+    pub ctx: Context,
     /// Who is deleting it.
     pub user_pid: String,
     /// Every column as stored.
@@ -231,7 +231,7 @@ impl Resource {
     /// Whether the app lets `record` be deleted, and if not, why.
     pub(crate) async fn deleting(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         record: &Value,
     ) -> Result<(), String> {
@@ -241,7 +241,7 @@ impl Resource {
         }
     }
 
-    pub(crate) async fn deleted(&self, ctx: &AppContext, user_pid: &str, record: &Value) {
+    pub(crate) async fn deleted(&self, ctx: &Context, user_pid: &str, record: &Value) {
         let Some(hook) = &self.after_delete else {
             return;
         };
@@ -253,7 +253,7 @@ impl Resource {
     /// Delete `record` with the app's own code, if it brought any.
     pub(crate) async fn destroyed_by_app(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         record: &Value,
     ) -> Option<Result<(), String>> {
@@ -269,7 +269,7 @@ impl Resource {
     /// Write a record with the app's own code, if it brought any.
     pub(crate) async fn saved_by_app(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         before: Option<&Value>,
         values: &Map<String, Value>,
@@ -290,7 +290,7 @@ impl Resource {
     /// What to write, once the app's hook has had its say.
     pub(crate) async fn saving(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         before: Option<&Value>,
         values: Map<String, Value>,
@@ -321,7 +321,7 @@ impl Resource {
 
     pub(crate) async fn saved(
         &self,
-        ctx: &AppContext,
+        ctx: &Context,
         user_pid: &str,
         before: Option<Value>,
         record: &Value,
@@ -343,7 +343,7 @@ impl Resource {
     }
 }
 
-fn deletion(ctx: &AppContext, user_pid: &str, record: &Value) -> Deletion {
+fn deletion(ctx: &Context, user_pid: &str, record: &Value) -> Deletion {
     Deletion {
         ctx: ctx.clone(),
         user_pid: user_pid.to_string(),

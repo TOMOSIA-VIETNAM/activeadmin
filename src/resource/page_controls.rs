@@ -1,11 +1,11 @@
 use std::{collections::HashSet, future::Future, pin::Pin, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 
 use crate::{Resource, View};
 
 type Rule =
-    Arc<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+    Arc<dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
 #[derive(Clone)]
 pub(crate) enum Item {
@@ -103,7 +103,7 @@ impl PageControls {
     #[must_use]
     pub fn visible<F, Fut>(mut self, check: F) -> Self
     where
-        F: Fn(AppContext, String) -> Fut + Send + Sync + 'static,
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
         if let Some(control) = self.items.last_mut() {

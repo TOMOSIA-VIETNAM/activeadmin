@@ -69,13 +69,38 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
     Station::new("My App")
         .resource(products::resource())
-        .authorize(is_admin) // async fn(AppContext, user_pid: String) -> bool
+        .authorize(is_admin) // async fn(Context, user_pid: String) -> bool
         .mount(router, ctx)
 }
 ```
 
 4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
    `authorize`, nobody is let in.
+
+## What callbacks receive
+
+Every callback you give Station (`authorize`, `user_name`, actions, hooks, card
+loaders) receives a `station::Context`, not Loco's `AppContext`. It carries what
+the panel itself needs:
+
+- `ctx.db`: the app's database connection.
+- `ctx.storage`: the app's file storage (`upload`, `download`, `delete`, `list`).
+- `ctx.environment`: `Development`, `Production`, `Test` or `Other(name)`.
+
+Anything else of the app, such as the mailer or the job queue, is on the host
+state. With Loco, that is the `AppContext`:
+
+```rust
+async fn welcome(ctx: Context, user_pid: String) -> bool {
+    let app = ctx.host::<AppContext>().expect("a Loco app");
+    // ... app.mailer, app.queue_provider ...
+    true
+}
+```
+
+`Station::mount` and `Tenant::new` still take the `AppContext` you already
+have, and a closure whose argument types are left to be inferred
+(`|ctx, pid| async move { ... }`) needs no change.
 
 ## Mount at a custom path
 

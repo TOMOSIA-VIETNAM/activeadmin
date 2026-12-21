@@ -18,7 +18,7 @@ const MODEL: [&str; 6] = [
 
 const USER_NAME: &str = "
 /// Who the history says did something.
-async fn user_name(ctx: AppContext, pid: String) -> Option<String> {
+async fn user_name(ctx: Context, pid: String) -> Option<String> {
     users::Model::find_by_pid(&ctx.db, &pid)
         .await
         .ok()
@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn adds_the_history_to_the_installed_station() {
-        let admin = "use loco_rs::app::AppContext;\n\nuse crate::models::users;\n\n\
+        let admin = "use station::{Context, Station};\n\nuse crate::models::users;\n\n\
                      pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();

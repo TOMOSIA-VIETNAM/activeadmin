@@ -5,8 +5,7 @@ const DEPENDENCY: &str =
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
-use loco_rs::app::AppContext;
-use station::Station;
+use station::{Context, Station};
 
 use crate::models::users;
 
@@ -17,7 +16,7 @@ pub fn station() -> Station {
 
 /// Admins are the users whose email is listed in `ADMIN_EMAILS`
 /// (comma-separated).
-async fn is_admin(ctx: AppContext, pid: String) -> bool {
+async fn is_admin(ctx: Context, pid: String) -> bool {
     let Ok(user) = users::Model::find_by_pid(&ctx.db, &pid).await else {
         return false;
     };

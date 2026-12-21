@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use sea_orm::DatabaseConnection;
 use serde_json::Value;
 
@@ -252,7 +252,7 @@ impl Resource {
         let name = self.name.clone();
         let before: Option<Rule> = self.rule.take();
         let (kept, owner) = (roles.clone(), name.clone());
-        self.rule = Some(Arc::new(move |ctx: AppContext, pid: String, action| {
+        self.rule = Some(Arc::new(move |ctx: Context, pid: String, action| {
             let (roles, name, before) = (kept.clone(), owner.clone(), before.clone());
             Box::pin(async move {
                 if !roles.allows(&ctx.db, &pid, &name, action).await {
@@ -267,7 +267,7 @@ impl Resource {
         for field in &mut self.fields {
             let (key, was) = (field.key.clone(), field.see.take());
             let (kept, owner) = (roles.clone(), name.clone());
-            field.see = Some(Gate::new(move |ctx: AppContext, pid: String| {
+            field.see = Some(Gate::new(move |ctx: Context, pid: String| {
                 let (roles, owner, key, was) =
                     (kept.clone(), owner.clone(), key.clone(), was.clone());
                 async move {
@@ -280,7 +280,7 @@ impl Resource {
             }));
             let (key, was) = (field.key.clone(), field.edit.take());
             let (kept, owner) = (roles.clone(), name.clone());
-            field.edit = Some(Gate::new(move |ctx: AppContext, pid: String| {
+            field.edit = Some(Gate::new(move |ctx: Context, pid: String| {
                 let (roles, owner, key, was) =
                     (kept.clone(), owner.clone(), key.clone(), was.clone());
                 async move {

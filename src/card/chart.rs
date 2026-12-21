@@ -1,6 +1,6 @@
 use std::{collections::HashMap, future::Future, sync::Arc};
 
-use loco_rs::app::AppContext;
+use crate::Context;
 use serde::Serialize;
 
 use super::{Boxed, Card, DashboardCardContext, Source};
@@ -99,7 +99,7 @@ macro_rules! chart_card {
         $(#[$doc])*
         pub fn $method<F, Fut>(key: &str, label: &str, load: F) -> Self
         where
-            F: Fn(AppContext) -> Fut + Send + Sync + 'static,
+            F: Fn(Context) -> Fut + Send + Sync + 'static,
             Fut: Future<Output = Result<$data, String>> + Send + 'static,
         {
             Self::new(key, label, Source::Chart(Arc::new(move |ctx| {
