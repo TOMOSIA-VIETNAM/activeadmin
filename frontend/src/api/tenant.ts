@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath.ts';
 const KEY = 'stationmaster_tenant';
 
 export type TenantChoice = { key: string; label: string };
@@ -22,7 +23,7 @@ export function clearTenant() {
 }
 
 export function tenantApi(url: string) {
-  const base = '/admin/api/';
+  const base = apiPath('');
   if (!active || !url.startsWith(base)) return url;
   const path = url.slice(base.length);
   const root = path.split(/[/?]/, 1)[0];

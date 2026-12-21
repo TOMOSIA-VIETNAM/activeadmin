@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import PageTitle from '../components/PageTitle';
 import Crumbs from '../components/Crumbs';
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ export default function CustomPage({ page, onError }: { page: Page; onError: (e:
   useEffect(() => {
     // A slower, older response must not overwrite a newer one.
     let stale = false;
-    request<{ data: unknown }>(`/admin/api/pages/${page.key}?${new URLSearchParams(params)}`)
+    request<{ data: unknown }>(apiPath(`pages/${page.key}?${new URLSearchParams(params)}`))
       .then((next) => {
         if (!stale) setLoaded(next);
       })

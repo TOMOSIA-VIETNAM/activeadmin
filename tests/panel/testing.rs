@@ -41,6 +41,16 @@ fn station() -> Station {
 }
 
 #[tokio::test]
+async fn client_mount_uses_the_configured_base() {
+    let ctx = context().await;
+    let client = Client::mount(station().path("/staff/office/"), &ctx)
+        .unwrap()
+        .as_user("admin");
+    let (status, _) = client.list("categories", &[]).await.unwrap();
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn client_uses_mounted_list_create_and_action_routes() {
     let ctx = context().await;
     let client = Client::mount(station(), &ctx).unwrap();

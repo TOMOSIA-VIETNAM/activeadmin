@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import Icon from '../components/Icon';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import Mark from '../components/Mark';
@@ -75,7 +76,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    request<Locale>('/admin/api/locale')
+    request<Locale>(apiPath('locale'))
       .then((next) => {
         setAppearance(next.appearance);
         setLocale(next);
@@ -138,7 +139,7 @@ export default function App() {
     let active = true;
     async function load() {
       if (tenantEnabled) {
-        const { tenants } = await request<{ tenants: TenantChoice[] }>('/admin/api/tenants');
+        const { tenants } = await request<{ tenants: TenantChoice[] }>(apiPath('tenants'));
         if (!active) return;
         const { selected, replaced } = bindTenant(tenants);
         if (!selected) {
@@ -151,7 +152,7 @@ export default function App() {
         }
         setTenant({ selected: selected.key, options: tenants });
       }
-      const loaded = await request<Meta>('/admin/api/meta');
+      const loaded = await request<Meta>(apiPath('meta'));
       if (!active) return;
       setNoticeTimeout(loaded.notice_timeout);
       setDisplay(loaded.display);
@@ -195,7 +196,7 @@ export default function App() {
     if (at.page === 'board') {
       const board = meta.dashboards?.find((item) => item.key === at.key);
       if (!board) return <NotFoundPage />;
-      return <><Crumbs current={board.label} /><Dashboard key={board.key} resources={meta.resources} onError={onError} onDone={setSaid} title={board.label} description={board.description} cardsPath={`/admin/api/dashboards/${encodeURIComponent(board.key)}`} /></>;
+      return <><Crumbs current={board.label} /><Dashboard key={board.key} resources={meta.resources} onError={onError} onDone={setSaid} title={board.label} description={board.description} cardsPath={apiPath(`dashboards/${encodeURIComponent(board.key)}`)} /></>;
     }
     if (at.page === 'status') return <StatusPage onError={onError} />;
     if (at.page === 'roles') return <Roles onError={onError} />;

@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import { useEffect, useState } from 'react';
 import { request } from '../api/api';
 import Crumbs from '../components/Crumbs';
@@ -22,7 +23,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
   const [saved, setSaved] = useState(false);
 
   const load = () =>
-    request<Matrix>('/admin/api/roles')
+    request<Matrix>(apiPath('roles'))
       .then(setMatrix)
       .catch(onError);
   useEffect(() => void load(), []);
@@ -38,7 +39,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
   const save = () => {
     if (!role) return;
     const body = { ...role, members: parseMembers(members) };
-    const call = role.id === undefined ? request<{ id: number | string }>('/admin/api/roles', 'POST', body) : request(`/admin/api/roles/${role.id}`, 'PUT', body);
+    const call = role.id === undefined ? request<{ id: number | string }>(apiPath('roles'), 'POST', body) : request(apiPath(`roles/${role.id}`), 'PUT', body);
     setErrors({});
     call
       .then(async (done) => {
@@ -52,7 +53,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
 
   const remove = () => {
     if (role?.id === undefined) return;
-    request(`/admin/api/roles/${role.id}`, 'DELETE')
+    request(apiPath(`roles/${role.id}`), 'DELETE')
       .then(async () => {
         setRole(undefined);
         await load();

@@ -24,6 +24,17 @@ test('pins the current document to its verified tenant until navigation', () => 
   assert.equal(tenantApi('/admin/api/tenants'), '/admin/api/tenants');
   assert.equal(tenantApi('/admin/api/locale'), '/admin/api/locale');
   assert.deepEqual(bindTenant([north]), { selected: north, replaced: true });
+  Object.defineProperty(globalThis, 'document', {
+    value: { documentElement: { dataset: { stationmasterPath: '/staff/office' } } },
+    configurable: true,
+  });
+  try {
+    assert.equal(tenantApi('/staff/office/api/dashboard'), '/staff/office/api/tenants/north/dashboard');
+    assert.equal(tenantApi('/staff/office/api/locale'), '/staff/office/api/locale');
+    assert.equal(tenantApi('/api/auth/login'), '/api/auth/login');
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document');
+  }
   clearTenant();
   assert.equal(tenantApi('/admin/api/meta'), '/admin/api/meta');
 });

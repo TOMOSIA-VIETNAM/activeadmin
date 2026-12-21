@@ -104,9 +104,11 @@ pub(super) async fn ui(
     uri: Uri,
     request: HeaderMap,
 ) -> Result<Response, Error> {
+    let base = state.station.base();
     let path = uri
         .path()
-        .trim_start_matches("/admin")
+        .strip_prefix(base)
+        .ok_or(Error::NotFound)?
         .trim_start_matches('/');
     // What the API doesn't answer isn't a page.
     if path == "api" || path.starts_with("api/") {
@@ -131,11 +133,19 @@ pub(super) async fn ui(
     let nonce = (path == "index.html" && state.station.csp.is_some()).then(csp::nonce);
     if path == "index.html" {
         let appearance = &state.station.appearance;
-        let mut page = String::from_utf8_lossy(&body).replacen(
-            "<html>",
-            &format!("<html {}>", appearance.attributes()),
-            1,
-        );
+        // Rsbuild emits relative entry URLs and infers the lazy chunk prefix
+        // from the entry script. Make entry URLs absolute for deep links.
+        let mut page = String::from_utf8_lossy(&body)
+            .replace("src=\"static/", &format!("src=\"{base}/static/"))
+            .replace("href=\"static/", &format!("href=\"{base}/static/"))
+            .replacen(
+                "<html>",
+                &format!(
+                    "<html {} data-stationmaster-path=\"{base}\">",
+                    appearance.attributes()
+                ),
+                1,
+            );
         if let Some(favicon) = &appearance.favicon {
             let favicon = favicon.replace('&', "&amp;");
             page = page.replacen(
@@ -156,14 +166,14 @@ pub(super) async fn ui(
             // Deferred scripts run in order, so this one goes before the panel's.
             page = page.replacen(
                 "<head>",
-                "<head><script defer src=\"/admin/custom.js\"></script>",
+                &format!("<head><script defer src=\"{base}/custom.js\"></script>"),
                 1,
             );
         }
         if state.station.style.is_some() || appearance.has_palette() {
             page = page.replacen(
                 "</head>",
-                "<link rel=\"stylesheet\" href=\"/admin/custom.css\"></head>",
+                &format!("<link rel=\"stylesheet\" href=\"{base}/custom.css\"></head>"),
                 1,
             );
         }

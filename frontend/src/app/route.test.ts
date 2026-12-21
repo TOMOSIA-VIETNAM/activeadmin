@@ -50,3 +50,45 @@ test('section fragments preserve the current page through browser history', asyn
     window.close();
   }
 });
+
+test('a nested mount follows panel links and leaves host and asset links to the browser', async () => {
+  const { window } = new JSDOM('<html data-stationmaster-path="/staff/office"><body></body></html>', {
+    url: 'https://panel.test/staff/office/products/7?from=catalog',
+  });
+  Object.assign(globalThis, {
+    window,
+    document: window.document,
+    location: window.location,
+    history: window.history,
+    Event: window.Event,
+    dispatchEvent: window.dispatchEvent.bind(window),
+  });
+  window.scrollTo = () => {};
+  try {
+    const { href, readRoute, watchLinks } = await import('./route.ts');
+    watchLinks();
+    assert.deepEqual(readRoute(), { parts: ['products', '7'], query: 'from=catalog' });
+    assert.equal(href(), '/staff/office');
+    const link = window.document.createElement('a');
+    window.document.body.append(link);
+    function followedByPanel(path: string) {
+      link.href = path;
+      let followed = false;
+      window.addEventListener('click', (event) => {
+        followed = event.defaultPrevented;
+        event.preventDefault();
+      }, { once: true });
+      link.click();
+      return followed;
+    }
+
+    assert.equal(followedByPanel(href('products/8')), true);
+    assert.equal(window.location.pathname, '/staff/office/products/8');
+    assert.equal(followedByPanel('/staff/office-extra'), false);
+    assert.equal(followedByPanel(href('api/meta')), false);
+    assert.equal(followedByPanel(href('static/theme.js')), false);
+    assert.equal(followedByPanel(href('pictures/sample')), false);
+  } finally {
+    window.close();
+  }
+});

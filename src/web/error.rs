@@ -203,14 +203,18 @@ pub(super) async fn translate(
     next: Next,
 ) -> Response {
     let lang = Lang::of(&state, request.headers());
-    let host_api =
-        state.station.authenticate.is_some() && request.uri().path().starts_with("/admin/api/");
+    let path = request.uri().path().strip_prefix(state.station.base());
+    let no_store = path.is_some_and(|path| {
+        path == "/api/tenants"
+            || path.starts_with("/api/tenants/")
+            || (state.station.authenticate.is_some() && path.starts_with("/api/"))
+    });
     let mut response = next.run(request).await;
     if let Some(error) = response.extensions_mut().remove::<Arc<Error>>() {
         error.log();
         response = (error.status(), Json(error.body(&lang))).into_response();
     }
-    if host_api {
+    if no_store {
         response
             .headers_mut()
             .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));

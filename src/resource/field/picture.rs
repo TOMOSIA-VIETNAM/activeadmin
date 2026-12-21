@@ -11,7 +11,7 @@ use loco_rs::app::AppContext;
 use crate::resource::{Field, Resource};
 
 /// Where the panel serves pictures.
-const URL: &str = "/admin/pictures/";
+const PICTURES: &str = "/pictures/";
 /// Where they are in the app's storage.
 const FOLDER: &str = "stationmaster-pictures/";
 
@@ -71,9 +71,31 @@ impl<'a> Picture<'a> {
     }
 
     /// Reads the address of a picture, as it appears in the text.
-    pub(crate) fn at(url: &'a str) -> Option<Self> {
-        let (tail, _) = Self::split(url.strip_prefix(URL)?)?;
-        Self::parse(tail)
+    pub(crate) fn at(url: &'a str, base: &str) -> Option<(Self, Option<&'a str>)> {
+        let parse = |tail| {
+            let (tail, tenant) = Self::split(tail)?;
+            Some((Self::parse(tail)?, tenant))
+        };
+        // A configured prefix or tenant key may itself be named "pictures".
+        // Prefer the current mount and the original default to guessing a split.
+        for known in [base, crate::station::DEFAULT_PATH] {
+            if let Some(picture) = url
+                .strip_prefix(known)
+                .and_then(|path| path.strip_prefix(PICTURES))
+                .and_then(parse)
+            {
+                return Some(picture);
+            }
+        }
+        let mut candidates = url.char_indices().filter_map(|(at, _)| {
+            let tail = url[at..].strip_prefix(PICTURES)?;
+            if !crate::station::valid_base(&url[..at]) {
+                return None;
+            }
+            parse(tail)
+        });
+        let picture = candidates.next()?;
+        candidates.next().is_none().then_some(picture)
     }
 
     /// The same relative object name can be used in each tenant's storage.
@@ -86,10 +108,10 @@ impl<'a> Picture<'a> {
         }
     }
 
-    pub(crate) fn url(&self, tenant: Option<&str>) -> String {
+    pub(crate) fn url(&self, base: &str, tenant: Option<&str>) -> String {
         match tenant {
-            Some(key) => format!("{URL}{key}/{}", self.tail),
-            None => format!("{URL}{}", self.tail),
+            Some(key) => format!("{base}{PICTURES}{key}/{}", self.tail),
+            None => format!("{base}{PICTURES}{}", self.tail),
         }
     }
 
@@ -144,7 +166,8 @@ impl Resource {
                 continue;
             }
             // Text can be copied from one record or field to another.
-            let url = picture.url(tenant);
+            // The stable suffix also identifies links saved before a path change.
+            let url = picture.url("", tenant);
             for (resource, column) in used_in {
                 let holders = resource
                     .repo
@@ -181,8 +204,22 @@ mod tests {
     }
 
     #[test]
+    fn keeps_picture_mount_segments_separate_from_tenant_keys() {
+        let url = "/pictures/pictures/posts/body/ab/image.png";
+        let (picture, tenant) = Picture::at(url, "/pictures").unwrap();
+        assert_eq!(tenant, None);
+        assert_eq!(picture.url("/pictures", tenant), url);
+
+        let legacy = "/admin/pictures/pictures/posts/body/ab/image.png";
+        let (_, tenant) = Picture::at(legacy, "/office").unwrap();
+        assert_eq!(tenant, Some("pictures"));
+        assert_eq!(Picture::at(url, "/office"), None);
+    }
+
+    #[test]
     fn reads_only_the_addresses_it_made() {
-        let picture = Picture::at("/admin/pictures/posts/body/ab-12/image.png").unwrap();
+        let (picture, _) =
+            Picture::at("/admin/pictures/posts/body/ab-12/image.png", "/admin").unwrap();
         assert_eq!((picture.table, picture.field), ("posts", "body"));
         assert_eq!(
             picture.path(),
@@ -198,7 +235,7 @@ mod tests {
             "https://evil.test/admin/pictures/posts/body/ab/image.png",
             "//evil.test/image.png",
         ] {
-            assert_eq!(Picture::at(other), None, "{other}");
+            assert_eq!(Picture::at(other, "/admin"), None, "{other}");
         }
     }
 }

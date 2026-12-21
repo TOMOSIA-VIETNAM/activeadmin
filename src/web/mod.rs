@@ -286,22 +286,26 @@ pub(crate) fn router(
     };
     // The interface's own files are text, and worth compressing. Loco's
     // middleware doesn't reach routes added after the app's.
-    let interface = Router::new()
-        .route("/admin", get(assets::ui))
-        .route("/admin/", get(assets::ui))
+    let base = state.station.base();
+    let interface = Router::new().route(&format!("{base}/"), get(assets::ui));
+    let interface = if base.is_empty() {
+        interface
+    } else {
+        interface.route(base, get(assets::ui))
+    };
+    let interface = interface
         // Every page of the panel has its own address, and is the same page.
-        .route("/admin/{*path}", get(assets::ui))
-        .route("/admin/custom.js", get(assets::custom))
-        .route("/admin/custom.css", get(assets::style))
+        .route(&format!("{base}/{{*path}}"), get(assets::ui))
+        .route(&format!("{base}/custom.js"), get(assets::custom))
+        .route(&format!("{base}/custom.css"), get(assets::style))
         .route_layer(CompressionLayer::new());
     Router::new()
-        .nest("/admin/api", api)
+        .nest(&format!("{base}/api"), api)
         .merge(interface)
-        .route("/admin/pictures/{*path}", get(files::picture))
+        .route(&format!("{base}/pictures/{{*path}}"), get(files::picture))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             error::translate,
         ))
-        .layer(middleware::from_fn(tenancy::no_store))
         .with_state(state)
 }

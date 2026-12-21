@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import { useEffect, useState } from 'react';
 import { ApiError, request } from '../api/api';
 import { href } from '../app/route';
@@ -21,7 +22,7 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
 
   useEffect(() => {
     let active = true;
-    request<Configuration>('/admin/api/status')
+    request<Configuration>(apiPath('status'))
       .then((data) => { if (active) setSnapshot(data); })
       .catch((error: Error) => {
         if (!active) return;

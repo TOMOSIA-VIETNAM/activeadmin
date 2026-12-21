@@ -1,3 +1,4 @@
+import { apiPath } from '../../lib/panelPath';
 import { useEffect, useMemo, useState } from 'react';
 import { href } from '../../app/route';
 import { type Id, request, type Resource, shortId } from '../../api/api';
@@ -75,7 +76,7 @@ export default function AuditLog({ resources, onError }: { resources: Resource[]
     const query = new URLSearchParams(queryOf(filters));
     if (before !== undefined) query.set('before', String(before));
     setLoading(true);
-    request<Page>(`/admin/api/history?${query}`)
+    request<Page>(apiPath(`history?${query}`))
       .then((found) => {
         if (!current) return;
         setPage(found);

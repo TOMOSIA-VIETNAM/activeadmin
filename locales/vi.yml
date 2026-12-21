@@ -630,6 +630,7 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  panel_path: "Đường dẫn panel %{path} không hợp lệ. Hãy dùng đường dẫn nội bộ như /staff/tools."
   session_origin: Yêu cầu này phải đến từ trang quản trị.
   field_action_value: Nút trả về giá trị mà ô này không nhận được.
   link_refused: Không thể gắn liên kết cho bản ghi.

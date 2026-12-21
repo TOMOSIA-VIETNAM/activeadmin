@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath.ts';
 import type { Job } from '../lib/jobProgress';
 import type { Display } from '../lib/display';
 import { chosenLocale } from '../lib/i18n';
@@ -587,4 +588,4 @@ export const titleOf = (resource: Resource, id: Id, row?: Row) =>
   row?._title ? String(row._title) : `${resource.label} #${shortId(id)}`;
 
 export const endpoint = (resource: Resource, id?: Id) =>
-  `/admin/api/resources/${resource.name}${id === undefined ? '' : `/${id}`}`;
+  apiPath(`resources/${resource.name}${id === undefined ? '' : `/${id}`}`);

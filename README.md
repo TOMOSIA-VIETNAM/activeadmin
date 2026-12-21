@@ -63,6 +63,8 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
+Use `Station::path("/backoffice")` to [mount the panel at another path](docs/getting-started.md#mount-at-a-custom-path).
+
 Lists support [search by column](docs/lists.md#search-individual-columns).
 
 `resource` reads the model in `src/models/_entities/` and writes

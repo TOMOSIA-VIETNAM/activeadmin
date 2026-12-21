@@ -36,13 +36,17 @@ pub struct Client<'a> {
     ctx: &'a AppContext,
     pid: Option<&'a str>,
     locale: &'a str,
+    base: String,
 }
 
 impl<'a> Client<'a> {
     /// Mount a station in an empty router. Declaration errors are returned
     /// immediately, before any request can be made.
     pub fn mount(station: Station, ctx: &'a AppContext) -> Result<Self> {
-        Ok(Self::new(station.mount(Router::new(), ctx)?, ctx))
+        let base = station.base().to_string();
+        let mut client = Self::new(station.mount(Router::new(), ctx)?, ctx);
+        client.base = base;
+        Ok(client)
     }
 
     /// Use the app's already mounted router and the context used to build it.
@@ -52,7 +56,15 @@ impl<'a> Client<'a> {
             ctx,
             pid: None,
             locale: "",
+            base: crate::station::DEFAULT_PATH.to_string(),
         }
+    }
+
+    /// Set the path for a router supplied to [`Client::new`].
+    #[must_use]
+    pub fn path(mut self, path: &str) -> Self {
+        self.base = path.strip_suffix('/').unwrap_or(path).to_string();
+        self
     }
 
     /// Send requests with a Loco JWT for this user ID. The app's authorization
@@ -122,8 +134,8 @@ impl<'a> Client<'a> {
         query: &[(&str, &str)],
         body: Option<Value>,
     ) -> Result<(StatusCode, Value)> {
-        let mut url =
-            Url::parse("http://stationmaster.test/admin/api/resources/").expect("test URL");
+        let mut url = Url::parse("http://stationmaster.test").expect("test URL");
+        url.set_path(&format!("{}/api/resources/", self.base));
         if path.iter().any(|part| matches!(*part, "" | "." | "..")) {
             return Err(self.error("testing.path", &[]));
         }

@@ -122,6 +122,7 @@ mod options;
 mod overrides;
 mod page_controls;
 mod pages;
+mod panel_path;
 mod pivots;
 mod prefill;
 mod previews;

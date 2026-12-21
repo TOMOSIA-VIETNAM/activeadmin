@@ -1,3 +1,4 @@
+import { apiPath } from '../../lib/panelPath.ts';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, type Card, request } from '../../api/api';
 import { t } from '../../lib/i18n';
@@ -6,7 +7,7 @@ import { t } from '../../lib/i18n';
  * `pageRange` is the range picked for the whole dashboard, given to the cards that follow it.
  * A new `reloads` loads the card again, past its cache.
  */
-export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = '/admin/api/dashboard', pageRange?: string, reloads = 0) {
+export function useDashboardCard(card: Card, onError?: (error: unknown) => void, cardBase = apiPath('dashboard'), pageRange?: string, reloads = 0) {
   const tile = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(!card.pending);
   const [result, setResult] = useState<Partial<Card>>();

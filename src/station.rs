@@ -24,10 +24,25 @@ use crate::{
 type Authorize =
     Box<dyn Fn(AppContext, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
-/// Names that would take the address of something else under `/admin`.
+pub(crate) const DEFAULT_PATH: &str = "/admin";
+
 mod declarations;
 
+/// Names that would take another address under the panel.
 const RESERVED: [&str; 3] = ["api", "static", "pictures"];
+
+/// Validate a normalized mount prefix. The empty prefix puts the panel at root.
+pub(crate) fn valid_base(base: &str) -> bool {
+    base.is_empty()
+        || base.strip_prefix('/').is_some_and(|path| {
+            path.split('/').all(|part| {
+                !matches!(part, "" | "." | "..")
+                    && part
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte))
+            })
+        })
+}
 
 /// Vertical spacing of record rows.
 #[derive(Clone, Copy, Default, Serialize)]
@@ -54,6 +69,7 @@ impl TryFrom<&str> for Density {
 
 pub struct Station {
     pub(crate) title: String,
+    path: String,
     pub(crate) hotkeys: crate::Hotkeys,
     pub(crate) appearance: crate::Appearance,
     pub(crate) editor: Option<crate::Editor>,
@@ -139,6 +155,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            path: DEFAULT_PATH.to_string(),
             hotkeys: crate::Hotkeys::default(),
             appearance: crate::Appearance::light(),
             editor: None,
@@ -895,7 +912,20 @@ impl Station {
         Ok(deleted)
     }
 
-    /// Add the panel's routes under `/admin`.
+    /// Mount the panel at a site path, such as `"/backoffice"` or
+    /// `"/staff/tools"`. The default is `"/admin"`. A trailing slash is optional.
+    /// Use `"/"` to put the panel at the root.
+    #[must_use]
+    pub fn path(mut self, path: &str) -> Self {
+        self.path = path.to_string();
+        self
+    }
+
+    pub(crate) fn base(&self) -> &str {
+        self.path.strip_suffix('/').unwrap_or(&self.path)
+    }
+
+    /// Add the panel's routes at its configured path.
     ///
     /// Fails if two resources share a name, a field names a column its table
     /// doesn't have, a field is `filterable` but its kind can't be, a computed
@@ -969,12 +999,38 @@ impl Station {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
+        self.check_path()?;
         self.check_icons()?;
+        let base = self.base();
+        if base != DEFAULT_PATH {
+            let base: Arc<str> = base.into();
+            for field in self
+                .resources
+                .iter_mut()
+                .flat_map(|resource| &mut resource.fields)
+            {
+                if field.pictures {
+                    field.picture_base = Some(base.clone());
+                }
+            }
+        }
         self.check_style()?;
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
             return Err(Error::Message(format!("admin station: `csp`: {wrong}")));
         }
         Ok(router.merge(web::router(ctx.clone(), self, density, editor_links)))
+    }
+
+    fn check_path(&self) -> Result<()> {
+        if !self.path.is_empty() && valid_base(self.base()) {
+            return Ok(());
+        }
+        let messages = &self.translations[&self.locales[0]];
+        let message = messages.t(
+            "errors.panel_path",
+            &[("path", &format!("{:?}", self.path))],
+        );
+        Err(Error::Message(format!("admin station: `path`: {message}")))
     }
 
     fn check_style(&self) -> Result<()> {
