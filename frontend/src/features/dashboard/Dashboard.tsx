@@ -1,3 +1,4 @@
+import { apiPath } from '../../lib/panelPath';
 import PageTitle from '../../components/PageTitle';
 import Skeleton from '../../components/Skeleton';
 import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react';
@@ -155,7 +156,7 @@ type Control =
 
 type Loaded = { cards: Card[]; ranges?: Card['ranges']; range?: string; controls?: Control[]; reloads?: boolean };
 
-export default function Dashboard({ resources, onError, onDone = () => {}, title, description, cardsPath = '/admin/api/dashboard' }: {
+export default function Dashboard({ resources, onError, onDone = () => {}, title, description, cardsPath = apiPath('dashboard') }: {
   resources: Resource[];
   onError: (e: unknown) => void;
   /** What an action run from the heading said. */

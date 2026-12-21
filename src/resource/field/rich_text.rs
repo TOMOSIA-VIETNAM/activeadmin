@@ -6,12 +6,15 @@
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
-    sync::LazyLock,
+    sync::{Arc, LazyLock},
 };
 
 use ammonia::{Builder, UrlRelative};
 
-use crate::resource::{picture::Picture, Field, Kind};
+use crate::{
+    resource::{picture::Picture, Field, Kind},
+    station::DEFAULT_PATH,
+};
 
 /// What the editor can make, and the common spellings of the same things.
 /// Anything else is dropped.
@@ -39,7 +42,10 @@ const TAGS: [&str; 18] = [
 static CLEANER: LazyLock<Builder<'static>> = LazyLock::new(cleaner);
 
 /// The same, letting through pictures the panel stored.
-static WITH_PICTURES: LazyLock<Builder<'static>> = LazyLock::new(|| {
+static WITH_PICTURES: LazyLock<Builder<'static>> =
+    LazyLock::new(|| pictures_cleaner(DEFAULT_PATH.into()));
+
+fn pictures_cleaner(base: Arc<str>) -> Builder<'static> {
     let mut cleaner = cleaner();
     cleaner
         .add_tags(["img"])
@@ -47,13 +53,20 @@ static WITH_PICTURES: LazyLock<Builder<'static>> = LazyLock::new(|| {
         // A picture's address is relative, so relative addresses have to get
         // as far as the filter, which turns them away from links.
         .url_relative(UrlRelative::PassThrough)
-        .attribute_filter(addresses)
+        .attribute_filter(move |element, attribute, value| {
+            addresses(element, attribute, value, &base)
+        })
         // The editor's captions aren't kept, so drop their text too.
         .add_clean_content_tags(["figcaption"]);
     cleaner
-});
+}
 
-fn addresses<'u>(element: &str, attribute: &str, value: &'u str) -> Option<Cow<'u, str>> {
+fn addresses<'u>(
+    element: &str,
+    attribute: &str,
+    value: &'u str,
+    base: &str,
+) -> Option<Cow<'u, str>> {
     let keep = match (element, attribute) {
         ("a", "href") => {
             let lower = value.to_ascii_lowercase();
@@ -61,7 +74,12 @@ fn addresses<'u>(element: &str, attribute: &str, value: &'u str) -> Option<Cow<'
                 .iter()
                 .any(|scheme| lower.starts_with(scheme))
         }
-        ("img", "src") => Picture::at(value).is_some(),
+        ("img", "src") => {
+            // Only serve recognized Stationmaster picture keys at this mount,
+            // including keys in HTML saved under a previous mount path.
+            let (picture, tenant) = Picture::at(value)?;
+            return Some(Cow::Owned(picture.url(base, tenant)));
+        }
         ("img", "width" | "height") => value.bytes().all(|b| b.is_ascii_digit()),
         _ => true,
     };
@@ -93,7 +111,11 @@ impl Field {
         if !self.pictures {
             return clean(html);
         }
-        without_empty_images(&WITH_PICTURES.clean(html).to_string())
+        let cleaned = match &self.picture_base {
+            Some(base) => pictures_cleaner(base.clone()).clean(html),
+            None => WITH_PICTURES.clean(html),
+        };
+        without_empty_images(&cleaned.to_string())
     }
 }
 

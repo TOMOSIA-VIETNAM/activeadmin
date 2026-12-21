@@ -11,7 +11,7 @@ use loco_rs::app::AppContext;
 use crate::resource::{Field, Resource};
 
 /// Where the panel serves pictures.
-const URL: &str = "/admin/pictures/";
+const PICTURES: &str = "/pictures/";
 /// Where they are in the app's storage.
 const FOLDER: &str = "stationmaster-pictures/";
 
@@ -71,9 +71,15 @@ impl<'a> Picture<'a> {
     }
 
     /// Reads the address of a picture, as it appears in the text.
-    pub(crate) fn at(url: &'a str) -> Option<Self> {
-        let (tail, _) = Self::split(url.strip_prefix(URL)?)?;
-        Self::parse(tail)
+    pub(crate) fn at(url: &'a str) -> Option<(Self, Option<&'a str>)> {
+        url.char_indices().find_map(|(at, _)| {
+            let tail = url[at..].strip_prefix(PICTURES)?;
+            if !crate::station::valid_base(&url[..at]) {
+                return None;
+            }
+            let (tail, tenant) = Self::split(tail)?;
+            Some((Self::parse(tail)?, tenant))
+        })
     }
 
     /// The same relative object name can be used in each tenant's storage.
@@ -86,10 +92,10 @@ impl<'a> Picture<'a> {
         }
     }
 
-    pub(crate) fn url(&self, tenant: Option<&str>) -> String {
+    pub(crate) fn url(&self, base: &str, tenant: Option<&str>) -> String {
         match tenant {
-            Some(key) => format!("{URL}{key}/{}", self.tail),
-            None => format!("{URL}{}", self.tail),
+            Some(key) => format!("{base}{PICTURES}{key}/{}", self.tail),
+            None => format!("{base}{PICTURES}{}", self.tail),
         }
     }
 
@@ -144,7 +150,8 @@ impl Resource {
                 continue;
             }
             // Text can be copied from one record or field to another.
-            let url = picture.url(tenant);
+            // The stable suffix also identifies links saved before a path change.
+            let url = picture.url("", tenant);
             for (resource, column) in used_in {
                 let holders = resource
                     .repo
@@ -182,7 +189,7 @@ mod tests {
 
     #[test]
     fn reads_only_the_addresses_it_made() {
-        let picture = Picture::at("/admin/pictures/posts/body/ab-12/image.png").unwrap();
+        let (picture, _) = Picture::at("/admin/pictures/posts/body/ab-12/image.png").unwrap();
         assert_eq!((picture.table, picture.field), ("posts", "body"));
         assert_eq!(
             picture.path(),

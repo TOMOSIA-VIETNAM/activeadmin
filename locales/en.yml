@@ -630,6 +630,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  panel_path: "Invalid panel path %{path}. Use a site path such as /staff/tools."
   session_origin: This request must come from the admin panel.
   field_action_value: The button gave back something this field can't hold.
   link_refused: The record could not be linked.

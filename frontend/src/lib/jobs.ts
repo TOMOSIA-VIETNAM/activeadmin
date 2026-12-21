@@ -1,3 +1,4 @@
+import { apiPath } from './panelPath.ts';
 // Actions running in the background (`CustomAction::in_background`): what
 // they have got through, polled from the server while any is running. It lives
 // outside the pages, so progress stays on screen as the user moves about.
@@ -34,7 +35,7 @@ export async function refresh() {
   if (asking) return;
   asking = true;
   try {
-    const { jobs: now } = await request<{ jobs: Job[] }>('/admin/api/jobs');
+    const { jobs: now } = await request<{ jobs: Job[] }>(apiPath('jobs'));
     const nowRunning = new Set(now.filter((j) => j.status === 'running').map((j) => j.id));
     // What finished before this page ever saw it running isn't news.
     if (first) now.filter((j) => j.status !== 'running').forEach((j) => hidden.add(j.id));
@@ -63,7 +64,7 @@ export function follow(job: Job) {
 
 /** Ask the job to stop after the batch it is on. */
 export async function cancel(id: string) {
-  await request(`/admin/api/jobs/${id}/cancel`, 'POST', {});
+  await request(apiPath(`jobs/${id}/cancel`), 'POST', {});
   await refresh();
 }
 

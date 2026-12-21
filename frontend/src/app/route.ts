@@ -2,21 +2,20 @@
 // answers every one of them with the same page.
 
 import { t } from '../lib/i18n.ts';
+import { panelBase, panelPath as href } from '../lib/panelPath.ts';
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
 export const NAVIGATED = 'stationmaster:navigated';
 
-const BASE = '/admin';
 /** What the server serves itself, so a link there is left to the browser. */
-const SERVED = /^\/admin\/(api|static|pictures)\//;
+const SERVED = /^(api|static|pictures)(\/|$)|^custom\.(css|js)$/;
 
-/** The address of a page of the panel, as in `href('products/3')`. */
-export const href = (path = '') => (path ? `${BASE}/${path}` : BASE);
+export { href };
 
-/** The parts of the address after `/admin`, and its query. */
+/** The parts after the panel's mount path, and the query. */
 export const readRoute = () => ({
-  parts: location.pathname.slice(BASE.length + 1).split('/'),
+  parts: location.pathname.slice(panelBase().length + 1).split('/'),
   query: location.search.slice(1),
 });
 
@@ -55,10 +54,10 @@ export const takeMessage = () => {
 /** Whether `url` is a page of the panel, which opens without loading anew. */
 const inPanel = (url: URL) =>
   url.origin === location.origin &&
-  (url.pathname === BASE || url.pathname.startsWith(`${BASE}/`)) &&
+  (url.pathname === panelBase() || url.pathname.startsWith(`${panelBase()}/`)) &&
   // A `#` link points within a page, or is an old address, handled below.
   !url.hash &&
-  !SERVED.test(url.pathname);
+  !SERVED.test(url.pathname.slice(panelBase().length + 1));
 
 /** Open a panel page with a message, or reopen the current page when requested. */
 export function go(to: string, message: NoticeContent = '', { revisit = false } = {}) {

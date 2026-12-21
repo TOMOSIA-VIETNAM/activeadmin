@@ -409,6 +409,8 @@ pub struct Field {
     pub(crate) component: Option<String>,
     /// Set by [`Field::pictures`].
     pub(crate) pictures: bool,
+    #[serde(skip)]
+    pub(crate) picture_base: Option<std::sync::Arc<str>>,
     /// Set by [`Field::accept`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) accept: Option<Vec<String>>,
@@ -547,6 +549,7 @@ impl Field {
             section: None,
             component: None,
             pictures: false,
+            picture_base: None,
             accept: None,
             max_size: None,
             choices: None,

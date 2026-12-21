@@ -1,3 +1,4 @@
+import { panelPath } from '../lib/panelPath';
 import { type IconName, iconKind, PATHS } from '../lib/icons';
 
 /** A small line drawing, in the colour of the text beside it. */
@@ -25,7 +26,7 @@ export function MenuIcon({ icon }: { icon: string }) {
   if (kind === 'heroicon') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0">
-        <use href={`/admin/static/icons/heroicons.svg#${icon.slice('heroicon:'.length)}`} />
+        <use href={panelPath(`static/icons/heroicons.svg#${icon.slice('heroicon:'.length)}`)} />
       </svg>
     );
   }

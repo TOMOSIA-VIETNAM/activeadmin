@@ -1,10 +1,4 @@
-use axum::{
-    extract::{Request, State},
-    http::header,
-    middleware::Next,
-    response::Response,
-    Json,
-};
+use axum::{extract::State, Json};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, StationState};
@@ -22,17 +16,4 @@ pub(super) async fn list(admin: Admin, State(state): State<StationState>) -> Jso
         );
     }
     Json(json!({ "tenants": visible }))
-}
-
-pub(super) async fn no_store(request: Request, next: Next) -> Response {
-    let path = request.uri().path();
-    let tenant_api = path == "/admin/api/tenants" || path.starts_with("/admin/api/tenants/");
-    let mut response = next.run(request).await;
-    if tenant_api {
-        response.headers_mut().insert(
-            header::CACHE_CONTROL,
-            header::HeaderValue::from_static("no-store"),
-        );
-    }
-    response
 }

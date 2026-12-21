@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import Icon from '../components/Icon';
 import Tip from '../components/Tip';
 import { type KeyboardEvent, useEffect, useState } from 'react';
@@ -51,7 +52,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
     // A slower, older response must not overwrite a newer one.
     let stale = false;
     const timer = setTimeout(() => {
-      request<Group[]>(`/admin/api/search?${new URLSearchParams({ q: wanted })}`)
+      request<Group[]>(apiPath(`search?${new URLSearchParams({ q: wanted })}`))
         .then((groups) => {
           if (stale) return;
           setFound({ for: wanted, groups });

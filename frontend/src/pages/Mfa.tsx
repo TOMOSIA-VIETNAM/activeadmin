@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, request, session } from '../api/api';
 import Mark from '../components/Mark';
@@ -24,7 +25,7 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: P
 
   useEffect(() => {
     if (step !== 'setup') return;
-    request<Setup>('/admin/api/mfa/setup', 'POST', {})
+    request<Setup>(apiPath('mfa/setup'), 'POST', {})
       .then(setSetup)
       .catch((e) => setError(e.message));
   }, [step]);
@@ -33,7 +34,7 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: P
     event.preventDefault();
     setError('');
     const path = step === 'verify' ? 'verify' : 'enable';
-    request<{ token: string; recovery_codes?: string[] }>(`/admin/api/mfa/${path}`, 'POST', { code })
+    request<{ token: string; recovery_codes?: string[] }>(apiPath(`mfa/${path}`), 'POST', { code })
       .then(({ token, recovery_codes }) => {
         session.setProof(token);
         if (recovery_codes) setRecovery(recovery_codes);

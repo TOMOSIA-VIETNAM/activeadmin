@@ -1,3 +1,4 @@
+import { apiPath } from '../lib/panelPath';
 import { useEffect, useState } from 'react';
 import { download } from '../api/api';
 import { cancel, dismiss, fraction, refresh, useJobs, type Job } from '../lib/jobs';
@@ -45,7 +46,7 @@ function Row({ job, onError }: { job: Job; onError: (e: unknown) => void }) {
           <button
             type="button"
             className="cursor-pointer font-semibold text-[#a9d8c6] hover:underline"
-            onClick={() => download(`/admin/api/jobs/${job.id}/file`, job.file!.name).catch(onError)}
+            onClick={() => download(apiPath(`jobs/${job.id}/file`), job.file!.name).catch(onError)}
           >
             {t('jobs.download')}
           </button>

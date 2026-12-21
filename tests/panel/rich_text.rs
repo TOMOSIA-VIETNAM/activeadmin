@@ -107,17 +107,17 @@ async fn illustrated_documents() -> (App, AppContext, Station) {
     .into();
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(documents::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let station = || {
-        let resource =
-            Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
-                .field(Field::text("name"))
-                .field(Field::rich_text("attachment").pictures().required());
-        Station::new("Test")
-            .resource(resource)
-            .authorize(|_, pid| async move { pid == "admin" })
-    };
-    let router = station().mount(Router::new(), &ctx).unwrap();
-    (App { router }, ctx, station())
+    let router = illustrated_station().mount(Router::new(), &ctx).unwrap();
+    (App { router }, ctx, illustrated_station())
+}
+
+fn illustrated_station() -> Station {
+    let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
+        .field(Field::text("name"))
+        .field(Field::rich_text("attachment").pictures().required());
+    Station::new("Test")
+        .resource(resource)
+        .authorize(|_, pid| async move { pid == "admin" })
 }
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nnot really, but it starts like one";
@@ -169,6 +169,69 @@ async fn a_picture_can_be_uploaded_and_seen_by_anyone_with_its_address() {
         )
         .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn a_new_mount_path_keeps_saved_pictures_and_accepts_new_uploads() {
+    let (original, ctx, station) = illustrated_documents().await;
+    let old_path = original.upload("old.png", PNG).await;
+    let html = |url: &str| format!("<img src=\"{url}\">");
+    let (_, row) = original
+        .post(
+            DOCUMENTS,
+            json!({ "name": "Old", "attachment": html(&old_path) }),
+        )
+        .await;
+    let id = row["id"].as_i64().unwrap();
+
+    let mounted = App {
+        router: station
+            .path("/staff/office")
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let documents = "/staff/office/api/resources/documents";
+    let (status, row) = mounted.get(&format!("{documents}/{id}")).await;
+    assert_eq!(status, StatusCode::OK);
+    let moved_path = old_path.replacen("/admin", "/staff/office", 1);
+    assert_eq!(row["attachment"], html(&moved_path));
+    assert_eq!(visit(&mounted, &moved_path).await.2, PNG);
+    assert_eq!(visit(&mounted, &old_path).await.0, StatusCode::NOT_FOUND);
+
+    let (status, _, bytes) = mounted
+        .raw(
+            "POST",
+            &format!("{documents}/uploads/attachment?filename=new.png"),
+            "admin",
+            PNG.to_vec(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let upload: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let path = upload["path"].as_str().unwrap();
+    assert!(path.starts_with("/staff/office/pictures/documents/attachment/"));
+    assert_eq!(visit(&mounted, path).await.2, PNG);
+    let (status, row) = mounted
+        .patch(
+            &format!("{documents}/{id}"),
+            json!({ "attachment": html(path) }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(row["attachment"], html(path));
+    assert_eq!(stored_body(&ctx, id).await, html(path));
+
+    let removed = illustrated_station()
+        .delete_unused_uploads(&ctx, std::time::Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!(removed, 1);
+    assert_eq!(visit(&mounted, &moved_path).await.0, StatusCode::NOT_FOUND);
+
+    let (_, row) = original.get(&format!("{DOCUMENTS}/{id}")).await;
+    let stored_path = path.replacen("/staff/office", "/admin", 1);
+    assert_eq!(row["attachment"], html(&stored_path));
+    assert_eq!(visit(&original, &stored_path).await.2, PNG);
 }
 
 #[tokio::test]

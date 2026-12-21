@@ -77,6 +77,33 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
    `authorize`, nobody is let in.
 
+## Mount at a custom path
+
+Set the path before calling `mount` in `Hooks::after_routes`:
+
+```rust
+Station::new("My App")
+    .path("/staff/backoffice")
+    .resource(products::resource())
+    .authorize(is_admin)
+    .mount(router, ctx)
+```
+
+The panel pages, API, scripts, styles, and uploaded rich-text images are then
+served under `/staff/backoffice`. Saved rich-text images use the new address
+when loaded in the panel. The host app continues to own sign-in at
+`/api/auth/login` or at the host's declared authentication URLs. Use the new
+prefix in panel URLs you write yourself, such as custom menu links and action
+redirects.
+
+The default is `/admin`. Choose an unused path on the site. Each segment can
+contain ASCII letters, digits, or `-._~`. A final slash is optional. A panel
+that owns the root path can use `/`. The mount step rejects invalid paths such
+as URLs with a host, query or fragment, or route parameters.
+
+When running the frontend development server separately, set its matching path
+with `STATIONMASTER_PATH=/staff/backoffice npm run dev` in `frontend/`.
+
 ## Use the app's own sign-in
 
 Stationmaster uses the Loco JWT login by default. When your app already uses

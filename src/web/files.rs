@@ -69,7 +69,10 @@ pub(super) async fn upload(
         let extension = picture::extension_of(&content).ok_or(Error::NotAPicture)?;
         let tail = format!("{}/{field}/{id}/image.{extension}", resource.repo.table());
         let picture = Picture::parse(&tail).ok_or(Error::NotFound)?;
-        (picture.path(), picture.url(state.tenant.as_deref()))
+        (
+            picture.path(),
+            picture.url(state.station.base(), state.tenant.as_deref()),
+        )
     } else if is_file_field(resource, &field) {
         let path = format!(
             "{}{id}/{}",
