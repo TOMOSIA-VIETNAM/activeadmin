@@ -32,8 +32,7 @@ hooks closed the ones found.
 
 ## Left out on purpose
 
-Calendar and map views, and comments. They
-are products of their own rather than part of administering records.
+Comments are outside the current scope.
 
 ## REST API decision
 
@@ -153,6 +152,26 @@ collections and input sensors. [Pragmatic Drag and Drop](https://github.com/atla
 Station reuses its existing drag pattern and select controls for
 between-column moves. Persistent card order and cross-resource boards
 are outside this scope.
+
+## Calendar decision
+
+Station ships an opt-in, read-only [calendar view](lists.md#calendar-view)
+on database-backed resource indexes. It covers month and week, timed and
+all-day spans, list filters, row colors, and links to records. The panel
+queries only the requested date range and uses the same authorization, row
+rules, and field visibility as the resource list.
+
+[Avo's paid Calendar add-on](https://docs.avohq.io/4.0/calendar-view.html)
+queries the active date range and also offers previews and calendars on
+association panels. [FullCalendar](https://github.com/fullcalendar/fullcalendar)
+provides MIT-licensed month and time-grid plugins with a React adapter,
+built-in locale data, and static CSS compatible with the panel's CSP.
+[React Big Calendar](https://github.com/bigcalendar/react-big-calendar) is
+also MIT-licensed and integrates directly with React. It pairs the calendar
+with a separate date localizer. Station uses FullCalendar's standard plugins
+to reuse the month and week layouts. Its React adapter uses the Temporal
+polyfill and the layouts require no scheduler license. Drag editing, previews, association calendars, and
+external calendar sync are outside this scope.
 
 ## Where station differs
 

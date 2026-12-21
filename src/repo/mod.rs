@@ -70,6 +70,12 @@ pub(crate) enum Filter {
     From(Value),
     /// At most this.
     To(Value),
+    /// Candidates for a calendar range. The caller checks exact overlap after projection.
+    Calendar {
+        end: Option<String>,
+        from: chrono::NaiveDate,
+        to: chrono::NaiveDate,
+    },
     /// Whether there is a value in it at all.
     Present(bool),
     /// The app's own condition; the filter's name isn't a column.

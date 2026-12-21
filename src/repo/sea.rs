@@ -251,6 +251,25 @@ where
             let column = column::<E>(name)?;
             select.filter(compare::<E, A>(backend, column, bound, true)?)
         }
+        Filter::Calendar { end, from, to } => {
+            let start = column::<E>(name)?;
+            let bound = |column: E::Column, day: &chrono::NaiveDate| {
+                Value::String(match column.def().get_column_type() {
+                    ColumnType::TimestampWithTimeZone => format!("{day}T00:00:00Z"),
+                    ColumnType::DateTime | ColumnType::Timestamp => format!("{day}T00:00:00"),
+                    _ => day.to_string(),
+                })
+            };
+            let mut reaches =
+                Condition::any().add(compare::<E, A>(backend, start, &bound(start, from), false)?);
+            if let Some(end) = end {
+                let end = column::<E>(end)?;
+                reaches = reaches.add(compare::<E, A>(backend, end, &bound(end, from), false)?);
+            }
+            select
+                .filter(compare::<E, A>(backend, start, &bound(start, to), true)?)
+                .filter(reaches)
+        }
     })
 }
 

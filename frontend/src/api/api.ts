@@ -231,6 +231,7 @@ export type PageControl =
   | { kind: 'group'; label: string; items: PageControl[] };
 
 export type Resource = {
+  calendar?: boolean;
   kanban?: { field: string; movable: boolean };
   show_controls?: PageControl[];
   index_controls?: PageControl[];

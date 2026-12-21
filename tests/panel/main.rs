@@ -33,6 +33,7 @@ mod background_actions;
 mod breadcrumbs;
 mod bulk;
 mod bulk_delete;
+mod calendar;
 mod callouts;
 mod card_custom;
 mod card_metrics;

@@ -208,7 +208,7 @@ fn predicate(filter: &Filter) -> Result<SourcePredicate, DbErr> {
         Filter::From(value) => P::From(value.clone()),
         Filter::To(value) => P::To(value.clone()),
         Filter::Present(value) => P::Present(*value),
-        Filter::Matches(_) => return unsupported(),
+        Filter::Matches(_) | Filter::Calendar { .. } => return unsupported(),
     })
 }
 
