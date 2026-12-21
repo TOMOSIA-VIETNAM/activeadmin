@@ -108,7 +108,7 @@ pub struct Station {
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
     pub(crate) scripts: Vec<String>,
-    pub(crate) plugins: crate::plugin::Plugins,
+    pub(crate) plugins: crate::extension::plugin::Plugins,
     pub(crate) view_types: Vec<(String, String)>,
     pub(crate) style: Option<String>,
     /// Set by [`Station::csp`].
@@ -199,7 +199,7 @@ impl Station {
             header_menu: None,
             breadcrumbs: None,
             scripts: Vec::new(),
-            plugins: crate::plugin::Plugins::default(),
+            plugins: crate::extension::plugin::Plugins::default(),
             view_types: Vec::new(),
             style: None,
             csp: None,

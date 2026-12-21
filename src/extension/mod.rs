@@ -1,11 +1,22 @@
 //! Extension points for plugins and for app-level customization.
 //!
 //! Plugins are crates compiled together with the host app, so they get checked
-//! types and no ABI worries. They depend on the kernel only, never on an
-//! adapter. The extension points planned here: extra resources, fields, actions
-//! and filters; extra pages and routes; lifecycle hooks (before and after
-//! create, update, delete); menu entries and dashboard widgets; and replacement
-//! of a field renderer or theme. The auth and data ports are plugged in the
-//! same way.
+//! types and no ABI worries. They depend on the core only, never on an
+//! adapter.
 //!
-//! Will absorb `plugin.rs`, which already holds the first version of this API.
+//! # What exists
+//!
+//! - [`plugin`]: the `Plugin` trait, installed with `Station::plugin`, and what
+//!   a plugin can add: field renderers, view renderers and styles.
+//! - Lifecycle hooks (`before_save`, `after_save`, `before_delete`,
+//!   `after_delete`, `on_link`, `on_unlink`) are set per resource, on
+//!   `Resource` and its relations. A plugin sets them from `register`.
+//! - Authentication is set directly on `Station` (`authenticate`,
+//!   `signing_key`), not through a plugin.
+//!
+//! # Not built
+//!
+//! Hooks that apply to every resource at once, and replacing the theme. Each
+//! needs a design and a plugin that wants it first.
+
+pub(crate) mod plugin;
