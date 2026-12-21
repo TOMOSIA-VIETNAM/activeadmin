@@ -1,7 +1,10 @@
 use crate::{
     entity::{self, Column},
+    history, locks,
     project::Project,
+    saved_views,
     scaffold::Words,
+    versions,
 };
 
 const ENTITIES: &str = "src/models/_entities";
@@ -79,12 +82,24 @@ struct Schema {
 }
 
 /// The tables the panel keeps for itself, and the migrations'.
-const OWN: [&str; 4] = [
-    "seaql_migrations",
-    "admin_changes",
-    "admin_mfa",
-    "admin_roles",
+const OWN: [&str; 3] = ["seaql_migrations", "admin_mfa", "admin_roles"];
+
+/// The models the panel's own commands generate. Loco names each table after
+/// its model, in the plural.
+const GENERATED: [&str; 4] = [
+    history::MODEL[0],
+    locks::MODEL[0],
+    versions::MODEL[0],
+    saved_views::MODEL[0],
 ];
+
+/// Whether the panel keeps this table for itself.
+fn is_own(table: &str) -> bool {
+    OWN.contains(&table)
+        || table
+            .strip_suffix('s')
+            .is_some_and(|model| GENERATED.contains(&model))
+}
 
 fn display_of(columns: &[Column]) -> Option<String> {
     ["name", "title", "email"]
@@ -101,8 +116,7 @@ fn read_schema(project: &Project, words: &Words) -> Result<Schema, String> {
         .filter_map(|entry| {
             let name = entry.ok()?.file_name().into_string().ok()?;
             let table = name.strip_suffix(".rs")?.to_string();
-            (table != "mod" && table != "prelude" && !OWN.contains(&table.as_str()))
-                .then_some(table)
+            (table != "mod" && table != "prelude" && !is_own(&table)).then_some(table)
         })
         .collect();
     names.sort();
@@ -290,14 +304,14 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
             made += 1;
         }
         let admin = project.read("src/admin/mod.rs")?;
-        if !admin.contains(&format!("mod {};", table.name)) {
-            match register(&admin, &table.name) {
-                Some(registry) => {
+        match register(&admin, &table.name) {
+            Some(registry) => {
+                if registry != admin {
                     project.update("src/admin/mod.rs", &registry)?;
                     project.format("src/admin/mod.rs");
                 }
-                None => notes.push(words.t("register_by_hand", &[("table", &table.name)])),
             }
+            None => notes.push(words.t("register_by_hand", &[("table", &table.name)])),
         }
         seen.push(table);
     }
@@ -515,9 +529,17 @@ pub(crate) fn humanize(name: &str) -> String {
     })
 }
 
-/// Add `mod x;` and `.resource(x::resource())` to the admin module. `None` if
-/// it no longer has the shape `install` gave it.
+/// Add `mod x;` and `.resource(x::resource())` to the admin module, unless it
+/// already declares `mod x;`. `None` if it no longer has the shape `install`
+/// gave it.
 fn register(admin: &str, table: &str) -> Option<String> {
+    let declared = format!("mod {table};");
+    if admin.lines().any(|line| {
+        let line = line.trim();
+        line == declared || line.strip_prefix("pub ") == Some(declared.as_str())
+    }) {
+        return Some(admin.to_string());
+    }
     // rustfmt may have put the whole chain on one line, so don't rely on
     // line breaks. It re-wraps the result afterwards.
     let at = admin.find(".authorize(")?;
@@ -751,6 +773,50 @@ mod tests {
             .contains("Resource::new"));
         assert!(run(&project, "tag", false).unwrap_err().contains("--force"));
         let _ = std::fs::remove_dir_all(&project.root);
+    }
+
+    #[test]
+    fn forcing_one_resource_again_registers_it_once() {
+        let project = app("force-one", SHOP);
+        run(&project, "products", false).unwrap();
+        run(&project, "products", true).unwrap();
+        let admin = project.read("src/admin/mod.rs").unwrap();
+        assert_eq!(admin.matches("mod products;").count(), 1, "{admin}");
+        assert_eq!(
+            admin.matches(".resource(products::resource())").count(),
+            1,
+            "{admin}"
+        );
+        syn::parse_file(&admin).unwrap();
+        let _ = std::fs::remove_dir_all(&project.root);
+    }
+
+    #[test]
+    fn all_leaves_out_the_tables_the_panels_commands_create() {
+        let mut tables = SHOP.to_vec();
+        let internal: &[(&str, &[(&str, &str)])] = &[
+            ("admin_locks", &[("id", "i64"), ("resource", "String")]),
+            ("admin_versions", &[("id", "i64"), ("resource", "String")]),
+            ("admin_views", &[("id", "i64"), ("name", "String")]),
+            ("admin_mfa", &[("id", "i64"), ("secret", "String")]),
+            ("admin_roles", &[("id", "i64"), ("name", "String")]),
+        ];
+        tables.extend_from_slice(internal);
+        let project = app("own", &tables);
+        run_all(&project, false).unwrap();
+        for (table, _) in internal.iter().chain(&[("admin_changes", &[][..])]) {
+            assert!(!project.has(&format!("src/admin/{table}.rs")), "{table}");
+        }
+        assert!(project.has("src/admin/products.rs"));
+        let _ = std::fs::remove_dir_all(&project.root);
+    }
+
+    #[test]
+    fn registering_is_idempotent_and_matches_whole_names() {
+        let admin = "//! Admin.\n\nmod admin_products;\n\nuse x;\n\nfn station() -> Station {\n    Station::new(\"A\").authorize(is_admin)\n}\n";
+        let once = register(admin, "products").unwrap();
+        assert!(once.contains("\nmod products;\n"), "{once}");
+        assert_eq!(register(&once, "products").unwrap(), once);
     }
 
     #[test]
