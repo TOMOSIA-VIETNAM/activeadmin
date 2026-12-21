@@ -17,7 +17,7 @@ use crate::{
     tenancy,
 };
 
-async fn get(app: &App, path: &str) -> (StatusCode, HeaderMap, String) {
+async fn fetch(app: &App, path: &str) -> (StatusCode, HeaderMap, String) {
     let request = Request::get(path).body(Body::empty()).unwrap();
     let response = app.router.clone().oneshot(request).await.unwrap();
     let (parts, body) = response.into_parts();
@@ -47,7 +47,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
     };
 
     for path in ["", "/", "/products/42/edit"] {
-        let (status, headers, html) = get(&app, &format!("{base}{path}")).await;
+        let (status, headers, html) = fetch(&app, &format!("{base}{path}")).await;
         assert_eq!(status, StatusCode::OK);
         assert!(headers.contains_key(header::CONTENT_SECURITY_POLICY));
         assert!(html.contains(&format!("data-stationmaster-path=\"{base}\"")));
@@ -70,7 +70,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
         ("custom.js", "text/javascript"),
         ("custom.css", "text/css"),
     ] {
-        let (status, headers, body) = get(&app, &format!("{base}/{asset}")).await;
+        let (status, headers, body) = fetch(&app, &format!("{base}/{asset}")).await;
         assert_eq!(status, StatusCode::OK, "{asset}");
         assert!(headers[header::CONTENT_TYPE]
             .to_str()
@@ -95,9 +95,9 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
         "/staff/backoffice/api/missing",
         "/staff/backoffice/static/missing.js",
     ] {
-        assert_eq!(get(&app, path).await.0, StatusCode::NOT_FOUND, "{path}");
+        assert_eq!(fetch(&app, path).await.0, StatusCode::NOT_FOUND, "{path}");
     }
-    assert_eq!(get(&app, "/status").await.2, "Host");
+    assert_eq!(fetch(&app, "/status").await.2, "Host");
 }
 
 #[tokio::test]
@@ -109,11 +109,11 @@ async fn custom_paths_keep_the_api_cache_policies() {
             .mount(Router::new(), &ctx)
             .unwrap(),
     };
-    let (status, headers, _) = get(&app, "/office/api/meta").await;
+    let (status, headers, _) = fetch(&app, "/office/api/meta").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(headers[header::CACHE_CONTROL], "no-store");
     assert_eq!(
-        get(&app, "/office").await.1[header::CACHE_CONTROL],
+        fetch(&app, "/office").await.1[header::CACHE_CONTROL],
         "no-cache"
     );
 
@@ -145,12 +145,12 @@ async fn root_mount_has_absolute_assets() {
             .mount(Router::new(), &context().await)
             .unwrap(),
     };
-    let (status, _, html) = get(&app, "/").await;
+    let (status, _, html) = fetch(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
     assert!(html.contains("data-stationmaster-path=\"\""));
     assert!(html.contains("src=\"/static/js/index.js\""));
-    assert_eq!(get(&app, "/static/theme.js").await.0, StatusCode::OK);
-    assert_eq!(get(&app, "/api/locale").await.0, StatusCode::OK);
+    assert_eq!(fetch(&app, "/static/theme.js").await.0, StatusCode::OK);
+    assert_eq!(fetch(&app, "/api/locale").await.0, StatusCode::OK);
 }
 
 #[tokio::test]
