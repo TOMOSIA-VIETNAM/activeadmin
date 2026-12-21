@@ -14,11 +14,16 @@ members = ["cli", "examples/badge-plugin"]
 name = "station"
 
 [features]
-testing = ["dep:tower"]
+default = ["loco"]
+# Loco integration: `Station::mount` for a Loco app, and its sign-in, storage
+# and error types. Without it the panel mounts with `Station::mount_with`.
+loco = ["dep:loco-rs"]
+# In-process tests of a panel mounted in a Loco app.
+testing = ["loco", "dep:tower"]
 
 [dependencies]
 base64 = "0.22"
-loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"] }
+loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"], optional = true }
 axum = "0.8"
 tower-http = { version = "0.6", features = ["compression-br", "compression-gzip"] }
 sea-orm = { version = "2.0", features = ["with-uuid"] }
