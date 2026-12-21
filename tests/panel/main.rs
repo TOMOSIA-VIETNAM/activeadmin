@@ -2,6 +2,7 @@
 //!
 //! One module per feature; what they share is in `support`.
 
+mod assistant;
 mod resource_skill;
 mod support;
 mod models {

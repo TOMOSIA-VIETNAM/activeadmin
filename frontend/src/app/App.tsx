@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
+import Assistant from '../features/assistant/Assistant';
 import LinkedAction from '../features/actions/LinkedAction';
 import CustomPage from '../pages/CustomPage';
 import Mfa from '../pages/Mfa';
@@ -188,6 +189,11 @@ export default function App() {
   const at = place(path.parts, meta);
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
 
+  const attachment = resource && meta.assistant?.resources.includes(resource.name)
+    && (at.page === 'show' || (at.page === 'list' && new URLSearchParams(path.query).get('trashed') !== '1'))
+    ? { resource: resource.name, label: resource.label, id: at.page === 'show' ? at.id : undefined }
+    : undefined;
+
   const page = () => {
     if (at.page === 'dashboard') return <><Crumbs current={t('app.dashboard')} /><Dashboard resources={meta.resources} onError={onError} /></>;
     if (at.page === 'board') {
@@ -257,6 +263,7 @@ export default function App() {
               </div>
             )}
             <HotkeyPanel menu={shortcutsOf(meta)} />
+            {meta.assistant && <Assistant key={visit} attachment={attachment} onError={onError} />}
             <ThemeSwitcher />
             <UserMenu
               user={meta.user}

@@ -4,6 +4,7 @@
 mod action_steps;
 mod actions;
 mod assets;
+mod assistant;
 mod associations;
 mod audit;
 mod auth;
@@ -266,6 +267,14 @@ pub(crate) fn router(
                 .patch(records::modify)
                 .delete(records::remove),
         );
+    let api = if state.station.assistant.is_some() {
+        api.route(
+            "/assistant",
+            post(assistant::reply).layer(DefaultBodyLimit::max(256 * 1024)),
+        )
+    } else {
+        api
+    };
     let global_api = Router::new()
         .route("/locale", get(meta::locale))
         .route("/tenants", get(tenancy::list))

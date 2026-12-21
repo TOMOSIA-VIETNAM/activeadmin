@@ -233,3 +233,36 @@ pub(in crate::web) async fn preview(
     });
     Ok(Json(json!({ "fields": list, "row": shown })))
 }
+
+pub(in crate::web) fn readable(field: &crate::Field, view: View) -> bool {
+    (if view == View::Index {
+        field.on_index
+    } else {
+        field.on_show
+    }) && !matches!(
+        field.kind,
+        Kind::Hidden | Kind::Password | Kind::Heading | Kind::Preview
+    ) && !field.virtual_input
+}
+
+pub(in crate::web) fn project(resource: &Resource, row: Value, view: View) -> Value {
+    let mut row = resource.present(row);
+    let fields = row.as_object_mut().expect("present returns an object");
+    let hidden = fields.remove("_hidden");
+    let blank = fields.remove("_blank");
+    let named = |mark: &Option<Value>, key: &str| {
+        mark.as_ref()
+            .and_then(Value::as_array)
+            .is_some_and(|keys| keys.iter().any(|name| name == key))
+    };
+    fields.retain(|key, _| {
+        matches!(key.as_str(), "id" | "_version")
+            || (!named(&hidden, key)
+                && !named(&blank, key)
+                && resource
+                    .fields
+                    .iter()
+                    .any(|field| field.key == *key && readable(field, view)))
+    });
+    row
+}

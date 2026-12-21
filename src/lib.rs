@@ -21,6 +21,7 @@
 
 mod adapters;
 mod appearance;
+mod assistant;
 mod authentication;
 mod breadcrumb;
 mod callout;
@@ -57,6 +58,9 @@ mod web;
 mod write;
 
 pub use appearance::Appearance;
+pub use assistant::{
+    Assistant, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole,
+};
 pub use authentication::Identity;
 pub use breadcrumb::Breadcrumb;
 pub use callout::Callout;
