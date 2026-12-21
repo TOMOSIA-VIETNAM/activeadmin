@@ -557,6 +557,24 @@ calendar:
   next: "Next month"
   clear: "Clear date"
 
+calendar_view:
+  title: "Calendar"
+  previous: "Previous"
+  next: "Next"
+  today: "Today"
+  week: "Week"
+  month: "Month"
+  all_day: "All day"
+  close: "Close"
+  more_events: "+%{count} more"
+  utc: "Event times are shown in UTC."
+  empty: "No events in this period."
+  failed: "Couldn't load calendar events."
+  limit: "Showing the first 500 events. Narrow the date range or apply filters to see more."
+  invalid_resource: "Calendar requires a database-backed resource list without a custom view named calendar."
+  invalid_field: "Calendar field %{field} must be a date or datetime column shown on the list. Start and end must be distinct and use the same kind."
+  invalid_range: "Choose a calendar range of 1 to 62 days using YYYY-MM-DD."
+
 array:
   count: "Entries %{count}"
   empty: "No entries"

@@ -2,6 +2,7 @@
 //! order, page and download it.
 
 mod bulk;
+pub(super) mod calendar;
 mod custom_filter;
 mod distribution;
 mod export;

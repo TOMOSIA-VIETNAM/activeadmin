@@ -87,6 +87,9 @@ impl Station {
             }
             resource.check().map_err(found_in)?;
             resource
+                .check_calendar(&self.translations[&self.locales[0]])
+                .map_err(found_in)?;
+            resource
                 .check_kanban(&self.translations[&self.locales[0]])
                 .map_err(found_in)?;
             resource

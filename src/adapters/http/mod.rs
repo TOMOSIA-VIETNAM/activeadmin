@@ -13,6 +13,7 @@ mod audit;
 mod auth;
 mod breadcrumbs;
 mod bulk;
+mod calendar;
 mod dashboard;
 mod discreet;
 mod error;
@@ -190,6 +191,7 @@ pub(crate) fn router(
         )
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
+        .route("/resources/{name}/calendar", get(calendar::show))
         .route("/history", get(audit::show))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route(

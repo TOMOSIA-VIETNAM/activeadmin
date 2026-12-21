@@ -906,3 +906,33 @@ control. Station saves the new field value as a normal edit, applying resource
 and record permissions, row rules, field validation, locks, hooks, and history.
 Card order follows the current list sort. The board is available on the main
 resource list and leaves its table view available.
+
+## Calendar view
+
+Add a read-only month and week calendar to a database-backed resource list.
+
+```rust
+use station::{Field, Tone};
+
+let events = events_resource()
+    .field(Field::text("name").searchable())
+    .field(Field::datetime("starts_at"))
+    .field(Field::datetime("ends_at"))
+    .title("name")
+    .row_tone(|_| Some(Tone::Info))
+    .calendar("starts_at", Some("ends_at"));
+```
+
+Use two datetime columns for timed events or two date columns for all-day
+events. Both fields must be declared on the list. Pass `None` as the end field
+if each record only has a start. An end is exclusive. For example, an
+all-day event from June 3 through June 5 stores June 6 as its end. A missing
+end or an end at or before the start displays at the start as a single entry.
+Datetimes display in UTC, including those stored without an offset.
+
+The calendar keeps the list's search, filters, and scopes and fetches the
+displayed date range independently of table pagination. It shows up to 500
+matching events in start order and indicates when more are available. An
+event links to its record and uses the visible resource title field and
+`row_tone` color. When the title is unavailable the calendar shows the
+record ID. Field rules can hide the view for a user or omit individual events.

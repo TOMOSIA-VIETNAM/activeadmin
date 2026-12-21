@@ -557,6 +557,24 @@ calendar:
   next: "Tháng sau"
   clear: "Xóa ngày"
 
+calendar_view:
+  title: "Lịch"
+  previous: "Trước"
+  next: "Sau"
+  today: "Hôm nay"
+  week: "Tuần"
+  month: "Tháng"
+  all_day: "Cả ngày"
+  close: "Đóng"
+  more_events: "+%{count} sự kiện"
+  utc: "Giờ sự kiện được hiển thị theo UTC."
+  empty: "Không có sự kiện trong khoảng thời gian này."
+  failed: "Không tải được sự kiện trên lịch."
+  limit: "Đang hiển thị 500 sự kiện đầu tiên. Thu hẹp khoảng ngày hoặc dùng bộ lọc để xem thêm."
+  invalid_resource: "Lịch cần danh sách resource lưu trong cơ sở dữ liệu và không được trùng với chế độ xem tuỳ chỉnh tên calendar."
+  invalid_field: "Trường lịch %{field} phải là cột ngày hoặc ngày giờ hiển thị trên danh sách. Trường bắt đầu và kết thúc phải khác nhau và cùng kiểu."
+  invalid_range: "Chọn khoảng lịch từ 1 đến 62 ngày theo định dạng YYYY-MM-DD."
+
 array:
   count: "Số mục %{count}"
   empty: "Chưa có mục nào"
