@@ -173,11 +173,12 @@ With Station MFA enabled, return
 `Some(station::Identity::session(session.user_pid, session.id))`
 instead of the PID alone. Use an identifier from the verified session that
 changes at every new sign-in. The panel uses it to bind MFA proof to that
-session. Its proof signing uses the Loco JWT secret from the mount context.
-Set a strong secret there even when the app uses cookies for sign-in.
+session. Its proof signing uses the Loco JWT secret from the mount context,
+unless you set `Station::signing_key`. Set a strong secret either way, even
+when the app uses cookies for sign-in.
 
 Mount requires both local auth paths when a custom authenticator is declared,
-and rejects custom auth with MFA when the signing secret is missing. With
+and rejects custom auth with MFA when there is no signing key. With
 tenant routing, sign-in and the app's identity lookup still use the mount
 context.
 

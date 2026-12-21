@@ -9,7 +9,13 @@ use std::{path::Path, sync::Arc};
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use loco_rs::{app::AppContext, config::StorageConfig, environment, storage};
+use loco_rs::{
+    app::AppContext,
+    auth::jwt,
+    config::StorageConfig,
+    controller::extractor::auth::{extract_token, get_jwt_from_config},
+    environment, storage,
+};
 
 use crate::kernel::{
     context::{Context, Environment},
@@ -86,6 +92,27 @@ impl From<AppContext> for Context {
     fn from(app: AppContext) -> Self {
         Context::from(&app)
     }
+}
+
+/// Who is signed in, from Loco's JWT: the token is looked for where the app's
+/// `auth.jwt.location` says, then checked against its secret.
+pub(crate) fn bearer(app: &AppContext) -> crate::authentication::Bearer {
+    let app = app.clone();
+    Box::new(move |parts| {
+        let config = get_jwt_from_config(&app).ok()?;
+        let token = extract_token(config, parts).ok()?;
+        let claims = jwt::JWT::new(&config.secret).validate(&token).ok()?;
+        Some(claims.claims.pid)
+    })
+}
+
+/// The app's JWT secret, which signs two-step verification proof unless the
+/// app sets `Station::signing_key`.
+pub(crate) fn signing_key(app: &AppContext) -> Option<String> {
+    app.config
+        .get_jwt_config()
+        .ok()
+        .map(|config| config.secret.clone())
 }
 
 impl From<crate::kernel::error::Error> for loco_rs::Error {

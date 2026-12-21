@@ -248,12 +248,33 @@ async fn malformed_custom_auth_configuration_fails_at_mount() {
         (station().auth_paths("/sign-in", ""), "same-origin"),
         (
             station().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>(),
-            "needs a Loco JWT signing secret",
+            "needs a signing key",
         ),
     ] {
         let result = station.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
+            "{result:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_explicit_signing_key_lets_custom_auth_use_mfa_without_a_jwt_secret() {
+    use super::mfa::admin_mfa;
+
+    let mut ctx = context().await;
+    ctx.config.auth = None;
+    let with_mfa = || station().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>();
+
+    assert!(with_mfa()
+        .signing_key("a signing key of the host's own")
+        .mount(Router::new(), &ctx)
+        .is_ok());
+    for blank in ["", "   "] {
+        let result = with_mfa().signing_key(blank).mount(Router::new(), &ctx);
+        assert!(
+            matches!(&result, Err(error) if error.to_string().contains("needs a signing key")),
             "{result:?}"
         );
     }
