@@ -12,4 +12,5 @@
 //! here, not changing the kernel.
 
 pub(crate) mod http;
+#[cfg(feature = "loco")]
 pub(crate) mod loco;

@@ -105,8 +105,12 @@ have, and a closure whose argument types are left to be inferred
 ## Mount without Loco
 
 `Station::mount` is the Loco entry point: it reads the app's JWT to sign users
-in. An app on plain axum builds a `station::Context` itself and uses
-`mount_with`:
+in. An app on plain axum leaves Loco out of the build, builds a
+`station::Context` itself and uses `mount_with`:
+
+```toml
+station-admin = { git = "https://github.com/tungnt1203/station-admin", default-features = false }
+```
 
 ```rust
 let ctx = Context::new(db, storage, Environment::Production, ());
@@ -123,6 +127,8 @@ let router = Station::new("My App")
   `download`, `delete`, `list`).
 - The last argument of `Context::new` is whatever state of your app callbacks
   should be able to reach with `ctx.host::<T>()`; `()` if there is none.
+- The `loco` feature (on by default) is what brings `loco-rs`, `Station::mount`
+  and the `testing` helpers; turn it off and none of them is built.
 - `mount_with` fails when nothing signs users in, so `authenticate` and
   `auth_paths` are not optional here. The error is a `station::Error`.
 

@@ -21,6 +21,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features
       - run: cargo test --workspace --all-features
+      # The panel builds and its unit tests pass with Loco left out.
+      - run: cargo clippy -p station-admin --lib --no-default-features
+      - run: cargo test -p station-admin --lib --no-default-features
+      - name: Loco stays out of the dependency tree without the `loco` feature
+        run: "! cargo tree -p station-admin --no-default-features -e normal | grep -i loco"
 
   frontend:
     runs-on: ubuntu-latest
