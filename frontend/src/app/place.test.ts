@@ -30,6 +30,12 @@ test('the panel starts on the dashboard, else the first resource or page', () =>
   assert.deepEqual(at('', { ...meta, resources: [], pages: [] }), { page: 'empty' });
 });
 
+test('the root page opens first and its subpage still has a direct address', () => {
+  const known = { ...meta, resources: [], pages: [{ key: 'form', parent: 'settings' }, { key: 'settings' }] };
+  assert.deepEqual(at('', known), { page: 'custom', key: 'settings' });
+  assert.deepEqual(at('_pages/form', known), { page: 'custom', key: 'form' });
+});
+
 test('what the menu leaves out has its pages, but the panel does not start there', () => {
   const lines = { name: 'lines', in_menu: false };
   const known = { ...meta, resources: [lines, ...meta.resources] };

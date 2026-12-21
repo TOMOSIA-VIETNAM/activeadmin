@@ -211,7 +211,7 @@ impl Field {
             .map_or_else(|| key.into(), |variant| variant.sql.clone())
     }
 
-    fn bad_extended_options(&self, resource: Option<&Resource>) -> Option<&'static str> {
+    pub(crate) fn bad_extended_options(&self, resource: Option<&Resource>) -> Option<&'static str> {
         if let Some(wrong) = self.bad_date_picker() {
             return Some(wrong);
         }

@@ -322,7 +322,16 @@ export type Resource = {
 };
 /** A page of the app's own. */
 export type BreadcrumbLink = { label: string; href: string };
-export type Page = { key: string; label: string; group: string | null; icon: string | null; breadcrumbs?: BreadcrumbLink[] };
+export type Page = {
+  key: string;
+  label: string;
+  group: string | null;
+  icon: string | null;
+  breadcrumbs?: BreadcrumbLink[];
+  parent?: string;
+  form?: boolean;
+  navigation?: boolean;
+};
 /** A dashboard besides the front page. */
 export type PanelDashboard = { key: string; label: string; description: string | null; group: string | null; icon: string | null };
 /** One declared sidebar entry: a heading's item, a nested group, or a link on its own. */

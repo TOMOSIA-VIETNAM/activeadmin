@@ -17,7 +17,7 @@ export type Place =
   | { page: 'not_found' };
 
 type MenuHome = { resource?: string; items?: MenuHome[] };
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string }[]; dashboards?: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
 
 function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
@@ -48,7 +48,8 @@ export function place(parts: string[], meta: Known): Place {
       if (first) return home(first.name);
     }
     if (meta.dashboards?.length) return { page: 'board', key: meta.dashboards[0].key };
-    return meta.pages.length ? { page: 'custom', key: meta.pages[0].key } : { page: 'empty' };
+    const root = meta.pages.find((page) => !page.parent);
+    return root ? { page: 'custom', key: root.key } : { page: 'empty' };
   }
   if (name === 'status' && meta.status_page && second === undefined) return { page: 'status' };
   if (name === '_roles') return meta.roles && second === undefined ? { page: 'roles' } : NOT_FOUND;

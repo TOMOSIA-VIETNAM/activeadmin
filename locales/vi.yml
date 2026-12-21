@@ -69,6 +69,17 @@ actions:
   previous: Trước
   next: Sau
   public_page: Xem trang công khai
+page_form:
+  navigation: "Điều hướng trang"
+  submit: "Gửi"
+  submitted: "Đã gửi biểu mẫu."
+  failed: "Không gửi được biểu mẫu."
+  no_fields: "Biểu mẫu cần có trường có thể chỉnh sửa."
+  invalid_field: "Trường biểu mẫu %{field} không hợp lệ."
+  invalid_source: "Ánh xạ điền sẵn từ resource %{resource} không hợp lệ."
+  invalid_parent: "Trang con phải trỏ tới trang gốc. Hãy kiểm tra %{page}."
+  invalid_page: "Trang biểu mẫu cần quy tắc phân quyền và không được dùng trình nạp dữ liệu tuỳ chỉnh."
+
 app:
   staff_admin: Quản trị viên
   staff_developer: Nhà phát triển

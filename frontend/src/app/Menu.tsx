@@ -88,7 +88,7 @@ function resolve(meta: Meta, item: MenuRef): Entry | undefined {
  */
 function grouped(meta: Meta) {
   const resources: Entry[] = meta.resources.filter((r) => r.in_menu).map((r) => ({ ...r, href: href(r.name) }));
-  const pages: Entry[] = meta.pages.map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
+  const pages: Entry[] = meta.pages.filter((page) => !page.parent).map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
   const boards: Entry[] = (meta.dashboards ?? []).map((board) => ({ ...board, href: href(`_dashboards/${board.key}`) }));
   const groups = new Map<string, { heading: string; members: Entry[] }>();
   const add = (key: string, heading: string, entry: Entry) => {
