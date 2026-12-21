@@ -53,6 +53,21 @@ lists as well as checking permissions on individual records.
 compile-time OpenAPI declarations. Station builds the document at
 request time because grants and field visibility depend on the caller.
 
+### Command-line client
+
+Station ships a [record CLI](rest-api.md#command-line-client) in the existing
+`cargo station` binary. It provides CRUD, single-page listing and OpenAPI
+export as JSON using the same bearer credentials and REST policy checks.
+The host continues to manage credentials and configure REST resources.
+
+[Avo's client](https://docs.avohq.io/4.0/cli.html) bundles resource discovery,
+table output and local login with its CLI add-on. [GitHub CLI](https://github.com/cli/cli)
+(MIT) accepts JSON files and stdin and exposes raw API output for scripts.
+[HTTPie CLI](https://github.com/httpie/cli) (BSD-3-Clause) offers general-purpose
+HTTP commands, formatting and persistent sessions. Station uses typed record
+commands with JSON input and output for scripting. Its transport
+uses [Reqwest](https://github.com/seanmonstar/reqwest) (MIT or Apache-2.0).
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would
