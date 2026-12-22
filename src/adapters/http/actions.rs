@@ -298,12 +298,12 @@ fn validated_files(
         }
         let encoded_limit = field.size_limit().div_ceil(3).saturating_mul(4);
         if upload.data.len() as u64 > encoded_limit {
-            return Err(files::too_big(admin, resource, field));
+            return Err(files::too_big(admin, resource, &field.key, field));
         }
         let bytes = STANDARD
             .decode(upload.data)
             .map_err(|_| input_error(admin, &key, "errors.action_file"))?;
-        files::check(admin, resource, field, &upload.name, &bytes)?;
+        files::check(admin, resource, &field.key, field, &upload.name, &bytes)?;
         let name = safe_name(&upload.name);
         input.insert(key.clone(), name.clone().into());
         kept.insert(key, ActionFile { name, bytes });

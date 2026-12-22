@@ -49,9 +49,14 @@ export default function RichEditor(props: Props) {
     input.type = 'hidden';
     input.id = `${id}-html`;
     input.value = value;
+    // Trix drops a toolbar of its own making when the editor is moved, as in a
+    // list whose items are put in another order. This one stays.
+    const toolbar = document.createElement('trix-toolbar');
+    toolbar.id = `${id}-toolbar`;
     const editor = document.createElement('trix-editor');
     editor.id = id;
     editor.setAttribute('input', input.id);
+    editor.setAttribute('toolbar', toolbar.id);
     editor.className = 'trix-content';
     // Loading rewrites the markup a little. That's not the user changing it.
     let loaded: string | undefined;
@@ -83,7 +88,7 @@ export default function RichEditor(props: Props) {
         })
         .finally(() => latest.current.onBusy?.(false));
     });
-    el.append(input, editor);
+    el.append(input, toolbar, editor);
     return () => el.replaceChildren();
   }, []);
 

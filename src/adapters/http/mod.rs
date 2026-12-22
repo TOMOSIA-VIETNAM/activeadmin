@@ -45,6 +45,7 @@ mod versions;
 mod views;
 mod webhook_log;
 
+use crate::resource::repeater::every_field;
 use std::{collections::HashMap, sync::Arc};
 
 use crate::Context;
@@ -102,7 +103,8 @@ pub(crate) fn router(
     let biggest = station
         .resources
         .iter()
-        .flat_map(|r| &r.fields)
+        .flat_map(|r| every_field(&r.fields))
+        .map(|(_, field)| field)
         .filter(|field| !field.direct_upload)
         .filter_map(|f| f.max_size)
         .fold(MAX_BYTES, u64::max);

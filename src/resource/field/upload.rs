@@ -11,6 +11,8 @@ use serde_json::Value;
 
 use crate::resource::{Field, Kind, Resource};
 
+use super::repeater::split_address;
+
 /// Most files one record may hold in a field.
 const MOST: usize = 100;
 
@@ -105,25 +107,23 @@ impl Resource {
 }
 
 impl Resource {
-    /// Delete the file at `path` unless a row holds it in `field`. Says
-    /// whether it did.
+    /// Delete the file at `path` unless a row holds it in `field`, the one at
+    /// `address`. Says whether it did.
     pub(crate) async fn delete_if_unused(
         &self,
         ctx: &Context,
+        address: &str,
         field: &Field,
         path: &str,
     ) -> Result<bool, String> {
-        let holders = if field.kind == Kind::Files {
-            // As the array writes it, quotes and all, so a longer path that
+        let (column, rest) = split_address(address);
+        let holders = if field.kind == Kind::Files || !rest.is_empty() {
+            // As the JSON writes it, quotes and all, so a longer path that
             // starts the same way doesn't count.
             let written = Value::from(path).to_string();
-            self.repo
-                .count_containing(&ctx.db, &field.key, &written)
-                .await
+            self.repo.count_containing(&ctx.db, column, &written).await
         } else {
-            self.repo
-                .count_where(&ctx.db, &field.key, path.into())
-                .await
+            self.repo.count_where(&ctx.db, column, path.into()).await
         };
         let holders = holders.map_err(|e| e.to_string())?;
         if holders > 0 {
@@ -142,10 +142,11 @@ impl Resource {
     pub(crate) async fn sweep_uploads(
         &self,
         ctx: &Context,
+        address: &str,
         field: &Field,
         cutoff: SystemTime,
     ) -> Result<usize, String> {
-        let folder = self.upload_folder(&field.key);
+        let folder = self.upload_folder(address);
         let entries = ctx
             .storage
             .list(Path::new(&folder), true)
@@ -159,8 +160,10 @@ impl Resource {
                 .is_some_and(|at| SystemTime::from(at) <= cutoff);
             if !entry.is_dir
                 && old
-                && self.is_upload(&field.key, &entry.path)
-                && self.delete_if_unused(ctx, field, &entry.path).await?
+                && self.is_upload(address, &entry.path)
+                && self
+                    .delete_if_unused(ctx, address, field, &entry.path)
+                    .await?
             {
                 deleted += 1;
             }

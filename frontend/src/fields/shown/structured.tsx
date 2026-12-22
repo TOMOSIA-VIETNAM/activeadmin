@@ -2,6 +2,7 @@ import type { Field, Row } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { pairsText } from '../values/keyvalue';
 import { Value } from '../Value';
+import Attachment from '../widgets/Attachment';
 import type { Show } from './types';
 
 /** The pairs of a `key_value` field on a record's page. */
@@ -21,7 +22,7 @@ function PairsTable({ value }: { value: unknown }) {
 }
 
 /** The items of a `repeater` field on a record's page: a table, a column for each of their fields. */
-function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown; recordUrl: string }) {
+function ItemsTable({ field, value, recordUrl, address, labels }: { field: Field; value: unknown; recordUrl: string; address: string; labels: Row['_labels'] }) {
   const parts = field.items ?? [];
   const items = Array.isArray(value) ? (value as Row[]) : [];
   if (!items.length) return <>—</>;
@@ -41,7 +42,7 @@ function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown;
           <tr key={i}>
             {parts.map((p) => (
               <td key={p.key} className="py-1 pe-3 align-top">
-                <Value field={p} row={it} recordUrl={recordUrl} />
+                <Cell part={p} item={it} recordUrl={recordUrl} address={`${address}.${p.key}`} labels={labels} />
               </td>
             ))}
           </tr>
@@ -51,11 +52,32 @@ function ItemsTable({ field, value, recordUrl }: { field: Field; value: unknown;
   );
 }
 
+/** One field of one item. Its files and the names of what it points to are under its address. */
+function Cell({ part, item, recordUrl, address, labels }: { part: Field; item: Row; recordUrl: string; address: string; labels: Row['_labels'] }) {
+  const value = item[part.key];
+  if (part.kind === 'repeater') return <ItemsTable field={part} value={value} recordUrl={recordUrl} address={address} labels={labels} />;
+  if (part.kind === 'file' || part.kind === 'files') {
+    const paths = [value ?? []].flat().map(String).filter(Boolean);
+    if (!paths.length) return <>—</>;
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {paths.map((path) => (
+          <Attachment key={path} url={`${recordUrl}/files/${address}?${new URLSearchParams({ path })}`} path={path} locked={part.denied_files?.includes('download')} />
+        ))}
+      </span>
+    );
+  }
+  // What a `belongs_to` of an item is called comes by id, for the whole list.
+  const name = (labels?.[address] as Record<string, unknown> | undefined)?.[String(value)];
+  const row = name === undefined ? item : { ...item, _labels: { [part.key]: String(name) } };
+  return <Value field={part} row={row} recordUrl={recordUrl} />;
+}
+
 export const keyValue: Show = ({ value, large }) => (large ? <PairsTable value={value} /> : <>{pairsText(value)}</>);
 
-export const repeater: Show = ({ field, value, recordUrl, large }) =>
+export const repeater: Show = ({ field, row, value, recordUrl, large }) =>
   large ? (
-    <ItemsTable field={field} value={value} recordUrl={recordUrl} />
+    <ItemsTable field={field} value={value} recordUrl={recordUrl} address={field.key} labels={row._labels} />
   ) : (
     <>{t('values.item_count', { count: Array.isArray(value) ? value.length : 0 })}</>
   );

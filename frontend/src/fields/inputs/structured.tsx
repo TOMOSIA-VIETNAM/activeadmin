@@ -17,6 +17,4 @@ export const keyValue: Take = ({ field, controlId, value, onChange }) => (
   />
 );
 
-export const repeater: Take = ({ field, controlId, value, onChange, errors, onReshape, onError }) => (
-  <RepeaterInput field={field} controlId={controlId} value={value} onChange={onChange} errors={errors} onReshape={onReshape} onError={onError} />
-);
+export const repeater: Take = (props) => <RepeaterInput {...props} />;

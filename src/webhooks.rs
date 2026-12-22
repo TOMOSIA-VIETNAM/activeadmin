@@ -380,18 +380,22 @@ fn data(resource: &Resource, record: &Value) -> Map<String, Value> {
     data
 }
 
-/// A list keeps, of each item, the fields it declares for everybody.
+/// A list keeps, of each item, the fields it declares for everybody, and so do
+/// the lists inside.
 fn keep_item_fields(field: &Field, value: &mut Value) {
+    let declared = &field.look.list.fields;
     let items = value.as_array_mut().into_iter().flatten();
     for item in items.filter_map(Value::as_object_mut) {
         item.retain(|key, _| {
-            field
-                .look
-                .list
-                .fields
+            declared
                 .iter()
-                .any(|declared| &declared.key == key && declared.see.is_none())
+                .any(|part| &part.key == key && part.see.is_none())
         });
+        for part in declared.iter().filter(|part| part.kind == Kind::Repeater) {
+            if let Some(inner) = item.get_mut(&part.key) {
+                keep_item_fields(part, inner);
+            }
+        }
     }
 }
 
@@ -512,5 +516,20 @@ mod tests {
             r#"{"email":"test@example.com","username":"test_user"}"#,
         );
         assert_eq!(signed, "v1,tZ1I4/hDygAJgO5TYxiSd6Sd0kDW6hPenDe+bTa3Kkw=");
+    }
+
+    #[test]
+    fn a_list_keeps_only_declared_fields_at_every_level() {
+        let field = Field::repeater(
+            "links",
+            [
+                Field::text("url"),
+                Field::repeater("tags", [Field::text("word")]),
+            ],
+        );
+        let mut value =
+            json!([{ "url": "u", "note": "x", "tags": [{ "word": "w", "note": "x" }] }]);
+        keep_item_fields(&field, &mut value);
+        assert_eq!(value, json!([{ "url": "u", "tags": [{ "word": "w" }] }]));
     }
 }

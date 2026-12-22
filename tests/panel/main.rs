@@ -155,6 +155,7 @@ mod related_search;
 mod relations;
 mod reorder;
 mod repeater;
+mod repeater_fields;
 mod request_context;
 mod rest_api;
 mod rich_text;

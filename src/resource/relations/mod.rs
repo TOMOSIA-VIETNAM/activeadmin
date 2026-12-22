@@ -23,6 +23,7 @@ use sea_orm::{Condition, DatabaseConnection, DatabaseTransaction, DbErr};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
+use crate::resource::repeater::{every_field, split_address, values_under};
 use crate::resource::{Field, Kind, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
 
@@ -276,6 +277,62 @@ pub(crate) async fn add_labels(
             };
             if let Some(named) = named {
                 row["_labels"][&field.key] = named;
+            }
+        }
+    }
+    label_items(db, resources, owner, hidden, targets, rows).await?;
+    Ok(())
+}
+
+/// Name what the `belongs_to` among the fields of items point to: in each
+/// row, `_labels["links.category_id"]` maps the ids its items hold to names.
+async fn label_items(
+    db: &DatabaseConnection,
+    resources: &[Resource],
+    owner: &Resource,
+    hidden: &HashSet<&str>,
+    targets: &Targets<'_>,
+    rows: &mut [Value],
+) -> Result<(), DbErr> {
+    for (address, field) in every_field(&owner.fields) {
+        let (column, rest) = split_address(&address);
+        let (false, Some(target)) = (rest.is_empty(), &field.target) else {
+            continue;
+        };
+        let Some(other) = find(resources, &target.resource) else {
+            continue;
+        };
+        if hidden.contains(target.resource.as_str()) {
+            continue;
+        }
+        let held = |row: &Value| -> Vec<Id> {
+            values_under(&row[column], rest)
+                .into_iter()
+                .filter_map(Id::from_json)
+                .filter(|id| other.takes(*id))
+                .collect()
+        };
+        let ids: HashSet<Id> = rows.iter().flat_map(held).collect();
+        let reach = reachable(targets, &target.resource);
+        let mut names = HashMap::new();
+        for batch in ids.into_iter().collect::<Vec<_>>().chunks(10_000) {
+            let picked = other
+                .repo
+                .pick(db, Some(batch.to_vec()), batch.len() as u64, reach)
+                .await?;
+            names.extend(
+                picked
+                    .into_iter()
+                    .filter_map(|row| Some((id_of(&row)?, row[&target.display].clone()))),
+            );
+        }
+        for row in rows.iter_mut() {
+            let found: Map<String, Value> = held(row)
+                .into_iter()
+                .filter_map(|id| Some((id.to_string(), names.get(&id)?.clone())))
+                .collect();
+            if !found.is_empty() {
+                row["_labels"][&address] = found.into();
             }
         }
     }

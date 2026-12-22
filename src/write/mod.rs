@@ -28,6 +28,7 @@ use crate::Context;
 use sea_orm::DbErr;
 use serde_json::{Map, Value};
 
+use crate::resource::repeater::every_field;
 use crate::{
     i18n::Messages,
     resource::{
@@ -148,7 +149,10 @@ impl<'a> Actor<'a> {
     /// The same, for each resource `owner` points to.
     pub(crate) async fn target_rows<'o>(&self, owner: &'o Resource) -> Targets<'o> {
         let mut targets = Targets::new();
-        for target in owner.fields.iter().filter_map(|f| f.target.as_ref()) {
+        for (_, field) in every_field(&owner.fields) {
+            let Some(target) = &field.target else {
+                continue;
+            };
             if let Some(other) = relations::find(&self.station.resources, &target.resource) {
                 targets.insert(target.resource.as_str(), self.rows(other).await);
             }
@@ -159,7 +163,10 @@ impl<'a> Actor<'a> {
     /// Names of the resources `owner` points to that they may not read.
     pub(crate) async fn hidden_targets<'o>(&self, owner: &'o Resource) -> HashSet<&'o str> {
         let mut hidden = HashSet::new();
-        for target in owner.fields.iter().filter_map(|f| f.target.as_ref()) {
+        for (_, field) in every_field(&owner.fields) {
+            let Some(target) = &field.target else {
+                continue;
+            };
             if let Some(other) = relations::find(&self.station.resources, &target.resource) {
                 if !self.may(other, Action::Read).await {
                     hidden.insert(target.resource.as_str());

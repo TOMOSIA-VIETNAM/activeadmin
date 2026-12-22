@@ -27,7 +27,7 @@ import { Input, Value } from '../../fields';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from './recordFailure';
 import { listPage } from '../list/listUrl';
-import { withoutItemErrors } from '../../fields/values/repeater';
+import { withoutDirectUploads, withoutItemErrors } from '../../fields/values/repeater';
 import FieldGrid from './FieldGrid';
 import HasOnePanels from './HasOnePanels';
 import { rowClass } from './layout';
@@ -289,7 +289,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setTitle(titleOf(resource, copy!, row));
     const loaded = editable(fields, row);
     const copied = fields.filter((f) => !f.direct_upload && resource.duplicate!.includes(f.key));
-    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) };
+    const value = (f: Field) => (f.items ? withoutDirectUploads(f.items, loaded[f.key]) : loaded[f.key]);
+    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, value(f)])) };
     setValues(opened.current);
   };
 
@@ -509,12 +510,13 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                   uploadRecord={id}
                   savedUrl={
-                    source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
+                    // A list's files are asked for one by one, whatever else changed.
+                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || values[f.key] === saved[f.key])
                       ? `${endpoint(resource, source)}/files/${f.key}`
                       : undefined
                   }
                   errors={errors}
-                  onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
+                  onReshape={(path) => setErrors((e) => withoutItemErrors(path, e))}
                   onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
                   onError={onError}
                 />

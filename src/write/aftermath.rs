@@ -8,7 +8,14 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 
 use super::Actor;
-use crate::{history, resource::relations, webhooks, Id, Resource, Rows};
+use crate::{
+    history,
+    resource::{
+        relations,
+        repeater::{every_field, split_address},
+    },
+    webhooks, Id, Resource, Rows,
+};
 
 impl Actor<'_> {
     /// Note that they did `action` to a record, if the app keeps a history.
@@ -88,16 +95,19 @@ impl Actor<'_> {
             .filter(|r| r.repo.table() == table);
         let mut done = HashSet::new();
         for resource in sharing {
-            for field in resource.fields.iter().filter(|f| f.holds_files()) {
-                let kept = after.map_or_else(Vec::new, |row| field.files_in(&row[&field.key]));
-                for path in field.files_in(&before[&field.key]) {
+            let fields = every_field(&resource.fields).into_iter();
+            for (address, field) in fields.filter(|(_, f)| f.holds_files()) {
+                let (column, rest) = split_address(&address);
+                let kept = after.map_or_else(Vec::new, |row| field.files_under(&row[column], rest));
+                for path in field.files_under(&before[column], rest) {
                     if kept.contains(&path)
-                        || !resource.is_upload(&field.key, path)
+                        || !resource.is_upload(&address, path)
                         || !done.insert(path)
                     {
                         continue;
                     }
-                    if let Err(error) = resource.delete_if_unused(self.ctx, field, path).await {
+                    let deleted = resource.delete_if_unused(self.ctx, &address, field, path);
+                    if let Err(error) = deleted.await {
                         tracing::warn!(target: "loco_rs::station", %error, path, "couldn't delete an unused file");
                     }
                 }

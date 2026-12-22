@@ -98,6 +98,7 @@ impl Resource {
             }
             // These types keep their stored value when a replacement leaves them out.
             if (field.holds_files()
+                || field.any_item(Field::holds_files)
                 || matches!(
                     field.kind,
                     Kind::Hidden | Kind::Location | Kind::BelongsToAny
@@ -137,7 +138,8 @@ impl Resource {
                 continue;
             }
             if field.kind == Kind::Repeater {
-                match self.check_items(field, submitted.or(default), nullable, messages) {
+                let stored = before.map(|row| &row[field.key.as_str()]);
+                match self.check_items(field, submitted.or(default), stored, nullable, messages) {
                     Ok(items) => {
                         clean.insert(field.key.clone(), items);
                     }

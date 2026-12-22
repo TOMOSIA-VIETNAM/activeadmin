@@ -144,6 +144,7 @@ pub(super) async fn meta(
                     field.target = None;
                     field.filterable = false;
                 }
+                field.hide_item_targets(&hidden);
                 field.can_create = field.can_create
                     && field.writable()
                     && field

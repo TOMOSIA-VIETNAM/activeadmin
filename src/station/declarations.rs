@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::kernel::error::{Error, Result};
+use crate::resource::repeater::every_field;
 
 use super::{Station, RESERVED};
 use crate::history;
@@ -27,7 +28,8 @@ impl Station {
             },
         );
         for resource in &self.resources {
-            for field in resource.fields.iter().filter(|field| field.direct_upload) {
+            let fields = every_field(&resource.fields).into_iter();
+            for (address, field) in fields.filter(|(_, field)| field.direct_upload) {
                 let message = if !field.holds_files()
                     || !field.writable()
                     || field.column.is_some()
@@ -44,19 +46,13 @@ impl Station {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: {}",
                     resource.name,
-                    messages.t(message, &[("field", &field.key)])
+                    messages.t(message, &[("field", &address)])
                 )));
             }
             if let Some(field) = resource
                 .actions
                 .iter()
                 .flat_map(|action| &action.fields)
-                .chain(
-                    resource
-                        .fields
-                        .iter()
-                        .flat_map(|field| &field.look.list.fields),
-                )
                 .find(|field| field.direct_upload)
             {
                 return Err(Error::Message(format!(
@@ -915,7 +911,10 @@ impl Station {
                 return Err(format!("field `{}`: can_create needs an editable belongs_to targeting a resource with a New form", field.key));
             }
         }
-        for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
+        let targets = every_field(&resource.fields)
+            .into_iter()
+            .filter_map(|(_, f)| f.target.as_ref());
+        for target in targets {
             if relations::find(&self.resources, &target.resource).is_some_and(|r| r.repo.custom()) {
                 return Err(format!(
                     "custom resource `{}` cannot be a database association target",

@@ -35,6 +35,7 @@ impl Resource {
             let why = match field.kind {
                 Kind::Password => "is a password",
                 Kind::File | Kind::Files => "is a file",
+                _ if field.any_item(crate::Field::holds_files) => "holds files",
                 // The editor would show a stranger's markup before it's cleaned.
                 Kind::RichText => "is formatted text",
                 _ if !field.writable() => "can't be written on the form",
