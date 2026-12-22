@@ -7,7 +7,7 @@ use crate::project::Project;
 const ADMIN: &str = "src/admin/mod.rs";
 
 /// The table, as `cargo loco generate model` takes it.
-const MODEL: [&str; 7] = [
+pub(crate) const MODEL: [&str; 7] = [
     "admin_view",
     "resource:string!",
     "name:string!",
