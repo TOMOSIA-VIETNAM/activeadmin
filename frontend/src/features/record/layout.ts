@@ -14,6 +14,9 @@ const SPANS = {
 /** The columns a field takes, from the sm breakpoint up; on a narrow screen it takes the row. */
 export const spanOf = (field: Pick<Field, 'width'>) => SPANS[field.width ?? 'full'];
 
+/** How many of the six columns a field takes. */
+export const columnsOf = (field: Pick<Field, 'width'>) => ({ full: 6, two_thirds: 4, half: 3, third: 2 })[field.width ?? 'full'];
+
 /** Narrower than a row leaves no room beside it, so the label goes above. */
 export const isStacked = (field: Pick<Field, 'width' | 'stacked'>) => Boolean(field.stacked) || (field.width ?? 'full') !== 'full';
 
