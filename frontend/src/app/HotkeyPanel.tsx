@@ -62,7 +62,7 @@ export default function HotkeyPanel({ menu }: { menu: Binding[] }) {
   if (!config?.enabled) return null;
   return (
     <>
-      <button type="button" data-hotkey="help" className="btn" onClick={showHelp}>
+      <button type="button" data-hotkey="help" className="btn max-md:hidden" onClick={showHelp}>
         {t('hotkeys.help')} <KeyHint action="help" />
       </button>
       {help && (
