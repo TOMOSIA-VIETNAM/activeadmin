@@ -71,7 +71,7 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 
 [レコード見出しの詳細](docs/resources.md#record-heading-details)に、ID、タイムスタンプ、リンクを表示できます。
 
-コーディングエージェント向けには、[API マップ](llms.txt)と [stationmaster-resource スキル](skills/stationmaster-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
+コーディングエージェント向けには、[API マップ](llms.txt)と [station-resource スキル](skills/station-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 | ページ | 内容 |
 |---|---|
