@@ -73,9 +73,24 @@ async fn within(
     if rows.is_empty() {
         return Ok(None);
     }
+    let routes = records::destinations(
+        admin,
+        state,
+        resource,
+        rows.iter()
+            .filter_map(|row| Id::from_json(&row["id"]))
+            .collect(),
+    )
+    .await?;
     let results: Vec<Value> = rows
         .iter()
-        .map(|row| json!({ "id": row["id"], "title": name_of(resource, row) }))
+        .map(|row| {
+            let mut hit = json!({ "id": row["id"], "title": name_of(resource, row) });
+            if let Some(route) = Id::from_json(&row["id"]).and_then(|id| routes.get(&id)) {
+                hit["resource"] = (*route).into();
+            }
+            hit
+        })
         .collect();
     Ok(Some(json!({
         "resource": resource.name,

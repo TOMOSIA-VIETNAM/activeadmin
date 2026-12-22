@@ -8,6 +8,7 @@ mod checks;
 mod custom_action;
 mod declarations;
 mod depends;
+mod discriminator;
 mod drafts;
 mod versions;
 pub(crate) use drafts::{DRAFT, PUBLISHED};
@@ -77,6 +78,7 @@ pub use section::{Panel, Tab};
 #[derive(Clone)]
 pub struct Resource {
     pub(crate) name: String,
+    pub(crate) discriminator: Option<discriminator::Discriminator>,
     pub(crate) label: String,
     pub(crate) media_file: Option<String>,
     pub(crate) description: Option<String>,
@@ -256,6 +258,7 @@ impl Resource {
     pub(crate) fn from_repo(name: &str, label: &str, repo: Arc<dyn Repo>) -> Self {
         Self {
             name: name.to_string(),
+            discriminator: None,
             label: label.to_string(),
             media_file: None,
             description: None,

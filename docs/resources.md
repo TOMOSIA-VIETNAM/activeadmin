@@ -1,5 +1,37 @@
 # Resources
 
+## Record types on a shared table
+
+Declare one resource per type on a table that has a text discriminator
+column. For example, a table called `vehicles` can back a general resource
+and a separate car resource:
+
+```rust,ignore
+let vehicles = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("vehicles", "Vehicles")
+    .field(Field::text("name"));
+let cars = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("cars", "Cars")
+    .discriminator("kind", "car")
+    .field(Field::text("name"));
+let station = Station::new("Fleet").resource(vehicles).resource(cars);
+```
+
+The car resource only reaches rows with `kind = "car"`. Its own user and
+tenant row rules still apply. Creating a car sets `kind` automatically,
+including from imports and nested forms. A caller cannot change the type
+through the car resource. The model and database migration still belong to
+the host app.
+
+An association can point to `vehicles` and use the same dropdown for every
+type. Its record link opens `cars` when the viewer can read the matching car
+there. The general list and search results resolve detail links the same
+way. A record with no matching accessible type keeps the general link.
+Edits and actions continue to use the rules of the resource offering them.
+
+Resources on a table use one discriminator column with distinct values.
+Use a text column whose collation distinguishes the types you configure.
+Mount rejects invalid columns, duplicate values, and editable fields on a
+typed resource that would write its discriminator.
+
 ## Resources without a table
 
 `Resource::array` takes a schema and JSON records for a read-only list and

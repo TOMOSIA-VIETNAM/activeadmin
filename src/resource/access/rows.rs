@@ -88,14 +88,15 @@ impl Resource {
 
     /// What user `pid` may reach here.
     pub(crate) async fn rows_for(&self, ctx: &Context, pid: &str, tenant: Option<&str>) -> Rows {
-        match (&self.row_rule, tenant) {
+        let rows = match (&self.row_rule, tenant) {
             (Some(RowRule::User(rule)), _) => rule(ctx.clone(), pid.to_string(), ()).await,
             (Some(RowRule::Tenant(rule)), Some(key)) => {
                 rule(ctx.clone(), pid.to_string(), key.to_string()).await
             }
             (Some(RowRule::Tenant(_)), None) => Rows::None,
             (None, _) => Rows::All,
-        }
+        };
+        self.matching_type(rows)
     }
 }
 

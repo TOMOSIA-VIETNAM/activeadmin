@@ -13,6 +13,8 @@ type Props = {
   row: Row;
   /** The address of the resource's pages. */
   base: string;
+  /** The record's detail page, which can belong to a typed resource. */
+  view: string;
   trail: string[];
   /** What may be done to a row in the trash. */
   bin: { restore: boolean; delete: boolean };
@@ -29,11 +31,10 @@ type Props = {
 };
 
 /** The icons at the end of a row: view, edit, duplicate and delete; or, in the trash, view, restore and delete. */
-export default function RowActions({ resource, parent, row, base, trail, bin, deletable = true, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
+export default function RowActions({ resource, parent, row, base, view, trail, bin, deletable = true, onForget, onRemove, onActionDone, onError, card, showView, extra }: Props) {
   const wideAction = card ? 'inline-flex' : 'inline-flex max-sm:hidden';
   const custom = resource.row_actions?.filter((key) => !row._can || row._can.actions.includes(key));
   const groupLabel = t('list.row_controls_for', { id: shortId(row.id) });
-  const view = withTrail(`${base}/${row.id}`, trail);
   return row._trashed ? (
     <span role="group" aria-label={groupLabel} className="inline-flex items-center">
       <Tip text={t('actions.view')}>

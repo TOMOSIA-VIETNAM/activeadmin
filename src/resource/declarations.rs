@@ -10,6 +10,7 @@ impl Resource {
     pub(crate) fn check(&self) -> Result<(), String> {
         self.check_custom_source()?;
         self.check_columns()?;
+        self.check_discriminator()?;
         self.check_reorder()?;
         self.check_list()?;
         self.check_fields()?;

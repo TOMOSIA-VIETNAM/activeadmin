@@ -95,7 +95,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | Page | What's in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
-| [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), [array and HTTP data sources](docs/resources.md#resources-without-a-table), [panels and lazy tabs](docs/resources.md#panels-and-tabs), [resource colors and shortcuts](docs/resources.md#resource-colors-and-shortcuts), and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
+| [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), [array and HTTP data sources](docs/resources.md#resources-without-a-table), [record types on a shared table](docs/resources.md#record-types-on-a-shared-table), [panels and lazy tabs](docs/resources.md#panels-and-tabs), [resource colors and shortcuts](docs/resources.md#resource-colors-and-shortcuts), and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |

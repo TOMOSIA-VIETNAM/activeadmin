@@ -10,7 +10,7 @@ export default function ListMap({ resource, rows }: { resource: Resource; rows: 
   const element = useRef<HTMLDivElement>(null);
   const instance = useRef<Map>(null);
   const markers = useRef<FeatureGroup>(null);
-  const points = useMemo(() => rows.flatMap((row) => row._map ? [{ id: row.id, ...row._map }] : []), [rows]);
+  const points = useMemo(() => rows.flatMap((row) => row._map ? [{ id: row.id, target: row._record_resource, ...row._map }] : []), [rows]);
 
   useEffect(() => {
     const host = element.current!;
@@ -36,10 +36,10 @@ export default function ListMap({ resource, rows }: { resource: Resource; rows: 
     layer.clearLayers();
     const icon = divIcon({ className: '', html: '<span class="block size-5 rounded-full border-2 border-white bg-brand-600 shadow"></span>',
       iconSize: [20, 20], iconAnchor: [10, 10] });
-    for (const { id, point, label } of points) {
+    for (const { id, target, point, label } of points) {
       const name = label || `#${shortId(id)}`;
       const pin = marker(point, { icon, title: name }).addTo(layer);
-      const open = () => go(href(`${resource.name}/${encodeURIComponent(id)}`));
+      const open = () => go(href(`${target ?? resource.name}/${encodeURIComponent(id)}`));
       const control = pin.getElement();
       control?.setAttribute('aria-label', t('list.map_open', { name }));
       control?.addEventListener('keydown', (event) => {
