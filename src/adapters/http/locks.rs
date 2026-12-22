@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
@@ -12,6 +12,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     edit_locks::{self, Taken},
     Action, Id, Resource,
@@ -53,7 +54,7 @@ async fn lockable(
 
 pub(super) async fn take(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Query(Taking { take }): Query<Taking>,
 ) -> Result<Response, Error> {
@@ -99,7 +100,7 @@ pub(super) async fn take(
 
 pub(super) async fn release(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<StatusCode, Error> {
     let (resource, _, id) = lockable(&admin, &state, &name, &id).await?;

@@ -1,14 +1,11 @@
 use std::{collections::HashMap, time::Duration};
 
-use axum::{
-    extract::{rejection::JsonRejection, State},
-    http::StatusCode,
-    Json,
-};
+use axum::{extract::rejection::JsonRejection, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     Action, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole, Resource, View,
 };
@@ -32,7 +29,7 @@ struct Attachment {
 
 pub(super) async fn reply(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     prompt: Result<Json<Prompt>, JsonRejection>,
 ) -> Result<Json<Value>, Error> {
     let assistant = state.station.assistant.as_ref().ok_or(Error::NotFound)?;

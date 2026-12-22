@@ -1,0 +1,100 @@
+//! Carry the signed-in request's context into each handler and its callbacks.
+
+use std::sync::Arc;
+
+use axum::{
+    extract::{FromRequestParts, OriginalUri},
+    http::request::Parts,
+};
+
+use super::{error::Error, locale::Lang, StationState};
+use crate::{kernel::context::Shared, Context, RequestContext, Station};
+
+#[derive(Clone)]
+struct Binding {
+    station: Arc<Station>,
+    request: Arc<RequestContext>,
+    shared: Option<Shared>,
+}
+
+impl Binding {
+    fn get<'a>(parts: &'a Parts, state: &StationState) -> Option<&'a Self> {
+        parts.extensions.get::<Self>().filter(|bound| {
+            Arc::ptr_eq(&bound.station, &state.station) && bound.request.tenant == state.tenant
+        })
+    }
+
+    fn bind(&self, context: &Context) -> Context {
+        context.for_request(self.request.clone(), self.shared.clone())
+    }
+}
+
+/// The route's state with the authenticated request data attached to both
+/// contexts. Extract after Admin, Signed, or the REST client.
+pub(super) struct RequestState(pub StationState);
+
+impl FromRequestParts<StationState> for RequestState {
+    type Rejection = Error;
+
+    async fn from_request_parts(parts: &mut Parts, state: &StationState) -> Result<Self, Error> {
+        let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
+        Ok(Self(StationState {
+            ctx: bound.bind(&state.ctx),
+            identity: bound.bind(&state.identity),
+            ..state.clone()
+        }))
+    }
+}
+
+/// Called after identifying the caller, before the panel's authorization rule.
+pub(super) async fn authorize(
+    parts: &mut Parts,
+    state: &StationState,
+    pid: &str,
+) -> Result<Lang, Error> {
+    let lang = Lang::of(state, &parts.headers);
+    if Binding::get(parts, state).is_none_or(|bound| bound.request.user_pid != pid) {
+        let path = parts
+            .extensions
+            .get::<OriginalUri>()
+            .map_or_else(|| parts.uri.path(), |uri| uri.0.path());
+        let request = Arc::new(RequestContext {
+            user_pid: pid.to_owned(),
+            tenant: state.tenant.clone(),
+            locale: lang.code.clone(),
+            method: parts.method.to_string(),
+            path: path.to_owned(),
+        });
+        let shared = match state
+            .station
+            .context_factory
+            .as_ref()
+            .expect("validated at mount")
+        {
+            Some(build) => Some(
+                build(
+                    state.identity.for_request(request.clone(), None),
+                    pid.to_owned(),
+                )
+                .await
+                .map_err(Error::ContextUnavailable)?,
+            ),
+            None => None,
+        };
+        parts.extensions.insert(Binding {
+            station: state.station.clone(),
+            request,
+            shared,
+        });
+    }
+    let ctx = identity(parts, state)?;
+    if !(state.station.authorize)(ctx, pid.to_owned()).await {
+        return Err(Error::Forbidden);
+    }
+    Ok(lang)
+}
+
+pub(super) fn identity(parts: &Parts, state: &StationState) -> Result<Context, Error> {
+    let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
+    Ok(bound.bind(&state.identity))
+}

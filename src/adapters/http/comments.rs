@@ -1,7 +1,7 @@
 //! Comment requests must resolve a live record through the panel's read rules.
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
     Json,
@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     comments::{Thread, MAX_BODY, PAGE},
     Action, Id,
@@ -58,7 +59,7 @@ pub(super) struct Older {
 
 pub(super) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Query(older): Query<Older>,
 ) -> Result<impl IntoResponse, Error> {
@@ -92,7 +93,7 @@ pub(super) async fn list(
 
 pub(super) async fn post(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Json(input): Json<Value>,
 ) -> Result<impl IntoResponse, Error> {
@@ -120,7 +121,7 @@ pub(super) async fn post(
 
 pub(super) async fn remove(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, comment)): Path<(String, String, i64)>,
 ) -> Result<StatusCode, Error> {
     let (thread, may_write) = thread(&admin, &state, &name, &id).await?;

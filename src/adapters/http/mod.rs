@@ -34,6 +34,7 @@ mod page_controls;
 mod pages;
 mod pivots;
 mod records;
+mod request_context;
 mod rest;
 mod roles;
 mod search;

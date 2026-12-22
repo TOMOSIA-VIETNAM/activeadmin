@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{
         picture::{self, Picture},
@@ -41,7 +42,7 @@ fn takes_pictures(resource: &Resource, key: &str) -> bool {
 /// picture its address.
 pub(super) async fn upload(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, field)): Path<(String, String)>,
     Query(Named { filename }): Query<Named>,
     content: Bytes,
@@ -178,7 +179,7 @@ pub(super) struct Wanted {
 /// A file a record holds in `field`.
 pub(super) async fn download(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, field)): Path<(String, String, String)>,
     Query(Wanted { path, thumb }): Query<Wanted>,
 ) -> Result<impl IntoResponse, Error> {

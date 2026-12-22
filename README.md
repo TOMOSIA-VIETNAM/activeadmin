@@ -94,7 +94,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 
 | Page | What's in it |
 |---|---|
-| [Getting started](docs/getting-started.md) | Install the panel and describe the first resource. |
+| [Getting started](docs/getting-started.md) | Install the panel, describe the first resource and [share data within a request](docs/getting-started.md#share-data-within-a-request). |
 | [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), [array and HTTP data sources](docs/resources.md#resources-without-a-table), [record types on a shared table](docs/resources.md#record-types-on-a-shared-table), [panels and lazy tabs](docs/resources.md#panels-and-tabs), [resource colors and shortcuts](docs/resources.md#resource-colors-and-shortcuts), and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
@@ -102,7 +102,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Files and rich text](docs/files-and-rich-text.md) | Upload limits, direct uploads to object storage, formatted text and pictures. |
 | [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
 | [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
+| [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [list loading](docs/lists.md#list-loading-and-association-queries), [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
 | [CSV import](docs/lists.md#import-records-from-csv) | Map columns, preview validation errors and create records through the panel writer. |
 | [Forms](docs/forms.md) | Record forms and [standalone page forms](docs/forms.md#standalone-page-forms) with validation, prefill and subnavigation. |
 | [Actions and bulk changes](docs/actions.md) | [Multi-step inputs](docs/actions.md#multi-step-actions-and-inputs), [related lists and action links](docs/actions.md#run-from-a-related-list-or-link), [icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |

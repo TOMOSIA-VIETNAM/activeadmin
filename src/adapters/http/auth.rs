@@ -5,7 +5,7 @@ use axum::{
     http::{header, request::Parts, Method},
 };
 
-use super::{error::Error, locale::Lang, StationState};
+use super::{error::Error, locale::Lang, request_context, StationState};
 use crate::{resource::relations::Targets, write::Actor, Action, Resource, Rows};
 
 /// Proof that the request comes from a signed-in user the app allows in.
@@ -127,12 +127,10 @@ impl FromRequestParts<StationState> for Signed {
                 .join("\n");
             (pid, Some(credentials))
         };
-        if !(state.station.authorize)(state.identity.clone(), pid.clone()).await {
-            return Err(Error::Forbidden);
-        }
+        let lang = request_context::authorize(parts, state, &pid).await?;
         Ok(Self {
             pid,
-            lang: Lang::of(state, &parts.headers),
+            lang,
             session: session
                 .as_deref()
                 .map(crate::mfa::fingerprint)
@@ -170,7 +168,7 @@ impl Admin {
             .unwrap_or_default();
         super::mfa::gate(state, &pid, session, token).await?;
         if let (Some(key), Some(tenancy)) = (&state.tenant, &state.station.tenancy) {
-            if !(tenancy.memberships)(state.identity.clone(), pid.clone())
+            if !(tenancy.memberships)(request_context::identity(parts, state)?, pid.clone())
                 .await
                 .contains(key)
             {

@@ -10,6 +10,7 @@ use axum::{
 use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::callout;
 use crate::menu::{Face, Item, Link, Menu, MenuEntry, Section};
 use crate::resource::{relations, relations::AssocAction, Resource, Tally};
@@ -109,7 +110,7 @@ fn save_destination(destination: &SaveDestination) -> Value {
 /// The resources this user may read, their fields, and what the user may do.
 pub(super) async fn meta(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> ([(header::HeaderName, &'static str); 1], Json<Value>) {
     let messages = &admin.lang.messages;
     let mut readable = Vec::new();

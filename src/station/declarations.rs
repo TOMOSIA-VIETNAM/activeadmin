@@ -71,6 +71,9 @@ impl Station {
 
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
+        self.context_factory
+            .as_ref()
+            .map_err(|message| Error::Message(format!("admin station: {message}")))?;
         if let Some(tenancy) = &self.tenancy {
             tenancy
                 .check()

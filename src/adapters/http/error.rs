@@ -59,6 +59,7 @@ pub(super) enum Error {
     /// The app's own code couldn't load a page.
     PageFailed,
     PageFormFailed,
+    ContextUnavailable(String),
     SourceUnavailable,
     /// The app's storage refused.
     Storage(String),
@@ -107,6 +108,7 @@ impl Error {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Request(status, _) => *status,
             Self::SourceUnavailable => StatusCode::BAD_GATEWAY,
+            Self::ContextUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Invalid(_)
             | Self::BadSelection
             | Self::TooManyRows(_)
@@ -143,6 +145,9 @@ impl Error {
             // crates.
             tracing::error!(target: "loco_rs::station", error = %err, "admin panel database error");
         }
+        if let Self::ContextUnavailable(err) = self {
+            tracing::error!(target: "loco_rs::station", error = %err, "admin panel request context failed");
+        }
     }
 
     pub(super) fn body(&self, lang: &Lang) -> Value {
@@ -170,6 +175,7 @@ impl Error {
             Self::Storage(_) => text("errors.storage"),
             Self::PageFailed => text("errors.page_failed"),
             Self::PageFormFailed => text("page_form.failed"),
+            Self::ContextUnavailable(_) => text("errors.context_unavailable"),
             Self::SourceUnavailable => text("errors.source_unavailable"),
             Self::NotAPicture => text("errors.not_a_picture"),
             Self::OutsideRows => text("errors.outside_rows"),

@@ -8,7 +8,7 @@ pub(super) use cache::CardCache;
 use std::collections::{HashMap, HashSet};
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::header::{self, HeaderName},
     Json,
 };
@@ -16,6 +16,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, totals, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     card::{ListCard, Ranges, Source, TableCard},
     dashboard::Control,
@@ -35,7 +36,7 @@ fn reply(payload: Value) -> DashboardReply {
 /// contribute only their metadata.
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Query(request): Query<CardRequest>,
 ) -> DashboardReply {
     let station = &state.station;
@@ -59,7 +60,7 @@ struct Page<'a> {
 /// One named dashboard. Missing, or hidden from this user, is the same answer.
 pub(super) async fn named(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
@@ -186,7 +187,7 @@ pub(super) struct CardRequest {
 
 pub(super) async fn card(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
@@ -204,7 +205,7 @@ pub(super) async fn card(
 
 pub(super) async fn refresh(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
@@ -222,7 +223,7 @@ pub(super) async fn refresh(
 
 pub(super) async fn named_card(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((dashboard, key)): Path<(String, String)>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
@@ -240,7 +241,7 @@ pub(super) async fn named_card(
 
 pub(super) async fn named_refresh(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((dashboard, key)): Path<(String, String)>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {

@@ -3,14 +3,15 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::StatusCode,
     Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::relations::{self, Wanted},
     write::PivotWrite,
@@ -19,7 +20,7 @@ use crate::{
 
 pub(super) async fn page(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, key)): Path<(String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -81,7 +82,7 @@ pub(super) struct Search {
 
 pub(super) async fn options(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, key)): Path<(String, String, String)>,
     Query(search): Query<Search>,
 ) -> Result<Json<Vec<Value>>, Error> {
@@ -120,7 +121,7 @@ pub(super) struct Attachment {
 
 pub(super) async fn attach(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, key)): Path<(String, String, String)>,
     Json(input): Json<Attachment>,
 ) -> Result<StatusCode, Error> {
@@ -138,7 +139,7 @@ pub(super) async fn attach(
 
 pub(super) async fn edit(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, key, target)): Path<(String, String, String, String)>,
     Json(input): Json<Map<String, Value>>,
 ) -> Result<StatusCode, Error> {
@@ -152,7 +153,7 @@ pub(super) async fn edit(
 
 pub(super) async fn detach(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, key, target)): Path<(String, String, String, String)>,
 ) -> Result<StatusCode, Error> {
     let actor = admin.actor(&state);

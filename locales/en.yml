@@ -305,6 +305,7 @@ reorder:
   saved: Record order saved.
   invalid: These records could not be assigned the requested positions.
 list:
+  loading_records: Loading records…
   custom_view_unavailable: This custom view could not be displayed.
   layout: List layout
   view_grid: Grid
@@ -716,6 +717,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  context_unavailable: "The panel could not prepare this request. Try again."
   discriminator: "The resource sets %{field} to its own record type."
   locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."
   sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."

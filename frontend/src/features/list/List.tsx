@@ -9,6 +9,7 @@ import Heading from './Heading';
 import { type Grown, heldPages, joinPages } from './infinite';
 import Pager from './Pager';
 import Rows from './Rows';
+import ListSkeleton from './ListSkeleton';
 import CustomListView from './CustomListView';
 import { cardColumns, useWideList } from './layout';
 import Icon from '../../components/Icon';
@@ -396,13 +397,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           onError(error);
         }
       } finally {
-        if (!stale && headingInPanel) setLoading(false);
+        if (!stale && !background) setLoading(false);
         // Wait after the response so a slow request can't overlap another refresh.
         if (!stale && !denied && interval) timer = setTimeout(() => void load(true), interval);
       }
     };
 
-    if (headingInPanel) setLoading(true);
+    setLoading(true);
     void load(false);
     return () => {
       stale = true;
@@ -726,7 +727,6 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         onError={onError}
       />
 
-      {headingInPanel && loading && !data && <p role="status" className="mb-3 text-sm text-slate-600">{t('app.loading')}</p>}
       <Notice key={notice.revision} message={notice.message} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
       {!related && data && (
@@ -873,8 +873,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           </Suspense>
         )}
         {!board && !calendar && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
-        {calendar ? (
-          <Suspense fallback={<p role="status" className="p-3">{t('app.loading')}</p>}>
+        {loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
+          <Suspense fallback={<ListSkeleton cards />}>
             <ListCalendar resource={resource} filters={params().toString()} hidden={hidden}
               version={version + calendarRefreshes} onError={onError} />
           </Suspense>

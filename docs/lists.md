@@ -1,5 +1,19 @@
 # Lists and search
 
+## List loading and association queries
+
+Station loads relation names in batches for the current page. Ordinary
+belongs-to and many-to-many fields that point to the same resource share
+the fetched target rows. Many-to-many links themselves are fetched in one
+query per join declaration. Very large target sets are split into batches
+to stay within database parameter limits. The cache lives only for that
+page load, so label changes and permission updates are picked up on the
+next request.
+
+The first load shows placeholder rows or cards with a localized loading
+announcement. When a list already has results, those stay visible while
+it refreshes.
+
 ## Row controls
 
 Tables put record controls on the right and keep them visible while scrolling

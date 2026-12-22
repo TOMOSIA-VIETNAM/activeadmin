@@ -3,12 +3,13 @@
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     Json,
 };
 use serde_json::{json, Value};
 
 use super::show::{add_labels, present, show, ShowOptions};
+use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{
     auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState,
 };
@@ -19,7 +20,7 @@ use crate::{
 
 pub(in crate::adapters::http) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -47,7 +48,7 @@ pub(in crate::adapters::http) async fn list(
 /// The rows of `child` that point at record `id` of `name`.
 pub(in crate::adapters::http) async fn related(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -58,7 +59,7 @@ pub(in crate::adapters::http) async fn related(
 
 pub(in crate::adapters::http) async fn related_one(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
@@ -98,7 +99,7 @@ pub(in crate::adapters::http) async fn related_one(
         let id = Id::from_json(&row["id"]).ok_or(Error::NotFound)?;
         let Json(record) = show(
             admin,
-            State(state),
+            RequestState(state),
             Path((child, id.to_string())),
             Query(ShowOptions::default()),
         )
@@ -131,7 +132,7 @@ pub(in crate::adapters::http) async fn related_one(
 
 pub(in crate::adapters::http) async fn distribution(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, field)): Path<(String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -150,7 +151,7 @@ pub(in crate::adapters::http) async fn distribution(
 /// `rows` and what this person may see all still apply.
 pub(in crate::adapters::http) async fn facets(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -178,7 +179,7 @@ pub(in crate::adapters::http) async fn facets(
 /// The same counts for a related list: only the rows that point at this record.
 pub(in crate::adapters::http) async fn related_facets(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -221,7 +222,7 @@ async fn count_field(
 
 pub(in crate::adapters::http) async fn related_distribution(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key, field)): Path<(String, String, String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -315,7 +316,7 @@ pub(in crate::adapters::http) async fn related_owner<'a>(
 
 pub(in crate::adapters::http) async fn nested_rows(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;

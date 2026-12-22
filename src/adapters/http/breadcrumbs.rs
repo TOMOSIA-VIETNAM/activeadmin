@@ -1,13 +1,14 @@
 //! Resolve a parent in a has-many navigation trail using normal read rules.
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error};
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations::AssocAction, Action, Id};
 
 #[derive(Deserialize)]
@@ -17,7 +18,7 @@ pub(super) struct Child {
 
 pub(super) async fn parent(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
     Query(query): Query<Child>,
 ) -> Result<Json<Value>, Error> {
