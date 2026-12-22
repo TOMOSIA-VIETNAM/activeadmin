@@ -99,7 +99,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
-| [Files and rich text](docs/files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
+| [Files and rich text](docs/files-and-rich-text.md) | Upload limits, direct uploads to object storage, formatted text and pictures. |
 | [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
 | [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |
 | [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |

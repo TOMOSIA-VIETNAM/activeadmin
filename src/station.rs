@@ -116,6 +116,7 @@ pub struct Station {
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     pub(crate) comments: Option<Arc<dyn Repo>>,
+    pub(crate) direct_uploads: crate::direct_uploads::Grants,
     /// Set by [`Station::explicit_authorization`].
     pub(crate) explicit_authorization: bool,
     /// The resources nothing says who may use. Filled in by `mount`.
@@ -206,6 +207,7 @@ impl Station {
             csp: None,
             history: None,
             comments: None,
+            direct_uploads: Default::default(),
             audit_log: None,
             explicit_authorization: false,
             unruled: Vec::new(),
@@ -1012,6 +1014,7 @@ impl Station {
         }
         self.check_view_types()?;
         self.check_declarations()?;
+        self.check_direct_uploads(context)?;
         self.check_authentication()?;
         self.appearance
             .check()

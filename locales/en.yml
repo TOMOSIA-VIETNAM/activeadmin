@@ -501,6 +501,16 @@ discreet:
   created_at: Created at
   updated_at: Updated at
 
+direct_upload:
+  invalid_field: "Field %{field} needs to be a writable file field with a limit of up to 5 GiB for direct uploads."
+  unavailable: "Field %{field} needs a storage driver that supports direct uploads."
+  invalid_key: "%{field} needs an upload verified for this record and field."
+  expired: "The upload has expired or was already completed. Pick the file again."
+  invalid_size: "The uploaded file size differs from the requested size."
+  invalid_type: "The uploaded file type is not allowed."
+  failed: "Couldn't upload the file to storage."
+  busy: "Too many direct uploads are pending. Try again later."
+
 csv_import:
   title: "Import CSV"
   file: "CSV file"

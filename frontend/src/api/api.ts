@@ -1,7 +1,7 @@
 import { apiPath } from '../lib/panelPath.ts';
 import type { Job } from '../lib/jobProgress';
 import type { Display } from '../lib/display';
-import { chosenLocale } from '../lib/i18n';
+import { chosenLocale, t } from '../lib/i18n';
 import type { HotkeyConfig } from '../lib/hotkeys';
 import { clearTenant, tenantApi } from './tenant';
 
@@ -23,6 +23,7 @@ export type Field = {
   denied_files?: ('upload' | 'download' | 'delete')[];
   /** The biggest file a `file` field takes, in bytes, if it says. */
   max_size?: number;
+  direct_upload?: boolean;
   key: string;
   label: string;
   kind: Kind;
@@ -543,6 +544,27 @@ export async function upload(url: string, file: File): Promise<string> {
   const target = `${url}?${new URLSearchParams({ filename: file.name })}`;
   const res = await send(target, { method: 'POST', body: file }, 'application/octet-stream');
   return (await res.json()).path;
+}
+
+/** Transfer the body to storage and return the verified path for the form. */
+export async function uploadDirect(url: string, file: File, record?: Id): Promise<string> {
+  const scope = { record: record == null ? undefined : String(record) };
+  const grant = await request<{ url: string; token: string; headers: [string, string][] }>(
+    `${url}/direct`, 'POST', { ...scope, filename: file.name, size: file.size },
+  );
+  try {
+    const response = await fetch(grant.url, {
+      method: 'PUT', headers: grant.headers, body: file, mode: 'cors', credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    });
+    if (!response.ok) throw new Error();
+  } catch {
+    throw new Error(t('direct_upload.failed'));
+  }
+  const verified = await request<{ path: string }>(`${url}/direct/complete`, 'POST', {
+    ...scope, token: grant.token,
+  });
+  return verified.path;
 }
 
 export const blobOf = async (url: string) => (await send(url, {}, 'application/json')).blob();

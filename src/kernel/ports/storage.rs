@@ -8,7 +8,7 @@
 //! Replaces the use of `ctx.storage` as a Loco `Storage`. [`Storage`] keeps the
 //! method names the panel already calls, so call sites stay as they are.
 
-use std::{fmt, path::Path, sync::Arc};
+use std::{fmt, path::Path, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -56,11 +56,52 @@ pub enum StorageKind {
     External,
 }
 
+/// A presigned PUT request. Headers are sent to storage with the upload body.
+pub struct PresignedUpload {
+    pub url: String,
+    pub headers: Vec<(String, String)>,
+}
+
+/// Verified metadata and a bounded prefix from a stored object.
+pub struct UploadObject {
+    pub size: u64,
+    pub prefix: Bytes,
+}
+
+/// Optional direct upload capabilities of the same storage used for downloads.
+#[async_trait]
+pub trait DirectUploadDriver: Send + Sync {
+    /// Issue a short-lived PUT URL for this exact staging path. Apply a
+    /// provider-side size constraint when the signing API supports it.
+    async fn presign_upload(
+        &self,
+        path: &Path,
+        size: u64,
+        expires: Duration,
+    ) -> Result<PresignedUpload, StorageError>;
+
+    /// Read authoritative size and at most `prefix_bytes` of object data.
+    /// Zero bytes requests metadata only.
+    async fn inspect_upload(
+        &self,
+        path: &Path,
+        prefix_bytes: usize,
+    ) -> Result<UploadObject, StorageError>;
+
+    /// Copy to the fresh final path server-side or with bounded streaming.
+    async fn copy_upload(&self, from: &Path, to: &Path) -> Result<(), StorageError>;
+}
+
 /// What a host app provides so the panel can keep files.
 #[async_trait]
 pub trait StorageDriver: Send + Sync {
     /// What kind of storage this is.
     fn kind(&self) -> StorageKind;
+
+    /// The driver's direct upload capability, when configured.
+    fn direct_uploads(&self) -> Option<&dyn DirectUploadDriver> {
+        None
+    }
 
     /// Writes `content` at `path`, replacing what is there.
     async fn upload(&self, path: &Path, content: &Bytes) -> Result<(), StorageError>;
@@ -83,6 +124,11 @@ impl Storage {
     /// What kind of storage this is.
     pub fn kind(&self) -> StorageKind {
         self.0.kind()
+    }
+
+    /// The direct upload capability of this data context.
+    pub fn direct_uploads(&self) -> Option<&dyn DirectUploadDriver> {
+        self.0.direct_uploads()
     }
 
     /// Wraps a driver.

@@ -15,6 +15,60 @@ use crate::menu::{Face, Item, MenuEntry, Section};
 use crate::resource::{relations, Kind, Resource};
 
 impl Station {
+    pub(super) fn check_direct_uploads(&self, context: &crate::Context) -> Result<()> {
+        let messages = &self.translations[&self.locales[0]];
+        let unavailable = self.tenancy.as_ref().map_or_else(
+            || context.storage.direct_uploads().is_none(),
+            |tenancy| {
+                tenancy
+                    .tenants
+                    .iter()
+                    .any(|tenant| tenant.app.storage.direct_uploads().is_none())
+            },
+        );
+        for resource in &self.resources {
+            for field in resource.fields.iter().filter(|field| field.direct_upload) {
+                let message = if !field.holds_files()
+                    || !field.writable()
+                    || field.column.is_some()
+                    || field.through.is_some()
+                    || field.virtual_input
+                    || field.size_limit() > crate::direct_uploads::MAX_DIRECT_BYTES
+                {
+                    "direct_upload.invalid_field"
+                } else if unavailable {
+                    "direct_upload.unavailable"
+                } else {
+                    continue;
+                };
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {}",
+                    resource.name,
+                    messages.t(message, &[("field", &field.key)])
+                )));
+            }
+            if let Some(field) = resource
+                .actions
+                .iter()
+                .flat_map(|action| &action.fields)
+                .chain(
+                    resource
+                        .fields
+                        .iter()
+                        .flat_map(|field| &field.look.list.fields),
+                )
+                .find(|field| field.direct_upload)
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {}",
+                    resource.name,
+                    messages.t("direct_upload.invalid_field", &[("field", &field.key)])
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
         if let Some(tenancy) = &self.tenancy {

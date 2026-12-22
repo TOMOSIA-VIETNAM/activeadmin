@@ -29,6 +29,7 @@ mod card;
 mod comments;
 mod csp;
 mod dashboard;
+mod direct_uploads;
 mod display;
 mod edit_locks;
 mod editor;
@@ -77,7 +78,10 @@ pub use icon::Icon;
 pub use id::Id;
 pub use kernel::context::{Context, Environment};
 pub use kernel::error::Error;
-pub use kernel::ports::storage::{Storage, StorageDriver, StorageError, StorageKind, StoredFile};
+pub use kernel::ports::storage::{
+    DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,
+    StoredFile, UploadObject,
+};
 pub use layout::ContainerWidth;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use notifications::{Notification, NotificationLevel, Notifications};

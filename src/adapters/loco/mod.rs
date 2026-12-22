@@ -8,10 +8,11 @@
 #[cfg(feature = "testing")]
 pub mod testing;
 
-use std::{path::Path, sync::Arc};
+use std::{path::Path, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use futures_util::StreamExt;
 use loco_rs::{
     app::AppContext,
     auth::jwt,
@@ -22,7 +23,10 @@ use loco_rs::{
 
 use crate::kernel::{
     context::{Context, Environment},
-    ports::storage::{Storage, StorageDriver, StorageError, StorageKind, StoredFile},
+    ports::storage::{
+        DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,
+        StoredFile, UploadObject,
+    },
 };
 use crate::Station;
 
@@ -40,6 +44,10 @@ fn failed(error: storage::StorageError) -> StorageError {
 impl StorageDriver for LocoStorage {
     fn kind(&self) -> StorageKind {
         self.kind
+    }
+
+    fn direct_uploads(&self) -> Option<&dyn DirectUploadDriver> {
+        (self.kind == StorageKind::External).then_some(self)
     }
 
     async fn upload(&self, path: &Path, content: &Bytes) -> Result<(), StorageError> {
@@ -64,6 +72,73 @@ impl StorageDriver for LocoStorage {
                 last_modified: entry.last_modified,
             })
             .collect())
+    }
+}
+
+#[async_trait]
+impl DirectUploadDriver for LocoStorage {
+    async fn presign_upload(
+        &self,
+        path: &Path,
+        _size: u64,
+        expires: Duration,
+    ) -> Result<PresignedUpload, StorageError> {
+        let mut options = storage::drivers::PresignPutOptions::default();
+        options.content_type = Some("application/octet-stream".into());
+        let signed = self
+            .store
+            .presign_put(path, expires, options)
+            .await
+            .map_err(failed)?;
+        if signed.method.as_str() != "PUT" {
+            return Err(StorageError::new("the storage driver did not sign a PUT"));
+        }
+        let headers = signed
+            .headers
+            .iter()
+            .filter(|(name, _)| !matches!(name.as_str(), "host" | "content-length"))
+            .map(|(name, value)| {
+                value
+                    .to_str()
+                    .map(|value| (name.to_string(), value.to_string()))
+                    .map_err(|_| StorageError::new("the signed upload header is not text"))
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(PresignedUpload {
+            url: signed.url(),
+            headers,
+        })
+    }
+
+    async fn inspect_upload(
+        &self,
+        path: &Path,
+        prefix_bytes: usize,
+    ) -> Result<UploadObject, StorageError> {
+        let entry = self.store.stat(path).await.map_err(failed)?;
+        let size = entry
+            .content_length
+            .filter(|_| !entry.is_dir)
+            .ok_or_else(|| StorageError::new("the storage driver did not report a file size"))?;
+        let mut prefix = Vec::with_capacity(prefix_bytes);
+        if prefix_bytes > 0 {
+            let mut stream = self.store.download_stream(path).await.map_err(failed)?;
+            while prefix.len() < prefix_bytes {
+                let Some(chunk) = stream.next().await else {
+                    break;
+                };
+                let chunk = chunk.map_err(|error| StorageError::new(error.to_string()))?;
+                prefix.extend_from_slice(&chunk[..chunk.len().min(prefix_bytes - prefix.len())]);
+            }
+        }
+        Ok(UploadObject {
+            size,
+            prefix: prefix.into(),
+        })
+    }
+
+    async fn copy_upload(&self, from: &Path, to: &Path) -> Result<(), StorageError> {
+        self.store.copy(from, to).await.map_err(failed)
     }
 }
 
