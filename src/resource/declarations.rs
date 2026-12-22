@@ -31,6 +31,7 @@ impl Resource {
         self.check_empty_state()?;
         self.check_save_destinations()?;
         self.check_deferred_filters()?;
+        self.check_search()?;
         if self
             .refresh_every
             .is_some_and(|interval| !(1..=i32::MAX as u128).contains(&interval.as_millis()))
@@ -48,6 +49,7 @@ impl Resource {
         if self.row_rule.is_some()
             || self.list_where.is_some()
             || self.search_with.is_some()
+            || self.search_ids.is_some()
             || !self.scopes.is_empty()
             || !self.filters.is_empty()
         {

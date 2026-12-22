@@ -190,6 +190,145 @@ To leave a resource out:
 logs::resource().hide_from_global_search()
 ```
 
+## Use a search engine
+
+Let Meilisearch, Elasticsearch or anything else answer the search box. The
+panel doesn't talk to any engine itself: you give it a function that returns
+the ids that match, best first, and it shows those records.
+
+```rust
+products::resource().search_ids(move |_ctx, request| {
+    let engine = engine.clone();
+    async move { engine.products(&request).await }
+})
+```
+
+`request` has the `text` typed (never empty), `user_pid`, `tenant` and `limit`;
+`_ctx` is the panel's context, with `ctx.db`. Return `Vec<activeadmin::Id>`:
+integer or UUID, to match the resource's `id`. The error only has to implement
+`Display`.
+
+What the engine says only ever **narrows** the list. [`rows`](permissions.md),
+`list_where`, scopes, filters, the trash and the tenant are applied by the
+database as usual, and ids that are unknown, repeated or of the wrong type are
+ignored.
+
+- It answers the list and its counts, scope tabs, facets, date drill-down, CSV
+  export, "Select all" and "Search everything". It is asked once for each
+  request, however many of those the page needs, and never for an empty box.
+  "Select all" reads the list page by page, so it asks once for each page.
+- Records come in the engine's order, across pages, until the user sorts by a
+  column. A list that is grouped, or on a calendar or timeline, keeps the order
+  of that view.
+- At most **1000** ids are used (`request.limit`). Filters apply after that, so
+  a narrow filter or `rows` rule can show fewer matches than exist: have the
+  engine filter by tenant or owner as well.
+- The engine decides which fields are matched, and does so for everyone who may
+  search. Don't let it search a field that some users may not see, unless you
+  look at `request.user_pid` and narrow the search for them.
+- It has 5 seconds, or what `.search_timeout(Duration::from_secs(2))` says. If
+  it fails or is late, the reason is logged and the user reads "Search is
+  temporarily unavailable"; "Search everything" still shows the other
+  resources.
+
+`mount` refuses it with `searchable()` fields or `search_with`, which would do
+nothing, and on a custom source or a singleton. Give the resource a
+[`title`](resources.md) so that "Search everything" can name what it finds.
+[`searchable_individually`](#search-individual-columns) columns are still
+searched in the database. Choosing a `belongs_to` record searches the name it
+shows in the database too, and the [REST API](rest-api.md) and the
+[assistant](assistant.md) have no search.
+
+Keeping the index up to date is the app's job, for instance in the model's
+`after_save` and `after_delete`. A stale id is harmless; a record that isn't
+indexed isn't found. Index records in the trash too if its search should find
+them.
+
+### Meilisearch
+
+With `reqwest` (its `json` feature) and `serde_json` in your app:
+
+```rust
+use activeadmin::{Id, SearchRequest};
+use serde_json::{json, Value};
+
+#[derive(Clone)]
+pub struct Meili {
+    pub http: reqwest::Client,
+    pub url: String, // http://localhost:7700
+    pub key: String,
+}
+
+impl Meili {
+    pub async fn products(&self, request: &SearchRequest) -> Result<Vec<Id>, reqwest::Error> {
+        let found: Value = self
+            .http
+            .post(format!("{}/indexes/products/search", self.url))
+            .bearer_auth(&self.key)
+            .json(&json!({
+                "q": request.text,
+                "limit": request.limit,
+                "attributesToRetrieve": ["id"],
+                // With tenancy, filter here too (make `tenant` filterable):
+                // "filter": format!("tenant = {}", json!(request.tenant)),
+            }))
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        Ok(found["hits"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|hit| match &hit["id"] {
+                Value::Number(id) => id.as_i64().map(Id::from),
+                Value::String(id) => id.parse().ok(),
+                _ => None,
+            })
+            .collect())
+    }
+}
+```
+
+An index returns at most `pagination.maxTotalHits` results, 1000 by default.
+
+### Elasticsearch
+
+The record's id is the document's `_id`:
+
+```rust
+pub async fn products(&self, request: &SearchRequest) -> Result<Vec<Id>, reqwest::Error> {
+    let found: Value = self
+        .http
+        .post(format!("{}/products/_search", self.url))
+        .header("Authorization", format!("ApiKey {}", self.key))
+        .json(&json!({
+            "size": request.limit,
+            "_source": false,
+            "query": { "bool": {
+                "must": { "multi_match": {
+                    "query": request.text,
+                    "fields": ["name^2", "description"],
+                }},
+                // With tenancy, filter here too:
+                // "filter": { "term": { "tenant": request.tenant } },
+            }},
+        }))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    Ok(found["hits"]["hits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|hit| hit["_id"].as_str()?.parse().ok())
+        .collect())
+}
+```
+
 ## Open records from a list
 
 Use `link_to_record()` on any number of supported list fields:

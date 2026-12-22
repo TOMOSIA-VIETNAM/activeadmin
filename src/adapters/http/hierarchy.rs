@@ -83,7 +83,11 @@ pub(super) async fn show(
         })?)
     };
     let reach = admin.rows(&state, resource).await;
-    let query = records::list_query(&admin.lang, resource, &params, reach)?;
+    let mut query = records::list_query(&admin.lang, resource, &params, reach)?;
+    admin
+        .actor(&state)
+        .through_query(resource, &mut query)
+        .await?;
     let db = &state.ctx.db;
     let count = |span: Span| {
         let narrower = within(resource, key, &query, span);

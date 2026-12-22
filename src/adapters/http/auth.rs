@@ -6,7 +6,11 @@ use axum::{
 };
 
 use super::{error::Error, locale::Lang, request_context, StationState};
-use crate::{resource::relations::Targets, write::Actor, Action, Resource, Rows};
+use crate::{
+    resource::{relations::Targets, Searched},
+    write::Actor,
+    Action, Resource, Rows,
+};
 
 /// Proof that the request comes from a signed-in user the app allows in.
 #[derive(Clone)]
@@ -14,6 +18,8 @@ pub(super) struct Admin {
     pub pid: String,
     /// The language to answer in.
     pub lang: Lang,
+    /// Kept for the request, and by a job it starts.
+    searched: Searched,
 }
 
 impl Admin {
@@ -25,6 +31,7 @@ impl Admin {
             pid: &self.pid,
             tenant: state.tenant.as_deref(),
             messages: &self.lang.messages,
+            searched: &self.searched,
         }
     }
 
@@ -175,6 +182,10 @@ impl Admin {
                 return Err(Error::NotFound);
             }
         }
-        Ok(Self { pid, lang })
+        Ok(Self {
+            pid,
+            lang,
+            searched: Searched::default(),
+        })
     }
 }

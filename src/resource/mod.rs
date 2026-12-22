@@ -65,8 +65,10 @@ pub use field::{
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
 pub use list::{
-    Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, Summary,
+    Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, SearchRequest,
+    Summary,
 };
+pub(crate) use list::{Searched, SEARCH_UNAVAILABLE};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
@@ -152,6 +154,10 @@ pub struct Resource {
     list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
     /// Set by [`Resource::search_with`].
     search_with: Option<list::SearchWith>,
+    /// Set by [`Resource::search_ids`].
+    search_ids: Option<list::SearchIds>,
+    /// Set by [`Resource::search_timeout`].
+    search_timeout: Option<std::time::Duration>,
     /// Set by [`Resource::hide_from_menu`].
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
@@ -333,6 +339,8 @@ impl Resource {
             hidden_from_menu: false,
             list_where: None,
             search_with: None,
+            search_ids: None,
+            search_timeout: None,
             default_scope: None,
             without_all: false,
             count_scopes: false,

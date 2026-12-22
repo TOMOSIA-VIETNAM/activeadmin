@@ -165,6 +165,7 @@ mod save_destination;
 mod saved_views;
 mod scope_columns;
 mod search;
+mod search_engine;
 mod select_from;
 mod singleton;
 mod slider;

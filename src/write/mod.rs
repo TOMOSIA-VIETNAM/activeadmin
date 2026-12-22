@@ -32,7 +32,7 @@ use crate::{
     i18n::Messages,
     resource::{
         relations::{self, Targets},
-        Refused,
+        Refused, Searched,
     },
     Action, Resource, Rows, Station,
 };
@@ -45,6 +45,8 @@ pub(crate) struct Actor<'a> {
     pub tenant: Option<&'a str>,
     /// For what they're told, in their language.
     pub messages: &'a Messages,
+    /// What search engines have answered during this request.
+    pub searched: &'a Searched,
 }
 
 /// Why something couldn't be done.
