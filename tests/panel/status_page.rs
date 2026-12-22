@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use loco_rs::config::{LocalStorageConfig, StorageConfig};
 use serde_json::json;
-use station::{Action, Field, Resource, Rows, Station};
+use station::{Action, Csp, Field, Resource, Rows, Station};
 
 use crate::support::{admin_changes, categories, categories_resource, context, products, App};
 
@@ -19,7 +19,7 @@ async fn status_page_and_menu_require_the_maintainer_rule() {
             .resource(categories_resource().rows(|_, _| async { Rows::None }))
             .resource(
                 Resource::new::<categories::Entity, categories::ActiveModel>("private", "Private")
-                    .field(Field::text("name"))
+                    .field(Field::rich_text("name").pictures())
                     .authorize(|_, _, action| async move { action != Action::Read }),
             )
             .authorize(|_, pid| async move { pid != "banned" })
@@ -59,6 +59,14 @@ async fn status_page_and_menu_require_the_maintainer_rule() {
         );
         assert_eq!(config["storage"], "default");
         assert_eq!(config["history"], false);
+        assert_eq!(
+            config["security"],
+            json!({
+                "explicit_authorization": false,
+                "panel_csp": false,
+                "public_pictures": false
+            })
+        );
         let messages = &catalog["messages"];
         assert!(messages["configuration.title"].is_string());
         assert_eq!(
@@ -76,6 +84,41 @@ async fn status_page_and_menu_require_the_maintainer_rule() {
     }
     let (_, headers, _) = app.raw("GET", STATUS, "admin", Vec::new()).await;
     assert_eq!(headers["cache-control"], "private, no-store");
+}
+
+#[tokio::test]
+async fn security_overview_respects_picture_field_visibility() {
+    let products = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .authorize(|_, _, _| async { true })
+        .field(
+            Field::rich_text("description")
+                .pictures()
+                .visible_if(|_, pid| async move { pid == "admin" }),
+        );
+    let app = App {
+        router: Station::new("Test")
+            .authorize(|_, _| async { true })
+            .status_page(|_, _| async { true })
+            .explicit_authorization()
+            .csp(Csp::strict())
+            .resource(products)
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+
+    for (pid, public_pictures) in [("admin", true), ("staff", false)] {
+        let (status, config) = app.as_user(pid, "GET", STATUS, None).await;
+        assert_eq!(status, StatusCode::OK, "{config}");
+        assert_eq!(config["resources"][0]["key"], "products");
+        assert_eq!(
+            config["security"],
+            json!({
+                "explicit_authorization": true,
+                "panel_csp": true,
+                "public_pictures": public_pictures,
+            })
+        );
+    }
 }
 
 #[tokio::test]

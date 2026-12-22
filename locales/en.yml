@@ -215,6 +215,17 @@ configuration:
   open_resources_warning: "Open to everyone let into the panel, for lack of an authorize rule: %{resources}"
   closed_resources_warning: "Resources closed because they have no authorize rule: %{count}. The server log names them."
   history_warning: "Record history is not configured."
+  security:
+    title: "Security overview"
+    explicit_authorization: "Explicit resource authorization mode"
+    panel_csp: "Station Content Security Policy"
+    public_pictures: "Public pictures in visible rich-text fields"
+    pictures_public: "Anyone with a picture URL can view it."
+    no_visible_picture_fields: "No visible rich-text field enables public pictures."
+    verify_before_deployment: "Verify before deployment"
+    check_access: "Review panel and resource permissions, including row rules for each tenant."
+    check_storage: "Keep uploads separate from publicly served files and isolate tenants in storage."
+    check_https: "Require HTTPS and check that session cookies are marked Secure."
 dashboard:
   custom_card_unavailable: This custom card could not be displayed.
   refresh_all: "Refresh all"

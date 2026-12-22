@@ -552,6 +552,13 @@ category without configuration values. The storage category reflects
 Loco configuration. Apps that replace the storage driver at runtime should
 verify that override in their host app.
 
+The **Security overview** section shows whether `Station::explicit_authorization`
+and `Station::csp` are configured, and whether any rich-text field visible to
+the viewer enables public pictures. [Database-backed resource roles](permissions.md#roles-in-the-database)
+deny access unless granted and use their own configuration. Review permissions
+and row rules, storage isolation and HTTPS in the deployed host using the
+[production checklist](../README.md#before-deploying-to-production).
+
 When `status_page` or `staff_role` is configured, the page owns the
 `status` path. Mount rejects a resource with that name.
 

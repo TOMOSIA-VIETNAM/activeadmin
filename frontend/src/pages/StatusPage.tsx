@@ -13,6 +13,7 @@ type Configuration = {
   storage: 'default' | 'local' | 'external';
   history: boolean;
   warnings: string[];
+  security: { explicit_authorization: boolean; panel_csp: boolean; public_pictures: boolean };
   diagnostics?: { environment: string; database: string };
 };
 
@@ -71,6 +72,23 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
                 ))}
               </ul>
             ) : <p className="text-sm text-slate-600">{t('app.no_resources')}</p>}
+          </section>
+          <section className="card p-4 lg:col-span-2">
+            <h2 className="mb-2 font-semibold">{t('configuration.security.title')}</h2>
+            <dl className="grid grid-cols-[1fr_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-slate-600">{t('configuration.security.explicit_authorization')}</dt>
+              <dd>{t(snapshot.security.explicit_authorization ? 'configuration.configured' : 'configuration.unconfigured')}</dd>
+              <dt className="text-slate-600">{t('configuration.security.panel_csp')}</dt>
+              <dd>{t(snapshot.security.panel_csp ? 'configuration.configured' : 'configuration.unconfigured')}</dd>
+              <dt className="text-slate-600">{t('configuration.security.public_pictures')}</dt>
+              <dd>{t(snapshot.security.public_pictures ? 'configuration.security.pictures_public' : 'configuration.security.no_visible_picture_fields')}</dd>
+            </dl>
+            <h3 className="mb-1 mt-4 text-sm font-semibold">{t('configuration.security.verify_before_deployment')}</h3>
+            <ul className="list-disc space-y-1 ps-5 text-sm">
+              <li>{t('configuration.security.check_access')}</li>
+              <li>{t('configuration.security.check_storage')}</li>
+              <li>{t('configuration.security.check_https')}</li>
+            </ul>
           </section>
           {!!snapshot.warnings.length && (
             <section className="rounded-md border border-amber-200 bg-amber-50 p-4 text-amber-900 lg:col-span-2">
