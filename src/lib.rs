@@ -26,6 +26,7 @@ mod authentication;
 mod breadcrumb;
 mod callout;
 mod card;
+mod comments;
 mod csp;
 mod dashboard;
 mod display;

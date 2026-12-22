@@ -33,6 +33,17 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        if let Some(repo) = &self.comments {
+            Self::check_table(&crate::comments::TABLE, &**repo)?;
+            if !repo
+                .integer_range("id")
+                .is_some_and(|(_, max)| max <= i64::MAX.into())
+            {
+                return Err(Error::Message(
+                    self.translations[&self.locales[0]].t("comments.invalid_id", &[]),
+                ));
+            }
+        }
         if self.explicit_authorization && self.roles.is_some() {
             return Err(Error::Message(
                 "admin `explicit_authorization` isn't for a panel with `roles`: \
@@ -86,6 +97,11 @@ impl Station {
                 return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
             }
             resource.check().map_err(found_in)?;
+            if resource.comments.is_some() && (self.comments.is_none() || resource.singleton) {
+                return Err(found_in(
+                    self.translations[&self.locales[0]].t("comments.invalid_resource", &[]),
+                ));
+            }
             resource
                 .check_calendar(&self.translations[&self.locales[0]])
                 .map_err(found_in)?;

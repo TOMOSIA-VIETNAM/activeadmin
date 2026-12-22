@@ -159,3 +159,25 @@ impl Resource {
         Cow::Owned(theirs)
     }
 }
+
+impl Resource {
+    /// Offer record comments to readers. The rule separately grants posting
+    /// and deleting one's own comments. Configure the storage table with
+    /// [`Station::comments`](crate::Station::comments).
+    #[must_use]
+    pub fn comments<F, Fut>(mut self, may_write: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.comments = Some(Gate::new(may_write));
+        self
+    }
+
+    pub(crate) async fn may_comment(&self, ctx: &Context, pid: &str) -> bool {
+        match &self.comments {
+            Some(rule) => rule.passes(ctx, pid).await,
+            None => false,
+        }
+    }
+}

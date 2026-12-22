@@ -49,6 +49,7 @@ mod color;
 mod column_distribution;
 mod column_look;
 mod column_search;
+mod comments;
 mod conditions;
 mod conflicts;
 mod copyable;

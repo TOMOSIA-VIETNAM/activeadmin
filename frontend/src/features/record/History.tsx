@@ -14,6 +14,7 @@ import { translationsOf } from '../../fields/values/translations';
 import { moment } from '../../fields';
 import { t, locale } from '../../lib/i18n';
 import useConfirm from '../../components/useConfirm';
+import { CommentForm, CommentLine, useRecordComments } from './Comments';
 
 export type Entry = {
   id: number;
@@ -167,6 +168,7 @@ type Props = {
   /** The record as it is now, for what an entry didn't change. */
   record: Record<string, unknown>;
   id: string;
+  showComments: boolean;
   /** Changes when the record does, to load the history again. */
   version: unknown;
   /** Called after an edit was taken back: the record is different now. */
@@ -175,34 +177,60 @@ type Props = {
 };
 
 /** What has happened to a record, newest first. */
-export default function History({ resource, record, id, version, onReverted, onError }: Props) {
+export default function History({ resource, record, id, version, showComments, onReverted, onError }: Props) {
   const [entries, setEntries] = useState<Entry[]>();
   const named = useNames(resource, entries);
+  const base = endpoint(resource, id);
+  const comments = useRecordComments(showComments ? `${base}/comments` : undefined, onError);
 
   useEffect(() => {
-    request<Entry[]>(`${endpoint(resource, id)}/history`).then(setEntries).catch(onError);
-  }, [version]);
+    if (!resource.history) return;
+    const controller = new AbortController();
+    request<Entry[]>(`${base}/history`, 'GET', undefined, { signal: controller.signal })
+      .then((rows) => { if (!controller.signal.aborted) setEntries(rows); })
+      .catch((error) => { if (!controller.signal.aborted) onError(error); });
+    return () => controller.abort();
+  }, [base, resource.history, version]);
 
-  if (!entries) return null;
+  if (!showComments && !entries) return null;
+  const timeline = [
+    ...(entries ?? []).map((value) => ({ kind: 'history' as const, value })),
+    ...(comments.data?.comments ?? []).map((value) => ({ kind: 'comment' as const, value })),
+  ];
+  if (showComments) timeline.sort((a, b) => Date.parse(b.value.at) - Date.parse(a.value.at));
+  const ready = (!resource.history || !!entries) && (!showComments || !!comments.data);
   return (
     <section className="mt-5">
-      <h2 className="mb-1.5 text-base font-semibold">{t('history.title')}</h2>
-      <ol className="card divide-y divide-slate-100 text-sm">
-        {entries.length === 0 && <li className="px-4 py-2 text-slate-500">{t('history.empty')}</li>}
-        {entries.map((entry) => (
-          <li key={entry.id} className="px-4 py-2">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span>
-                <span className="font-medium">{entry.user}</span>{' '}
-                {t(`history.${entry.action}`, { action: entry.label ?? '' })}
-              </span>
-              <time className="text-slate-500">{moment(entry.at)}</time>
-            </div>
-            <ChangeLines resource={resource} record={record} entry={entry} named={named} />
-            {entry.revertible && <Undo resource={resource} id={id} event={entry.id} onDone={onReverted} onError={onError} />}
-          </li>
-        ))}
-      </ol>
+      <h2 className="mb-1.5 text-base font-semibold">{t(showComments ? 'comments.title' : 'history.title')}</h2>
+      {comments.data?.may_write && <CommentForm onPost={comments.post} onError={onError} />}
+      {showComments && !comments.data && !comments.failed && (
+        <p role="status" className="text-sm text-slate-600">{t('app.loading')}</p>
+      )}
+      {(timeline.length > 0 || ready) && (
+        <ol className="card divide-y divide-slate-100 text-sm">
+          {timeline.length === 0 && <li className="px-4 py-2 text-slate-500">{t(showComments ? 'comments.empty' : 'history.empty')}</li>}
+          {timeline.map(({ kind, value }) => kind === 'comment' ? (
+            <CommentLine key={`comment-${value.id}`} entry={value} onRemove={comments.remove} onError={onError} />
+          ) : (
+            <li key={`history-${value.id}`} className="px-4 py-2">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>
+                  <span className="font-medium">{value.user}</span>{' '}
+                  {t(`history.${value.action}`, { action: value.label ?? '' })}
+                </span>
+                <time className="text-slate-500">{moment(value.at)}</time>
+              </div>
+              <ChangeLines resource={resource} record={record} entry={value} named={named} />
+              {value.revertible && <Undo resource={resource} id={id} event={value.id} onDone={onReverted} onError={onError} />}
+            </li>
+          ))}
+        </ol>
+      )}
+      {comments.data?.before && (
+        <button type="button" className="btn mt-3" disabled={comments.loadingOlder} onClick={comments.older}>
+          {t('comments.older')}
+        </button>
+      )}
     </section>
   );
 }

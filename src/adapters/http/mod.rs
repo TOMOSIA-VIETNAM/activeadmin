@@ -14,6 +14,7 @@ mod auth;
 mod breadcrumbs;
 mod bulk;
 mod calendar;
+mod comments;
 mod dashboard;
 mod discreet;
 mod error;
@@ -195,6 +196,14 @@ pub(crate) fn router(
         .route("/resources/{name}/calendar", get(calendar::show))
         .route("/history", get(audit::show))
         .route("/resources/{name}/{id}/history", get(history::show))
+        .route(
+            "/resources/{name}/{id}/comments",
+            get(comments::list).post(comments::post),
+        )
+        .route(
+            "/resources/{name}/{id}/comments/{comment}",
+            axum::routing::delete(comments::remove),
+        )
         .route(
             "/resources/{name}/{id}/history/{event}/revert",
             post(history::revert),

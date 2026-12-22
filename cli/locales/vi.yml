@@ -501,6 +501,20 @@ discreet:
   created_at: Tạo lúc
   updated_at: Cập nhật lúc
 
+comments:
+  title: "Dòng thời gian"
+  empty: "Chưa có hoạt động."
+  body: "Bình luận"
+  post: "Đăng bình luận"
+  remove: "Xoá bình luận"
+  confirm: "Xoá bình luận này?"
+  older: "Tải bình luận cũ hơn"
+  required: "Nhập bình luận."
+  invalid_body: "Nhập bình luận văn bản tối đa 4.000 ký tự."
+  invalid_cursor: "Chọn bình luận hợp lệ để tải mục cũ hơn."
+  invalid_id: "Bình luận bản ghi cần cột id kiểu số nguyên."
+  invalid_resource: "Bình luận cần trang chi tiết bản ghi và Station::comments."
+
 history:
   title: Lịch sử
   empty: Chưa ghi nhận thay đổi nào.
