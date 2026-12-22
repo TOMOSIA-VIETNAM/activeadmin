@@ -13,6 +13,7 @@ import { cardColumns, useWideList } from './layout';
 import Icon from '../../components/Icon';
 import BulkDelete from './BulkDelete';
 import ExportDialog from './ExportDialog';
+import ImportDialog from './ImportDialog';
 import Distribution from './Distribution';
 import { withoutHeld } from './held';
 import { holdDelete } from './holdDelete';
@@ -560,6 +561,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   };
 
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const hasFilters = filterable.length > 0 || resource.filters.length > 0;
   const facetCounts = facetResult?.key === facetSearch(params()) ? facetResult.counts : undefined;
@@ -669,6 +671,8 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           setAttaching(false);
           refreshAfterAction(t('related_panel.attached'));
         }} />}
+      {importing && <ImportDialog resource={resource} onClose={() => setImporting(false)}
+        onCreated={() => setVersion((value) => value + 1)} onError={onError} />}
       {exporting && <ExportDialog key={scope} resource={resource} scopedColumns={scopedColumns} shown={mayChoose ? columns.map((f) => f.key) : undefined} params={params()} selected={selected} onClose={() => setExporting(false)} onError={onError} />}
       {!related && <PageTitle text={resource.label} />}
       <Heading
@@ -683,6 +687,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         newPage={newPage}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
+        onImport={() => setImporting(true)}
         relatedAction={canAttach && <button type="button" className="btn" onClick={() => setAttaching(true)}>
           {t('related_panel.attach')}
         </button>}

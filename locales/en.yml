@@ -501,6 +501,28 @@ discreet:
   created_at: Created at
   updated_at: Updated at
 
+csv_import:
+  title: "Import CSV"
+  file: "CSV file"
+  preview: "Preview import"
+  confirm: "Import records"
+  ignore: "Skip column"
+  line: "Line %{line}"
+  rows: "Data rows (%{count})"
+  created: "Records created (%{count})"
+  file_error: "Choose a UTF-8 CSV file up to 256 KiB."
+  invalid_header: "Use a header row with 1 to 50 named columns."
+  invalid_csv: "Use valid CSV with the same number of columns on each row."
+  empty: "Add at least one data row."
+  too_large: "The CSV must be at most 256 KiB."
+  too_many_rows: "Import up to 250 data rows at a time."
+  invalid_mapping: "Map each import field to one column at most."
+  choose_mapping: "Map at least one column to an import field."
+  invalid_resource: "CSV import needs 1 to 50 writable fields on a resource list."
+  invalid_field: "Field %{field} cannot be used for CSV import or is declared twice."
+  busy: "Too many import previews are open. Try again later."
+  expired: "The preview expired, was used, or no longer matches. Preview the file again."
+
 comments:
   title: "Timeline"
   empty: "No activity yet."

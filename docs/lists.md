@@ -936,3 +936,32 @@ matching events in start order and indicates when more are available. An
 event links to its record and uses the visible resource title field and
 `row_tone` color. When the title is unavailable the calendar shows the
 record ID. Field rules can hide the view for a user or omit individual events.
+
+## Import records from CSV
+
+Enable CSV import on a resource list and declare the fields users may map.
+
+```rust
+products::resource().importable(&["name", "price", "status"])
+```
+
+The import button uses the panel's read and create permissions. Its mapping
+offers declared writable text, textarea, email, number, boolean, select, date,
+time and datetime fields the user can edit. Select inputs use their stored
+option keys. Boolean inputs accept `true`, `false`, `1` and `0`. Use the same
+date and time formats as the record API. Omitted fields go through the
+ordinary create defaults. The CSV itself supplies values for mapped columns,
+including blank cells.
+
+Choose a UTF-8 comma-separated file with a header row, up to 50 columns,
+250 data rows and 256 KiB. The panel suggests matches from header names to
+field keys. Review or change the mapping, then preview it to see sample rows
+and validation errors by line number. The preview runs form validation and
+leaves records untouched.
+
+Confirm the preview to create one new record per row. Confirmation expires
+after 15 minutes and can be used once. Each save reapplies field and row
+permissions and runs the normal hooks and history. A save can still fail
+after preview, for example because of a uniqueness conflict or a rule checked
+at save time. The result reports how many rows were created and which rows
+failed. To retry failures, make a new CSV containing the failed rows.

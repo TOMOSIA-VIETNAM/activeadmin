@@ -22,6 +22,7 @@ mod export;
 mod files;
 mod hierarchy;
 mod history;
+mod import;
 mod jobs;
 mod locale;
 mod locks;
@@ -66,6 +67,7 @@ struct StationState {
     card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
     action_steps: Arc<action_steps::Steps>,
+    import_steps: Arc<action_steps::Steps>,
 }
 
 impl StationState {
@@ -76,6 +78,7 @@ impl StationState {
             jobs: Arc::default(),
             card_cache: Arc::default(),
             action_steps: Arc::default(),
+            import_steps: Arc::default(),
             ..self.clone()
         }
     }
@@ -123,6 +126,7 @@ pub(crate) fn router(
         card_cache: Arc::default(),
         attempts: Arc::default(),
         action_steps: Arc::default(),
+        import_steps: Arc::default(),
     };
     let api = Router::new()
         .route("/meta", get(meta::meta))
@@ -168,6 +172,8 @@ pub(crate) fn router(
         )
         .route("/resources/{name}/facets", get(records::facets))
         .route("/resources/{name}/export", get(export::download))
+        .route("/resources/{name}/import/preview", post(import::preview))
+        .route("/resources/{name}/import", post(import::commit))
         .route(
             "/resources/{name}/actions/{key}",
             post(actions::run).layer(DefaultBodyLimit::max(action_limit)),
