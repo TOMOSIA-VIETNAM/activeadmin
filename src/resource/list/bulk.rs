@@ -41,7 +41,8 @@ impl Resource {
             } else if matches!(
                 field.kind,
                 Kind::Password | Kind::File | Kind::Files | Kind::RichText
-            ) {
+            ) || field.any_item(|item| item.holds_files() || item.kind == Kind::RichText)
+            {
                 "its kind is edited one record at a time"
             } else if field.kind == Kind::Stamp {
                 "each record keeps the moment it was ticked"

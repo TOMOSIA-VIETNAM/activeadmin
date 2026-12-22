@@ -4,6 +4,7 @@ use std::{borrow::Cow, fmt, future::Future, pin::Pin, sync::Arc};
 
 use crate::Context;
 
+use crate::resource::repeater::every_field;
 use crate::resource::{Field, Resource};
 
 type Check = dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync;
@@ -67,6 +68,26 @@ impl Field {
     }
 }
 
+impl Field {
+    /// What the fields of the items are to `pid`: which files they may act on,
+    /// and the choices the app has for them.
+    fn fill_items<'a>(
+        &'a mut self,
+        ctx: &'a Context,
+        pid: &'a str,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async move {
+            for item in &mut self.look.list.fields {
+                if let Some(rule) = &item.file_rule {
+                    item.denied_files = rule.denied(ctx, pid).await;
+                }
+                item.fill_choices(ctx, pid, None).await;
+                item.fill_items(ctx, pid).await;
+            }
+        })
+    }
+}
+
 impl Resource {
     /// This resource as user `pid` has it: without the fields and filters they
     /// may not see, with those they may not change made read-only, and with the
@@ -76,12 +97,9 @@ impl Resource {
     /// column, such as cleaning up after a delete, needs the resource itself.
     pub(crate) async fn for_user(&self, ctx: &Context, pid: &str) -> Cow<'_, Resource> {
         let mut asked = self.actions.iter().flat_map(|a| &a.fields);
-        if self
-            .fields
-            .iter()
-            .all(|f| f.see.is_none() && f.edit.is_none() && f.file_rule.is_none())
-            && self.fields.iter().all(|f| f.source.is_none())
-            && self.sections.iter().all(|section| section.see.is_none())
+        if every_field(&self.fields).iter().all(|(_, f)| {
+            f.see.is_none() && f.edit.is_none() && f.file_rule.is_none() && f.source.is_none()
+        }) && self.sections.iter().all(|section| section.see.is_none())
             && asked.all(|f| {
                 f.source.is_none() && f.see.is_none() && f.edit.is_none() && f.file_rule.is_none()
             })
@@ -133,6 +151,7 @@ impl Resource {
                 field.denied_files = rule.denied(ctx, pid).await;
             }
             field.fill_choices(ctx, pid, None).await;
+            field.fill_items(ctx, pid).await;
             theirs.fields.push(field);
         }
         for action in &mut theirs.actions {

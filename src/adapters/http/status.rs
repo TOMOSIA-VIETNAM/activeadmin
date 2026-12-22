@@ -9,6 +9,7 @@ use axum::{
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error};
+use crate::resource::repeater::every_field;
 use crate::{Action, Rows, StaffRole};
 
 pub(super) async fn show(
@@ -37,8 +38,10 @@ pub(super) async fn show(
             continue;
         }
         let visible = resource.for_user(&state.ctx, &admin.pid).await;
-        uses_files |= visible.fields.iter().any(|field| field.holds_files());
-        uses_public_pictures |= visible.fields.iter().any(|field| field.pictures);
+        for (_, field) in every_field(&visible.fields) {
+            uses_files |= field.holds_files();
+            uses_public_pictures |= field.pictures;
+        }
         resources.push(json!({
             "key": resource.name,
             "label": messages.resource_label(resource),

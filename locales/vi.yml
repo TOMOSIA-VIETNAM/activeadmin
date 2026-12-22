@@ -500,7 +500,7 @@ form:
   remove_item: "Gỡ mục %{n}"
   move_up: "Đưa mục %{n} lên"
   move_down: "Đưa mục %{n} xuống"
-  drag_item: "Kéo mục %{n} để đổi chỗ"
+  drag_item: "Kéo để di chuyển mục %{n}"
   markdown_write: Soạn
   markdown_preview: Xem trước
   markdown_empty: Chưa có gì để xem trước
@@ -798,8 +798,8 @@ errors:
   confirmation: "Gõ đúng %{text} để xác nhận."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"
-  too_few_items: "%{field} cần ít nhất %{min} mục"
-  too_many_items: "%{field} chỉ có thể có tối đa %{max} mục"
+  too_few_items: "Thêm mục vào %{field}: tối thiểu %{min} mục"
+  too_many_items: "Gỡ bớt mục khỏi %{field}: tối đa %{max} mục"
   key_rows: "%{field} cần một khoá ở mỗi dòng, không trùng nhau"
   too_short: "%{field} phải có ít nhất %{count} ký tự"
   too_long: "%{field} không được quá %{count} ký tự"

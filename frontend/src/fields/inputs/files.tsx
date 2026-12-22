@@ -34,7 +34,7 @@ function One({ field, controlId, value, onChange, uploadUrl, uploadRecord, saved
       .catch((e) => {
         // Signed out is for the whole page to deal with.
         if (e instanceof ApiError && e.status === 401) onError(e);
-        else setRefused(e instanceof ApiError ? e.fields[field.key] ?? e.message : (e as Error).message);
+        else setRefused(e instanceof ApiError ? Object.values(e.fields)[0] ?? e.message : (e as Error).message);
       })
       .finally(() => {
         setUploading(false);

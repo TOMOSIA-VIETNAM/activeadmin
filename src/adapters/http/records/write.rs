@@ -13,6 +13,7 @@ use serde_json::{json, Map, Value};
 use super::show::add_labels;
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, error::Error, totals, StationState};
+use crate::resource::repeater::split_address;
 use crate::{
     resource::{
         relations::{self, Wanted},
@@ -264,10 +265,11 @@ pub(in crate::adapters::http) async fn options(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let owner = &*admin.resource(&state, &name, Action::Read).await?;
+    let address = field.clone();
     let declared = owner
-        .fields
-        .iter()
-        .find(|f| f.key == field && f.kind != crate::Kind::RecordLink);
+        .field_at(&field)
+        .filter(|f| f.kind != crate::Kind::RecordLink);
+    let (column, rest) = split_address(&field);
     // The app's own choices, read afresh.
     if let Some(declared) = declared.filter(|f| f.source.is_some()) {
         let row = match &asked.record {
@@ -289,9 +291,15 @@ pub(in crate::adapters::http) async fn options(
         // What the record holds stays on offer, unless it has to be made again.
         if let Some(row) = &row {
             let typed = owner.typed_parents(&field, &params);
-            if owner.moved(&typed, row).iter().all(|f| f.key != field.key) {
+            if !rest.is_empty() {
+                field.keep_under(&row[column], rest);
+            } else if owner.moved(&typed, row).iter().all(|f| f.key != field.key) {
                 field.keep(row);
             }
+        }
+        // Its choices are worded under its address.
+        if !rest.is_empty() {
+            field.key = address;
         }
         let choices = admin.lang.messages.field(owner, &field).options;
         return Ok(Json(
@@ -360,7 +368,7 @@ pub(in crate::adapters::http) async fn options(
     let all = &state.station.resources;
     let other = relations::find(all, &target.resource).ok_or(Error::NotFound)?;
     // Naming what's chosen already isn't choosing.
-    let field = owner.fields.iter().find(|f| f.key == field);
+    let field = owner.field_at(&address);
     let narrowed = match field {
         Some(field) if asked.ids.is_none() && asked.any.is_none() => {
             let mut record = match &asked.record {

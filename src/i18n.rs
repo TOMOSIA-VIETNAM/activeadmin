@@ -233,11 +233,22 @@ impl Messages {
     /// The label of `item`, one of the fields of the items of the repeater
     /// `list`: `resources.{resource}.fields.{list}.{item}`.
     pub fn item_label(&self, resource: &Resource, list: &Field, item: &Field) -> String {
-        let key = format!(
-            "resources.{}.fields.{}.{}",
-            resource.name, list.key, item.key
-        );
-        self.get_or(&key, &item.label)
+        self.address_label(resource, &format!("{}.{}", list.key, item.key), item)
+    }
+
+    /// The label of `field`, at `address` among the fields of `resource`: a
+    /// field of items is worded under the keys that lead to it.
+    pub(crate) fn address_label(
+        &self,
+        resource: &Resource,
+        address: &str,
+        field: &Field,
+    ) -> String {
+        if address == field.key {
+            return self.field_label(resource, field);
+        }
+        let key = format!("resources.{}.fields.{address}", resource.name);
+        self.get_or(&key, &field.label)
     }
 
     /// `resources.{resource}.sections.{label}`, else the name written in code.
@@ -840,7 +851,7 @@ mod tests {
             .clone();
         let sent = serde_json::json!([{ "url": "" }]);
         let errors = resource
-            .check_items(&field, Some(&sent), true, &vi)
+            .check_items(&field, Some(&sent), None, true, &vi)
             .unwrap_err();
         assert_eq!(shown, "Địa chỉ");
         assert_eq!(errors["links.0.url"], format!("{shown} trống"));

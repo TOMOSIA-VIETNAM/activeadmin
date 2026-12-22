@@ -57,7 +57,9 @@ impl<'a> Picture<'a> {
         };
         let mut parts = tail.split('/');
         let (table, field, id, file) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
-        if parts.next().is_some() || ![table, field, id].into_iter().all(plain) {
+        // The address of a field of items has dots, between plain keys.
+        let address = field.split('.').all(plain);
+        if parts.next().is_some() || !address || ![table, id].into_iter().all(plain) {
             return None;
         }
         let extension = file.strip_prefix("image.")?;
@@ -121,6 +123,17 @@ impl<'a> Picture<'a> {
 }
 
 impl Field {
+    /// Where the panel serves pictures from, on this field and those of its
+    /// items.
+    pub(crate) fn set_picture_base(&mut self, base: &std::sync::Arc<str>) {
+        if self.pictures {
+            self.picture_base = Some(base.clone());
+        }
+        for item in &mut self.look.list.fields {
+            item.set_picture_base(base);
+        }
+    }
+
     /// Let pictures be put into a [`Field::rich_text`], by dropping, pasting or
     /// picking them. PNG, JPEG, GIF and WebP, up to 10 MB.
     ///

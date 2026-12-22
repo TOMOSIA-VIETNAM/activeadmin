@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Field } from '../../api/api.ts';
-import { blankItem, titleOf, errorKey, fromItems, hasItemErrors, itemsText, move, toItems, withoutItemErrors } from './repeater.ts';
+import { blankItem, dropIndex, titleOf, errorKey, fromItems, hasItemErrors, itemsText, move, partUrl, toItems, valuesUnder, withoutDirectUploads, withoutItemErrors } from './repeater.ts';
 
 const field = (key: string, extra: Partial<Field> = {}) => ({ key, kind: 'text', ...extra }) as Field;
 
@@ -37,8 +37,11 @@ test('an error is kept under the field, the item and the part', () => {
 });
 
 test('items read on one line, without what is empty', () => {
-  assert.equal(itemsText([{ label: 'Docs', url: '/d' }, { label: 'Blog', url: '' }]), 'label: Docs, url: /d; label: Blog');
-  assert.equal(itemsText(null), '');
+  const parts = [field('label'), field('url'), field('tags', { kind: 'repeater' })];
+  const show = (part: Field, value: unknown) => (part.kind === 'repeater' ? itemsText(value, [field('name')], (_, v) => String(v)) : String(value));
+  const items = [{ label: 'Docs', url: '/d', tags: [{ name: 'a' }, { name: 'b' }] }, { label: 'Blog', url: '', tags: [] }];
+  assert.equal(itemsText(items, parts, show), 'label: Docs, url: /d, tags: [name: a; name: b]; label: Blog');
+  assert.equal(itemsText(null, parts, show), '');
 });
 
 test('messages for the parts of items go when the items are rearranged, the field\'s own stay', () => {
@@ -57,4 +60,40 @@ test('an item is headed by its title field, or else by its number', () => {
 test('a list or a box starts empty', () => {
   const blank = blankItem([field('tags', { kind: 'tags' }), field('sizes', { kind: 'multi_select' })]);
   assert.deepEqual(blank.data, { tags: [], sizes: [] });
+});
+
+test('a list inside an item starts empty', () => {
+  assert.deepEqual(blankItem([field('shots', { kind: 'files' }), field('tags', { kind: 'repeater' })]).data, { shots: [], tags: [] });
+});
+
+test('an error of a list inside an item marks every list around it', () => {
+  const errors = { 'links.2.tags.0.url': 'Bad' };
+  assert.equal(hasItemErrors('links.2', errors), true);
+  assert.equal(hasItemErrors('links.2.tags', errors), true);
+  assert.equal(hasItemErrors('links.1', errors), false);
+  assert.deepEqual(withoutItemErrors('links.2.tags', { ...errors, 'links.2.url': 'Kept' }), { 'links.2.url': 'Kept' });
+});
+
+test('a field of an item has its own address, before the query', () => {
+  assert.equal(partUrl('/r/uploads/links', 'photo'), '/r/uploads/links.photo');
+  assert.equal(partUrl('/r/options/links?record=1', 'owner'), '/r/options/links.owner?record=1');
+});
+
+test('values are found through the items of each list', () => {
+  const items = [{ tags: [{ by: 1 }, { by: 2 }] }, { tags: [] }, { tags: [{ by: 3 }] }];
+  assert.deepEqual(valuesUnder(items, ['tags', 'by']), [1, 2, 3]);
+  assert.deepEqual(valuesUnder(null, ['tags']), []);
+});
+
+test('a copy leaves direct uploads behind', () => {
+  const fields = [field('photo', { kind: 'file', direct_upload: true }), field('doc', { kind: 'file' }), field('more', { kind: 'repeater', items: [field('shots', { kind: 'files', direct_upload: true })] })];
+  assert.deepEqual(withoutDirectUploads(fields, [{ photo: 'a', doc: 'b', more: [{ shots: ['c'] }] }]), [{ photo: '', doc: 'b', more: [{ shots: [] }] }]);
+});
+
+test('a dragged item lands after those whose middle is above the pointer', () => {
+  const boxes = [{ top: 0, bottom: 10 }, { top: 10, bottom: 20 }, { top: 20, bottom: 30 }];
+  assert.equal(dropIndex(2, boxes, 2), 0);
+  assert.equal(dropIndex(17, boxes, 0), 1);
+  assert.equal(dropIndex(29, boxes, 0), 2);
+  assert.equal(dropIndex(5, boxes, 0), 0);
 });

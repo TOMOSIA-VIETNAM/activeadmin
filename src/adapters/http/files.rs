@@ -17,6 +17,7 @@ use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{
         picture::{self, Picture},
+        repeater::split_address,
         safe_name, thumbnail,
     },
     Action, Field, FileAction, Resource,
@@ -27,15 +28,12 @@ pub(super) struct Named {
     filename: String,
 }
 
-fn is_file_field(resource: &Resource, key: &str) -> bool {
-    resource
-        .fields
-        .iter()
-        .any(|f| f.key == key && f.holds_files())
+fn is_file_field(resource: &Resource, address: &str) -> bool {
+    resource.field_at(address).is_some_and(Field::holds_files)
 }
 
-fn takes_pictures(resource: &Resource, key: &str) -> bool {
-    resource.fields.iter().any(|f| f.key == key && f.pictures)
+fn takes_pictures(resource: &Resource, address: &str) -> bool {
+    resource.field_at(address).is_some_and(|f| f.pictures)
 }
 
 /// Store the request body, and return the path to save in the record, or for a
@@ -55,15 +53,15 @@ pub(super) async fn upload(
         return Err(Error::NotAllowed);
     }
     // Nothing to upload to a field this user can't change.
-    if resource
-        .fields
-        .iter()
-        .any(|f| f.key == field && (f.readonly || f.direct_upload || f.denies(FileAction::Upload)))
+    let declared = resource.field_at(&field);
+    let list = resource.field_at(split_address(&field).0);
+    if list.is_some_and(|f| f.readonly)
+        || declared.is_some_and(|f| f.readonly || f.direct_upload || f.denies(FileAction::Upload))
     {
         return Err(Error::NotAllowed);
     }
-    if let Some(field) = resource.fields.iter().find(|f| f.key == field) {
-        check(&admin, resource, field, &filename, &content)?;
+    if let Some(declared) = declared {
+        check(&admin, resource, &field, declared, &filename, &content)?;
     }
     let id = uuid::Uuid::new_v4();
     let (stored_at, path) = if takes_pictures(resource, &field) {
@@ -93,18 +91,19 @@ pub(super) async fn upload(
     Ok((StatusCode::CREATED, Json(json!({ "path": path }))))
 }
 
-/// Refuse a file the field doesn't take, naming the field.
+/// Refuse a file the field at `address` doesn't take, naming the field.
 pub(super) fn check(
     admin: &Admin,
     resource: &Resource,
+    address: &str,
     field: &Field,
     filename: &str,
     content: &[u8],
 ) -> Result<(), Error> {
     let messages = &admin.lang.messages;
-    let label = messages.field_label(resource, field);
+    let label = messages.address_label(resource, address, field);
     if content.len() as u64 > field.size_limit() {
-        return Err(too_big(admin, resource, field));
+        return Err(too_big(admin, resource, address, field));
     }
     let message = if !field.accepts_file(&safe_name(filename), content) {
         let kinds = field.accept.as_deref().unwrap_or_default().join(", ");
@@ -113,19 +112,25 @@ pub(super) fn check(
         return Ok(());
     };
     Err(Error::Invalid(
-        [(field.key.clone(), message.into())].into_iter().collect(),
+        [(address.to_string(), message.into())]
+            .into_iter()
+            .collect(),
     ))
 }
 
-pub(super) fn too_big(admin: &Admin, resource: &Resource, field: &Field) -> Error {
+pub(super) fn too_big(admin: &Admin, resource: &Resource, address: &str, field: &Field) -> Error {
     let messages = &admin.lang.messages;
-    let label = messages.field_label(resource, field);
+    let label = messages.address_label(resource, address, field);
     let size = format!(
         "{} MB",
         (field.size_limit() as f64 / 1_048_576.0 * 10.0).round() / 10.0
     );
     let message = messages.t("errors.file_too_big", &[("field", &label), ("size", &size)]);
-    Error::Invalid([(field.key.clone(), message.into())].into_iter().collect())
+    Error::Invalid(
+        [(address.to_string(), message.into())]
+            .into_iter()
+            .collect(),
+    )
 }
 
 /// A picture shown in formatted text. Asks for no sign-in: see
@@ -185,8 +190,8 @@ pub(super) async fn download(
 ) -> Result<impl IntoResponse, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let declared = resource.fields.iter().find(|f| f.key == field);
-    let declared = declared
+    let declared = resource
+        .field_at(&field)
         .filter(|f| f.holds_files())
         .ok_or(Error::NotFound)?;
     // Before the record is looked at, so the answer says nothing about it.
@@ -203,7 +208,8 @@ pub(super) async fn download(
         return Err(Error::NotFound);
     }
     // Only what the record holds, whatever was asked for.
-    let held = declared.files_in(&row[&field]);
+    let (column, rest) = split_address(&field);
+    let held = declared.files_under(&row[column], rest);
     let path = match &path {
         Some(wanted) => held.into_iter().find(|p| p == wanted),
         None => held.first().copied(),

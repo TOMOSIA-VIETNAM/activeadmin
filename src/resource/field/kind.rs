@@ -403,7 +403,7 @@ impl Kind {
     }
 
     /// It can be a field of an item of a repeater: it takes a value of its own
-    /// and needs nothing from the record around it.
+    /// and needs no column of its own.
     pub(crate) fn can_be_in_an_item(self) -> bool {
         match self {
             Kind::Text
@@ -411,8 +411,10 @@ impl Kind {
             | Kind::Email
             | Kind::Gravatar
             | Kind::Number
+            | Kind::Money
             | Kind::Boolean
             | Kind::Select
+            | Kind::BelongsTo
             | Kind::Date
             | Kind::Time
             | Kind::Datetime
@@ -420,21 +422,19 @@ impl Kind {
             | Kind::MultiSelect
             | Kind::Code
             | Kind::Markdown
+            | Kind::RichText
+            | Kind::File
+            | Kind::Files
+            | Kind::Repeater
             | Kind::Color
             | Kind::Country
             | Kind::BooleanGroup
             | Kind::CheckboxList => true,
-            Kind::Money
-            | Kind::BelongsTo
-            | Kind::Computed
+            Kind::Computed
             | Kind::Password
             | Kind::Json
             | Kind::ManyToMany
-            | Kind::File
-            | Kind::Files
-            | Kind::RichText
             | Kind::KeyValue
-            | Kind::Repeater
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview

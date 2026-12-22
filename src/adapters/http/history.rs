@@ -54,25 +54,56 @@ pub(super) fn readable(resource: &Resource, key: &str, change: &Value) -> Value 
             }
         }
     }
+    if let Some(field) = resource.fields.iter().find(|field| field.key == key) {
+        if field.any_item(|item| item.kind == Kind::RichText) {
+            if let Value::Array(sides) = change {
+                return compared(sides.iter().map(|side| plain_items(field, side)).collect());
+            }
+        }
+    }
     match change {
         // Formatted text is compared by its words. When only the formatting
         // changed, two identical lines would say nothing.
-        Value::Array(sides) if is(Kind::RichText) => {
-            let words: Vec<Value> = sides
+        Value::Array(sides) if is(Kind::RichText) => compared(
+            sides
                 .iter()
                 .map(|side| match side {
                     Value::String(html) => rich_text::plain_text(html).into(),
                     other => other.clone(),
                 })
-                .collect();
-            if words.windows(2).all(|pair| pair[0] == pair[1]) {
-                Value::Null
-            } else {
-                words.into()
-            }
-        }
+                .collect(),
+        ),
         _ => change.clone(),
     }
+}
+
+/// The two sides of a change as words, or nothing when the words are the same.
+fn compared(words: Vec<Value>) -> Value {
+    if words.windows(2).all(|pair| pair[0] == pair[1]) {
+        Value::Null
+    } else {
+        words.into()
+    }
+}
+
+/// `items` of `list` with their formatted text as words.
+fn plain_items(list: &Field, items: &Value) -> Value {
+    let mut items = items.clone();
+    for item in items.as_array_mut().into_iter().flatten() {
+        for part in &list.look.list.fields {
+            let Some(value) = item.get_mut(&part.key) else {
+                continue;
+            };
+            if part.kind == Kind::Repeater {
+                *value = plain_items(part, value);
+            } else if part.kind == Kind::RichText {
+                if let Some(html) = value.as_str() {
+                    *value = rich_text::plain_text(html).into();
+                }
+            }
+        }
+    }
+    items
 }
 
 /// Take links to rows the user can't reach out of many-to-many changes.

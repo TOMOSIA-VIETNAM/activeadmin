@@ -19,6 +19,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
+    resource::repeater::{every_field, split_address},
     Card, Dashboard, Menu, MenuBar, Page, Resource, RowControls,
 };
 
@@ -1088,11 +1089,11 @@ impl Station {
         let mut swept = HashSet::new();
         let mut deleted = 0;
         for resource in &self.resources {
-            for field in resource.fields.iter().filter(|f| f.holds_files()) {
+            for (address, field) in every_field(&resource.fields) {
                 // Resources on one table share the folder.
-                if swept.insert((resource.repo.table(), &field.key)) {
+                if field.holds_files() && swept.insert((resource.repo.table(), address.clone())) {
                     deleted += resource
-                        .sweep_uploads(ctx, field, cutoff)
+                        .sweep_uploads(ctx, &address, field, cutoff)
                         .await
                         .map_err(Error::Message)?;
                 }
@@ -1100,19 +1101,25 @@ impl Station {
         }
         // Pictures in formatted text may be mentioned by any column that
         // takes them.
-        let pictures: Vec<(&Resource, &str)> = self
+        let taking: Vec<(&Resource, String)> = self
             .resources
             .iter()
             .flat_map(|r| {
-                let fields = r.fields.iter().filter(|f| f.pictures);
-                fields.map(move |f| (r, f.key.as_str()))
+                let fields = every_field(&r.fields).into_iter();
+                let pictures = fields.filter(|(_, f)| f.pictures);
+                pictures.map(move |(address, _)| (r, address))
             })
             .collect();
+        // A field of items mentions its pictures in the list's column.
+        let pictures: Vec<(&Resource, &str)> = taking
+            .iter()
+            .map(|(r, address)| (*r, split_address(address).0))
+            .collect();
         let mut swept = HashSet::new();
-        for &(resource, field) in &pictures {
-            if swept.insert((resource.repo.table(), field)) {
+        for (resource, address) in &taking {
+            if swept.insert((resource.repo.table(), address)) {
                 deleted += resource
-                    .sweep_pictures(ctx, field, &pictures, tenant, cutoff)
+                    .sweep_pictures(ctx, address, &pictures, tenant, cutoff)
                     .await
                     .map_err(Error::Message)?;
             }
@@ -1220,9 +1227,7 @@ impl Station {
                 .iter_mut()
                 .flat_map(|resource| &mut resource.fields)
             {
-                if field.pictures {
-                    field.picture_base = Some(base.clone());
-                }
+                field.set_picture_base(&base);
             }
         }
         self.check_style()?;

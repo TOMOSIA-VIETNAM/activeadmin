@@ -29,6 +29,7 @@ impl Resource {
                 && f.through.is_none()
                 && !f.virtual_input
                 && !f.holds_files()
+                && !f.any_item(Field::holds_files)
                 && !matches!(
                     f.kind,
                     Kind::Password | Kind::Computed | Kind::Aggregate | Kind::Preview

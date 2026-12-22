@@ -1,76 +1,93 @@
-import { useRef, useState } from 'react';
-import type { Field } from '../../api/api';
+import { type PointerEvent, useRef, useState } from 'react';
 import { Input } from '..';
+import type { InputProps } from '../inputs/types';
 import { FieldCaption, FieldHelp } from './FieldHints';
 import { t } from '../../lib/i18n';
-import { blankItem, errorKey, fromItems, type Item, move, titleOf, toItems } from '../values/repeater';
+import { blankItem, dropIndex, errorKey, fromItems, hasItemErrors, type Item, move, partUrl, titleOf, toItems } from '../values/repeater';
 
-type Props = {
-  field: Field;
-  controlId?: string;
-  value: unknown;
-  onChange: (value: Record<string, unknown>[]) => void;
-  /** The form's messages; those for this field's items are under `field.index.part`. */
-  errors?: Record<string, string>;
-  /** Told when items are added, removed or moved: messages by their position no longer fit. */
-  onReshape?: () => void;
-  onError: (e: unknown) => void;
-};
+/** How close to the top or bottom of the window a drag scrolls the page. */
+const EDGE = 60;
 
 /**
  * Items, each a small group of fields, to add, remove and put in order by
  * dragging or by the arrows. Drawn from the value once: afterwards the items
  * are held here and each change reports what they make.
  */
-export default function RepeaterInput({ field, controlId = field.key, value, onChange, errors = {}, onReshape, onError }: Props) {
+export default function RepeaterInput(props: InputProps) {
+  const { field, value, onChange, choicesUrl, uploadUrl, uploadRecord, savedUrl, onBusy, onReshape, onError, errors = {} } = props;
+  const controlId = props.controlId ?? field.key;
+  const path = props.path ?? field.key;
   const parts = field.items ?? [];
   const [items, setItems] = useState<Item[]>(() => toItems(value));
-  const dragged = useRef<number | undefined>(undefined);
+  // Uploads finish later: change what's there then, not what was there when they began.
+  const latest = useRef(items);
+  latest.current = items;
+  const list = useRef<HTMLDivElement>(null);
+  // The item being dragged, and where it would land.
+  const [drag, setDrag] = useState<{ id: number; to: number }>();
   // The items folded away; one with a message to show is never.
   const [folded, setFolded] = useState<number[]>([]);
-  const failed = (at: number) => parts.some((p) => errors[errorKey(field.key, at, p.key)]);
+  const failed = (at: number) => hasItemErrors(`${path}.${at}`, errors);
   const change = (next: Item[]) => {
+    latest.current = next;
     setItems(next);
     onChange(fromItems(next));
   };
   const reshape = (next: Item[]) => {
-    onReshape?.();
+    onReshape?.(path);
     change(next);
   };
-  const edit = (at: number, key: string, v: unknown) =>
-    change(items.map((it, i) => (i === at ? { ...it, data: { ...it.data, [key]: v } } : it)));
+  const edit = (id: number, key: string, v: unknown) => {
+    // It may be gone by now.
+    if (latest.current.some((it) => it.id === id)) {
+      change(latest.current.map((it) => (it.id === id ? { ...it, data: { ...it.data, [key]: v } } : it)));
+    }
+  };
+
+  const landing = (id: number, y: number) => {
+    // Only this list's own items, not those of a list inside one.
+    const boxes = [...(list.current?.querySelectorAll(':scope > [data-item]') ?? [])].map((el) => el.getBoundingClientRect());
+    return dropIndex(y, boxes, latest.current.findIndex((it) => it.id === id));
+  };
+  const follow = (event: PointerEvent<HTMLElement>) => {
+    if (!drag) return;
+    const past = event.clientY < EDGE ? event.clientY - EDGE : Math.max(0, event.clientY - (window.innerHeight - EDGE));
+    // The handle takes touches for itself, so the page wouldn't scroll on its own.
+    if (past) window.scrollBy(0, past / 4);
+    setDrag({ id: drag.id, to: landing(drag.id, event.clientY) });
+  };
+  const drop = () => {
+    if (!drag) return;
+    const from = latest.current.findIndex((it) => it.id === drag.id);
+    if (from >= 0 && from !== drag.to) reshape(move(latest.current, from, drag.to));
+    setDrag(undefined);
+  };
+  const dragging = drag ? items.findIndex((it) => it.id === drag.id) : -1;
 
   return (
-    <div id={controlId} className="space-y-2">
+    <div id={controlId} ref={list} className="space-y-2">
       {items.map((it, at) => {
         const shut = folded.includes(it.id) && !failed(at);
+        // A line above or below the item the dragged one would take the place of.
+        const marked = drag && drag.to === at && dragging !== at;
+        const mark = marked ? (dragging > at ? 'border-t-2 border-t-brand-500' : 'border-b-2 border-b-brand-500') : '';
         return (
-          <div
-            key={it.id}
-            className="rounded-md border border-slate-200 bg-slate-50/60"
-            onDragOver={(e) => dragged.current !== undefined && e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (dragged.current !== undefined) reshape(move(items, dragged.current, at));
-              dragged.current = undefined;
-            }}
-          >
+          <div key={it.id} data-item className={`rounded-md border border-slate-200 bg-slate-50/60 ${mark} ${dragging === at ? 'opacity-60' : ''}`}>
             <div className="flex items-center gap-1 border-b border-slate-200 px-2 py-1 text-xs text-slate-500">
               <span
-                draggable
                 role="img"
                 aria-label={t('form.drag_item', { n: at + 1 })}
                 title={t('form.drag_item', { n: at + 1 })}
-                className="cursor-grab select-none px-1 text-base leading-none"
-                onDragStart={(e) => {
-                  dragged.current = at;
-                  e.dataTransfer.effectAllowed = 'move';
-                  const box = e.currentTarget.closest('div[class*="rounded-md"]');
-                  if (box) e.dataTransfer.setDragImage(box, 12, 12);
+                className={`touch-none select-none px-2 py-1 text-base leading-none ${field.readonly ? 'opacity-40' : drag ? 'cursor-grabbing' : 'cursor-grab'}`}
+                onPointerDown={(e) => {
+                  if (field.readonly || e.button !== 0) return;
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDrag({ id: it.id, to: at });
                 }}
-                onDragEnd={() => {
-                  dragged.current = undefined;
-                }}
+                onPointerMove={follow}
+                onPointerUp={drop}
+                onPointerCancel={() => setDrag(undefined)}
               >
                 ⠿
               </span>
@@ -102,21 +119,32 @@ export default function RepeaterInput({ field, controlId = field.key, value, onC
             </div>
             <fieldset className="grid gap-x-3 gap-y-2 p-3 sm:grid-cols-2" disabled={field.readonly} hidden={shut}>
               {parts.map((part) => {
-                const message = errors[errorKey(field.key, at, part.key)];
-                const wide = part.kind === 'textarea';
+                const own = errorKey(path, at, part.key);
+                const message = errors[own];
+                const wide = ['textarea', 'markdown', 'code', 'rich_text', 'repeater'].includes(part.kind);
+                const id = `${controlId}.${it.id}.${part.key}`;
+                const held = it.data[part.key];
+                const saved = savedUrl && partUrl(savedUrl, part.key);
                 return (
                   <div key={part.key} className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
                     <div className="mb-0.5 text-xs font-medium text-slate-600">
-                      <FieldCaption field={part} htmlFor={`${controlId}.${it.id}.${part.key}`} required={part.required} />
+                      <FieldCaption field={part} htmlFor={id} required={part.required} />
                     </div>
                     <Input
                       field={part}
-                      controlId={`${controlId}.${it.id}.${part.key}`}
+                      controlId={id}
                       record={it.data}
-                      value={it.data[part.key]}
-                      onChange={(v) => edit(at, part.key, v)}
-                      choicesUrl=""
-                      uploadUrl=""
+                      value={held}
+                      onChange={(v) => edit(it.id, part.key, v)}
+                      choicesUrl={choicesUrl && partUrl(choicesUrl, part.key)}
+                      uploadUrl={uploadUrl && partUrl(uploadUrl, part.key)}
+                      uploadRecord={uploadRecord}
+                      // A single file is asked for by its path, since each item has one.
+                      savedUrl={saved && part.kind === 'file' ? `${saved}?${new URLSearchParams({ path: String(held) })}` : saved}
+                      errors={errors}
+                      path={own}
+                      onReshape={onReshape}
+                      onBusy={onBusy}
                       onError={onError}
                     />
                     <FieldHelp field={part} />

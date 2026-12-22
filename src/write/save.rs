@@ -738,6 +738,10 @@ impl<'a> Actor<'a> {
             self.messages,
         )
         .await?;
+        missing.extend(
+            self.item_reference_errors(resource, input, before, &targets)
+                .await?,
+        );
         let saving = Choices {
             checking: &checking,
             stored: before,
