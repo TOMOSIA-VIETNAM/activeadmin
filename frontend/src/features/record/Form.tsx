@@ -612,7 +612,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
               {refusal}
             </p>
           )}
-          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 py-3">
+          <div className={`flex flex-wrap justify-end gap-2 ${embedded ? 'sticky bottom-0 bg-white py-1' : 'sticky bottom-0 border-t border-slate-200 bg-slate-50 py-3'}`}>
             <PageToolbar
               controls={embedded ? undefined : resource.edit_controls}
               defaults={['cancel', 'save', 'publish', 'save_another']}

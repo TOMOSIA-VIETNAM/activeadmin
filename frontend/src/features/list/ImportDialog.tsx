@@ -88,6 +88,7 @@ export default function ImportDialog({ resource, onClose, onCreated, onError }: 
           <div className="space-y-1">
             <label className="block font-medium" htmlFor={fileInput}>{t('csv_import.file')}</label>
             <input type="file" id={fileInput} accept=".csv,text/csv" disabled={busy}
+              className="block w-full text-sm text-slate-600 file:me-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50 disabled:opacity-60 disabled:file:cursor-default pointer-coarse:file:min-h-10"
               onChange={(event) => void chooseFile(event.currentTarget.files?.[0])} />
           </div>
           {preview && (

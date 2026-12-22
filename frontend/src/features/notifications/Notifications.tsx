@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { type ToggleEvent, useEffect, useId, useRef, useState } from 'react';
 import { request } from '../../api/api';
-import Dialog from '../../components/Dialog';
 import { MenuIcon } from '../../components/Icon';
 import { locale, t } from '../../lib/i18n';
 import { apiPath, panelPath } from '../../lib/panelPath';
@@ -53,9 +52,24 @@ export default function Notifications() {
 
   const badge = count >= 100 ? '99+' : String(count);
   const label = count ? t('notifications.with_unread', { unread: badge }) : t('notifications.title');
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Under the bell, its right edge in line with the button's, and kept inside the window.
+  const place = (event: ToggleEvent<HTMLDivElement>) => {
+    setOpen(event.newState === 'open');
+    const at = trigger.current?.getBoundingClientRect();
+    if (!at || event.newState !== 'open') return;
+    const box = event.currentTarget;
+    const gap = 6;
+    const top = at.bottom + gap;
+    box.style.top = `${top}px`;
+    box.style.maxHeight = `${Math.max(0, window.innerHeight - top - gap)}px`;
+    box.style.left = `${Math.max(gap, Math.min(at.right - box.offsetWidth, window.innerWidth - box.offsetWidth - gap))}px`;
+  };
   return (
     <>
-      <button type="button" className="btn-icon relative" aria-label={label} title={label} onClick={() => setOpen(true)}>
+      <button ref={trigger} type="button" popoverTarget={panelId} className="btn-icon relative" aria-label={label} title={label}>
         <MenuIcon icon="heroicon:bell" />
         {count > 0 && (
           <span aria-hidden="true" className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-brand-700 px-1 text-center text-[10px] font-semibold leading-4 text-white">
@@ -63,7 +77,17 @@ export default function Notifications() {
           </span>
         )}
       </button>
-      {open && <Inbox onClose={() => setOpen(false)} onRead={() => setRevision((value) => value + 1)} />}
+      <div
+        ref={panel}
+        id={panelId}
+        popover="auto"
+        onToggle={place}
+        role="group"
+        aria-label={t('notifications.title')}
+        className="popup fixed inset-auto m-0 w-96 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md p-3 text-sm text-slate-900"
+      >
+        {open && <Inbox onClose={() => panel.current?.hidePopover()} onRead={() => setRevision((value) => value + 1)} />}
+      </div>
     </>
   );
 }
@@ -109,8 +133,9 @@ function Inbox({ onClose, onRead }: { onClose: () => void; onRead: () => void })
   }
 
   return (
-    <Dialog title={t('notifications.title')} onCancel={onClose}>
-      <div className="flex justify-end">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">{t('notifications.title')}</h2>
         <button type="button" className="btn text-xs" disabled={marking !== undefined} onClick={() => navigate(1)}>
           {t('notifications.refresh')}
         </button>
@@ -119,7 +144,7 @@ function Inbox({ onClose, onRead }: { onClose: () => void; onRead: () => void })
       {!contents && !error && <p role="status" className="text-slate-600">{t('app.loading')}</p>}
       {contents?.notifications.length === 0 && <p className="text-slate-600">{t('notifications.empty')}</p>}
       {!!contents?.notifications.length && (
-        <ol className="max-h-[48vh] divide-y divide-slate-200 overflow-y-auto border-y border-slate-200">
+        <ol className="divide-y divide-slate-200 overflow-y-auto border-y border-slate-200">
           {contents.notifications.map((item) => (
             <li key={item.id} className={`space-y-2 px-2.5 py-3 ${item.read ? '' : 'bg-brand-50'}`}>
               <div className="flex flex-wrap items-center gap-2">
@@ -161,6 +186,6 @@ function Inbox({ onClose, onRead }: { onClose: () => void; onRead: () => void })
           </button>
         </nav>
       )}
-    </Dialog>
+    </div>
   );
 }
