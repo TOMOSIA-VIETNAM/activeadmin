@@ -1,4 +1,3 @@
-import KeyHint from '../../components/KeyHint';
 import { type ActionParent, type NoticeContent, type Resource } from '../../api/api';
 import Actions, { offeredActions } from '../actions/Actions';
 import PageToolbar, { namedActions } from '../../components/PageToolbar';
@@ -17,9 +16,7 @@ type Props = {
   reload?: () => void;
   loading?: boolean;
   trashed: boolean;
-  /** Whether a new record can be added, and where. */
-  canAdd: boolean;
-  newPage: string;
+  create?: ReactNode;
   onTrash: (shown: boolean) => void;
   onExport: () => void;
   onImport: () => void;
@@ -35,7 +32,7 @@ type Props = {
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onImport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
+export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, create, onTrash, onExport, onImport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
   const label = resource.color ? <><ResourceAccent color={resource.color} />{' '}{resource.label}</> : resource.label;
   return (
     <>
@@ -88,11 +85,7 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
               />
             ),
             related: relatedAction,
-            create: canAdd && (
-              <a data-hotkey={related ? undefined : 'create'} href={newPage} className="btn-primary">
-                <Icon name="plus" />{t('actions.new')} {!related && <KeyHint action="create" />}
-              </a>
-            ),
+            create,
           }}
           action={(key) => !trashed && offeredActions(resource, 'index', undefined, true).some(a => a.key === key)
             ? <Actions resource={resource} standalone view="index" actionKey={key} portal onDone={onDone} onError={onError} />

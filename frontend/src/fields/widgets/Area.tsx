@@ -7,7 +7,7 @@ import { areaPolygons, drawnPolygon, type Position } from '../values/area';
 const AreaMap = lazy(() => import('./AreaMap'));
 const loading = () => <p role="status">{t('app.loading')}</p>;
 
-function AreaInput({ field, value, onChange }: InputProps) {
+function AreaInput({ field, controlId, value, onChange }: InputProps) {
   const polygons = useMemo(() => areaPolygons(value), [value]);
   const [drawing, setDrawing] = useState<Position[]>();
   const [preview, setPreview] = useState(false);
@@ -50,7 +50,7 @@ function AreaInput({ field, value, onChange }: InputProps) {
       )}
       <label className="block space-y-1 text-xs text-slate-600">
         <span>{t('area.geojson')}</span>
-        <textarea id={field.key} name={field.key} className="input min-h-20 font-mono"
+        <textarea id={controlId ?? field.key} name={field.key} className="input min-h-20 font-mono"
           value={raw} onChange={(event) => onChange(event.target.value)} />
       </label>
     </div>

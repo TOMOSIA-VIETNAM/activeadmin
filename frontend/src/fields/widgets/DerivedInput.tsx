@@ -4,8 +4,9 @@ import { t } from '../../lib/i18n';
 
 type Preview = { input: string; value?: string; failed?: boolean };
 
-export default function DerivedInput({ field, source, value, saved, url, onError }: {
+export default function DerivedInput({ field, controlId = field.key, source, value, saved, url, onError }: {
   field: Field;
+  controlId?: string;
   source?: Field;
   value: unknown;
   saved?: Row;
@@ -46,7 +47,7 @@ export default function DerivedInput({ field, source, value, saved, url, onError
     : '';
   return (
     <>
-      <input id={field.key} className="input" value={text} readOnly />
+      <input id={controlId} className="input" value={text} readOnly />
       {source && <p className="mt-1 text-sm text-slate-500">{t('form.derived_from', { field: source.label })}</p>}
       <p role="status" className={status ? 'mt-1 text-sm text-slate-500' : 'sr-only'}>{status}</p>
     </>

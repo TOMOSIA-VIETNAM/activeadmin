@@ -312,6 +312,18 @@ The host app or proxy can control HTTPS, sessions and storage overrides, so
 operators verify those settings against the production checklist. The
 [security policy](../SECURITY.md) uses GitHub advisories for published fixes.
 
+## Related creation dialog decision
+
+[Avo core](https://github.com/avo-hq/avo/blob/main/LICENSE.md) (LGPL-3.0)
+reuses the Rails resource form and its
+[slots](https://docs.avohq.io/4.0/slots.html#support-creation-modals-and-repeated-controls)
+inside a belongs-to creation modal.
+[Filament](https://github.com/filamentphp/filament/blob/4.x/LICENSE.md) (MIT)
+uses an [action with its own schema and relationship-aware persistence](https://github.com/filamentphp/filament/blob/4.x/packages/actions/src/CreateAction.php).
+Station reuses its record form and regular save operation in both dialogs.
+The belongs-to field verifies the new record is an eligible choice. The
+has-many list reloads with its current filters and order.
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would

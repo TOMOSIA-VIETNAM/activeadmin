@@ -49,11 +49,16 @@ export const externalImageValue: Show = Object.assign(
     : <span className="text-slate-400">—</span> },
 );
 
-export const externalImageInput: Take = ({ field, value, onChange }) => (
-  <ImageInput field={field} value={value} onChange={onChange} />
+export const externalImageInput: Take = ({ field, controlId, value, onChange }) => (
+  <ImageInput field={field} controlId={controlId} value={value} onChange={onChange} />
 );
 
-function ImageInput({ field, value, onChange }: { field: Field; value: unknown; onChange: (value: string) => void }) {
+function ImageInput({ field, controlId, value, onChange }: {
+  field: Field;
+  controlId?: string;
+  value: unknown;
+  onChange: (value: string) => void;
+}) {
   const text = String(value ?? '');
   const [preview, setPreview] = useState(text);
   useEffect(() => {
@@ -63,7 +68,7 @@ function ImageInput({ field, value, onChange }: { field: Field; value: unknown; 
   return (
     <div className="space-y-2">
       <input
-        {...boxOf(field)}
+        {...boxOf(field, controlId)}
         type={field.kind === 'gravatar' ? 'email' : 'url'}
         value={text}
         onChange={(event) => onChange(event.target.value)}

@@ -220,7 +220,7 @@ export default function App() {
     if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} />;
     if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} />;
     if (at.page === 'action') return <LinkedAction key={key} {...props} actionKey={at.key} query={path.query} />;
-    return <><Crumbs current={resource.label} /><List key={key} {...props} /></>;
+    return <><Crumbs current={resource.label} /><List key={key} {...props} resources={meta.resources} /></>;
   };
 
   // The menu entry for this page, if it has one.
