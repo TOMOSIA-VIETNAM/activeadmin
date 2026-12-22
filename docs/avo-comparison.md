@@ -299,6 +299,19 @@ transactions. Station uses [rust-csv](https://github.com/BurntSushi/rust-csv)
 The initial scope uses a bounded synchronous import with per-row outcomes.
 Upsert and templates are tracked in [issue #237](https://github.com/tungnt1203/station-admin/issues/237).
 
+## Security overview decision
+
+[Avo](https://github.com/avo-hq/avo) (LGPL-3.0) documents its Rails admin
+security controls and published fixes in one
+[security overview](https://docs.avohq.io/4.0/security.html).
+[Django](https://github.com/django/django/blob/main/LICENSE) (BSD-3-Clause) uses
+a [deployment checklist](https://docs.djangoproject.com/en/stable/howto/deployment/checklist/)
+and `check --deploy` to inspect settings the framework owns. Station adds
+checks for its builders to the [existing protected status page](customization.md#configuration-status).
+The host app or proxy can control HTTPS, sessions and storage overrides, so
+operators verify those settings against the production checklist. The
+[security policy](../SECURITY.md) uses GitHub advisories for published fixes.
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would

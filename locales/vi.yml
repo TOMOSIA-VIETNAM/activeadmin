@@ -215,6 +215,17 @@ configuration:
   open_resources_warning: "Đang mở cho mọi người vào được panel vì chưa có rule authorize: %{resources}"
   closed_resources_warning: "Số resource bị đóng vì chưa có rule authorize: %{count}. Tên của chúng có trong log của server."
   history_warning: "Chưa cấu hình lịch sử bản ghi."
+  security:
+    title: "Tổng quan bảo mật"
+    explicit_authorization: "Chế độ bắt buộc khai báo quyền cho resource"
+    panel_csp: "Chính sách bảo mật nội dung của Station"
+    public_pictures: "Ảnh công khai trong trường văn bản định dạng được hiển thị"
+    pictures_public: "Bất kỳ ai có URL ảnh đều có thể xem ảnh."
+    no_visible_picture_fields: "Các trường văn bản định dạng bạn thấy đều tắt ảnh công khai."
+    verify_before_deployment: "Kiểm tra trước khi triển khai"
+    check_access: "Rà soát quyền vào panel, quyền trên resource và quy tắc truy cập bản ghi của từng tenant."
+    check_storage: "Tách tệp tải lên khỏi tệp phục vụ công khai và cô lập dữ liệu lưu trữ giữa các tenant."
+    check_https: "Bắt buộc dùng HTTPS và kiểm tra thuộc tính Secure của cookie phiên."
 dashboard:
   custom_card_unavailable: Không thể hiển thị thẻ tùy chỉnh này.
   refresh_all: "Làm mới tất cả"
