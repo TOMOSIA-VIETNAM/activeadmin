@@ -89,6 +89,9 @@ pub(crate) trait Repo: Send + Sync {
     fn column_type(&self, column: &str) -> Option<ColumnType>;
     fn columns(&self) -> Vec<(String, ColumnType)>;
     fn table(&self) -> String;
+    fn schema(&self) -> Option<String> {
+        None
+    }
     fn custom(&self) -> bool {
         false
     }

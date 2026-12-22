@@ -49,6 +49,11 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
         }
         shown["_labels"] = labels.into();
     }
+    for key in ["_record_resource", "_association_resources"] {
+        if let Some(value) = row.get(key) {
+            shown[key] = value.clone();
+        }
+    }
     if view == View::Show {
         let holding: Vec<String> = resource
             .callouts
@@ -75,6 +80,7 @@ pub(in crate::adapters::http) async fn add_labels(
     let all = &state.station.resources;
     relations::add_labels(&state.ctx.db, all, resource, &hidden, &targets, rows).await?;
     admin.actor(state).label_references(resource, rows).await?;
+    super::routes::attach(admin, state, resource, rows).await?;
     Ok(())
 }
 
@@ -192,7 +198,7 @@ pub(in crate::adapters::http) async fn tab(
         .retain(|key, _| {
             matches!(
                 key.as_str(),
-                "id" | "_blank" | "_hidden" | "_labels" | "_formatted"
+                "id" | "_blank" | "_hidden" | "_labels" | "_association_resources" | "_formatted"
             ) || shown.fields.iter().any(|field| field.key == *key)
         });
     Ok(Json(row))
@@ -295,8 +301,10 @@ pub(in crate::adapters::http) async fn preview(
         fields.insert("_labels".into(), std::mem::take(labels).into());
     }
     fields.retain(|key, _| {
-        matches!(key.as_str(), "id" | "_labels" | "_formatted")
-            || list.iter().any(|field| &field.key == key)
+        matches!(
+            key.as_str(),
+            "id" | "_labels" | "_association_resources" | "_formatted"
+        ) || list.iter().any(|field| &field.key == key)
     });
     Ok(Json(json!({ "fields": list, "row": shown })))
 }

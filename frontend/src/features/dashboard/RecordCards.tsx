@@ -86,7 +86,7 @@ export function RecordList({ label, list, resources }: { label: string; list: Li
                 <Value field={field} row={row} recordUrl={endpoint(resource, row.id)} />
               </div>
             ))}
-            <RecordLink resource={resource.name} id={row.id} />
+            <RecordLink resource={row._record_resource ?? resource.name} id={row.id} />
           </li>
         );
       })}

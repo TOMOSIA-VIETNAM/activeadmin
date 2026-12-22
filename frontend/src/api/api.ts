@@ -416,6 +416,9 @@ export type Id = number | string;
 export type RecordImage = string | { field: string; path: string };
 
 export type Row = {
+  /** The readable typed resource for this record and its rendered associations. */
+  _record_resource?: string;
+  _association_resources?: Record<string, Record<string, string>>;
   _tone?: Tone;
   _images?: { avatar?: RecordImage; cover?: RecordImage };
   _grid?: { title: string; body?: string | null; cover?: string | null; badge?: string | null };

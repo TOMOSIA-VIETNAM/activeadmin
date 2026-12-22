@@ -69,6 +69,7 @@ mod depends;
 mod direct_uploads;
 mod discover;
 mod discreet;
+mod discriminators;
 mod display;
 mod drafts;
 mod dual_list;

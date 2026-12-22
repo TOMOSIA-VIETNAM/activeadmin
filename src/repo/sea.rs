@@ -338,6 +338,10 @@ where
         E::default().table_name().to_string()
     }
 
+    fn schema(&self) -> Option<String> {
+        E::default().schema_name().map(str::to_owned)
+    }
+
     async fn distribution(
         &self,
         db: &DatabaseConnection,

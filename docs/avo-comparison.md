@@ -131,6 +131,19 @@ collection that other records can reference. Station uses a dedicated asset
 resource with a file field so access, transformations and storage cleanup
 share the existing resource implementation.
 
+## Shared-table record types decision
+
+[Avo](https://docs.avohq.io/4.0/guides/single-table-inheritance.html) (LGPLv3
+core) resolves record links from Rails STI model classes.
+[Active Record](https://github.com/rails/rails/blob/main/activerecord/lib/active_record/inheritance.rb)
+(MIT) maps stored type names to Ruby classes.
+[SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy/blob/main/doc/build/orm/inheritance.rst)
+(MIT) uses an explicit discriminator and per-class identities. Station
+uses the explicit discriminator on separate resource declarations over
+the existing SeaORM entity. This keeps one Rust record model and allows
+each subtype page to declare its own fields and rules without an ORM-level
+class hierarchy. A link only switches to a subtype visible to the viewer.
+
 ## Record sections decision
 
 [Avo](https://docs.avohq.io/4.0/fields-layout-api.html#tab) (LGPLv3 core)

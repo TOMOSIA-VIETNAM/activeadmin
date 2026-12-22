@@ -112,7 +112,9 @@ export default function Rows({
   const rowReorder = useRowReorder(rows ?? [], resource, reorder);
   const mouse = useMouse();
   const base = href(resource.name);
-  const rowUrl = (row: Row) => withTrail(`${base}/${row.id}`, trail);
+  const rowUrl = (row: Row) => row._record_resource
+    ? href(`${row._record_resource}/${row.id}`)
+    : withTrail(`${base}/${row.id}`, trail);
   const picture = (row: Row, kind: 'avatar' | 'cover', className: string) => {
     const image = row._images?.[kind];
     return image && <RecordPicture image={image} recordUrl={endpoint(resource, row.id)} kind={kind} className={className} />;
@@ -142,7 +144,7 @@ export default function Rows({
     />
   );
   const actions = (row: Row) => (
-    <RowActions {...{ resource, parent, row, base, trail, bin, deletable, onForget, onRemove, onActionDone, onError }} card={cards} showView={!showIdentifier} extra={rowAction?.(row)} />
+    <RowActions {...{ resource, parent, row, base, trail, bin, deletable, onForget, onRemove, onActionDone, onError }} view={rowUrl(row)} card={cards} showView={!showIdentifier} extra={rowAction?.(row)} />
   );
   const value = (field: Field, row: Row) => {
     if (field.kind === 'preview') return <RecordPreview recordUrl={endpoint(resource, row.id)} id={row.id} onError={onError} />;

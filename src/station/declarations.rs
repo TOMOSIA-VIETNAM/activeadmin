@@ -114,6 +114,7 @@ impl Station {
         self.check_mfa()?;
         self.check_roles()?;
         let mut names = HashSet::new();
+        let mut types: Vec<&crate::Resource> = Vec::new();
         for resource in &self.resources {
             if resource.name == "status" {
                 let declaration = if self.status_page.is_some() {
@@ -151,6 +152,26 @@ impl Station {
                 return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
             }
             resource.check().map_err(found_in)?;
+            if let Some(kind) = &resource.discriminator {
+                for other in types.iter().filter(|other| resource.shares_table(other)) {
+                    let Some(discriminator) = &other.discriminator else {
+                        continue;
+                    };
+                    if kind.column != discriminator.column {
+                        return Err(found_in(format!(
+                            "resources on the same table need the same discriminator column as `{}`",
+                            other.name,
+                        )));
+                    }
+                    if kind.value == discriminator.value {
+                        return Err(found_in(format!(
+                            "a discriminator value is already used by `{}`",
+                            other.name,
+                        )));
+                    }
+                }
+                types.push(resource);
+            }
             resource
                 .check_csv_import(&self.translations[&self.locales[0]])
                 .map_err(found_in)?;

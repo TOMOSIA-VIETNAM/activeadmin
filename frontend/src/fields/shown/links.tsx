@@ -1,4 +1,4 @@
-import type { Id } from '../../api/api';
+import type { Id, Row } from '../../api/api';
 import { shortId } from '../../api/api';
 import { t } from '../../lib/i18n';
 import { href } from '../../app/route';
@@ -7,12 +7,15 @@ import type { Show } from './types';
 
 const link = 'text-brand-600 hover:underline';
 
+const associationHref = (field: string, row: Row, target: string, id: unknown) =>
+  href(`${row._association_resources?.[field]?.[String(id)] ?? target}/${encodeURIComponent(String(id))}`);
+
 export const belongsTo: Show = ({ field, row, value, interactive }) => {
   // No target: the user may not see what this points to.
   if (!field.target) return <>#{String(value)}</>;
   const name = row._labels?.[field.key] ?? `#${value}`;
   if (!interactive) return <>{name}</>;
-  return <a href={href(`${field.target.resource}/${value}`)} className={link}>{name}</a>;
+  return <a href={associationHref(field.key, row, field.target.resource, value)} className={link}>{name}</a>;
 };
 
 export const belongsToAny: Show = ({ field, row, value, interactive }) => {
@@ -29,7 +32,7 @@ export const recordLink: Show = ({ field, row, value, interactive }) => {
   if (!interactive || !field.target) return <>{name}</>;
   return (
     <a
-      href={href(`${field.target.resource}/${encodeURIComponent(String(value))}`)}
+      href={associationHref(field.key, row, field.target.resource, value)}
       className={link}
       target={field.open_in_new_tab ? '_blank' : undefined}
       rel={field.open_in_new_tab ? 'noopener noreferrer' : undefined}
@@ -48,7 +51,7 @@ export const manyToMany: Show = ({ field, row, value, interactive }) => {
         const chip = 'rounded-full bg-slate-100 px-2 py-0.5 text-xs';
         const name = Array.isArray(names) ? names[i] : `#${shortId(id)}`;
         return field.target && interactive ? (
-          <a key={id} href={href(`${field.target.resource}/${id}`)} className={`${chip} ${link}`}>
+          <a key={id} href={associationHref(field.key, row, field.target.resource, id)} className={`${chip} ${link}`}>
             {name}
           </a>
         ) : (

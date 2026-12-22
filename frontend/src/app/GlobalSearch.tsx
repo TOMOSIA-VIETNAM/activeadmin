@@ -10,7 +10,7 @@ import KeyHint from '../components/KeyHint';
 type Group = {
   resource: string;
   label: string;
-  results: { id: Id; title: string | null }[];
+  results: { id: Id; title: string | null; resource?: string }[];
   /** Whether the resource's own list has more. */
   more: boolean;
 };
@@ -68,7 +68,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
 
   // Every line that leads somewhere, in the order they're shown.
   const links = (found?.groups ?? []).flatMap((g) => [
-    ...g.results.map((r) => href(`${g.resource}/${r.id}`)),
+    ...g.results.map((r) => href(`${r.resource ?? g.resource}/${r.id}`)),
     ...(g.more ? [href(`${g.resource}?${new URLSearchParams({ q: found!.for })}`)] : []),
   ]);
 

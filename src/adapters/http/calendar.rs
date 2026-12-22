@@ -21,6 +21,8 @@ const BATCH: u64 = 250;
 #[derive(Serialize)]
 struct Event {
     id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resource: Option<String>,
     title: String,
     start: String,
     end: Option<String>,
@@ -114,6 +116,26 @@ pub(super) async fn show(
         }
         offset += len;
     };
+    let routes = records::destinations(
+        &admin,
+        &state,
+        &resource,
+        events
+            .iter()
+            .filter_map(|event| event.id.parse::<Id>().ok())
+            .collect(),
+    )
+    .await?;
+    if !routes.is_empty() {
+        for event in &mut events {
+            event.resource = event
+                .id
+                .parse::<Id>()
+                .ok()
+                .and_then(|id| routes.get(&id))
+                .map(|name| (*name).to_owned());
+        }
+    }
     Ok((
         [(CACHE_CONTROL, "no-store")],
         Json(json!({ "events": events, "more": more })),
@@ -162,6 +184,7 @@ fn event(
     };
     Some(Event {
         id,
+        resource: None,
         title,
         start: format(start),
         end: end.map(format),

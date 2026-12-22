@@ -15,6 +15,7 @@ import { locale, rtl, t } from '../../lib/i18n';
 import './list-calendar.css';
 
 type Event = {
+  resource?: string;
   id: string;
   title: string;
   start: string;
@@ -69,9 +70,9 @@ export default function ListCalendar({ resource, filters, version, hidden, onErr
 
   const current = answer?.url === url ? answer : undefined;
   const events: EventInput[] = (current?.result?.events ?? []).filter(({ id }) => !hidden.has(id))
-    .map(({ id, title, start, end, all_day, tone }) => ({
+    .map(({ id, title, start, end, all_day, tone, resource: target }) => ({
       id, title, start, end: end ?? undefined, allDay: all_day,
-      url: href(`${resource.name}/${encodeURIComponent(id)}`),
+      url: href(`${target ?? resource.name}/${encodeURIComponent(id)}`),
       color: tone ? colors[tone] : undefined,
     }));
 

@@ -132,12 +132,19 @@ impl<'a> Actor<'a> {
         let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
         drop_through(&resource, &mut input);
+        if let Some(kind) = &whole.discriminator {
+            input.insert(kind.column.clone(), kind.value.as_str().into());
+        }
         let input = resource
             .saving(self.ctx, self.pid, None, input, &inputs)
             .await
             .map_err(|e| self.refused(&resource, e))?;
+        self.check_type(whole, &input)?;
         self.check_unique(whole, &input, None).await?;
         let mut input = input;
+        if let Some(kind) = &whole.discriminator {
+            input.insert(kind.column.clone(), kind.value.as_str().into());
+        }
         let published = self.publishing(whole, sent, &mut input, None).await?;
         if let Some(column) = &whole.lock {
             input.insert(column.clone(), whole.next_version(column, None));
@@ -439,6 +446,7 @@ impl<'a> Actor<'a> {
             .saving(self.ctx, self.pid, Some(&before), input, &inputs)
             .await
             .map_err(|e| self.refused(&resource, e))?;
+        self.check_type(whole, &input)?;
         if let Some((key, _)) = association {
             if input.get(key).or_else(|| before.get(key)) != sent.get(key) {
                 return Err(Failure::RecordNotAllowed);
@@ -787,6 +795,7 @@ impl<'a> Actor<'a> {
         write: Write,
         before: Option<&Value>,
     ) -> Result<Map<String, Value>, Failure> {
+        self.check_type(resource, input)?;
         let offering = before.map_or(Cow::Borrowed(resource), |row| resource.keeping(row));
         let mut input = offering
             .check_input(input, self.messages, write, before)
@@ -810,6 +819,25 @@ impl<'a> Actor<'a> {
             return Err(Failure::Invalid(resource.explain(errors, self.messages)));
         }
         Ok(input)
+    }
+
+    fn check_type(&self, resource: &Resource, input: &Map<String, Value>) -> Result<(), Failure> {
+        if let Some(kind) = &resource.discriminator {
+            if input
+                .get(&kind.column)
+                .is_some_and(|value| value.as_str() != Some(kind.value.as_str()))
+            {
+                let message = self
+                    .messages
+                    .t("errors.discriminator", &[("field", &kind.column)]);
+                return Err(Failure::Invalid(
+                    [(kind.column.clone(), message.into())]
+                        .into_iter()
+                        .collect(),
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Write the links of a just-saved row, and return it with them.

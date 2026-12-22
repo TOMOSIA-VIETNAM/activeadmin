@@ -96,7 +96,7 @@ export default function Kanban({ resource, rows, onSaved, onError }: Props) {
                 <li key={row.id} className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-sm shadow-sm">
                   {card?.cover && <img src={card.cover} alt="" loading="lazy" className="h-24 w-full rounded object-cover" />}
                   <div className="flex items-start justify-between gap-2">
-                    <a href={href(`${resource.name}/${row.id}`)} className="min-w-0 break-words font-semibold text-brand-700 hover:underline">{title}</a>
+                    <a href={href(`${row._record_resource ?? resource.name}/${row.id}`)} className="min-w-0 break-words font-semibold text-brand-700 hover:underline">{title}</a>
                     {canMove(row) && (
                       <span aria-hidden="true" draggable={!busy} className="hidden cursor-grab text-slate-500 pointer-fine:block"
                         title={t('kanban.drag', { record: title })}
