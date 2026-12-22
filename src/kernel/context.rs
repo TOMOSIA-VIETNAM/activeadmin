@@ -1,8 +1,8 @@
 //! Station's own request/host context.
 //!
 //! Replaces `loco_rs::app::AppContext` inside the kernel. The panel reads very
-//! little from it: the database connection (`ctx.db`, by far the most common),
-//! file storage (`ctx.storage`) and a little configuration (`ctx.config`).
+//! little from it: the database connection (`ctx.db`), file storage
+//! (`ctx.storage`) and the deployment environment.
 //!
 //! A host adapter builds a [`Context`] from its own application state. For
 //! Loco that is a `From<&AppContext>` in `adapters::loco`, so
@@ -12,11 +12,31 @@
 //! secret). That belongs to the auth port and is still read from the Loco
 //! `AppContext` kept as the host state.
 
-use std::{any::Any, sync::Arc};
+use std::{any::Any, future::Future, pin::Pin, sync::Arc};
 
 use sea_orm::DatabaseConnection;
 
 use super::ports::storage::Storage;
+
+pub(crate) type Shared = Arc<dyn Any + Send + Sync>;
+pub(crate) type ContextFactory = Box<
+    dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Result<Shared, String>> + Send>>
+        + Send
+        + Sync,
+>;
+
+/// The signed-in identity and address of a panel request.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct RequestContext {
+    pub user_pid: String,
+    /// The tenant selected by the route, if it has one.
+    pub tenant: Option<String>,
+    pub locale: String,
+    pub method: String,
+    /// The full path inside the host, without the query string.
+    pub path: String,
+}
 
 /// Which environment the host app runs in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +73,9 @@ pub struct Context {
     pub storage: Storage,
     /// Which environment the app runs in.
     pub environment: Environment,
-    host: Arc<dyn Any + Send + Sync>,
+    host: Shared,
+    request: Option<Arc<RequestContext>>,
+    shared: Option<Shared>,
 }
 
 impl Context {
@@ -73,6 +95,8 @@ impl Context {
             storage,
             environment,
             host: Arc::new(host),
+            request: None,
+            shared: None,
         }
     }
 
@@ -83,6 +107,25 @@ impl Context {
     /// `ctx.host::<AppContext>()`.
     pub fn host<T: Any>(&self) -> Option<&T> {
         self.host.downcast_ref()
+    }
+
+    /// Metadata of the signed-in panel request, when this context belongs to one.
+    pub fn request(&self) -> Option<&RequestContext> {
+        self.request.as_deref()
+    }
+
+    /// The typed value built for this request by [`crate::Station::context`]
+    /// or [`crate::Station::try_context`].
+    pub fn shared<T: Any>(&self) -> Option<&T> {
+        self.shared.as_ref()?.downcast_ref()
+    }
+
+    pub(crate) fn for_request(&self, request: Arc<RequestContext>, shared: Option<Shared>) -> Self {
+        Self {
+            request: Some(request),
+            shared,
+            ..self.clone()
+        }
     }
 }
 

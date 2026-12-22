@@ -2,14 +2,12 @@
 
 use std::collections::HashMap;
 
-use axum::{
-    extract::{Query, State},
-    Json,
-};
+use axum::{extract::Query, Json};
 use futures_util::future::try_join_all;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::rich_text, Action, Id, Kind, Resource};
 
 /// Most results shown for one resource; its own list has the rest.
@@ -19,7 +17,7 @@ const SHOWN: u64 = 5;
 /// with nothing to show are left out.
 pub(super) async fn search(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let text = params.get("q").map_or("", |q| q.trim());

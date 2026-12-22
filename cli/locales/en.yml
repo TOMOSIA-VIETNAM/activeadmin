@@ -713,6 +713,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  context_unavailable: "The panel could not prepare this request. Try again."
   discriminator: "The resource sets %{field} to its own record type."
   locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."
   sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."

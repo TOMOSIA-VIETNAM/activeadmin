@@ -1,13 +1,11 @@
 //! Changing or deleting many records at once.
 
-use axum::{
-    extract::{Path, State},
-    Json,
-};
+use axum::{extract::Path, Json};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{actions::MAX_RECORDS, auth::Admin, error::Error, StationState};
+use super::{actions::MAX_RECORDS, auth::Admin, error::Error};
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::Write, Action, Id, Resource};
 
 #[derive(Deserialize)]
@@ -20,7 +18,7 @@ pub(super) struct Edit {
 /// Apply the same changes to each record, and say which couldn't take them.
 pub(super) async fn edit(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(Edit { ids, changes }): Json<Edit>,
 ) -> Result<Json<Value>, Error> {
@@ -80,7 +78,7 @@ pub(super) struct Impact {
 
 pub(super) async fn delete_impact(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(Impact { ids, forever }): Json<Impact>,
 ) -> Result<Json<Value>, Error> {
@@ -96,7 +94,7 @@ pub(super) async fn delete_impact(
 /// Delete each record, or move it to the trash, and say which couldn't go.
 pub(super) async fn delete(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(Selected { ids }): Json<Selected>,
 ) -> Result<Json<Value>, Error> {

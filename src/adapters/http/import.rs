@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use axum::{
-    extract::{Path, State},
+    extract::Path,
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
     Json,
@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{action_steps::Owner, auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::csv_import::Sheet, Action, Resource};
 
 const SAMPLE: usize = 5;
@@ -33,7 +34,7 @@ pub(super) struct Commit {
 
 pub(super) async fn preview(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(request): Json<Preview>,
 ) -> Result<impl IntoResponse, Error> {
@@ -115,7 +116,7 @@ pub(super) async fn preview(
 
 pub(super) async fn commit(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(request): Json<Commit>,
 ) -> Result<Json<Value>, Error> {

@@ -3,7 +3,7 @@
 use std::{borrow::Cow, path::Path as StoragePath};
 
 use axum::{
-    extract::{Path, State},
+    extract::Path,
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
     Json,
@@ -13,6 +13,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::{auth::Admin, error::Error, files, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     direct_uploads::{staged, Pending, Scope, PREFIX_BYTES, URL_LIFE},
     resource::safe_name,
@@ -34,7 +35,7 @@ pub(super) struct Complete {
 
 pub(super) async fn begin(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     Json(input): Json<Begin>,
 ) -> Result<impl IntoResponse, Error> {
@@ -87,7 +88,7 @@ pub(super) async fn begin(
 
 pub(super) async fn complete(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     Json(input): Json<Complete>,
 ) -> Result<Json<Value>, Error> {

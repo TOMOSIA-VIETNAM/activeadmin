@@ -6,7 +6,7 @@ use std::{
 };
 
 use axum::{
-    extract::{rejection::QueryRejection, Path, Query, State},
+    extract::{rejection::QueryRejection, Path, Query},
     http::StatusCode,
     Json,
 };
@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{notifications, repo::Written, Action, Id, Notifications};
 
 const PAGE_SIZE: usize = 20;
@@ -29,7 +30,7 @@ pub(super) struct InboxPage {
 
 pub(super) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     query: Result<Query<InboxPage>, QueryRejection>,
 ) -> Result<Json<Value>, Error> {
     let Query(query) = query.map_err(|_| {
@@ -48,7 +49,7 @@ pub(super) async fn list(
 
 pub(super) async fn unread(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
     let unread = visible_page(&admin, &state, true, 0, BADGE_LIMIT)
         .await?
@@ -58,7 +59,7 @@ pub(super) async fn unread(
 
 pub(super) async fn mark_read(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
     let repo = &inbox(&state)?.repo;

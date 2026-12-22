@@ -10,15 +10,12 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    Json,
-};
+use axum::{extract::Path, http::StatusCode, Json};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{ActionContext, ActionFeedback, ActionResult},
     CustomAction, Id, Resource,
@@ -288,14 +285,14 @@ pub(super) fn start(
 }
 
 /// `GET`: this user's jobs, the newest first.
-pub(super) async fn list(admin: Admin, State(state): State<StationState>) -> Json<Value> {
+pub(super) async fn list(admin: Admin, RequestState(state): RequestState) -> Json<Value> {
     Json(serde_json::json!({ "jobs": state.jobs.of(&admin.pid) }))
 }
 
 /// `POST`: stop a job of this user's after the batch it is on.
 pub(super) async fn cancel(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
     if state.jobs.cancel(&admin.pid, &id) {
@@ -428,7 +425,7 @@ where
 /// `GET`: the file a job of this user's made, until it expires.
 pub(super) async fn file(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(id): Path<String>,
 ) -> Result<impl axum::response::IntoResponse, Error> {
     let found = state.jobs.all().iter().find_map(|e| {

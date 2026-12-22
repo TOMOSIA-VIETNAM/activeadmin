@@ -1,10 +1,11 @@
 //! Running a resource's custom actions.
 
+use crate::adapters::http::request_context::RequestState;
 use crate::Id;
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::{header, HeaderMap},
     Json,
 };
@@ -52,7 +53,7 @@ struct Uploaded {
 
 pub(super) async fn run(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     headers: HeaderMap,
     Json(chosen): Json<Chosen>,
@@ -396,7 +397,7 @@ pub(super) struct ChoiceParams {
 
 pub(super) async fn options(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key, field)): Path<(String, String, String)>,
     Query(asked): Query<ChoiceParams>,
 ) -> Result<Json<Value>, Error> {

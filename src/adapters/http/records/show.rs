@@ -3,13 +3,14 @@
 use std::borrow::Cow;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::list::allowed;
+use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, StationState};
 use crate::{
     resource::relations::{self},
@@ -88,7 +89,7 @@ pub(in crate::adapters::http) async fn add_labels(
 /// `{ "id": null }`.
 pub(in crate::adapters::http) async fn single(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
@@ -104,7 +105,7 @@ pub(in crate::adapters::http) async fn single(
 
 pub(in crate::adapters::http) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Query(options): Query<ShowOptions>,
 ) -> Result<Json<Value>, Error> {
@@ -169,7 +170,7 @@ pub(in crate::adapters::http) async fn show(
 
 pub(in crate::adapters::http) async fn tab(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, index)): Path<(String, String, usize)>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
@@ -234,7 +235,7 @@ async fn load_record_fields(
 
 pub(in crate::adapters::http) async fn preview(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;

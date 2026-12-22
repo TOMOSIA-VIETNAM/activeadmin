@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::StatusCode,
     Json,
 };
@@ -11,6 +11,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::show::add_labels;
+use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, error::Error, totals, StationState};
 use crate::{
     resource::{
@@ -25,7 +26,7 @@ type Input = Json<Map<String, Value>>;
 
 pub(in crate::adapters::http) async fn reorder(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(movement): Json<MoveRecords>,
 ) -> Result<StatusCode, Error> {
@@ -35,7 +36,7 @@ pub(in crate::adapters::http) async fn reorder(
 
 pub(in crate::adapters::http) async fn create(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(input): Input,
 ) -> Result<(StatusCode, Json<Value>), Error> {
@@ -49,7 +50,7 @@ pub(in crate::adapters::http) async fn create(
 /// `PUT`: the body describes the whole record.
 pub(in crate::adapters::http) async fn replace(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Json(input): Input,
 ) -> Result<Json<Value>, Error> {
@@ -61,7 +62,7 @@ pub(in crate::adapters::http) async fn replace(
 /// `PATCH`: only the fields in the body change.
 pub(in crate::adapters::http) async fn modify(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Json(input): Input,
 ) -> Result<Json<Value>, Error> {
@@ -94,7 +95,7 @@ pub(in crate::adapters::http) async fn saved(
 /// `DELETE`: into the trash if the resource has one, unless `?forever=1`.
 pub(in crate::adapters::http) async fn remove(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<StatusCode, Error> {
@@ -106,7 +107,7 @@ pub(in crate::adapters::http) async fn remove(
 /// Out of the trash.
 pub(in crate::adapters::http) async fn restore(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<StatusCode, Error> {
     admin.actor(&state).restore(&name, &id).await?;
@@ -134,7 +135,7 @@ async fn stored(
 /// Preview a generated field through the same rules as a form write.
 pub(in crate::adapters::http) async fn derive_field(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     Json(input): Json<DeriveInput>,
 ) -> Result<Json<Value>, Error> {
@@ -193,7 +194,7 @@ pub(in crate::adapters::http) struct FieldActionInput {
 /// Nothing is saved: the form saves it, through the usual rules.
 pub(in crate::adapters::http) async fn field_action(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     Json(input): Json<FieldActionInput>,
 ) -> Result<Json<Value>, Error> {
@@ -256,7 +257,7 @@ pub(in crate::adapters::http) async fn field_action(
 /// The records a `belongs_to` or many-to-many field can point to.
 pub(in crate::adapters::http) async fn options(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, field)): Path<(String, String)>,
     Query(asked): Query<Asked>,
     // What the form says in the fields the choices depend on.

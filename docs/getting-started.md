@@ -102,6 +102,45 @@ async fn welcome(ctx: Context, user_pid: String) -> bool {
 have, and a closure whose argument types are left to be inferred
 (`|ctx, pid| async move { ... }`) needs no change.
 
+### Share data within a request
+
+Use `Station::context` for an async computation that always returns a value
+or `Station::try_context` for a lookup that can fail. For example, load the
+viewer's permissions once and use them in both the panel and resource rules:
+
+```rust,ignore
+struct Viewer {
+    can_use_panel: bool,
+    can_read_products: bool,
+}
+
+let panel = Station::new("Shop")
+    .try_context(|identity, pid| async move {
+        lookup_viewer(&identity.db, &pid).await.map_err(|error| error.to_string())
+    })
+    .authorize(|ctx, _| async move {
+        ctx.shared::<Viewer>().is_some_and(|viewer| viewer.can_use_panel)
+    })
+    .resource(products::resource().authorize(|ctx, _, action| async move {
+        action == Action::Read
+            && ctx.shared::<Viewer>().is_some_and(|viewer| viewer.can_read_products)
+    }));
+```
+
+The builder runs once after the caller's identity is verified, before the
+panel authorization, MFA and tenant membership rules run. It gets the
+identity database and host state, including when the request selects a
+tenant. Tenant data callbacks still receive their tenant database and storage.
+
+Read the typed value with `ctx.shared::<Viewer>()` from permission and row
+rules, field callbacks, save hooks and card loaders. An action reads it via
+`action.ctx`. Callbacks can also use `ctx.request()` for the caller's PID,
+selected tenant, locale, HTTP method and path. Context clones share the same
+value. A queued action carries the snapshot from the request that queued it.
+
+Unauthenticated assets and the locale catalog skip the builder. A failed
+lookup returns a localized 503 response. Configure one builder per station.
+
 ## Mount without Loco
 
 `Station::mount` is the Loco entry point: it reads the app's JWT to sign users
