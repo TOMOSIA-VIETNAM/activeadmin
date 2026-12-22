@@ -255,6 +255,10 @@ export type Resource = {
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
   defer_filters: boolean;
+  /** Whether the search box has anything to ask. */
+  searches: boolean;
+  /** Whether a search puts the best match first, until a column is sorted by. */
+  ranked: boolean;
   /** A person can add conditions on the filterable fields. */
   dynamic_filters: boolean;
   refresh_every_ms?: number | null;

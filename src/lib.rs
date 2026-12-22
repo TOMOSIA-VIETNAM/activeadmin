@@ -93,6 +93,7 @@ pub use resource::GridCard;
 pub use resource::MapLocation;
 pub use resource::PageControls;
 pub use resource::SaveDestination;
+pub use resource::SearchRequest;
 pub use resource::Summary;
 pub use resource::{
     Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Breakpoint,

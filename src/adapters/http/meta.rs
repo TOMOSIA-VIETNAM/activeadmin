@@ -376,6 +376,9 @@ pub(super) async fn meta(
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        // Set apart: `json!` can't take many more keys.
+        metadata["searches"] = r.searches().into();
+        metadata["ranked"] = r.ranks().into();
         if let Some(color) = &r.color {
             metadata["color"] = color.as_str().into();
         }

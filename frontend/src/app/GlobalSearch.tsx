@@ -13,6 +13,8 @@ type Group = {
   results: { id: Id; title: string | null; resource?: string }[];
   /** Whether the resource's own list has more. */
   more: boolean;
+  /** Why this resource couldn't be searched. */
+  error?: string;
 };
 
 /** A button in the menu, and the box it opens to search every resource. */
@@ -140,6 +142,11 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
           {found?.groups.map((g) => (
             <li key={g.resource} role="presentation">
               <p className="px-4 pb-1 pt-3 text-xs font-medium text-slate-500">{g.label}</p>
+              {g.error && (
+                <p role="alert" className="px-4 py-2 text-slate-500">
+                  {g.error}
+                </p>
+              )}
               <ul role="group" aria-label={g.label}>
                 {g.results.map((r) =>
                   item(

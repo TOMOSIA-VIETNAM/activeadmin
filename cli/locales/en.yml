@@ -824,6 +824,7 @@ errors:
   card_failed: Couldn't load this card
   page_failed: Couldn't load this page
   source_unavailable: The record source could not complete this request.
+  search_unavailable: "Search is temporarily unavailable. Try again later, or clear the search to see all records."
   slot_failed: Couldn't draw this
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"

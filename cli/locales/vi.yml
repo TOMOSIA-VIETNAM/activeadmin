@@ -824,6 +824,7 @@ errors:
   card_failed: Không tải được thẻ này
   page_failed: Không tải được trang này
   source_unavailable: Nguồn dữ liệu bản ghi không thể thực hiện yêu cầu này.
+  search_unavailable: "Tính năng tìm kiếm tạm thời không khả dụng. Hãy thử lại sau hoặc xoá từ khoá để xem tất cả bản ghi."
   slot_failed: Không vẽ được phần này
   bad_selection: Hãy chọn từ 1 đến 500 mục
   too_many_rows: "Quá nhiều để xuất: hãy lọc còn tối đa %{max} mục"

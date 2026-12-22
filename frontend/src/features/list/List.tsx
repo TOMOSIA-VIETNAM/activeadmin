@@ -223,7 +223,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : mayChoose ? shownColumns(indexColumns, columnChoice, resource) : indexColumns;
   const showIdentifier = scopedColumns?.includes('id') ?? true;
   const noColumns = scopedColumns !== undefined && !showIdentifier && columns.length === 0;
-  const searchable = resource.fields.some((f) => f.searchable);
+  const searchable = resource.searches;
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
   const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
   const base = href(resource.name);
@@ -452,7 +452,9 @@ export default function List({ resource, resources, onError, related, headingInP
   }, [query.q, query.columnSearch, filters, conditions, scope, trashed, date]);
 
   // Until a column is clicked, the list is in the resource's own order.
-  const order = query.sort ? readOrder(query.sort) : resource.sort;
+  // Searched with an engine, the rows follow no column until one is chosen.
+  const byRank = resource.ranked && query.q.trim() !== '';
+  const order = query.sort ? readOrder(query.sort) : byRank ? [] : resource.sort;
   const sortable = (key: string) => resource.fields.some((f) => f.key === key && f.sortable);
   // Those with a heading to say so.
   const marked = order.filter((o) => columns.some((f) => f.sortable && f.key === o.key));
