@@ -305,6 +305,7 @@ reorder:
   saved: Đã lưu thứ tự bản ghi.
   invalid: Không thể xếp các bản ghi vào vị trí đã chọn.
 list:
+  loading_records: Đang tải bản ghi…
   custom_view_unavailable: Không thể hiển thị kiểu xem tùy chỉnh này.
   layout: Bố cục danh sách
   view_grid: Lưới

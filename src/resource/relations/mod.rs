@@ -149,13 +149,14 @@ pub(crate) async fn load_links_for(
             continue;
         };
         let pairs = link.0.of(db, &ids).await?;
+        let mut by_owner: HashMap<Id, Vec<Id>> = HashMap::new();
+        for (owner, target) in pairs {
+            by_owner.entry(owner).or_default().push(target);
+        }
         for row in rows.iter_mut() {
-            let id = id_of(row);
-            let others: Vec<Id> = pairs
-                .iter()
-                .filter(|p| Some(p.0) == id)
-                .map(|p| p.1)
-                .collect();
+            let others = id_of(row)
+                .and_then(|id| by_owner.get(&id))
+                .map_or(&[][..], Vec::as_slice);
             row[&field.key] = json!(others);
         }
     }
@@ -187,6 +188,24 @@ pub(crate) async fn add_labels(
     targets: &Targets<'_>,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
+    // Fields pointing to one resource share its authorized rows for this page.
+    let mut requested: HashMap<&str, Vec<Id>> = HashMap::new();
+    for field in &owner.fields {
+        let Some(target) = &field.target else {
+            continue;
+        };
+        let name = target.resource.as_str();
+        if field.kind != Kind::RecordLink
+            && (!hidden.contains(name)
+                || (field.link.is_some() && !matches!(reachable(targets, name), Rows::All)))
+        {
+            requested
+                .entry(name)
+                .or_default()
+                .extend(rows.iter().flat_map(|row| ids_in(&row[&field.key])));
+        }
+    }
+    let mut loaded = HashMap::new();
     for field in &owner.fields {
         let Some(target) = &field.target else {
             continue;
@@ -206,29 +225,41 @@ pub(crate) async fn add_labels(
         let Some(other) = find(resources, &target.resource) else {
             continue;
         };
-        let mut ids: Vec<Id> = rows.iter().flat_map(|r| ids_in(&r[&field.key])).collect();
-        if ids.is_empty() {
+        if !rows.iter().any(|row| !ids_in(&row[&field.key]).is_empty()) {
             continue;
         }
-        ids.sort_unstable();
-        ids.dedup();
-        let wanted = ids.len() as u64;
-        let found = other.repo.pick(db, Some(ids), wanted, reach).await?;
+        if let Some(mut ids) = requested.remove(target.resource.as_str()) {
+            ids.sort_unstable();
+            ids.dedup();
+            let mut found = HashMap::new();
+            // Keep unusually large sets of many-to-many links below SQL bind limits.
+            for batch in ids.chunks(10_000) {
+                let picked = other
+                    .repo
+                    .pick(db, Some(batch.to_vec()), batch.len() as u64, reach)
+                    .await?;
+                found.extend(
+                    picked
+                        .into_iter()
+                        .filter_map(|row| Some((id_of(&row)?, row))),
+                );
+            }
+            loaded.insert(target.resource.as_str(), found);
+        }
+        let Some(found) = loaded.get(target.resource.as_str()) else {
+            continue;
+        };
         if field.link.is_some() && !unlimited {
-            let reached: HashSet<Id> = found.iter().filter_map(id_of).collect();
             for row in rows.iter_mut() {
                 if let Some(links) = row[&field.key].as_array_mut() {
-                    links.retain(|id| Id::from_json(id).is_some_and(|id| reached.contains(&id)));
+                    links.retain(|id| Id::from_json(id).is_some_and(|id| found.contains_key(&id)));
                 }
             }
         }
         if hidden {
             continue;
         }
-        let label = |id: Id| {
-            let hit = found.iter().find(|o| id_of(o) == Some(id))?;
-            Some(hit[&target.display].clone())
-        };
+        let label = |id: Id| found.get(&id).map(|hit| hit[&target.display].clone());
         for row in rows.iter_mut() {
             let value = &row[&field.key];
             let named = if value.is_array() {

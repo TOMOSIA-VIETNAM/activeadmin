@@ -13,6 +13,7 @@ import { ApiError, endpoint, request, type Resource, type Tone } from '../../api
 import { href } from '../../app/route';
 import { locale, rtl, t } from '../../lib/i18n';
 import './list-calendar.css';
+import ListSkeleton from './ListSkeleton';
 
 type Event = {
   resource?: string;
@@ -108,7 +109,7 @@ export default function ListCalendar({ resource, filters, version, hidden, onErr
 
       />
       <p className="mt-3 text-xs text-slate-600">{t('calendar_view.utc')}</p>
-      {!current ? <p role="status" className="mt-2 text-sm">{t('app.loading')}</p>
+      {!current ? <ListSkeleton cards />
         : !current.result ? <p role="alert" className="mt-2 text-sm text-rose-700">{t('calendar_view.failed')}</p>
         : current.result.more ? <p role="status" className="mt-2 text-sm">{t('calendar_view.limit')}</p>
         : events.length === 0 ? <p role="status" className="mt-2 text-sm">{t('calendar_view.empty')}</p> : null}
