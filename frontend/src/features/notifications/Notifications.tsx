@@ -55,10 +55,10 @@ export default function Notifications() {
   const label = count ? t('notifications.with_unread', { unread: badge }) : t('notifications.title');
   return (
     <>
-      <button type="button" className="btn relative" aria-label={label} title={label} onClick={() => setOpen(true)}>
+      <button type="button" className="btn-icon relative" aria-label={label} title={label} onClick={() => setOpen(true)}>
         <MenuIcon icon="heroicon:bell" />
         {count > 0 && (
-          <span aria-hidden="true" className="absolute -end-2 -top-2 min-w-5 rounded-full bg-brand-700 px-1 text-center text-[10px] font-semibold leading-5 text-white">
+          <span aria-hidden="true" className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-brand-700 px-1 text-center text-[10px] font-semibold leading-4 text-white">
             {badge}
           </span>
         )}

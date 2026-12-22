@@ -26,6 +26,10 @@ export default function Login({ notice, hostLogin, onLogin }: { notice: string; 
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="absolute end-4 top-4 flex items-center gap-1">
+        <LocaleSwitcher />
+        <ThemeSwitcher />
+      </div>
       <form onSubmit={submit} noValidate className="card w-full max-w-sm space-y-4 p-6">
         <div className="flex flex-col items-center gap-2">
           <Mark title={document.title} />
@@ -51,12 +55,6 @@ export default function Login({ notice, hostLogin, onLogin }: { notice: string; 
         ) : (
           <button type="submit" className="btn-primary w-full justify-center">{t('actions.sign_in')}</button>
         )}
-        <div className="flex justify-center empty:hidden">
-          <LocaleSwitcher />
-        </div>
-        <div className="flex justify-center empty:hidden">
-          <ThemeSwitcher />
-        </div>
       </form>
     </main>
   );

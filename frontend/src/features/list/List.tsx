@@ -759,9 +759,9 @@ export default function List({ resource, resources, onError, related, headingInP
         </button>}
         viewsMenu={!related && resource.views ? <ViewsMenu resource={resource} onError={onError} /> : undefined}
         layoutMenu={layouts.length > 1 ? (
-          <div role="group" className="flex flex-wrap gap-1" aria-label={t('list.layout')}>
+          <div role="group" className="inline-flex max-w-full overflow-x-auto rounded-md border border-slate-300 bg-white" aria-label={t('list.layout')}>
             {layouts.map(({ key, label }) => <button type="button" key={key}
-              className={layout === key ? 'btn-primary' : 'btn'} aria-pressed={layout === key}
+              className={`cursor-pointer whitespace-nowrap px-3 py-1.5 text-sm pointer-coarse:py-2.5 not-first:border-s not-first:border-slate-300 focus-visible:relative ${layout === key ? 'bg-slate-200 font-medium text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`} aria-pressed={layout === key}
               onClick={() => {
                 if (layout === key || (split && !mayLeave())) return;
                 if (timeline || (offerTimeline && key === 'timeline')) {

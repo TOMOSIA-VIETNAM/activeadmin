@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import Dialog from '../components/Dialog';
-import KeyHint, { HotkeySettings } from '../components/KeyHint';
+import Tip from '../components/Tip';
+import { HotkeySettings } from '../components/KeyHint';
 import { chooseScheme } from '../lib/appearance';
 import { displayKeys, keyChord, shortcutModal, typingIn, type ShortcutAction } from '../lib/hotkeys';
 import { t } from '../lib/i18n';
@@ -60,11 +61,16 @@ export default function HotkeyPanel({ menu }: { menu: Binding[] }) {
   }, [config, help]);
 
   if (!config?.enabled) return null;
+  const helpKeys = config.bindings.help;
   return (
     <>
-      <button type="button" data-hotkey="help" className="btn max-md:hidden" onClick={showHelp}>
-        {t('hotkeys.help')} <KeyHint action="help" />
-      </button>
+      <Tip text={helpKeys ? `${t('hotkeys.help')} (${displayKeys(helpKeys)})` : t('hotkeys.help')} className="inline-flex max-md:hidden">
+        <button type="button" data-hotkey="help" className="btn-icon" aria-label={t('hotkeys.help')} onClick={showHelp}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+            <path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M7 14h10" />
+          </svg>
+        </button>
+      </Tip>
       {help && (
         <Dialog title={t('hotkeys.help')} onCancel={() => setHelp(undefined)}>
           <dl className="space-y-2">

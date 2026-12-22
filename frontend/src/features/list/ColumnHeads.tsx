@@ -88,7 +88,7 @@ export default function ColumnHeads({ columns, headings, showIdentifier, marked,
       <tr>
         {controlsLeft && controls}
         {selectable && (
-          <th className="w-10 px-3 py-2">
+          <th className="w-10 px-3 py-2 align-top">
             <input
               type="checkbox"
               className="checkbox"
@@ -98,14 +98,14 @@ export default function ColumnHeads({ columns, headings, showIdentifier, marked,
             />
           </th>
         )}
-        {showIdentifier && <th className="px-3 py-2 font-medium">ID</th>}
+        {showIdentifier && <th className="px-3 py-2 align-top font-medium">ID</th>}
         {columns.map((f) => {
           const by = marked.find((o) => o.key === f.key);
           return (
             <th
               key={f.key}
               {...columnData(f)}
-              className={`${columnClass(f)}${f.key === pinnedColumn(columns) ? ' pinned-column' : ''} whitespace-nowrap px-3 py-2 font-medium`}
+              className={`${columnClass(f)}${f.key === pinnedColumn(columns) ? ' pinned-column' : ''} whitespace-nowrap px-3 py-2 align-top font-medium`}
               aria-description={f.align ? t(`list.column_alignment.${f.align}`) : undefined}
               aria-sort={by ? (by.descending ? 'descending' : 'ascending') : undefined}
             >
