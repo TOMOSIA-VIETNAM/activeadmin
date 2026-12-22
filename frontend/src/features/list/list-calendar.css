@@ -11,8 +11,8 @@
   --fc-classic-today: var(--color-brand-50);
   --fc-classic-button: var(--color-white);
   --fc-classic-button-border: var(--color-slate-300);
-  --fc-classic-button-strong: var(--color-brand-100);
-  --fc-classic-button-strong-border: var(--color-brand-500);
+  --fc-classic-button-strong: var(--color-slate-200);
+  --fc-classic-button-strong-border: var(--color-slate-300);
   --fc-classic-button-outline: var(--color-brand-500);
   --fc-classic-button-foreground: var(--color-slate-900);
   --fc-classic-event: var(--color-brand-100);

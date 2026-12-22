@@ -331,6 +331,7 @@ list:
     right: Cột căn phải
   columns: Cột
   columns_reset: Đặt lại cột
+  column_fixed: Luôn hiển thị
   column_up: "Chuyển %{column} lên"
   column_down: "Chuyển %{column} xuống"
   no_scope_columns: "Chế độ xem này không có cột nào có thể hiển thị."

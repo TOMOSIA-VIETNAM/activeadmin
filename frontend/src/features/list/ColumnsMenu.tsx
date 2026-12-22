@@ -39,7 +39,10 @@ export default function ColumnsMenu({ resource, columns, chosen, onChange }: Pro
               }}
               className="flex items-center gap-2 rounded px-1 py-1 hover:bg-slate-50"
             >
-              <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+              <label
+                className={`flex min-w-0 flex-1 items-center gap-2 text-sm ${f.toggleable ? 'cursor-pointer' : 'cursor-default text-slate-500'}`}
+                title={f.toggleable ? undefined : t('list.column_fixed')}
+              >
                 <input
                   type="checkbox"
                   checked={!(f.toggleable && hidden.includes(f.key))}
