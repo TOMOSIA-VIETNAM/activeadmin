@@ -270,13 +270,17 @@ Field::select("status", &[("draft", "Draft"), ("published", "Published")])
     .filter_default("draft") // ticked when the list opens
 ```
 
-Several options are separated by commas, `?f.status=draft,published`, so their
-values can't hold one. A `belongs_to` takes `filterable_many` too: the filter
-ticks records, `?f.category_id=1,2`, and a request with one id that isn't of the
-column's kind is refused. Where there are too many records to list, the
-interface falls back to picking one by typing. A default is what the filter is set to when the list
-opens: `"draft"`, `"true"`, a related record's id, or `"draft,published"`. It
-isn't for ranges. The panel sets it, also in `has_many` lists; the API gives
+Several options are separated by commas, `?f.status=draft,published`, so an
+option's value can't contain a comma.
+
+`filterable_many` also works on a `belongs_to`, where the user ticks records:
+`?f.category_id=1,2`. It offers only the records the user may read, within the
+target's `rows`, and adds a search box when there are too many to list. A
+request with an id of the wrong type is refused.
+
+A default is what the filter is set to when the list opens: `"draft"`,
+`"true"`, a related record's id, or `"draft,published"`. Ranges can't have one.
+The panel sets it, also in `has_many` lists; the API gives
 every row unless asked, and the trash opens unfiltered. A link from a
 [count of related records](relations.md) skips the defaults.
 
@@ -290,9 +294,10 @@ Field::select("status", &[("draft", "Draft"), ("live", "Live")])
 
 The filter shows each choice with how many rows would still match if it were
 the one picked. The count follows the search, the scope, the other filters
-and the rows this person may see. This field's own filter is left out, so the
-other choices stay comparable. A choice with no rows shows 0. A related list
-counts only the rows that point at that record.
+and the rows this person may see. To keep the choices comparable, the field's own
+filter is left out, along with any filter that
+[depends on it](#show-a-filter-only-when-it-applies). A choice with no rows
+shows 0. A related list counts only the rows that point at that record.
 
 Each field marked this way runs one grouped count when the list loads. On a
 large table, leave it off.
@@ -352,14 +357,16 @@ CustomFilter::select_from(
 The choices are read when the panel loads, for each user, and a request may only
 use what was offered to that user. Since they aren't known at boot, such a
 filter can't have a `.default(..)`, and `mount` refuses one.
-`CustomFilter::multi_select_from` is the same for several: your condition gets
-every choice that is ticked, each of them offered to that user.
+`CustomFilter::multi_select_from` lets the user tick several choices. Your
+condition receives all of them, each checked against what that user was offered.
+Choices whose value contains a comma are left out, because commas separate the
+values in the address.
 
 `.visible_if(|ctx, pid| async move { .. })` shows a filter, any kind, only to
 users your check says yes to. For the others it doesn't exist: it isn't listed,
 and a request that uses it is refused, in the list as in a CSV export.
 
-### A filter that waits for another
+### Show a filter only when it applies
 
 ```rust
 products::resource()
@@ -370,15 +377,24 @@ products::resource()
     )
 ```
 
-`.shown_when(key, &[values])` shows the filter only while the filter `key` holds
-one of `values`; with several picked, one of them is enough. Otherwise it isn't
-drawn, what it was set to is left out of the request (and comes back if the
-other one is set again), and a request to the API that sets it anyway is
-refused. A column's filter does the same with
-`Field::filter_shown_when(key, &[values])`. `key` may be a column's filter or one
-of your own. `mount` refuses a key that isn't a filter of the resource, a range
-(which has no single value), a blank value, and two filters that wait on each
-other.
+`.shown_when(key, &[values])` shows the filter only while the filter `key` is set
+to one of `values`. If `key` takes several values, one match is enough. For a
+column's own filter, use `Field::filter_shown_when(key, &[values])`. `key` can be
+a column's filter or one of your own.
+
+When the condition no longer holds, the filter is hidden and its value is cleared
+from the list and the address. The server enforces the same rule: a request that
+sets a hidden filter is refused, in the list, the counts and exports. Conditions
+added with `dynamic_filters` are separate and always apply.
+
+`mount` refuses:
+
+- a `key` that isn't a filter of the resource, or is a range, which has no single
+  value;
+- a blank value, or one the other filter doesn't accept (choices from
+  `select_from` aren't known at boot, so they aren't checked);
+- a value containing a comma, if the other filter takes several;
+- filters that depend on each other in a circle.
 
 A dropdown only ever passes one of its choices. Typed text is whatever the user
 wrote: give it to the database as a value, as above, never as part of raw SQL.

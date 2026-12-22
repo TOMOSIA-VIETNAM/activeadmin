@@ -85,7 +85,7 @@ function Filter({ resource, field, value, onChange, onError, counts }: FilterPro
   if (field.kind === 'belongs_to') {
     const url = `${endpoint(resource)}/options/${field.key}?any=1`;
     if (field.filter_many) {
-      return <RecordMultiSelect id={`filter-${field.key}`} url={url} value={value} onChange={onChange} none={t('list.all')} label={field.label} onError={onError} />;
+      return <RecordMultiSelect id={`filter-${field.key}`} url={url} value={value} onChange={onChange} label={field.label} onError={onError} />;
     }
     return (
       <div className="flex flex-col gap-1 text-sm text-slate-500">
@@ -113,7 +113,9 @@ function Filter({ resource, field, value, onChange, onError, counts }: FilterPro
 
   const choices = counted(field, options, counts);
   if (field.filter_many) {
-    return <MultiSelect id={`filter-${field.key}`} label={field.label} options={choices} value={value} onChange={onChange} />;
+    // Picked ones are sent separated by `,`, so one holding a `,` can't be.
+    const pickable = choices.filter((o) => !o.value.includes(','));
+    return <MultiSelect id={`filter-${field.key}`} label={field.label} options={pickable} value={value} onChange={onChange} />;
   }
 
   return <Dropdown id={field.key} label={field.label} options={choices} value={value} onChange={onChange} />;

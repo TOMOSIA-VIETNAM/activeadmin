@@ -308,6 +308,17 @@ async fn refuses_a_wait_that_cannot_be_met() {
             build(vec![], vec![kind(), starts().shown_when("kind", &[""])]),
         ),
         (
+            "a value the other never holds",
+            build(vec![], vec![kind(), starts().shown_when("kind", &["c"])]),
+        ),
+        (
+            "a value the column never holds",
+            build(
+                vec![Field::boolean("depot").filterable()],
+                vec![starts().shown_when("depot", &["yes"])],
+            ),
+        ),
+        (
             "not filterable",
             build(vec![], vec![starts().shown_when("name", &["a"])]),
         ),
@@ -334,4 +345,87 @@ async fn refuses_a_wait_that_cannot_be_met() {
             "{what}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_choice_holding_a_comma_is_not_offered_where_several_are_picked() {
+    let depots = CustomFilter::multi_select_from(
+        "at",
+        "Depot",
+        |_| async {
+            ["north", "head", "north,head"]
+                .map(|d| (d.to_string(), d.to_string()))
+                .to_vec()
+        },
+        |_| Condition::all(),
+    );
+    let app = app_with(vec![depots]).await;
+    let (_, meta) = get(&app, "boss", "/admin/api/meta").await;
+    let choices = meta["resources"][0]["filters"][0]["choices"]
+        .as_array()
+        .unwrap();
+    let values: Vec<_> = choices.iter().map(|c| &c["value"]).collect();
+    assert_eq!(values, ["north", "head"]);
+}
+
+#[tokio::test]
+async fn a_comma_is_part_of_the_value_of_a_filter_that_takes_one() {
+    let place = CustomFilter::text("place", "Place", |_| Condition::all());
+    let app = app_with(vec![place, starts().shown_when("place", &["a"])]).await;
+    let (status, list) = get(&app, "boss", &format!("{PARCELS}?f.place=a&f.starts=A")).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let (status, body) = get(&app, "boss", &format!("{PARCELS}?f.place=a,b&f.starts=A")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+}
+
+#[tokio::test]
+async fn facets_count_without_what_waits_on_the_filter_left_out() {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(parcels::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "Parcels")
+        .field(Field::text("name"))
+        .field(
+            Field::select("depot", &[("north", "North"), ("head", "Head office")])
+                .filterable()
+                .facets(),
+        )
+        .filter(starts().shown_when("depot", &["north"]))
+        // Waits on the one that waits, so goes with it.
+        .filter(
+            CustomFilter::text("ends", "Ends with", |text| {
+                Condition::all().add(parcels::Column::Name.ends_with(text))
+            })
+            .shown_when("starts", &["A"]),
+        );
+    let station = Station::new("Test")
+        .resource(resource)
+        .authorize(|_, _| async { true });
+    let app = App {
+        router: station.mount(Router::new(), &ctx).unwrap(),
+    };
+    for (name, depot) in [("A", "north"), ("B", "head")] {
+        app.boss_creates(PARCELS, json!({ "name": name, "depot": depot }))
+            .await;
+    }
+
+    let url = format!("{PARCELS}/facets?f.depot=north&f.starts=A&f.ends=A");
+    let (status, counts) = get(&app, "boss", &url).await;
+    assert_eq!(status, StatusCode::OK, "{counts}");
+    assert_eq!(counts["depot"], json!({ "north": 1, "head": 1 }));
+    // What the list refuses, the counts refuse.
+    let url = format!("{PARCELS}/facets?f.depot=head&f.starts=A");
+    let (status, body) = get(&app, "boss", &url).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+}
+
+#[tokio::test]
+async fn a_wait_on_several_cannot_want_a_value_holding_a_comma() {
+    let ctx = context().await;
+    let station = Station::new("Test").resource(resource(vec![
+        kind(),
+        starts().shown_when("kind", &["a,b"]),
+    ]));
+    let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
+    assert!(error.contains("shown_when"), "{error}");
 }

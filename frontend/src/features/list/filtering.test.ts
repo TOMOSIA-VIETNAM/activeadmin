@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appliedCount, changed, isShown, shownOnly, toggled, waitsOf } from './filtering.ts';
+import { appliedCount, changed, isShown, noted, shownOnly, toggled, waitsOf } from './filtering.ts';
 
 test('the filters button counts active ranges once and skips cleared filters', () => {
   assert.equal(appliedCount({ status: 'draft', 'price.from': '0', 'price.to': '10', active: '' }), 2);
@@ -26,7 +26,7 @@ test('only what differs from the usual filters is noted', () => {
 });
 
 test('a filter that waits is shown while the other holds one of its values', () => {
-  const waits = waitsOf([], [{ key: 'reason', when: { key: 'status', values: ['refunded'] } }, { key: 'status', when: null }]);
+  const waits = waitsOf([], [{ key: 'reason', when: { key: 'status', values: ['refunded'] } }, { key: 'status', when: null, many: true }]);
   assert.deepEqual(Object.keys(waits), ['reason']);
   assert.equal(isShown(waits, 'status', {}), true);
   assert.equal(isShown(waits, 'reason', {}), false);
@@ -46,4 +46,18 @@ test('what a hidden filter was set to is left out, ranges and chains too', () =>
   // `note` waits on `price`, which is itself hidden, so its value counts for nothing.
   assert.deepEqual(shownOnly(waits, { kind: 'b', price: '1', note: 'x' }), { kind: 'b' });
   assert.deepEqual(shownOnly(waits, { kind: 'a', price: '1', note: 'x' }), { kind: 'a', price: '1', note: 'x' });
+});
+
+test('a comma is part of the value of a filter that takes one', () => {
+  const waits = waitsOf([], [{ key: 'reason', when: { key: 'place', values: ['a'] } }, { key: 'place', when: null }]);
+  assert.equal(isShown(waits, 'reason', { place: 'a,b' }), false);
+  assert.equal(isShown(waits, 'reason', { place: 'a' }), true);
+});
+
+test('the address says nothing of a hidden filter, not even that it was emptied', () => {
+  const waits = waitsOf([], [{ key: 'reason', when: { key: 'status', values: ['refunded'] } }]);
+  const usual = { status: 'refunded', reason: 'late' };
+  assert.deepEqual(noted(waits, { status: 'draft' }, usual), [['status', 'draft']]);
+  // Shown and emptied: said, so that the usual value isn't put back.
+  assert.deepEqual(noted(waits, { status: 'refunded' }, usual), [['reason', '']]);
 });
