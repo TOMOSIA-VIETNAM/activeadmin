@@ -62,7 +62,7 @@ function Plain(given: InputProps) {
   return (
     <Custom
       redraw={field.key}
-      draw={(el) => edit(el, value, (v) => latest.current(v), { field })}
+      draw={(el) => edit(el, value, (v) => latest.current(v), { field, id: props.controlId ?? field.key })}
       fallback={builtIn}
     />
   );

@@ -5,7 +5,7 @@ import type { InputProps, Take } from '../inputs/types';
 import type { Show } from '../shown/types';
 import { coordinateParts, mapFrame, pointOf } from '../values/location';
 
-function LocationInput({ field, value, onChange }: InputProps) {
+function LocationInput({ field, controlId = field.key, value, onChange }: InputProps) {
   const parts = coordinateParts(value);
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -13,7 +13,7 @@ function LocationInput({ field, value, onChange }: InputProps) {
         <label key={axis} className="space-y-1 text-xs text-slate-600">
           <span>{t(`location.${axis}`)}</span>
           <input
-            id={index === 0 ? field.key : `${field.key}-longitude`}
+            id={index === 0 ? controlId : `${controlId}-longitude`}
             name={`${field.key}-${axis}`}
             type="text"
             inputMode="decimal"

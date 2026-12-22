@@ -3,6 +3,8 @@ import type { Field, Id } from '../../api/api';
 
 export type InputProps = {
   field: Field;
+  /** The control's DOM id when the form shares a page with another form. */
+  controlId?: string;
   value: unknown;
   onChange: (value: unknown) => void;
   onQuickCreate?: (resource: string, choicesUrl: string, select: (id: string) => void) => void;
@@ -28,8 +30,8 @@ export type InputProps = {
 export type Take = (props: InputProps) => ReactNode;
 
 /** What a plain `<input>` of a field has. */
-export const boxOf = (field: Field) => ({
-  id: field.key,
+export const boxOf = (field: Field, id = field.key) => ({
+  id,
   name: field.key,
   className: 'input',
   placeholder: field.placeholder ?? undefined,

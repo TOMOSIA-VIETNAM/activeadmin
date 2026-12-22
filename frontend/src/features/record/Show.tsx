@@ -257,7 +257,8 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             >
               <List
                 resource={child}
-                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed, can }}
+                resources={resources}
+                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, parentLabel: heading, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed, can }}
                 headingInPanel={lazy}
                 onError={onError}
               />

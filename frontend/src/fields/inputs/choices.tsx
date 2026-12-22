@@ -7,9 +7,9 @@ import RadioGroup from '../widgets/RadioGroup';
 import TagsInput from '../widgets/TagsInput';
 import { boxOf, type Take } from './types';
 
-export const boolean: Take = ({ field, value, onChange }) => (
+export const boolean: Take = ({ field, controlId, value, onChange }) => (
   <input
-    id={field.key}
+    id={controlId ?? field.key}
     name={field.key}
     type="checkbox"
     role={field.toggle ? 'switch' : undefined}
@@ -20,9 +20,9 @@ export const boolean: Take = ({ field, value, onChange }) => (
 );
 
 /** Ticked while there is a time; the server keeps it, or writes now. */
-export const stamp: Take = ({ field, value, onChange }) => (
+export const stamp: Take = ({ field, controlId, value, onChange }) => (
   <input
-    id={field.key}
+    id={controlId ?? field.key}
     name={field.key}
     type="checkbox"
     className="checkbox"
@@ -31,20 +31,20 @@ export const stamp: Take = ({ field, value, onChange }) => (
   />
 );
 
-export const select: Take = ({ field, value, onChange }) => {
+export const select: Take = ({ field, controlId, value, onChange }) => {
   const text = String(value ?? '');
   if (field.radio) {
     const blank = field.select_blank ?? !field.required;
     return <RadioGroup label={field.label} value={text} onChange={onChange} options={field.options}
       none={blank ? field.select_blank_label ?? field.placeholder ?? t('form.no_choice') : undefined} />;
   }
-  return <OptionSelect {...boxOf(field)} value={text} onChange={onChange} options={field.options}
+  return <OptionSelect {...boxOf(field, controlId)} value={text} onChange={onChange} options={field.options}
     allowBlank={field.select_blank} none={field.select_blank_label ?? field.placeholder ?? t('form.choose')} />;
 };
 
-export const country: Take = ({ field, value, onChange }) => (
+export const country: Take = ({ field, controlId, value, onChange }) => (
   <OptionSelect
-    {...boxOf(field)}
+    {...boxOf(field, controlId)}
     label={field.label}
     value={String(value ?? '').toUpperCase()}
     onChange={onChange}
@@ -55,13 +55,13 @@ export const country: Take = ({ field, value, onChange }) => (
   />
 );
 
-export const multiSelect: Take = ({ field, value, onChange }) => (
-  <Checkboxes id={field.key} label={field.label} options={field.options} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
+export const multiSelect: Take = ({ field, controlId, value, onChange }) => (
+  <Checkboxes id={controlId ?? field.key} label={field.label} options={field.options} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
 );
 
-export const booleanGroup: Take = ({ field, value, onChange }) => (
+export const booleanGroup: Take = ({ field, controlId, value, onChange }) => (
   <Checkboxes
-    id={field.key}
+    id={controlId ?? field.key}
     label={field.label}
     options={field.options}
     value={enabledKeys(field, value)}
@@ -69,13 +69,13 @@ export const booleanGroup: Take = ({ field, value, onChange }) => (
   />
 );
 
-export const checkboxList: Take = ({ field, value, onChange }) => (
-  <ChoiceChecklist field={field} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
+export const checkboxList: Take = ({ field, controlId, value, onChange }) => (
+  <ChoiceChecklist field={field} controlId={controlId} value={Array.isArray(value) ? value.map(String) : []} onChange={onChange} />
 );
 
-export const tags: Take = ({ field, value, onChange }) => (
+export const tags: Take = ({ field, controlId, value, onChange }) => (
   <TagsInput
-    id={field.key}
+    id={controlId ?? field.key}
     value={Array.isArray(value) ? value.map(String) : []}
     onChange={onChange}
     suggestions={field.suggestions ?? []}

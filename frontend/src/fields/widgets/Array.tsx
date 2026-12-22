@@ -48,11 +48,11 @@ function ArrayTable({ field, rows }: { field: Field; rows: ReturnType<typeof arr
   );
 }
 
-export const arrayInput: Take = ({ field, value, onChange }) => (
+export const arrayInput: Take = ({ field, controlId, value, onChange }) => (
   <div className="space-y-2">
     <label className="block space-y-1 text-xs text-slate-600">
       <span>{t('array.edit')}</span>
-      <textarea id={field.key} name={field.key} className="input min-h-24 font-mono"
+      <textarea id={controlId ?? field.key} name={field.key} className="input min-h-24 font-mono"
         value={typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2)}
         onChange={(event) => onChange(event.target.value)}
       />
