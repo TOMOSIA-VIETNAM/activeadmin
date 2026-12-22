@@ -213,7 +213,9 @@ new one shows up at once.
   turned into an ordinary one.
 - Roles are read from the table and kept for 30 seconds; a change made through
   the page counts at once on that server, and on others within 30 seconds. If
-  the table can't be read, no one gets any rights but a superadmin's.
+  the table can't be read (or holds more than 1000 roles), no one gets any
+  rights from it, superadmins included, and the roles page answers with an
+  error; the next request reads the table again.
 - Changes to a role go to the [history](records.md) (kept by role, so it is not
   shown anywhere yet).
 - `mount` refuses a table without the columns.

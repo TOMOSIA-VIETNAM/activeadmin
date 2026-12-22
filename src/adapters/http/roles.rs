@@ -83,7 +83,7 @@ pub(super) async fn list(
             json!({ "name": r.name, "label": messages.resource_label(r), "fields": fields })
         })
         .collect();
-    let found = roles.all(&state.ctx.db).await;
+    let found = roles.all(&state.ctx.db).await?;
     Ok(Json(json!({
         "roles": found.iter().map(shown).collect::<Vec<_>>(),
         "resources": resources,
@@ -164,7 +164,7 @@ async fn keep_a_superadmin(
     roles: &Roles,
     after: &[Role],
 ) -> Result<(), Error> {
-    let before = roles.all(&state.ctx.db).await;
+    let before = roles.all(&state.ctx.db).await?;
     let had = before.iter().any(|r| r.superadmin && !r.members.is_empty());
     let has = after.iter().any(|r| r.superadmin && !r.members.is_empty());
     if had && !has {
@@ -244,7 +244,7 @@ pub(super) async fn create(
         return Err(problem(&admin, "name", "roles.name_blank"));
     }
     let row = values(&input, clean(&state, &input));
-    let after = with(&roles.all(&state.ctx.db).await, &row, None);
+    let after = with(&roles.all(&state.ctx.db).await?, &row, None);
     keep_a_superadmin(&admin, &state, &roles, &after).await?;
     let made = roles
         .repo
@@ -276,7 +276,7 @@ pub(super) async fn replace(
         .await?
         .ok_or(Error::NotFound)?;
     let row = values(&input, clean(&state, &input));
-    let after = with(&roles.all(&state.ctx.db).await, &row, Some(&before["id"]));
+    let after = with(&roles.all(&state.ctx.db).await?, &row, Some(&before["id"]));
     keep_a_superadmin(&admin, &state, &roles, &after).await?;
     let changed = changes(Some(&before), &row);
     roles
@@ -306,7 +306,7 @@ pub(super) async fn remove(
         .ok_or(Error::NotFound)?;
     let others: Vec<Role> = roles
         .all(&state.ctx.db)
-        .await
+        .await?
         .iter()
         .filter(|r| r.id != before["id"])
         .cloned()

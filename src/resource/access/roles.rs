@@ -8,7 +8,7 @@ use std::{
 };
 
 use crate::Context;
-use sea_orm::DatabaseConnection;
+use sea_orm::{DatabaseConnection, DbErr};
 use serde_json::Value;
 
 use super::{Action, Gate, Rule};
@@ -31,7 +31,8 @@ pub(crate) const TABLE: TableSpec = TableSpec {
 /// How long what the table holds is trusted before it is read again, if no
 /// change was made through this server.
 const KEEP: Duration = Duration::from_secs(30);
-/// The most roles read.
+/// The most roles read. A table holding more is treated as unreadable, since
+/// rights worked out from part of it could be wrong.
 const MOST: u64 = 1000;
 
 /// What a role allows with one resource.
@@ -127,7 +128,10 @@ impl Roles {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     }
 
-    pub(crate) async fn all(&self, db: &DatabaseConnection) -> Arc<Vec<Role>> {
+    /// Every role. An error when the table can't be read: callers must then
+    /// refuse, never fall back to "no roles", which would make everyone a
+    /// superadmin. Errors aren't remembered, so the next request reads again.
+    pub(crate) async fn all(&self, db: &DatabaseConnection) -> Result<Arc<Vec<Role>>, DbErr> {
         let held = self
             .cache
             .lock()
@@ -135,7 +139,7 @@ impl Roles {
             .clone();
         if let Some((at, roles)) = held {
             if at.elapsed() < KEEP {
-                return roles;
+                return Ok(roles);
             }
         }
         let query = Query {
@@ -150,27 +154,37 @@ impl Roles {
             scope: None,
             rows: Rows::All,
         };
-        let roles = match self.repo.rows(db, &query, 0, MOST).await {
-            Ok(rows) => Arc::new(rows.iter().map(Role::from_row).collect::<Vec<_>>()),
-            Err(error) => {
-                tracing::error!(target: "loco_rs::station", %error, "couldn't read the admin roles");
-                // Better to take rights away than to guess them.
-                return Arc::new(vec![]);
-            }
-        };
+        // One more than kept, to tell a full table from one that was cut short.
+        let read = self
+            .repo
+            .rows(db, &query, 0, MOST + 1)
+            .await
+            .and_then(|rows| {
+                if rows.len() as u64 > MOST {
+                    Err(DbErr::Custom(format!("more than {MOST} admin roles")))
+                } else {
+                    Ok(rows)
+                }
+            });
+        let rows = read.inspect_err(|error| {
+            tracing::error!(target: "loco_rs::station", %error, "couldn't read the admin roles; refusing what they would allow");
+        })?;
+        let roles = Arc::new(rows.iter().map(Role::from_row).collect::<Vec<_>>());
         *self
             .cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) =
             Some((Instant::now(), roles.clone()));
-        roles
+        Ok(roles)
     }
 
     /// Whether `pid` has every right: they're in a superadmin role, or no one
-    /// is yet, so that there's someone to set the roles up.
+    /// is yet, so that there's someone to set the roles up. No one is while
+    /// the roles can't be read.
     pub(crate) async fn is_super(&self, db: &DatabaseConnection, pid: &str) -> bool {
-        let roles = self.all(db).await;
-        Self::super_in(&roles, pid)
+        self.all(db)
+            .await
+            .is_ok_and(|roles| Self::super_in(&roles, pid))
     }
 
     pub(crate) fn super_in(roles: &[Role], pid: &str) -> bool {
@@ -181,14 +195,17 @@ impl Roles {
                 .any(|r| r.superadmin && r.members.iter().any(|m| m == pid))
     }
 
-    /// The grants `pid`'s roles give for `resource`.
+    /// The grants `pid`'s roles give for `resource`: `None` for every right,
+    /// none at all while the roles can't be read.
     async fn grants(
         &self,
         db: &DatabaseConnection,
         pid: &str,
         resource: &str,
     ) -> Option<Vec<Grant>> {
-        let roles = self.all(db).await;
+        let Ok(roles) = self.all(db).await else {
+            return Some(Vec::new());
+        };
         if Self::super_in(&roles, pid) {
             return None;
         }
