@@ -233,6 +233,8 @@ export type PageControl =
 
 export type Resource = {
   calendar?: boolean;
+  color?: string | null;
+  hotkey?: string | null;
   comments?: boolean;
   importable?: boolean;
   kanban?: { field: string; movable: boolean };

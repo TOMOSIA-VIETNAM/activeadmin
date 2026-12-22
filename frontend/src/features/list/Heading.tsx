@@ -3,6 +3,7 @@ import { type ActionParent, type NoticeContent, type Resource } from '../../api/
 import Actions, { offeredActions } from '../actions/Actions';
 import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import Icon from '../../components/Icon';
+import ResourceAccent from '../../components/ResourceAccent';
 import EditorLink from '../../components/EditorLink';
 import type { ReactNode } from 'react';
 import { t } from '../../lib/i18n';
@@ -35,16 +36,17 @@ type Props = {
 
 /** The title of the list and the buttons beside it. */
 export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onImport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
+  const label = resource.color ? <><ResourceAccent color={resource.color} />{' '}{resource.label}</> : resource.label;
   return (
     <>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       {!headingInPanel && (
         <div className="min-w-0">
           {related ? (
-            <h2 className="text-lg font-semibold">{resource.label}</h2>
+            <h2 className="text-lg font-semibold">{label}</h2>
           ) : (
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              {resource.label}
+              {label}
               {trashed && <span className="font-medium text-slate-500"> / {t('list.trash')}</span>}
             </h1>
           )}

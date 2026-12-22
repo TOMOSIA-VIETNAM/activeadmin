@@ -102,6 +102,7 @@ hotkeys:
   next_record: Bản ghi tiếp theo
   previous_record: Bản ghi trước
   help: Phím tắt
+  open_resource: "Mở %{resource}"
   search: Tìm trong danh sách hoặc trang quản trị
   global_search: Tìm trong trang quản trị
   create: Tạo bản ghi

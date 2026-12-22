@@ -87,6 +87,8 @@ pub struct Resource {
     /// The menu heading it sits under.
     pub(crate) group: Option<String>,
     pub(crate) icon: Option<String>,
+    pub(crate) color: Option<String>,
+    pub(crate) hotkey: Option<String>,
     pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
     /// App-drawn content, in declaration order, placed beside the built-in page.
@@ -262,6 +264,8 @@ impl Resource {
             editor_source: None,
             group: None,
             icon: None,
+            color: None,
+            hotkey: None,
             discreet: Vec::new(),
             fields: Vec::new(),
             slots: Vec::new(),
@@ -384,6 +388,22 @@ impl Resource {
     #[must_use]
     pub fn icon(mut self, icon: impl Into<String>) -> Self {
         self.icon = Some(icon.into());
+        self
+    }
+
+    /// A six-digit hex accent for the resource's menu entry and page headings.
+    #[must_use]
+    pub fn color(mut self, color: &str) -> Self {
+        self.color = Some(color.to_owned());
+        self
+    }
+
+    /// Open the list from its visible menu entry. For example, `"g p"` means
+    /// press g, then p. Accepts one to three lowercase letters or digits
+    /// separated by single spaces.
+    #[must_use]
+    pub fn hotkey(mut self, keys: &str) -> Self {
+        self.hotkey = Some(keys.to_owned());
         self
     }
 

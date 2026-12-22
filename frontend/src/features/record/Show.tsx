@@ -1,6 +1,7 @@
 import KeyHint from '../../components/KeyHint';
 import { ResourceCards } from '../dashboard/Dashboard';
 import PageTitle from '../../components/PageTitle';
+import ResourceAccent from '../../components/ResourceAccent';
 import Icon from '../../components/Icon';
 import DiscreetInformation from './DiscreetInformation';
 import RecordPicture from './RecordPicture';
@@ -131,7 +132,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           <PageTitle text={heading} />
           <div className="flex items-center gap-3">
             <RecordPicture image={row?._images?.avatar} recordUrl={recordUrl} kind="avatar" className="size-12 rounded-full object-cover" />
-            <h1 className="text-xl font-semibold">{heading}</h1>
+            <h1 className="text-xl font-semibold">
+              {resource.color && <><ResourceAccent color={resource.color} />{' '}</>}
+              {heading}
+            </h1>
           </div>
         </div>
         <DiscreetInformation row={row} />

@@ -297,6 +297,28 @@ there is, they're shown the form for a new one, which is refused.
 `mount` refuses what only a list has: `exportable`, scopes, `duplicable`, bulk
 editing and the trash.
 
+## Resource colors and shortcuts
+
+```rust,ignore
+Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+    .icon("box")
+    .color("#16a34a")
+    .hotkey("g p")
+```
+
+The six-digit hex color adds an accent to the menu entry and to list, record,
+and form headings. It works with or without an icon.
+
+Press g, then p to open the list from anywhere in the panel. The shortcut is
+shown in the menu and the keyboard shortcuts dialog when the resource's menu
+entry is visible to the signed-in user. A custom menu item can supply its
+own shortcut. Shortcuts pause while typing or when a dialog is open, and
+respect the panel's shortcut and badge settings.
+
+Use one to three lowercase letters or digits separated by single spaces.
+Mount rejects invalid colors, duplicate shortcuts, ambiguous prefixes,
+conflicts with built-in shortcuts, and resource shortcuts on singletons.
+
 ## Menu
 
 Group resources under headings and give them an icon:
@@ -321,8 +343,8 @@ products::resource().group("Shop").icon("box")
   in the colour of the text.
 - Anything else is written as it is, so an emoji works: `.icon("📦")`.
 
-The sidebar can be collapsed to its icons. An entry without one then shows its
-first letter.
+The sidebar can be collapsed to its icons. An entry with neither an icon nor
+a resource color then shows its first letter.
 
 A resource reached from somewhere else, such as the lines of an order, can stay
 out of the menu:

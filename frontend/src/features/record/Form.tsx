@@ -1,6 +1,7 @@
 import KeyHint from '../../components/KeyHint';
 import Callouts from '../../components/Callouts';
 import PageTitle from '../../components/PageTitle';
+import ResourceAccent from '../../components/ResourceAccent';
 import PageToolbar from '../../components/PageToolbar';
 import Notice from '../../components/Notice';
 import { ActionLabel, offeredActions } from '../actions/Actions';
@@ -434,7 +435,10 @@ export default function Form({ resource, resources, query, id, start, onError, e
         />
         <PageTitle text={heading} />
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">{heading}</h1>
+          <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">
+            {resource.color && <><ResourceAccent color={resource.color} />{' '}</>}
+            {heading}
+          </h1>
           {id && <DiscreetInformation row={saved} />}
         </div>
       </>}

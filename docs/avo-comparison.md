@@ -131,6 +131,20 @@ collection that other records can reference. Station uses a dedicated asset
 resource with a file field so access, transformations and storage cleanup
 share the existing resource implementation.
 
+## Resource color and shortcut decision
+
+[Avo](https://docs.avohq.io/4.0/resources-api.html#navigation) uses resource
+defaults for sidebar shortcuts and delegates key sequences to
+[`@github/hotkey`](https://github.com/github/hotkey) (MIT). Avo's core uses
+[LGPLv3](https://github.com/avo-hq/avo/blob/main/LICENSE.md), with commercial
+terms for its paid editions.
+[React-admin](https://github.com/marmelab/react-admin) (MIT) lets hosts
+configure shortcuts on [individual menu items](https://marmelab.com/react-admin/Menu.html).
+Station adds resource defaults to its existing menu resolver and sequence
+handler. This keeps visibility rules and shortcut conflict checks in the
+same place and avoids another browser dependency. A six-digit accent works
+with the app's palette while keeping heading text in the panel's usual color.
+
 ## Direct upload decision
 
 [Avo](https://docs.avohq.io/4.0/fields/file.html#upload-large-files-directly-to-storage)
