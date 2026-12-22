@@ -213,11 +213,16 @@ impl Resource {
         if self.countless && self.count_scopes {
             return Err("`countless` lists don't `count_scopes`".to_string());
         }
-        for key in &self.group_by {
-            if !self.fields.iter().any(|f| &f.key == key && f.sortable) {
+        for (index, key) in self.group_by.iter().enumerate() {
+            if !self.fields.iter().any(|f| {
+                &f.key == key && f.sortable && !f.only_on_preview() && f.kind != Kind::Hidden
+            }) {
                 return Err(format!(
                     "can't group by `{key}`, it isn't a sortable field of the resource"
                 ));
+            }
+            if self.group_by[..index].contains(key) {
+                return Err(format!("can't group by `{key}` twice"));
             }
         }
         if let Some(key) = &self.default_group {

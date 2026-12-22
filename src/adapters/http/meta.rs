@@ -374,8 +374,14 @@ pub(super) async fn meta(
         }
         metadata["dynamic_filters"] = json!(r.dynamic_filters);
         metadata["infinite_scroll"] = json!(r.infinite_scroll);
-        metadata["group_by"] = json!(r.group_by);
-        metadata["default_group"] = json!(r.default_group);
+        let groups: Vec<_> = r
+            .group_by
+            .iter()
+            .filter(|key| r.fields.iter().any(|field| field.key == **key))
+            .collect();
+        metadata["default_group"] =
+            json!(r.default_group.as_ref().filter(|key| groups.contains(key)));
+        metadata["group_by"] = json!(groups);
         if !r.slots.is_empty() {
             metadata["slots"] = json!(r
                 .slots

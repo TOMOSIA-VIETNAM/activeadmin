@@ -27,3 +27,19 @@ test('cuts the rows where the group changes', () => {
   const runs = groupRuns('s', rows);
   assert.deepEqual(runs.map((r) => [r.label, r.rows.length]), [['a', 2], ['b', 1], ['', 1]]);
 });
+
+test('keeps same-named relations and formatted values in distinct groups', () => {
+  const rows = [
+    { category: 1, _labels: { category: 'Office' } },
+    { category: 1, _labels: { category: 'Office' } },
+    { category: 2, _labels: { category: 'Office' } },
+  ];
+  const groups = groupRuns('category', rows);
+  assert.deepEqual(groups.map(({ key, label, rows }) => [key, label, rows.length]), [
+    ['1', 'Office', 2], ['2', 'Office', 1],
+  ]);
+  const status = groupRuns('status', [{ status: 'ready' }, { status: 'done' }], [
+    { value: 'ready', label: 'Ready' }, { value: 'done', label: 'Done' },
+  ]);
+  assert.deepEqual(status.map(({ label }) => label), ['Ready', 'Done']);
+});

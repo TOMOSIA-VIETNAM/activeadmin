@@ -396,6 +396,7 @@ list:
   group_by: Group by
   no_group: No grouping
   group_none: Not set
+  group_count: "%{group}, %{count} records"
   loaded_of: "Loaded %{shown} of %{count}"
   loaded: "Loaded %{count}"
   load_more: Load more
@@ -1071,6 +1072,10 @@ countries:
   ZW: "Zimbabwe"
 
 plurals:
+  list:
+    group_count:
+      one: "%{group}, %{count} record"
+      other: "%{group}, %{count} records"
   values:
     item_count:
       one: "%{count} item"
