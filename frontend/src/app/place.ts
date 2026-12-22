@@ -8,6 +8,7 @@ export type Place =
   | { page: 'roles' }
   | { page: 'status' }
   | { page: 'history' }
+  | { page: 'webhooks' }
   | { page: 'list' | 'new' | 'single'; name: string }
   | { page: 'show' | 'edit'; name: string; id: string }
   | { page: 'action'; name: string; key: string }
@@ -17,7 +18,7 @@ export type Place =
   | { page: 'not_found' };
 
 type MenuHome = { resource?: string; items?: MenuHome[] };
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
 
 function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
@@ -54,6 +55,7 @@ export function place(parts: string[], meta: Known): Place {
   if (name === 'status' && meta.status_page && second === undefined) return { page: 'status' };
   if (name === '_roles') return meta.roles && second === undefined ? { page: 'roles' } : NOT_FOUND;
   if (name === '_history') return meta.audit_log && second === undefined ? { page: 'history' } : NOT_FOUND;
+  if (name === '_webhooks') return meta.webhook_log && second === undefined ? { page: 'webhooks' } : NOT_FOUND;
   if (name === '_pages') {
     const known = third === undefined && meta.pages.some((p) => p.key === second);
     return known ? { page: 'custom', key: second } : NOT_FOUND;

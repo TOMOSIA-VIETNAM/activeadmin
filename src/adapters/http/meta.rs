@@ -583,6 +583,7 @@ pub(super) async fn meta(
         "staff_role": staff_role,
         "user_avatar": profile.as_ref().and_then(crate::Profile::avatar_url),
         "audit_log": state.station.shows_audit_log(&state.ctx, &admin.pid).await,
+        "webhook_log": state.station.shows_webhook_log(&state.ctx, &admin.pid).await,
         "title": state.station.title,
         "layout": state.station.layout,
         "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),

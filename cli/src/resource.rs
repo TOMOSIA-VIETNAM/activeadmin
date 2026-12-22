@@ -4,7 +4,7 @@ use crate::{
     project::Project,
     saved_views,
     scaffold::Words,
-    versions,
+    versions, webhooks,
 };
 
 const ENTITIES: &str = "src/models/_entities";
@@ -82,7 +82,12 @@ struct Schema {
 }
 
 /// The tables the panel keeps for itself, and the migrations'.
-const OWN: [&str; 3] = ["seaql_migrations", "admin_mfa", "admin_roles"];
+const OWN: [&str; 4] = [
+    "seaql_migrations",
+    "admin_mfa",
+    "admin_roles",
+    webhooks::TABLE,
+];
 
 /// The models the panel's own commands generate. Loco names each table after
 /// its model, in the plural.
@@ -799,6 +804,10 @@ mod tests {
             ("admin_views", &[("id", "i64"), ("name", "String")]),
             ("admin_mfa", &[("id", "i64"), ("secret", "String")]),
             ("admin_roles", &[("id", "i64"), ("name", "String")]),
+            (
+                "admin_webhook_deliveries",
+                &[("id", "i64"), ("url", "String")],
+            ),
         ];
         tables.extend_from_slice(internal);
         let project = app("own", &tables);

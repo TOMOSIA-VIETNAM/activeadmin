@@ -371,8 +371,7 @@ async fn mount_refuses_what_makes_no_sense() {
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
-            .err()
-            .expect(expected)
+            .expect_err(expected)
             .to_string();
         assert!(refused.contains(expected), "{refused}");
     }

@@ -127,6 +127,13 @@ pub struct Station {
     stacked_fields: bool,
     /// Set by [`Station::audit_log`].
     audit_log: Option<Authorize>,
+    pub(crate) webhooks: Vec<crate::webhooks::Webhook>,
+    pub(crate) webhook_deliveries: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::webhook_log`].
+    webhook_log: Option<Authorize>,
+    pub(crate) webhook_retries: crate::webhooks::Retries,
+    /// Set by `Station::mount`, which has what it takes to send them.
+    pub(crate) webhook_sender: Option<Arc<dyn crate::webhooks::Sender>>,
     /// Set by [`Station::keep_deleted_values`].
     pub(crate) keep_deleted_values: bool,
     /// The table of lists saved under a name.
@@ -214,6 +221,11 @@ impl Station {
             comments: None,
             direct_uploads: Default::default(),
             audit_log: None,
+            webhooks: Vec::new(),
+            webhook_deliveries: None,
+            webhook_log: None,
+            webhook_retries: Default::default(),
+            webhook_sender: None,
             explicit_authorization: false,
             unruled: Vec::new(),
             stacked_fields: false,
@@ -795,6 +807,86 @@ impl Station {
 
     pub(crate) async fn shows_audit_log(&self, ctx: &Context, pid: &str) -> bool {
         match &self.audit_log {
+            Some(check) => check(ctx.clone(), pid.to_string()).await,
+            None => false,
+        }
+    }
+
+    /// Tell a URL when records are created, changed or deleted: a signed
+    /// `POST` for each, sent in the background and tried again if it fails.
+    /// Needs [`webhook_deliveries`](Station::webhook_deliveries). See
+    /// `docs/webhooks.md` for what is sent and how to verify it.
+    ///
+    /// ```ignore
+    /// .webhook(
+    ///     Webhook::new("https://example.com/hooks/admin")
+    ///         .on([Event::Created, Event::Deleted])
+    ///         .secret(secret),
+    /// )
+    /// ```
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook(mut self, webhook: crate::webhooks::Webhook) -> Self {
+        self.webhooks.push(webhook);
+        self
+    }
+
+    /// Where each attempt to deliver a [`webhook`](Station::webhook) is
+    /// written down: a table with `delivery_id`, `url`, `event`, `resource`,
+    /// `record_id`, `attempt`, `status`, `delivered`, `response` and
+    /// `created_at`; `cargo activeadmin webhooks` creates it.
+    ///
+    /// ```ignore
+    /// .webhook_deliveries::<admin_webhook_deliveries::Entity, admin_webhook_deliveries::ActiveModel>()
+    /// ```
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_deliveries<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.webhook_deliveries = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// A page listing the delivery attempts, newest first. It is shown to the
+    /// users `check` allows, given their `pid`, and to nobody without this.
+    /// Each of them finds on it only records they may read. Needs
+    /// [`webhook_deliveries`](Station::webhook_deliveries).
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_log<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.webhook_log = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
+        self
+    }
+
+    /// Try a failed [`webhook`](Station::webhook) delivery `times` more, the
+    /// first after `backoff` and each later one after twice as long, up to an
+    /// hour. Without this, 8 more times, starting after 30 seconds.
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_retries(mut self, times: u32, backoff: Duration) -> Self {
+        self.webhook_retries = crate::webhooks::Retries { times, backoff };
+        self
+    }
+
+    pub(crate) fn declares_webhook_log(&self) -> bool {
+        self.webhook_log.is_some()
+    }
+
+    pub(crate) async fn shows_webhook_log(&self, ctx: &Context, pid: &str) -> bool {
+        match &self.webhook_log {
             Some(check) => check(ctx.clone(), pid.to_string()).await,
             None => false,
         }

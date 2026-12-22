@@ -43,6 +43,7 @@ mod tenancy;
 mod totals;
 mod versions;
 mod views;
+mod webhook_log;
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -216,6 +217,7 @@ pub(crate) fn router(
         .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
         .route("/resources/{name}/calendar", get(calendar::show))
         .route("/history", get(audit::show))
+        .route("/webhook-deliveries", get(webhook_log::show))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route(
             "/resources/{name}/{id}/comments",

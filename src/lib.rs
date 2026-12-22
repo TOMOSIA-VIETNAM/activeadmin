@@ -56,6 +56,8 @@ mod tenant;
 pub use adapters::loco::testing;
 mod versions;
 mod views;
+#[cfg_attr(not(feature = "loco"), allow(dead_code))]
+mod webhooks;
 mod write;
 
 pub use appearance::Appearance;
@@ -107,3 +109,5 @@ pub use slot::Slot;
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};
 pub use tenant::Tenant;
+#[cfg(feature = "loco")]
+pub use webhooks::{Event, Webhook};

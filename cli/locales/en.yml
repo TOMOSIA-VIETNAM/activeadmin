@@ -613,6 +613,14 @@ audit:
     restore: "Restored"
     force_delete: "Deleted forever"
     revert: "Undone"
+webhooks:
+  title: "Webhook deliveries"
+  empty: "No deliveries yet. They appear here after a webhook is sent."
+  delivered: "Delivered"
+  failed: "Failed"
+  attempt: "Attempt %{number}"
+  response: "Response"
+  more: "Show older attempts"
 editor:
   attachFiles: Insert a picture
   tooBig: Pictures must be under 10 MB

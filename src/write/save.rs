@@ -230,6 +230,7 @@ impl<'a> Actor<'a> {
             if let Some(action) = published {
                 self.note(&resource, id, action, None).await;
             }
+            self.announce(whole, id, "create", &row);
         }
         resource.saved(self.ctx, self.pid, None, &row, inputs).await;
         Ok(row)
@@ -596,6 +597,9 @@ impl<'a> Actor<'a> {
         let row = self.save_links(whole, row, links).await?;
         self.discard(whole, &before, Some(&row)).await;
         let changes = whole.changes(&before, &row);
+        if !changes.is_empty() || published.is_some() {
+            self.announce(whole, id, "update", &row);
+        }
         if !changes.is_empty() {
             self.note(&resource, id, "update", Some(changes)).await;
         }
