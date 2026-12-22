@@ -186,6 +186,9 @@ pub struct Resource {
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::countless`].
     pub(crate) countless: bool,
+    /// Set by [`Resource::group_by`] and [`Resource::default_group`].
+    pub(crate) group_by: Vec<String>,
+    pub(crate) default_group: Option<String>,
     /// Set by [`Resource::infinite_scroll`].
     pub(crate) infinite_scroll: bool,
     /// Set by [`Resource::defer_filters`].
@@ -343,6 +346,8 @@ impl Resource {
             page_steps: list::PAGE_SIZES.to_vec(),
             countless: false,
             infinite_scroll: false,
+            group_by: Vec::new(),
+            default_group: None,
             lock: None,
             trash: None,
             undo_seconds: None,

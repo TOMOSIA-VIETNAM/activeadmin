@@ -393,6 +393,9 @@ list:
   no_match: Nothing matches.
   count: "Total: %{count}"
   page_only: "Page %{page}"
+  group_by: Group by
+  no_group: No grouping
+  group_none: Not set
   loaded_of: "Loaded %{shown} of %{count}"
   loaded: "Loaded %{count}"
   load_more: Load more

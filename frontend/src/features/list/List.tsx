@@ -40,6 +40,7 @@ import DateHierarchy from './DateHierarchy';
 import TrashButtons from './TrashButtons';
 import { href } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
+import { groupedOrder } from './grouping';
 import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
 import Slots from '../slots/Slots';
@@ -85,6 +86,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
       || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban) || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
+  });
+  // The column rows are grouped under; '' for none.
+  const groupable = resource.group_by ?? [];
+  const usualGroup = related ? '' : (resource.default_group ?? '');
+  const [group, setGroup] = useState(() => {
+    const asked = related ? null : start.get('group');
+    return asked === '' || (asked !== null && groupable.includes(asked)) ? asked : usualGroup;
   });
   const [search, setSearch] = useState(start.get('q') ?? '');
   const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
@@ -257,6 +265,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     const { columnSearch, ...list } = query;
     const all = new URLSearchParams({ ...list, page: String(list.page) });
     for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
+    if (group) all.set('sort', writeOrder(groupedOrder(group, query.sort ? readOrder(query.sort) : resource.sort)));
     for (const [key, value] of Object.entries(filters)) {
       if (!value) continue;
       const [column, end] = key.split('.');
@@ -288,6 +297,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     if ((resource.grid || resource.map || resource.kanban || resource.calendar || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
+    if (group !== usualGroup) kept.set('group', group);
     if (query.page > 1) kept.set('page', String(query.page));
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
@@ -300,7 +310,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, conditions, scope, trashed, date, layout]);
+  }, [query, filters, conditions, scope, trashed, date, layout, group]);
 
   useEffect(() => {
     let stale = false;
@@ -409,7 +419,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, group]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -607,7 +617,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const applied = appliedCount(filters) + conditions.length;
   const position = resource.position;
-  const canReorder = position && !related && !trashed && !mapView && !customView && !board && !calendar &&
+  const canReorder = position && !group && !related && !trashed && !mapView && !customView && !board && !calendar &&
     !scope && !query.q && !Object.values(query.columnSearch).some(Boolean) &&
     !applied && !date && !query.sort && !hidden.size;
   const moveRow = async (from: Id, to: Id) => {
@@ -642,6 +652,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
       scoped={scopedColumns !== undefined}
       trail={related?.trail}
       parent={parent}
+      groupBy={group && !grid ? resource.fields.find((f) => f.key === group) : undefined}
       rows={data?.rows}
       summaries={hidden.size ? undefined : data?.summaries}
       onDistribution={hidden.size ? undefined : setDistribution}
@@ -764,6 +775,24 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
+            )}
+            {groupable.length > 0 && !related && (
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                {t('list.group_by')}
+                <select
+                  className="input w-auto"
+                  value={group}
+                  onChange={(e) => {
+                    setGroup(e.target.value);
+                    setQuery((c) => ({ ...c, page: 1 }));
+                  }}
+                >
+                  <option value="">{t('list.no_group')}</option>
+                  {groupable.map((key) => (
+                    <option key={key} value={key}>{resource.fields.find((f) => f.key === key)?.label ?? key}</option>
+                  ))}
+                </select>
+              </label>
             )}
             {hasFilters && (
               <>

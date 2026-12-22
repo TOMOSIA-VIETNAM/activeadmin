@@ -2,7 +2,8 @@ import Icon from '../../components/Icon';
 import { DistributionButton } from './Distribution';
 import { CardSummaries, TableSummaries } from './Summaries';
 import type { ListSummaries } from '../../api/api';
-import { type ChangeEvent, type MouseEvent, type ReactNode, useCallback } from 'react';
+import { type ChangeEvent, type MouseEvent, type ReactNode, useCallback, useState } from 'react';
+import { groupRuns } from './grouping';
 import { type ActionParent, type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
 import { HeadingText } from '../../fields/widgets/HeadingText';
@@ -31,6 +32,8 @@ type Props = {
   columnSearch: Record<string, string>;
   onColumnSearch: (key: string, value: string) => void;
   rows?: Row[];
+  /** The column the rows are grouped under, with a header for each group. */
+  groupBy?: Field;
   cards: boolean;
   grid?: boolean;
   empty: ReactNode;
@@ -106,10 +109,34 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch, onDistribution, reorder,
-  resource, parent, trail = [], columns, showIdentifier, scoped, rows, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
+  resource, parent, trail = [], columns, showIdentifier, scoped, rows, groupBy, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
   const rowReorder = useRowReorder(rows ?? [], resource, reorder);
+  // Groups folded away, named with their column so another grouping starts open.
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  const fold = (id: string) => setFolded((now) => {
+    const next = new Set(now);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  type Entry = { head: { id: string; label: string; count: number; open: boolean }; row?: undefined; index?: undefined }
+    | { head?: undefined; row: Row; index: number };
+  const entries: Entry[] = [];
+  if (groupBy && rows) {
+    let at = 0;
+    for (const run of groupRuns(groupBy.key, rows)) {
+      const id = `${groupBy.key}:${run.label}`;
+      const open = !folded.has(id);
+      entries.push({ head: { id, label: run.label, count: run.rows.length, open } });
+      for (const row of run.rows) {
+        if (open) entries.push({ row, index: at });
+        at += 1;
+      }
+    }
+  } else {
+    rows?.forEach((row, index) => entries.push({ row, index }));
+  }
   const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => row._record_resource
@@ -336,7 +363,17 @@ export default function Rows({
           onPickAll={() => selection?.togglePage()}
         />
         <tbody className="divide-y divide-slate-100">
-          {rows?.map((row, index) => (
+          {entries.map((entry) => entry.head ? (
+            <tr key={`group:${entry.head.id}`} className="bg-slate-50">
+              <th scope="colgroup" colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)} className="px-3 py-1.5 text-start font-semibold text-slate-700">
+                <button type="button" className="flex items-center gap-2" aria-expanded={entry.head.open} onClick={() => fold(entry.head.id)}>
+                  <span aria-hidden="true" className="inline-block w-3 text-slate-400">{entry.head.open ? '▾' : '▸'}</span>
+                  {entry.head.label || t('list.group_none')}
+                  <span className="rounded-full bg-slate-200 px-2 text-xs font-normal text-slate-600">{entry.head.count}</span>
+                </button>
+              </th>
+            </tr>
+          ) : ((row: Row, index: number) => (
             <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)} {...rowReorder.dropProps(index)}>
               {controlsLeft && controls(row, index)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
@@ -354,7 +391,7 @@ export default function Rows({
               })}
               {!controlsLeft && controls(row, index)}
             </tr>
-          ))}
+          ))(entry.row, entry.index))}
           {rows?.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)}>{empty}</td></tr>}
         </tbody>
         <TableSummaries {...{ columns, controlsLeft, showIdentifier }} selectable={!!selection} data={summaries} />

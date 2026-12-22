@@ -679,6 +679,28 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Group rows
+
+`group_by` adds a **Group by** menu that puts the table's rows under a header
+for each value of a column. `default_group` opens the list already grouped:
+
+```rust
+products::resource()
+    .group_by(&["status", "category_id"])
+    .default_group("status")
+```
+
+The columns must be sortable fields. The list is sorted by the group first, so
+a group's rows are together, then by whatever the user sorted by (three sorted
+columns at most, the group counting as one). A header shows the value (a
+record's name for `belongs_to`), how many of its rows are on this page, and
+folds its rows away when clicked. A group that runs over two pages has a
+header, with its own count, on each. The choice is kept in the address
+(`?group=status`), and `group=` alone means no grouping. It applies to the
+table, not to related lists, and doesn't go with `reorderable`. Search,
+filters, scopes, permissions and row rules work as before, since only the order
+changes.
+
 ## Load more instead of pages
 
 `infinite_scroll` swaps the numbered pages for a list that grows as the user
