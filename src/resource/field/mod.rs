@@ -78,7 +78,7 @@ pub(crate) use time::{time_bound, time_of_day};
 pub use tone::Tone;
 pub(crate) use upload::safe_name;
 pub(super) use validation::is_date;
-pub(crate) use validation::{validate_input, Write};
+pub(crate) use validation::{validate_input, validate_labelled, Write};
 
 use std::collections::BTreeMap;
 

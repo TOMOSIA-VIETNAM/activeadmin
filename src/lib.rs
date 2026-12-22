@@ -80,7 +80,7 @@ pub use kernel::ports::storage::{Storage, StorageDriver, StorageError, StorageKi
 pub use layout::ContainerWidth;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use notifications::{Notification, NotificationLevel, Notifications};
-pub use page::{Page, PageRequest};
+pub use page::{Page, PageForm, PageFormRequest, PageRequest};
 pub use profile::{Profile, StaffRole};
 pub use repo::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};
 pub use resource::relations::Nested;

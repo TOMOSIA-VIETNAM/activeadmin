@@ -182,6 +182,24 @@ impl Messages {
         self.get_or(&format!("pages.{key}"), label)
     }
 
+    pub(crate) fn page_form_label(&self, page: &str, field: &Field) -> String {
+        self.get_or(
+            &format!("page_forms.{page}.fields.{}", field.key),
+            &field.label,
+        )
+    }
+
+    pub(crate) fn page_form_field(&self, page: &str, mut field: Field) -> Field {
+        field.label = self.page_form_label(page, &field);
+        for option in &mut field.options {
+            option.label = self.get_or(
+                &format!("page_forms.{page}.options.{}.{}", field.key, option.value),
+                &option.label,
+            );
+        }
+        field
+    }
+
     /// `dashboards.{key}`, else the label written in code.
     pub fn dashboard_label(&self, key: &str, label: &str) -> String {
         self.get_or(&format!("dashboards.{key}"), label)

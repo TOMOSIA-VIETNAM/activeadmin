@@ -138,6 +138,7 @@ pub(crate) fn router(
         )
         .route("/search", get(search::search))
         .route("/pages/{key}", get(pages::show))
+        .route("/pages/{key}/form", get(pages::form).post(pages::submit))
         .route(
             "/resources/{name}",
             get(records::list).post(records::create),

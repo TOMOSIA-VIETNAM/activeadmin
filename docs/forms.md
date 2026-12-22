@@ -223,3 +223,54 @@ record's [history](records.md#history), as `publish` and `unpublish`.
 
 Drafts are only marked, not hidden: the panel lists all records, and your own
 pages and API should show those with `status = 'published'`.
+
+## Standalone page forms
+
+Use a page form for a panel operation that has no backing model of its own.
+Declare who can open and submit it, then pass validated inputs to a Rust
+handler. Station supplies the panel context, user PID and locale.
+
+```rust
+use station::{Field, Page, PageForm, Station};
+
+let settings = Page::new("settings", "Settings");
+let message = Page::new("send-message", "Send a message")
+    .subpage("settings")
+    .authorize(|_, pid| async move { pid == "operator" })
+    .form(
+        PageForm::new(|request| async move {
+            // Send the message or persist app settings using your app code.
+            let _subject = &request.input["subject"];
+            Ok(())
+        })
+        .field(Field::text("subject").required())
+        .field(Field::textarea("body").required()),
+    );
+let panel = Station::new("Admin").page(settings).page(message);
+```
+
+A root page can organize subpages, render a form, or use the existing
+scripted page API. The default sidebar lists root pages. The root and its children
+show links to the children that the user can open. A child's own rule and
+its root's rule both apply to the page and its form endpoints. A native form
+page declares its own authorization rule and renders without a page script.
+
+The initial field types are text, textarea, email, number, boolean, static
+select, date, time and datetime. Use field defaults, validations,
+`visible_if` and `editable_if` as for other panel inputs. The handler
+receives only validated writable fields. Returning `Ok(())` shows a
+translated confirmation. A handler error is logged on the server and the
+panel shows a generic failure message. Translate labels and static choices
+under `page_forms.<page>.fields.<field>` and
+`page_forms.<page>.options.<field>.<value>` in the app's locale files.
+
+### Prefill a page form from a record
+
+Add `.prefill_from("orders", &[("name", "subject")])` to the form, then link to
+`/admin/_pages/send-message?record=123`. Each pair maps a resource field
+to a form field of the same kind. Without the record parameter, the form
+opens with its ordinary defaults. Prefill opens only readable records and
+copies only declared detail fields visible to the user on that record.
+Station checks read access again on submission and passes the verified
+record ID as `request.record_id`. The form itself makes no writes to the
+source record.

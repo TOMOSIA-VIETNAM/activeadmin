@@ -433,21 +433,39 @@ impl Station {
         for page in &self.pages {
             crate::breadcrumb::check(&page.breadcrumbs)
                 .map_err(|error| Error::Message(format!("admin page `{}`: {error}", page.key)))?;
-            let plain = !page.key.is_empty()
-                && page
-                    .key
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-            let wrong = if !plain {
-                "needs a key of letters, digits, `-` and `_`"
-            } else if !pages.insert(&page.key) {
-                "is added twice"
-            } else if self.scripts.is_empty() {
-                "has nothing to draw it: add a script with `Station::script`"
-            } else {
-                continue;
-            };
-            return Err(Error::Message(format!("admin page `{}` {wrong}", page.key)));
+            let messages = &self.translations[&self.locales[0]];
+            let wrong =
+                |message: String| Error::Message(format!("admin page `{}`: {message}", page.key));
+            if !crate::page::valid_key(&page.key) {
+                return Err(wrong("needs a key of letters, digits, `-` and `_`".into()));
+            }
+            if !pages.insert(&page.key) {
+                return Err(wrong("is added twice".into()));
+            }
+            if let Some(key) = &page.parent {
+                if key == &page.key
+                    || !self
+                        .pages
+                        .iter()
+                        .any(|parent| parent.key == *key && parent.parent.is_none())
+                {
+                    return Err(wrong(
+                        messages.t("page_form.invalid_parent", &[("page", key)]),
+                    ));
+                }
+            }
+            if let Some(form) = &page.form {
+                if !page.has_rule() || page.load.is_some() {
+                    return Err(wrong(messages.t("page_form.invalid_page", &[])));
+                }
+                form.check(&self.resources, messages).map_err(wrong)?;
+            } else if self.scripts.is_empty()
+                && (page.load.is_some() || !page.has_subpages(&self.pages))
+            {
+                return Err(wrong(
+                    "has nothing to draw it: add a script with `Station::script`".into(),
+                ));
+            }
         }
         Ok(())
     }

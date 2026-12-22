@@ -58,6 +58,7 @@ pub(super) enum Error {
     NotAPicture,
     /// The app's own code couldn't load a page.
     PageFailed,
+    PageFormFailed,
     SourceUnavailable,
     /// The app's storage refused.
     Storage(String),
@@ -118,7 +119,7 @@ impl Error {
             | Self::Stale
             | Self::Outdated
             | Self::ActionStep => StatusCode::CONFLICT,
-            Self::Database(_) | Self::Storage(_) | Self::PageFailed => {
+            Self::Database(_) | Self::Storage(_) | Self::PageFailed | Self::PageFormFailed => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
         }
@@ -168,6 +169,7 @@ impl Error {
             Self::Database(_) => text("errors.database"),
             Self::Storage(_) => text("errors.storage"),
             Self::PageFailed => text("errors.page_failed"),
+            Self::PageFormFailed => text("page_form.failed"),
             Self::SourceUnavailable => text("errors.source_unavailable"),
             Self::NotAPicture => text("errors.not_a_picture"),
             Self::OutsideRows => text("errors.outside_rows"),

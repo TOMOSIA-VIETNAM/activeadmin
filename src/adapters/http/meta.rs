@@ -424,7 +424,10 @@ pub(super) async fn meta(
     }
     let mut pages = Vec::new();
     for page in &state.station.pages {
-        if page.visible_to(&state.ctx, &admin.pid).await {
+        if page
+            .visible_in(&state.station.pages, &state.ctx, &admin.pid)
+            .await
+        {
             let mut entry = json!({
                 "key": page.key,
                 "label": messages.page_label(&page.key, &page.label),
@@ -433,6 +436,15 @@ pub(super) async fn meta(
             });
             if !page.breadcrumbs.is_empty() {
                 entry["breadcrumbs"] = json!(crate::breadcrumb::json(&page.breadcrumbs, messages));
+            }
+            if let Some(parent) = &page.parent {
+                entry["parent"] = parent.as_str().into();
+            }
+            if page.form.is_some() {
+                entry["form"] = true.into();
+            }
+            if page.has_subpages(&state.station.pages) {
+                entry["navigation"] = true.into();
             }
             pages.push(entry);
         }

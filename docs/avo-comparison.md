@@ -21,7 +21,7 @@ hooks closed the ones found.
 | Gap | Today | Avo |
 |---|---|---|
 | Primary keys | An `id` column, integer or UUID | Any, including slugs |
-| Custom pages | None | Custom tools |
+| Custom pages | Scripted pages and native forms with one level of subnavigation | Custom tools and form pages |
 | Display formatting | Only by writing a JavaScript component | `format_using` in Ruby |
 
 ## Gaps in convenience
@@ -172,6 +172,25 @@ with a separate date localizer. Station uses FullCalendar's standard plugins
 to reuse the month and week layouts. Its React adapter uses the Temporal
 polyfill and the layouts require no scheduler license. Drag editing, previews, association calendars, and
 external calendar sync are outside this scope.
+
+## Standalone forms and pages decision
+
+Station ships [standalone page forms](forms.md#standalone-page-forms).
+A page can present scalar inputs, prefill declared visible fields from a
+readable resource record, and call a Rust handler with validated input.
+One level of subnavigation organizes related pages. Pages may also render a
+custom script through the existing page API.
+
+[Avo's paid Forms & Pages add-on](https://docs.avohq.io/4.0/forms-and-pages.html)
+uses reusable form classes and a page hierarchy. [Filament](https://github.com/filamentphp/filament)
+(MIT) embeds form schemas in Laravel Livewire and lets the component own
+submission and state. [Django admin](https://github.com/django/django/blob/main/django/contrib/admin/sites.py)
+(BSD-3-Clause) wraps custom views with an admin permission and leaves the
+form and template to the host. Station uses its existing page authorization,
+resource lookup, React field widgets and Rust validation. The handler owns
+host operations. The initial scope covers one native form per page and
+leaves uploads, relationship inputs and multiple forms on a page outside
+the declaration API.
 
 ## Where station differs
 
