@@ -35,6 +35,13 @@ impl Field {
         Self::new(key, Kind::Files)
     }
 
+    /// Upload this file field directly to storage when the driver supports it.
+    #[must_use]
+    pub fn direct_upload(mut self) -> Self {
+        self.direct_upload = true;
+        self
+    }
+
     pub(crate) fn holds_files(&self) -> bool {
         matches!(self.kind, Kind::File | Kind::Files)
     }

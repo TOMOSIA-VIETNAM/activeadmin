@@ -57,7 +57,7 @@ pub(super) async fn upload(
     if resource
         .fields
         .iter()
-        .any(|f| f.key == field && (f.readonly || f.denies(FileAction::Upload)))
+        .any(|f| f.key == field && (f.readonly || f.direct_upload || f.denies(FileAction::Upload)))
     {
         return Err(Error::NotAllowed);
     }

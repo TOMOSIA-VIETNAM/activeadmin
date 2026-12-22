@@ -16,6 +16,7 @@ mod bulk;
 mod calendar;
 mod comments;
 mod dashboard;
+mod direct_uploads;
 mod discreet;
 mod error;
 mod export;
@@ -96,6 +97,7 @@ pub(crate) fn router(
         .resources
         .iter()
         .flat_map(|r| &r.fields)
+        .filter(|field| !field.direct_upload)
         .filter_map(|f| f.max_size)
         .fold(MAX_BYTES, u64::max);
     let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
@@ -196,6 +198,14 @@ pub(crate) fn router(
         .route(
             "/resources/{name}/uploads/{field}",
             post(files::upload).layer(DefaultBodyLimit::max(biggest)),
+        )
+        .route(
+            "/resources/{name}/uploads/{field}/direct",
+            post(direct_uploads::begin).layer(DefaultBodyLimit::max(4096)),
+        )
+        .route(
+            "/resources/{name}/uploads/{field}/direct/complete",
+            post(direct_uploads::complete).layer(DefaultBodyLimit::max(4096)),
         )
         .route("/resources/{name}/{id}/files/{field}", get(files::download))
         .route("/resources/{name}/date_hierarchy", get(hierarchy::show))

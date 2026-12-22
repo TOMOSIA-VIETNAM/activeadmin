@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Field } from '../../api/api';
+import type { Field, Id } from '../../api/api';
 
 export type InputProps = {
   field: Field;
@@ -10,6 +10,7 @@ export type InputProps = {
   choicesUrl: string;
   /** Where a `file` field sends its file. */
   uploadUrl: string;
+  uploadRecord?: Id;
   /** The values around it, for a field another one says something about. */
   record?: Record<string, unknown>;
   /** Where the file already saved in a `file` field can be fetched. */

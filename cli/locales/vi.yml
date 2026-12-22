@@ -501,6 +501,16 @@ discreet:
   created_at: Tạo lúc
   updated_at: Cập nhật lúc
 
+direct_upload:
+  invalid_field: "Trường %{field} phải là trường tệp có thể ghi với giới hạn tối đa 5 GiB để tải trực tiếp."
+  unavailable: "Trường %{field} cần trình lưu trữ hỗ trợ tải trực tiếp."
+  invalid_key: "%{field} cần tệp đã được xác nhận cho bản ghi và trường này."
+  expired: "Lượt tải đã hết hạn hoặc đã hoàn tất. Hãy chọn lại tệp."
+  invalid_size: "Kích thước tệp tải lên khác kích thước đã yêu cầu."
+  invalid_type: "Loại tệp tải lên không được phép."
+  failed: "Không tải được tệp lên kho lưu trữ."
+  busy: "Có quá nhiều lượt tải trực tiếp đang chờ. Hãy thử lại sau."
+
 csv_import:
   title: "Nhập CSV"
   file: "Tệp CSV"

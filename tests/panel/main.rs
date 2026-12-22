@@ -66,6 +66,7 @@ mod datetime;
 mod deferred_filters;
 mod delete_impact;
 mod depends;
+mod direct_uploads;
 mod discover;
 mod discreet;
 mod display;

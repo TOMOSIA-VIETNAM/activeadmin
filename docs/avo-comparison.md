@@ -131,6 +131,20 @@ collection that other records can reference. Station uses a dedicated asset
 resource with a file field so access, transformations and storage cleanup
 share the existing resource implementation.
 
+## Direct upload decision
+
+[Avo](https://docs.avohq.io/4.0/fields/file.html#upload-large-files-directly-to-storage)
+uses Rails [Active Storage](https://github.com/rails/rails/tree/main/activestorage)
+(MIT). Active Storage creates a database blob before the browser uploads and
+returns a signed identifier to attach to a record.
+[Uppy](https://github.com/transloadit/uppy) (MIT) provides an S3 upload client
+with optional multipart uploads and requires host endpoints to sign them.
+Station uses a single PUT via the existing file input and Loco storage
+adapter. This keeps existing string and JSON file columns, preserves the
+provider abstraction, and avoids an upload client dependency or a new blob
+table. Verification binds the resulting key to the form's permissions and
+record scope. Multipart and resumable transfers are outside this scope.
+
 ## Kanban decision
 
 Station ships an opt-in [Kanban board](lists.md#kanban-board) for one

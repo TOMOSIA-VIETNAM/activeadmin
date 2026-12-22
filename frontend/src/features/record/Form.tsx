@@ -247,7 +247,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setSaved(row);
     setTitle(titleOf(resource, copy!, row));
     const loaded = editable(fields, row);
-    const copied = fields.filter((f) => resource.duplicate!.includes(f.key));
+    const copied = fields.filter((f) => !f.direct_upload && resource.duplicate!.includes(f.key));
     opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) };
     setValues(opened.current);
   };
@@ -516,6 +516,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                             }}
                             choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
                             uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
+                            uploadRecord={id}
                             savedUrl={
                               source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
                                 ? `${endpoint(resource, source)}/files/${f.key}`

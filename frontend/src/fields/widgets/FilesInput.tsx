@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ApiError, type Field, fileName, upload } from '../../api/api';
+import { ApiError, type Field, type Id, fileName, upload, uploadDirect } from '../../api/api';
 import FieldError from '../../components/FieldError';
 import { t } from '../../lib/i18n';
 import Picture, { imageType } from '../../components/Picture';
@@ -10,6 +10,7 @@ type Props = {
   value: string[];
   onChange: (value: string[]) => void;
   uploadUrl: string;
+  uploadRecord?: Id;
   /** Where the record's saved file at a path can be fetched. */
   savedUrl?: (path: string) => string;
   onBusy?: (busy: boolean) => void;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /** Several files: each can be taken off, and more picked at once. */
-export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: Props) {
+export default function FilesInput({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: Props) {
   const [uploading, setUploading] = useState(false);
   // New uploads aren't on the record yet, so preview what was picked.
   const [picked, setPicked] = useState<Record<string, File>>({});
@@ -37,14 +38,14 @@ export default function FilesInput({ field, value, onChange, uploadUrl, savedUrl
         continue;
       }
       try {
-        const path = await upload(uploadUrl, file);
+        const path = await (field.direct_upload ? uploadDirect(uploadUrl, file, uploadRecord) : upload(uploadUrl, file));
         setPicked((known) => ({ ...known, [path]: file }));
         latest.current = [...latest.current, path];
         onChange(latest.current);
       } catch (e) {
         // Signed out is for the whole page to deal with.
         if (e instanceof ApiError && e.status === 401) onError(e);
-        else setRefused((e as Error).message);
+        else setRefused(e instanceof ApiError ? e.fields[field.key] ?? e.message : (e as Error).message);
       }
     }
     setUploading(false);

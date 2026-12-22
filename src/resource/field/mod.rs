@@ -419,6 +419,8 @@ pub struct Field {
     /// Set by [`Field::max_size`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) max_size: Option<u64>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) direct_upload: bool,
     /// Set by [`Field::choices_where`].
     #[serde(skip)]
     pub(crate) choices: Option<ChoiceRule>,
@@ -555,6 +557,7 @@ impl Field {
             picture_base: None,
             accept: None,
             max_size: None,
+            direct_upload: false,
             choices: None,
             parser: None,
             formats: Formats::default(),

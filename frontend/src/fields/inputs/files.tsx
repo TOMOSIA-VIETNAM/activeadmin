@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError, fileName, upload } from '../../api/api';
+import { ApiError, fileName, upload, uploadDirect } from '../../api/api';
 import FieldError from '../../components/FieldError';
 import FilesInput from '../widgets/FilesInput';
 import { t } from '../../lib/i18n';
@@ -7,7 +7,7 @@ import Picture, { imageType } from '../../components/Picture';
 import { tooBig } from '../values/uploads';
 import type { InputProps, Take } from './types';
 
-function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: InputProps) {
+function One({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: InputProps) {
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<{ path: string; file: File }>();
   // Said here, by the file: the top of a long form is out of sight.
@@ -26,7 +26,7 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
     if (big) return setRefused(big);
     setUploading(true);
     onBusy?.(true);
-    upload(uploadUrl, file)
+    (field.direct_upload ? uploadDirect(uploadUrl, file, uploadRecord) : upload(uploadUrl, file))
       .then((path) => {
         setPicked({ path, file });
         onChange(path);
@@ -34,7 +34,7 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
       .catch((e) => {
         // Signed out is for the whole page to deal with.
         if (e instanceof ApiError && e.status === 401) onError(e);
-        else setRefused((e as Error).message);
+        else setRefused(e instanceof ApiError ? e.fields[field.key] ?? e.message : (e as Error).message);
       })
       .finally(() => {
         setUploading(false);
@@ -82,12 +82,13 @@ function One({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }: I
 
 export const file: Take = (props) => <One {...props} />;
 
-export const files: Take = ({ field, value, onChange, uploadUrl, savedUrl, onBusy, onError }) => (
+export const files: Take = ({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }) => (
   <FilesInput
     field={field}
     value={Array.isArray(value) ? value.map(String) : []}
     onChange={onChange}
     uploadUrl={uploadUrl}
+    uploadRecord={uploadRecord}
     savedUrl={savedUrl ? (path) => `${savedUrl}?${new URLSearchParams({ path })}` : undefined}
     onBusy={onBusy}
     onError={onError}

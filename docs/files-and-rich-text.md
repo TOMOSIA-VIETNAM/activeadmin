@@ -51,8 +51,9 @@ told by what's in the file, and the name must end to match. An extension
 that can't be told by their content. A type that can't be is refused at boot.
 Files already saved aren't checked again.
 
-An upload is held in memory while it's stored, so don't raise `max_size` further
-than you need, and let a proxy in front of the app take requests that big.
+Standard uploads are held in memory while they're stored. Set `max_size` to
+the limit you need and allow requests of that size at your reverse proxy.
+For larger files, use [direct uploads](#direct-uploads).
 
 When a record is deleted, or its file replaced or removed, the panel deletes
 the old file, unless another record still holds it. It only deletes files it
@@ -93,6 +94,47 @@ Add `pub mod clean_uploads;` to `src/tasks/mod.rs` and
 `src/app.rs`, then run `cargo loco task clean_uploads`, by hand or on a
 schedule. Don't share the storage with another database: its files would look
 unused.
+
+### Direct uploads
+
+Opt in on a writable `Field::file` or `Field::files` backed by object storage:
+
+```rust
+Field::file("manual")
+    .accept(&["application/pdf"])
+    .max_size(256 * 1024 * 1024)
+    .direct_upload()
+```
+
+Use a configured Loco S3-compatible or GCS storage provider with signing,
+object metadata, copy, read and delete permissions. Enable Loco's
+`storage_aws_s3` or `storage_gcp` feature for your provider. A custom storage driver
+can expose the same operations via `StorageDriver::direct_uploads` and
+`DirectUploadDriver`. The panel rejects the declaration at mount if the
+field or any applicable tenant storage cannot support it. The default limit
+is still 10 MiB per file. A single direct PUT supports up to 5 GiB.
+
+Allow your admin site's origin to send `PUT` with the `Content-Type` header
+in the bucket's CORS settings. A strict Station CSP also needs the object
+storage origin in `connect-src`, for example
+`Csp::strict().allow("connect-src", "https://files.example.com")`.
+Use an HTTPS endpoint in production.
+
+The browser sends the body straight to a temporary object. Station issues a
+15-minute URL and verifies the stored size and, for a MIME rule, a small
+sample of the content. It copies the object to a separate key that the URL
+cannot rewrite. The form can attach that key for up to one hour, with the
+same user, tenant, field and record scope. These permissions are held in
+memory. In a multi-instance deployment route signing, verification and
+form submission to the same instance. When duplicating a record, select new
+files for its direct-upload fields.
+
+Set a bucket lifecycle rule to expire abandoned objects under
+`station-pending/`. The signed URL can write its temporary key until it
+expires. Loco signs the content type, so Station checks the actual size
+after upload. Use provider-side limits or a custom driver that can bind the
+request size when you need storage to reject excess bytes before accepting
+them. `delete_unused_uploads` handles verified files that were never attached.
 
 ### Who may upload, download or delete
 
