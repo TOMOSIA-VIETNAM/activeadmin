@@ -81,6 +81,7 @@ impl Resource {
             .iter()
             .all(|f| f.see.is_none() && f.edit.is_none() && f.file_rule.is_none())
             && self.fields.iter().all(|f| f.source.is_none())
+            && self.sections.iter().all(|section| section.see.is_none())
             && asked.all(|f| {
                 f.source.is_none() && f.see.is_none() && f.edit.is_none() && f.file_rule.is_none()
             })
@@ -93,10 +94,20 @@ impl Resource {
         }
         let mut theirs = self.clone();
         theirs.fields.clear();
+        for section in &mut theirs.sections {
+            if let Some(gate) = &section.see {
+                section.visible = gate.passes(ctx, pid).await;
+            }
+        }
         // What may not be seen can't be seen through another field either.
         let mut hidden = Vec::new();
         for field in &self.fields {
-            if let Some(gate) = &field.see {
+            if field
+                .section
+                .is_some_and(|index| !theirs.sections[index].visible)
+            {
+                hidden.push(field.key.as_str());
+            } else if let Some(gate) = &field.see {
                 if !gate.passes(ctx, pid).await {
                     hidden.push(field.key.as_str());
                 }
@@ -106,15 +117,13 @@ impl Resource {
             if field.column.as_deref().is_some_and(|c| hidden.contains(&c)) {
                 continue;
             }
-            if let Some(gate) = &field.see {
-                if !gate.passes(ctx, pid).await {
-                    // Nor may it name the records, or order them.
-                    if theirs.title.as_ref() == Some(&field.key) {
-                        theirs.title = None;
-                    }
-                    theirs.sort.retain(|(key, _)| key != &field.key);
-                    continue;
+            if hidden.contains(&field.key.as_str()) {
+                // Nor may it name the records, or order them.
+                if theirs.title.as_ref() == Some(&field.key) {
+                    theirs.title = None;
                 }
+                theirs.sort.retain(|(key, _)| key != &field.key);
+                continue;
             }
             let mut field = field.clone();
             if let Some(gate) = &field.edit {

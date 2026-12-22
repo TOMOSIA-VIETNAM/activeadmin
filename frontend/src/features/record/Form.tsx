@@ -298,6 +298,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
     const body = { ...values };
     if (nested.payload.length) body._nested = nested.payload;
     delete body._discreet;
+    delete body._sections;
     for (const field of resource.fields) {
       if (readOnlyPreview(field)) delete body[field.key];
     }
@@ -474,6 +475,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
             resource={resource}
             fields={shown}
             errors={errors}
+            status={id ? saved?._sections : undefined}
+            linked={!embedded}
             render={(group, side) => (
               <FieldGrid fields={group} side={side}>
                 {(f, stacked) => (

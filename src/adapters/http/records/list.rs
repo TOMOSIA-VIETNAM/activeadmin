@@ -100,7 +100,7 @@ pub(in crate::adapters::http) async fn related_one(
             admin,
             State(state),
             Path((child, id.to_string())),
-            Query(ShowOptions { cards: None }),
+            Query(ShowOptions::default()),
         )
         .await?;
         return Ok(Json(json!({ "record": record, "can_create": false })));

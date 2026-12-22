@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import Actions, { actionsOn, offeredActions } from '../actions/Actions';
 import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import { around, recall } from '../list/browse';
-import { type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
+import { type Field, type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
 import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
@@ -33,6 +33,7 @@ import Notice from '../../components/Notice';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import Sections from './Sections';
+import LazyTab from './LazyTab';
 import TrashButtons from '../list/TrashButtons';
 import { go, href } from '../../app/route';
 import { withTrail } from './relatedTrail';
@@ -43,6 +44,7 @@ type Props = { resource: Resource; resources: Resource[]; id: string; query: str
 
 export default function Show({ resource, resources, id, query, onError }: Props) {
   const [row, setRow] = useState<Row>();
+  const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<NoticeContent>('');
   const base = href(resource.name);
   // The list this record was opened from, if it's among what that showed.
@@ -63,8 +65,11 @@ export default function Show({ resource, resources, id, query, onError }: Props)
 
   const load = () => {
     setFailed(undefined);
-    request<Row>(`${endpoint(resource, id)}?cards=1`)
-      .then(setRow)
+    request<Row>(`${recordUrl}?cards=1&defer_tabs=1`)
+      .then((record) => {
+        setRow(record);
+        setRevision((value) => value + 1);
+      })
       .catch((e: Error) => {
         const status = e instanceof ApiError ? e.status : 0;
         // Signed out; or a passing failure to reload what's already shown.
@@ -123,6 +128,21 @@ export default function Show({ resource, resources, id, query, onError }: Props)
   const deletable = !row?._trashed && can?.delete;
   const offered = row ? actionsOn(resource, 'show').filter((a) => !row._can?.actions || row._can.actions.includes(a.key)) : [];
   const deleteInMenu = deletable && offered.length > 1;
+  const visibleFields = (fields: Field[], record: Row) => fields.filter((field) =>
+    field.on_show && !field.association_table && !record._hidden?.includes(field.key) && !record._blank?.includes(field.key),
+  );
+  const renderFields = (fields: Field[], record: Row, side?: boolean) => (
+    <dl>
+      <FieldGrid fields={fields} side={side}>
+        {(f, stacked) => (
+          <div className={`${rowClass(stacked)} text-sm`}>
+            <dt className="font-medium text-slate-500"><FieldCaption field={f} /></dt>
+            <dd><Value field={f} row={record} recordUrl={recordUrl} large copy="detail" /></dd>
+          </div>
+        )}
+      </FieldGrid>
+    </dl>
+  );
 
   return (
     <>
@@ -213,18 +233,16 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         <Sections
           resource={resource}
           relatedSections={relatedSections}
-          fields={resource.fields.filter((f) => f.on_show && !f.association_table && !row._hidden?.includes(f.key) && !row._blank?.includes(f.key))}
-          render={(fields, side) => (
-            <dl>
-              <FieldGrid fields={fields} side={side}>
-                {(f, stacked) => (
-                  <div className={`${rowClass(stacked)} text-sm`}>
-                    <dt className="font-medium text-slate-500"><FieldCaption field={f} /></dt>
-                    <dd><Value field={f} row={row} recordUrl={recordUrl} large copy="detail" /></dd>
-                  </div>
-                )}
-              </FieldGrid>
-            </dl>
+          status={row._sections}
+          revision={revision}
+          fields={visibleFields(resource.fields, row)}
+          render={(fields, side) => renderFields(fields, row, side)}
+          renderDeferred={(fields, index, manual) => (
+            <LazyTab key={revision} url={`${recordUrl}/tabs/${index}`} manual={manual} onError={onError}
+              render={(tab) => {
+                const visible = visibleFields(fields, tab);
+                return visible.length ? renderFields(visible, tab) : <p className="text-sm text-slate-600">{t('record_tabs.empty')}</p>;
+              }} />
           )}
         />
       )}

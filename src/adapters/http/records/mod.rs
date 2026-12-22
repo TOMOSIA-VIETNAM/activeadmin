@@ -9,7 +9,7 @@ pub(super) use list::{
     distribution, facets, fetch_page, list, list_query, nested_rows, prepare_query, related,
     related_distribution, related_facets, related_one, related_owner,
 };
-pub(super) use show::{add_labels, present, preview, project, readable, show, single};
+pub(super) use show::{add_labels, present, preview, project, readable, show, single, tab};
 pub(super) use write::{
     create, derive_field, field_action, modify, options, remove, reorder, replace, restore, saved,
 };

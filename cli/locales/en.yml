@@ -436,6 +436,11 @@ callout:
 
 section_nav:
   title: On this page
+record_tabs:
+  load: Load tab
+  loading: Loading tab…
+  failed: The tab could not be loaded.
+  empty: There are no fields to show in this tab.
 form:
   search_choices: Search choices
   no_checked_choices: None selected

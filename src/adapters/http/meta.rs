@@ -249,11 +249,31 @@ pub(super) async fn meta(
             .sections
             .iter()
             .map(|s| {
-                json!({
+                if !s.visible {
+                    return Value::Null;
+                }
+                let mut section = json!({
                     "label": messages.section_label(r, &s.label),
                     "tab": s.tab,
                     "side": s.side,
-                })
+                });
+                if let Some(key) = &s.key {
+                    section["key"] = key.as_str().into();
+                }
+                if let Some(description) = &s.description {
+                    section["description"] = messages
+                        .action_text(
+                            r,
+                            "section_descriptions",
+                            s.key.as_deref().unwrap_or(&s.label),
+                            description,
+                        )
+                        .into();
+                }
+                if s.deferred() {
+                    section["loading"] = json!(s.loading);
+                }
+                section
             })
             .collect();
         let update = admin.may(&state, r, Action::Update).await;

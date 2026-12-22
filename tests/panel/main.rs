@@ -146,6 +146,7 @@ mod record_images;
 mod record_link_field;
 mod record_links;
 mod record_rules;
+mod record_tabs;
 mod records;
 mod references;
 mod related_search;
