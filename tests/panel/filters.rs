@@ -1,6 +1,6 @@
 //! Filters and scopes.
 
-use activeadmin::{CustomFilter, Field, Resource, Station};
+use activeadmin::{CustomFilter, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -548,6 +548,53 @@ async fn a_belongs_to_filter_may_take_several_records() {
     }
     let meta = app.get("/admin/api/meta").await.1;
     assert_eq!(meta["resources"][0]["fields"][3]["filter_many"], true);
+}
+
+#[tokio::test]
+async fn a_several_record_filter_offers_and_names_only_reachable_records() {
+    let ctx = context().await;
+    let router = Station::new("Test")
+        .resource(
+            Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+                .field(Field::text("name"))
+                .field(Field::number("price"))
+                .field(Field::select("status", &[("draft", "Draft")]))
+                .field(Field::belongs_to("category_id", "categories", "name").filterable_many()),
+        )
+        .resource(categories_resource().rows(|_, pid| async move {
+            if pid == "boss" {
+                Rows::All
+            } else {
+                Condition::all()
+                    .add(categories::Column::Name.ne("Secret"))
+                    .into()
+            }
+        }))
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let mut ids = Vec::new();
+    for name in ["Mice", "Secret"] {
+        let id = app.boss_creates(CATEGORIES, json!({ "name": name })).await;
+        ids.push(id.to_string());
+    }
+    let ids = ids.join(",");
+    for (user, expected) in [("boss", vec!["Mice", "Secret"]), ("ann", vec!["Mice"])] {
+        for query in ["any=1".to_string(), format!("any=1&ids={ids}")] {
+            let url = format!("{PRODUCTS}/options/category_id?{query}");
+            let (status, choices) = app.as_user(user, "GET", &url, None).await;
+            assert_eq!(status, StatusCode::OK, "{choices}");
+            let mut labels: Vec<_> = choices
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| c["label"].as_str().unwrap())
+                .collect();
+            labels.sort_unstable();
+            assert_eq!(labels, expected, "{user} {query}");
+        }
+    }
 }
 
 #[tokio::test]

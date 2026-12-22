@@ -147,8 +147,8 @@ pub(in crate::adapters::http) async fn distribution(
 }
 
 /// For each field with `facets`, how many rows each of its choices leaves.
-/// The field's own filter is left out; search, scope, the other filters,
-/// `rows` and what this person may see all still apply.
+/// The field's own filter is left out, and any that waits on it; search, scope,
+/// the other filters, `rows` and what this person may see all still apply.
 pub(in crate::adapters::http) async fn facets(
     admin: Admin,
     RequestState(state): RequestState,
@@ -160,13 +160,15 @@ pub(in crate::adapters::http) async fn facets(
         return Err(Error::NotFound);
     }
     let rows = admin.rows(&state, &resource).await;
+    // Refused as the list would be, before anything is left out.
+    list_query(&admin.lang, &resource, &params, rows.clone())?;
     let fields: Vec<(String, u64)> = resource
         .facet_fields()
         .map(|field| (field.key.clone(), field.facet_limit()))
         .collect();
     let mut counts = serde_json::Map::new();
     for (key, limit) in fields {
-        let others = Resource::without_own_filter(&params, &key);
+        let others = resource.without_filter(&params, &key);
         let query = list_query(&admin.lang, &resource, &others, rows.clone())?;
         counts.insert(
             key.clone(),
@@ -190,7 +192,7 @@ pub(in crate::adapters::http) async fn related_facets(
         .collect();
     let mut counts = serde_json::Map::new();
     for (field_key, limit) in fields {
-        let others = Resource::without_own_filter(&params, &field_key);
+        let others = resource.without_filter(&params, &field_key);
         let (resource, query) =
             related_query(&admin, &state, &name, &id, &child, &key, &others).await?;
         counts.insert(

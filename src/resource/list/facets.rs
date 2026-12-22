@@ -1,14 +1,14 @@
 //! How many records each choice of a filter would leave, beside the choice.
 
-use std::collections::HashMap;
-
 use crate::{Field, Kind, Resource};
 
 impl Field {
     /// Show, beside each choice of this field's filter, how many records would
     /// still match if that choice were picked. The count follows the search,
     /// the scope, the other filters and [`rows`](crate::Resource::rows). This
-    /// field's own filter is left out, so the other choices stay comparable.
+    /// field's own filter is left out, and so are those
+    /// [`shown_when`](crate::CustomFilter::shown_when) it is set, so the choices
+    /// stay comparable.
     ///
     /// For a `select` or `status` with [`filterable`](Field::filterable) (or
     /// [`filterable_many`](Field::filterable_many)). Someone who may not see
@@ -38,17 +38,6 @@ impl Field {
 impl Resource {
     pub(crate) fn facet_fields(&self) -> impl Iterator<Item = &Field> {
         self.fields.iter().filter(|field| field.facets)
-    }
-
-    /// The list's parameters without this field's own filter, so each of its
-    /// choices is counted under the search, the scope and the other filters.
-    pub(crate) fn without_own_filter(
-        params: &HashMap<String, String>,
-        key: &str,
-    ) -> HashMap<String, String> {
-        let mut others = params.clone();
-        others.remove(&format!("f.{key}"));
-        others
     }
 
     /// One count per stored choice. A blank group is dropped; a choice with

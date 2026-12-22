@@ -42,7 +42,7 @@ import TrashButtons from './TrashButtons';
 import { href, mayLeave } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { groupedOrder } from './grouping';
-import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
+import { appliedCount, changed, noted, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
 import Slots from '../slots/Slots';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
@@ -139,16 +139,18 @@ export default function List({ resource, resources, onError, related, headingInP
     const own = resource.filters.map((f) => [f.key, f.default] as const);
     return Object.fromEntries([...fields, ...own].filter((one): one is [string, string] => one[1] !== null));
   };
-  const [chosen, setFilters] = useState<Values>(() => ({
+  // A filter that waits on another one that isn't set is not there, so it
+  // holds no value.
+  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
+  const [filters, setShownFilters] = useState<Values>(() => shownOnly(waits, {
     // A link from a count asks for no defaults, to show what was counted.
     ...(start.get('defaults') === '0' ? {} : usualFilters(trashed)),
     ...Object.fromEntries(
       [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
     ),
   }));
-  // A filter that waits on another one that isn't set is not there: its value is left out.
-  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
-  const filters = useMemo(() => shownOnly(waits, chosen), [waits, chosen]);
+  const setFilters = (next: Values | ((current: Values) => Values)) =>
+    setShownFilters((current) => shownOnly(waits, typeof next === 'function' ? next(current) : next));
   const [conditions, setConditions] = useState<DynamicCondition[]>(() =>
     resource.dynamic_filters ? readConditions(start) : [],
   );
@@ -325,7 +327,7 @@ export default function List({ resource, resources, onError, related, headingInP
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
     if (date) kept.set('date', date);
-    for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
+    for (const [key, value] of noted(waits, filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
     writeConditions(kept, conditions, (condition) => (needsValue(condition.op) ? condition.value : ''));
     return kept;
   };
@@ -485,7 +487,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
   const filterBy = (key: string, value: string) => {
-    if (resource.defer_filters) return setDraft((c) => ({ ...c, [key]: value }));
+    if (resource.defer_filters) return setDraft((c) => shownOnly(waits, { ...c, [key]: value }));
     setFilters((c) => ({ ...c, [key]: value }));
     setQuery((c) => ({ ...c, page: 1 }));
   };
@@ -537,7 +539,7 @@ export default function List({ resource, resources, onError, related, headingInP
     setTrashed(shown);
     if (resource.default_scope) setScope(usualScope(shown));
     // Filters left alone follow along; ones the user set stay.
-    if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
+    if (changed(filters, shownOnly(waits, usualFilters(!shown))).length === 0) setFilters(usualFilters(shown));
     say('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
