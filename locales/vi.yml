@@ -135,6 +135,7 @@ export:
 roles:
   title: Vai trò
   new: Vai trò mới
+  choose: Chọn một vai trò để sửa, hoặc tạo vai trò mới.
   name: Tên
   superadmin: "Superadmin: làm được mọi thứ và đặt vai trò"
   superadmin_all: Superadmin làm được mọi thứ với mọi resource.
