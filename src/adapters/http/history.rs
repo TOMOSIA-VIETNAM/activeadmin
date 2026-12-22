@@ -1,10 +1,8 @@
 //! Showing what has happened to a record.
 
+use crate::adapters::http::request_context::RequestState;
 use crate::Id;
-use axum::{
-    extract::{Path, State},
-    Json,
-};
+use axum::{extract::Path, Json};
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
@@ -147,7 +145,7 @@ pub(super) fn action_label<'a>(
 /// What has happened to one record, newest first.
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
@@ -210,7 +208,7 @@ pub(super) async fn show(
 /// Take back one edit of a record.
 pub(super) async fn revert(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, event)): Path<(String, String, i64)>,
 ) -> Result<Json<Value>, Error> {
     let row = admin.actor(&state).revert(&name, &id, event).await?;

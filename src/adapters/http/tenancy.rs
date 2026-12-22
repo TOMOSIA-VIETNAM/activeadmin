@@ -1,9 +1,10 @@
-use axum::{extract::State, Json};
+use axum::Json;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, StationState};
+use super::auth::Admin;
+use crate::adapters::http::request_context::RequestState;
 
-pub(super) async fn list(admin: Admin, State(state): State<StationState>) -> Json<Value> {
+pub(super) async fn list(admin: Admin, RequestState(state): RequestState) -> Json<Value> {
     let mut visible = Vec::new();
     if let Some(tenancy) = &state.station.tenancy {
         let keys = (tenancy.memberships)(state.identity.clone(), admin.pid).await;

@@ -2,15 +2,12 @@
 
 use std::collections::HashSet;
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    Json,
-};
+use axum::{extract::Path, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     history,
     resource::{Role, Roles},
@@ -69,7 +66,7 @@ fn shown(role: &Role) -> Value {
 /// `GET`: the roles, and what the matrix is made of.
 pub(super) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
     let roles = guard(&admin, &state).await?;
     let messages = &admin.lang.messages;
@@ -239,7 +236,7 @@ fn with(others: &[Role], row: &Map<String, Value>, id: Option<&Value>) -> Vec<Ro
 /// `POST`: a new role.
 pub(super) async fn create(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Json(input): Json<Input>,
 ) -> Result<(StatusCode, Json<Value>), Error> {
     let roles = guard(&admin, &state).await?;
@@ -264,7 +261,7 @@ pub(super) async fn create(
 /// `PUT`: change a role.
 pub(super) async fn replace(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(id): Path<String>,
     Json(input): Json<Input>,
 ) -> Result<Json<Value>, Error> {
@@ -296,7 +293,7 @@ pub(super) async fn replace(
 /// `DELETE`: remove a role, unless it is the last that lets anyone set roles.
 pub(super) async fn remove(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
     use sea_orm::TransactionTrait;

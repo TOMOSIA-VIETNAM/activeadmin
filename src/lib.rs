@@ -76,7 +76,7 @@ pub use history::Change;
 pub use hotkeys::Hotkeys;
 pub use icon::Icon;
 pub use id::Id;
-pub use kernel::context::{Context, Environment};
+pub use kernel::context::{Context, Environment, RequestContext};
 pub use kernel::error::Error;
 pub use kernel::ports::storage::{
     DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,

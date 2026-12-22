@@ -3,13 +3,13 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::State,
     extract::{Path, Query},
     Json,
 };
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     repo::{Filter, Query as Rows},
     resource::{days_in, Span},
@@ -60,7 +60,7 @@ async fn edge(
 /// what the other filters leave, and how many each has.
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Query(mut params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {

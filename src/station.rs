@@ -70,6 +70,8 @@ impl TryFrom<&str> for Density {
 
 pub struct Station {
     pub(crate) title: String,
+    pub(crate) context_factory:
+        Result<Option<crate::kernel::context::ContextFactory>, &'static str>,
     path: String,
     pub(crate) hotkeys: crate::Hotkeys,
     pub(crate) appearance: crate::Appearance,
@@ -173,6 +175,7 @@ impl Station {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
+            context_factory: Ok(None),
             path: DEFAULT_PATH.to_string(),
             hotkeys: crate::Hotkeys::default(),
             appearance: crate::Appearance::light(),
@@ -857,6 +860,41 @@ impl Station {
         Fut: Future<Output = bool> + Send + 'static,
     {
         self.authorize = Box::new(move |ctx, pid| Box::pin(check(ctx, pid)));
+        self
+    }
+
+    /// Build app data once per signed-in request. Existing callbacks read it
+    /// from [`Context::shared`]. The builder receives the identity context
+    /// and can inspect [`Context::request`].
+    #[must_use]
+    pub fn context<F, Fut, T>(self, build: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = T> + Send + 'static,
+        T: Send + Sync + 'static,
+    {
+        self.try_context(move |ctx, pid| {
+            let value = build(ctx, pid);
+            async move { Ok(value.await) }
+        })
+    }
+
+    /// Build app data with a fallible lookup. A failure ends the request
+    /// before the panel runs its policy and data callbacks.
+    #[must_use]
+    pub fn try_context<F, Fut, T>(mut self, build: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<T, String>> + Send + 'static,
+        T: Send + Sync + 'static,
+    {
+        self.context_factory = match self.context_factory {
+            Ok(None) => Ok(Some(Box::new(move |ctx, pid| {
+                let value = build(ctx, pid);
+                Box::pin(async move { value.await.map(|data| Arc::new(data) as _) })
+            }))),
+            _ => Err("a request context builder can only be declared once"),
+        };
         self
     }
 

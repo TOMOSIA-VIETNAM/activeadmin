@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::{Method, StatusCode},
     Json,
 };
@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::relations::{AssocAction, HasMany},
     Action, Id, Kind, Resource,
@@ -87,7 +88,7 @@ const PAGE: u64 = 50;
 
 pub(super) async fn options(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(relation): Path<Association>,
     Query(search): Query<Search>,
 ) -> Result<Json<Value>, Error> {
@@ -154,7 +155,7 @@ pub(super) async fn options(
 
 pub(super) async fn change(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key, member)): Path<(String, String, String, String, String)>,
     method: Method,
 ) -> Result<StatusCode, Error> {
@@ -185,7 +186,7 @@ pub(super) struct Members {
 /// Attach several records at once: all of them, or none.
 pub(super) async fn attach_many(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, child, key)): Path<(String, String, String, String)>,
     Json(members): Json<Members>,
 ) -> Result<StatusCode, Error> {

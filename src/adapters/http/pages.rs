@@ -3,7 +3,7 @@
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::header::CACHE_CONTROL,
     response::IntoResponse,
     Json,
@@ -12,6 +12,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     page::Prefill, resource::validate_labelled, Action, Id, Page, PageFormRequest, PageRequest,
     Resource,
@@ -19,7 +20,7 @@ use crate::{
 
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
@@ -61,7 +62,7 @@ pub(super) struct FormSource {
 
 pub(super) async fn form(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(source): Query<FormSource>,
 ) -> Result<impl IntoResponse, Error> {
@@ -113,7 +114,7 @@ pub(super) async fn form(
 
 pub(super) async fn submit(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(key): Path<String>,
     Query(source): Query<FormSource>,
     Json(input): Json<Map<String, Value>>,

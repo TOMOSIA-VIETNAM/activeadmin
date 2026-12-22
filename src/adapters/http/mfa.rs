@@ -1,6 +1,6 @@
 //! The second step of signing in.
 
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
@@ -9,6 +9,7 @@ use super::{
     error::Error,
     StationState,
 };
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     mfa,
     repo::{Filter, Query},
@@ -106,7 +107,7 @@ fn wrong(lang: &super::locale::Lang) -> Error {
 /// `GET`: whether the second step is on for the user, and asked of everyone.
 pub(super) async fn status(
     signed: Signed,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
     if state.station.mfa.is_none() {
         return Err(Error::NotFound);
@@ -121,7 +122,7 @@ pub(super) async fn status(
 /// `POST`: a new secret, to be confirmed with [`enable`].
 pub(super) async fn setup(
     signed: Signed,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
     let existing = row(&state, &signed.pid).await?;
     if state.station.mfa.is_none() {
@@ -197,7 +198,7 @@ async fn accept(
 /// second step on. The recovery codes are told once, here.
 pub(super) async fn enable(
     signed: Signed,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
     let existing = row(&state, &signed.pid).await?;
@@ -233,7 +234,7 @@ pub(super) async fn enable(
 /// `POST`: give the second step, with a code from the app or a recovery code.
 pub(super) async fn verify(
     signed: Signed,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
     let existing = row(&state, &signed.pid).await?;
@@ -256,7 +257,7 @@ pub(super) async fn verify(
 /// everyone has to have it.
 pub(super) async fn disable(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<StatusCode, Error> {
     if state.station.mfa_required {

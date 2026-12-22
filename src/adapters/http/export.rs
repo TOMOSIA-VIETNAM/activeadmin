@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::header,
     response::{IntoResponse, Response},
 };
@@ -17,6 +17,7 @@ use super::{
     jobs::{self, Job},
     records, totals, StationState,
 };
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
 
 /// Most rows one export holds.
@@ -39,7 +40,7 @@ const MOST_PICKED: usize = 500;
 /// - `ids`: only these rows, among those the rest of the request lets through.
 pub(super) async fn download(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Response, Error> {

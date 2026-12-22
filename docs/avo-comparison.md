@@ -144,6 +144,17 @@ the existing SeaORM entity. This keeps one Rust record model and allows
 each subtype page to declare its own fields and rules without an ORM-level
 class hierarchy. A link only switches to a subtype visible to the viewer.
 
+## Request context decision
+
+[Avo](https://docs.avohq.io/4.0/avo-current.html) (LGPLv3 core) exposes its
+viewer and app context through request-local Ruby state.
+[Tokio task locals](https://github.com/tokio-rs/tokio/blob/master/tokio/src/task/task_local.rs)
+(MIT) scope values to a future and require explicit propagation to spawned
+tasks. [Axum extensions](https://github.com/tokio-rs/axum/blob/main/axum/src/extension.rs)
+(MIT) hold values on one HTTP request. Station uses an Axum request extension
+to pass the result into the existing `Context`. Callbacks and queued actions
+can then share it through ordinary context clones.
+
 ## Record sections decision
 
 [Avo](https://docs.avohq.io/4.0/fields-layout-api.html#tab) (LGPLv3 core)

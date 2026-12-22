@@ -1,19 +1,19 @@
 //! The opt-in configuration snapshot for developers.
 
+use crate::adapters::http::request_context::RequestState;
 use crate::StorageKind;
 use axum::{
-    extract::State,
     http::header::{self, HeaderName},
     Json,
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error};
 use crate::{Action, Rows, StaffRole};
 
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<([(HeaderName, &'static str); 1], Json<Value>), Error> {
     let staff_role = state
         .station

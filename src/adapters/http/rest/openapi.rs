@@ -1,18 +1,19 @@
 //! Describe the operations and fields this caller may reach.
 
-use axum::{extract::State, Json};
+use axum::Json;
 use serde_json::{json, Map, Value};
 
 use super::{writable, Client, PREFIX};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
-    adapters::http::{error::Error, records::readable, StationState},
+    adapters::http::{error::Error, records::readable},
     i18n::Messages,
     Action, Resource, View,
 };
 
 pub(super) async fn document(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
     let messages = &client.admin.lang.messages;
     let mut paths = Map::new();

@@ -2,10 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use axum::{
-    extract::{Query, State},
-    Json,
-};
+use axum::{extract::Query, Json};
 use chrono::NaiveDate;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -14,8 +11,8 @@ use super::{
     auth::Admin,
     error::Error,
     history::{action_label, hide_unseen_links, readable},
-    StationState,
 };
+use crate::adapters::http::request_context::RequestState;
 use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
 
 const SHOWN: usize = 25;
@@ -47,7 +44,7 @@ fn filled(value: Option<String>) -> Option<String> {
 
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Query(asking): Query<Asking>,
 ) -> Result<Json<Value>, Error> {
     let repo = state.station.history.as_ref().ok_or(Error::NotFound)?;

@@ -1,15 +1,12 @@
 //! Saved views of a list: lists, creates, renames, shares and deletes them.
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    Json,
-};
+use axum::{extract::Path, http::StatusCode, Json};
 use sea_orm::TransactionTrait;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     repo::Repo,
     views::{self, MAX_NAME, MAX_QUERY},
@@ -46,7 +43,7 @@ fn named(admin: &Admin, name: Option<String>) -> Result<String, Error> {
 
 pub(super) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
 ) -> Result<Json<Value>, Error> {
     let repo = repo(&state)?;
@@ -58,7 +55,7 @@ pub(super) async fn list(
 
 pub(super) async fn create(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Json(sent): Json<Sent>,
 ) -> Result<(StatusCode, Json<Value>), Error> {
@@ -117,7 +114,7 @@ async fn own(
 
 pub(super) async fn modify(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Json(sent): Json<Sent>,
 ) -> Result<Json<Value>, Error> {
@@ -161,7 +158,7 @@ pub(super) async fn modify(
 
 pub(super) async fn remove(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<StatusCode, Error> {
     let (id, _) = own(&admin, &state, &name, &id).await?;

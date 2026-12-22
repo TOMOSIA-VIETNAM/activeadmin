@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::header::CACHE_CONTROL,
     response::IntoResponse,
     Json,
@@ -12,7 +12,8 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::Serialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records, StationState};
+use super::{auth::Admin, error::Error, records};
+use crate::adapters::http::request_context::RequestState;
 use crate::{repo::Filter, Action, Id, Kind, Resource, Tone, View};
 
 const MAX_EVENTS: usize = 500;
@@ -50,7 +51,7 @@ impl Range {
 
 pub(super) async fn show(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     Query(mut params): Query<HashMap<String, String>>,
 ) -> Result<impl IntoResponse, Error> {

@@ -1,13 +1,14 @@
 //! Comparing the versions of a record, and going back to one.
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
+use crate::adapters::http::request_context::RequestState;
 use crate::{
     history,
     resource::{relations, Write},
@@ -43,7 +44,7 @@ fn table(state: &StationState) -> Result<&dyn crate::repo::Repo, Error> {
 /// The versions of a record, newest first.
 pub(super) async fn list(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let (resource, most, id) = kept(&admin, &state, &name, &id, Action::Read).await?;
@@ -89,7 +90,7 @@ fn seen(resource: &Resource, snapshot: &Map<String, Value>) -> Map<String, Value
 /// by field, `[from, to]`.
 pub(super) async fn compare(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     Query(Comparing { from, to }): Query<Comparing>,
 ) -> Result<Json<Value>, Error> {
@@ -139,7 +140,7 @@ pub(super) async fn compare(
 /// Save a version of the record over it, as an edit.
 pub(super) async fn restore(
     admin: Admin,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id, version)): Path<(String, String, i64)>,
 ) -> Result<Json<Value>, Error> {
     let (resource, _, id) = kept(&admin, &state, &name, &id, Action::Update).await?;

@@ -7,7 +7,7 @@ use std::{borrow::Cow, collections::HashMap};
 use axum::{
     extract::{
         rejection::{JsonRejection, QueryRejection},
-        FromRequestParts, Path, Query, State,
+        FromRequestParts, Path, Query,
     },
     http::{header, request::Parts, StatusCode},
     routing::get,
@@ -16,7 +16,10 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, locale::Lang, records, totals, StationState};
+use super::{
+    auth::Admin, error::Error, locale::Lang, records, request_context, totals, StationState,
+};
+use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations, Action, Field, Resource, RestToken, View};
 
 pub(super) const PREFIX: &str = "/api/v1";
@@ -70,9 +73,7 @@ impl FromRequestParts<StationState> for Client {
             .await
             .filter(|token| !token.pid.trim().is_empty())
             .ok_or(Error::Unauthorized)?;
-        if !(state.station.authorize)(state.identity.clone(), token.pid.clone()).await {
-            return Err(Error::Forbidden);
-        }
+        let lang = request_context::authorize(parts, state, &token.pid).await?;
         if token.tenant != state.tenant {
             return Err(Error::NotFound);
         }
@@ -82,7 +83,6 @@ impl FromRequestParts<StationState> for Client {
             None if state.station.mfa.is_some() => return Err(Error::Unauthorized),
             None => String::new(),
         };
-        let lang = Lang::of(state, &parts.headers);
         let admin = Admin::verified(parts, state, token.pid.clone(), lang, &session).await?;
         Ok(Self { admin, token })
     }
@@ -129,7 +129,7 @@ struct PageQuery {
 
 async fn list(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     query: Result<Query<PageQuery>, QueryRejection>,
 ) -> Result<Json<Value>, Error> {
@@ -168,7 +168,7 @@ async fn list(
 
 async fn show(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Read).await?;
@@ -194,7 +194,7 @@ type Body = Result<Json<Map<String, Value>>, JsonRejection>;
 
 async fn create(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path(name): Path<String>,
     input: Body,
 ) -> Result<(StatusCode, Json<Value>), Error> {
@@ -207,7 +207,7 @@ async fn create(
 
 async fn update(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
     input: Body,
 ) -> Result<Json<Value>, Error> {
@@ -223,7 +223,7 @@ async fn update(
 
 async fn delete(
     client: Client,
-    State(state): State<StationState>,
+    RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
 ) -> Result<StatusCode, Error> {
     client.check_scope(&state, &name, Action::Delete)?;
