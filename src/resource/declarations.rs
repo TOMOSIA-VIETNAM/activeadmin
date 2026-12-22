@@ -215,7 +215,11 @@ impl Resource {
         }
         for (index, key) in self.group_by.iter().enumerate() {
             if !self.fields.iter().any(|f| {
-                &f.key == key && f.sortable && !f.only_on_preview() && f.kind != Kind::Hidden
+                &f.key == key
+                    && f.sortable
+                    && !f.only_on_preview()
+                    && !self.expansion_only(f)
+                    && f.kind != Kind::Hidden
             }) {
                 return Err(format!(
                     "can't group by `{key}`, it isn't a sortable field of the resource"

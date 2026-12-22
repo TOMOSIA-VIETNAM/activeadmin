@@ -11,7 +11,9 @@ pub(super) use list::{
     related_distribution, related_facets, related_one, related_owner,
 };
 pub(super) use routes::destinations;
-pub(super) use show::{add_labels, present, preview, project, readable, show, single, tab};
+pub(super) use show::{
+    add_labels, expansion, present, preview, project, readable, show, single, tab,
+};
 pub(super) use write::{
     create, derive_field, field_action, modify, options, remove, reorder, replace, restore, saved,
 };

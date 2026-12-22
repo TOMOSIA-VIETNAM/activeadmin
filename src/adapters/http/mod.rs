@@ -288,6 +288,7 @@ pub(crate) fn router(
             get(records::related_facets),
         )
         .route("/resources/{name}/{id}/preview", get(records::preview))
+        .route("/resources/{name}/{id}/expansion", get(records::expansion))
         .route("/resources/{name}/{id}/tabs/{index}", get(records::tab))
         .route("/resources/{name}/reorder", post(records::reorder))
         .route(

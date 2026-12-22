@@ -44,7 +44,7 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
         for field in resource
             .fields
             .iter()
-            .filter(|field| field.only_on_preview())
+            .filter(|field| field.only_on_preview() || resource.expansion_only(field))
         {
             labels.remove(&field.key);
         }
@@ -246,7 +246,7 @@ pub(in crate::adapters::http) async fn preview(
         .ok_or(Error::NotFound)?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
     let reach = admin.rows(&state, &resource).await;
-    let mut row = resource
+    let row = resource
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
@@ -262,12 +262,61 @@ pub(in crate::adapters::http) async fn preview(
     preview.fields.retain(|field| {
         field.on_preview && field.show_when.as_ref().is_none_or(|rule| rule.holds(&row))
     });
+    Ok(Json(
+        preview_payload(&admin, &state, &resource, preview, row).await?,
+    ))
+}
+
+pub(in crate::adapters::http) async fn expansion(
+    admin: Admin,
+    RequestState(state): RequestState,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    if !resource.has_expanded_fields() {
+        return Err(Error::NotFound);
+    }
+    let id = resource.id(&id).ok_or(Error::NotFound)?;
+    let row = find_record(&admin, &state, &resource, id).await?;
+    let mut preview = resource.as_ref().clone();
+    preview.fields = resource
+        .expanded_fields
+        .iter()
+        .filter_map(|key| {
+            let mut field = resource
+                .fields
+                .iter()
+                .find(|field| &field.key == key)?
+                .clone();
+            if field
+                .show_when
+                .as_ref()
+                .is_some_and(|rule| !rule.holds(&row))
+            {
+                return None;
+            }
+            field.on_preview = true;
+            Some(field)
+        })
+        .collect();
+    Ok(Json(
+        preview_payload(&admin, &state, &resource, preview, row).await?,
+    ))
+}
+
+async fn preview_payload(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    preview: Resource,
+    mut row: Value,
+) -> Result<Value, Error> {
     let rows = std::slice::from_mut(&mut row);
     relations::load_links(&state.ctx.db, &preview, rows).await?;
-    add_labels(&admin, &state, &preview, rows).await?;
-    totals::add(&admin, &state, &preview, rows).await?;
-    admin.actor(&state).load_through(&preview, rows).await?;
-    let hidden_targets = admin.hidden_targets(&state, &preview).await;
+    add_labels(admin, state, &preview, rows).await?;
+    totals::add(admin, state, &preview, rows).await?;
+    admin.actor(state).load_through(&preview, rows).await?;
+    let hidden_targets = admin.hidden_targets(state, &preview).await;
     let mut shown = preview.present_preview(row.clone());
     let fields = shown.as_object_mut().expect("a record is an object");
     preview.add_formatted(View::Show, &row, fields);
@@ -307,7 +356,7 @@ pub(in crate::adapters::http) async fn preview(
             "id" | "_labels" | "_association_resources" | "_formatted"
         ) || list.iter().any(|field| &field.key == key)
     });
-    Ok(Json(json!({ "fields": list, "row": shown })))
+    Ok(json!({ "fields": list, "row": shown }))
 }
 
 pub(in crate::adapters::http) fn readable(field: &crate::Field, view: View) -> bool {

@@ -2,7 +2,7 @@ import Icon from '../../components/Icon';
 import { DistributionButton } from './Distribution';
 import { CardSummaries, TableSummaries } from './Summaries';
 import type { ListSummaries } from '../../api/api';
-import { type ChangeEvent, type MouseEvent, type ReactNode, useCallback, useState } from 'react';
+import { Fragment, type ChangeEvent, type MouseEvent, type ReactNode, useCallback, useId, useState } from 'react';
 import { groupRuns } from './grouping';
 import { type ActionParent, type NoticeContent, endpoint, type Field, type Id, type Resource, type Row, shortId } from '../../api/api';
 import { Value } from '../../fields';
@@ -16,6 +16,7 @@ import ColumnHeads, { ColumnSearch, SortButton } from './ColumnHeads';
 import { cardColumns, columnClass, columnData, columnHeadings, groupedColumns, hiddenColumnSearch, pinnedColumn } from './layout';
 import RowActions from './RowActions';
 import RecordPreview from './RecordPreview';
+import ExpandedRow from './ExpandedRow';
 import RecordPicture from '../record/RecordPicture';
 import { type Reorder, useRowReorder } from './RowReorder';
 import RowMenu, { useMouse } from './RowMenu';
@@ -23,6 +24,7 @@ import { withTrail } from '../record/relatedTrail';
 
 type Props = {
   resource: Resource;
+  resources: Resource[];
   trail?: string[];
   parent?: ActionParent;
   columns: Field[];
@@ -109,10 +111,29 @@ function rowBackground(event: MouseEvent<HTMLElement>) {
 /** The table and cards share row selection, links, actions and inline editing. */
 export default function Rows({
   columnSearch, onColumnSearch, onDistribution, reorder,
-  resource, parent, trail = [], columns, showIdentifier, scoped, rows, groupBy, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
+  resource, resources, parent, trail = [], columns, showIdentifier, scoped, rows, groupBy, summaries, cards, grid, empty, marked, onSort, selection, bin, deletable = true, onForget, onRemove, onSaved, onActionDone, rowAction, onError,
 }: Props) {
   const headings = columnHeadings(resource.fields);
   const rowReorder = useRowReorder(rows ?? [], resource, reorder);
+  const expansionId = useId();
+  const [expanded, setExpanded] = useState<Set<Id>>(() => new Set());
+  const expandable = resource.expand_row || resource.has_many.some(relation => relation.expandable_on_index);
+  const panelId = (row: Row) => `${expansionId}-${row.id}`;
+  const expandedPanel = (row: Row) => expandable && !row._trashed && expanded.has(row.id) && (
+    <ExpandedRow id={panelId(row)} {...{ row, resource, resources, trail, onError }} />
+  );
+  const expandButton = (row: Row) => expandable && !row._trashed && (
+    <button type="button" className="btn-icon" aria-expanded={expanded.has(row.id)}
+      aria-controls={expanded.has(row.id) ? panelId(row) : undefined}
+      aria-label={t(expanded.has(row.id) ? 'row_expansion.collapse' : 'row_expansion.expand', { id: shortId(row.id) })}
+      onClick={() => setExpanded(current => {
+        const next = new Set(current);
+        if (!next.delete(row.id)) next.add(row.id);
+        return next;
+      })}>
+      <span aria-hidden="true">{expanded.has(row.id) ? '▾' : '▸'}</span>
+    </button>
+  );
   // Groups folded away, named with their column so another grouping starts open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const fold = (id: string) => setFolded((now) => {
@@ -281,6 +302,7 @@ export default function Rows({
               <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-2">
                 <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {selection && <label className="-ml-2 grid size-10 shrink-0 cursor-pointer place-items-center">{checkbox(row)}</label>}
+                  {expandButton(row)}
                   {picture(row, 'avatar', 'size-9 shrink-0 rounded-full object-cover')}
                   {grid ? <>{locked(row)}</> : showIdentifier && <>{row._title ? (
                     <a href={rowUrl(row)} className="min-w-0 font-medium text-brand-600 hover:underline" aria-description={describeLink(row)}>{String(row._title)}</a>
@@ -320,6 +342,7 @@ export default function Rows({
                   </dl>
                 </div>
               ))}
+              {expandedPanel(row)}
             </li>
           ))}
         </ul>
@@ -342,12 +365,14 @@ export default function Rows({
         {picture(row, 'cover', 'h-7 w-12 rounded object-cover')}
       </span>}
       {rowReorder.controls(row, index)}
+      {expandButton(row)}
       {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
     </td>
   );
 
   const density = resource.density ?? 'normal';
   const pinned = pinnedColumn(columns);
+  const columnSpan = columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier);
   return (
     <TableScroll>
       {separateSearches}
@@ -365,7 +390,7 @@ export default function Rows({
         <tbody className="divide-y divide-slate-100">
           {entries.map((entry) => entry.head ? (
             <tr key={`group:${entry.head.start}`} className="bg-slate-50">
-              <th scope="colgroup" colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)} className="px-3 py-1.5 text-start font-semibold text-slate-700">
+              <th scope="colgroup" colSpan={columnSpan} className="px-3 py-1.5 text-start font-semibold text-slate-700">
                 <button type="button" className="flex items-center gap-2" aria-expanded={entry.head.open}
                   aria-label={t('list.group_count', { group: entry.head.label, count: entry.head.count })} onClick={() => fold(entry.head.id)}>
                   <span aria-hidden="true" className="inline-block w-3 text-slate-400">{entry.head.open ? '▾' : '▸'}</span>
@@ -374,8 +399,10 @@ export default function Rows({
                 </button>
               </th>
             </tr>
-          ) : ((row: Row, index: number) => (
-            <tr key={row.id} className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)} {...rowReorder.dropProps(index)}>
+          ) : ((row: Row, index: number) => {
+            const panel = expandedPanel(row);
+            return <Fragment key={row.id}>
+            <tr className={`list-row group/row hover:bg-slate-50${pointer}`} {...rowState(row)} {...rowNavigation(row)} {...rowReorder.dropProps(index)}>
               {controlsLeft && controls(row, index)}
               {selection && <td className="px-3 py-1.5">{checkbox(row)}</td>}
               {showIdentifier && <td className="whitespace-nowrap px-3 py-1.5">{recordLink(row)}{locked(row)}</td>}
@@ -392,8 +419,10 @@ export default function Rows({
               })}
               {!controlsLeft && controls(row, index)}
             </tr>
-          ))(entry.row, entry.index))}
-          {rows?.length === 0 && <tr><td colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)}>{empty}</td></tr>}
+            {panel && <tr><td colSpan={columnSpan}>{panel}</td></tr>}
+            </Fragment>;
+          })(entry.row, entry.index))}
+          {rows?.length === 0 && <tr><td colSpan={columnSpan}>{empty}</td></tr>}
         </tbody>
         <TableSummaries {...{ columns, controlsLeft, showIdentifier }} selectable={!!selection} data={summaries} />
       </table>

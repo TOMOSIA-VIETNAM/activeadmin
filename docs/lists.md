@@ -679,6 +679,29 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Expand rows
+
+Use `expand_row` to show declared fields below a record. Use
+`expandable_on_index` after a `has_many` declaration to include that related
+list in the same panel.
+
+```rust
+products::resource().expand_row(&["description"])
+
+categories::resource()
+    .has_many("products", "category_id")
+    .expandable_on_index()
+```
+
+The arrow loads details when opened. Field visibility applies, including
+rules that depend on the viewer or record. To reserve a field for expansion,
+hide it on the index, Show and form views. The read-only child table uses the
+normal association endpoint and its pagination, permissions and row rules.
+Follow a record link to view, edit or see its history.
+
+Mount rejects unknown or unreadable fields, duplicate expansion declarations
+for an association, and row expansion on a singleton.
+
 ## Group rows
 
 `group_by` adds a **Group by** menu that puts the table's rows under a header

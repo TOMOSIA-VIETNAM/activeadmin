@@ -719,6 +719,12 @@ values:
   state_success: Thành công
   state_failed: Thất bại
   state_neutral: Chưa có trạng thái
+row_expansion:
+  expand: "Mở rộng bản ghi #%{id}"
+  collapse: "Thu gọn bản ghi #%{id}"
+  region: "Chi tiết mở rộng của bản ghi #%{id}"
+  load_failed: "Không thể tải nội dung mở rộng."
+  record: Bản ghi
 preview:
   label: Xem nhanh
   open: "Xem nhanh bản ghi #%{id}"
