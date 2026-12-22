@@ -47,7 +47,7 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
       <PageTitle text={title} />
       <h1 className="mb-4 text-xl font-semibold">{title}</h1>
       {!snapshot ? <p role="status">{t('app.loading')}</p> : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <section className="card p-4">
             <h2 className="mb-2 font-semibold">{t('configuration.runtime')}</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -66,9 +66,9 @@ export default function StatusPage({ onError }: { onError: (error: unknown) => v
           <section className="card p-4">
             <h2 className="mb-2 font-semibold">{t('configuration.resources')}</h2>
             {snapshot.resources.length ? (
-              <ul className="space-y-1 text-sm">
+              <ul className="columns-2 gap-4 text-sm">
                 {snapshot.resources.map(({key, label}) => (
-                  <li key={key}><a className="text-brand-700 hover:underline" href={href(key)}>{label}</a></li>
+                  <li key={key} className="break-inside-avoid pb-1"><a className="text-brand-700 hover:underline" href={href(key)}>{label}</a></li>
                 ))}
               </ul>
             ) : <p className="text-sm text-slate-600">{t('app.no_resources')}</p>}

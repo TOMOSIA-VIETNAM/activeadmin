@@ -135,6 +135,7 @@ export:
 roles:
   title: Roles
   new: New role
+  choose: Choose a role to edit it, or make a new one.
   name: Name
   superadmin: "Superadmin: may do everything, and set the roles"
   superadmin_all: A superadmin may do everything with every resource.
