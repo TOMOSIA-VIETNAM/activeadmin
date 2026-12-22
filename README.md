@@ -2,8 +2,8 @@
 
 **English** | [日本語](README.ja.md)
 
-A declarative admin panel for Loco, in the spirit of Rails' Avo. Describe your
-tables in Rust and get an admin panel at `/admin`, without writing any frontend.
+An administration framework for Loco. Describe your tables in Rust and get a full
+admin panel, without writing any frontend.
 
 - Lists with search, including [a related record's name](docs/lists.md#search-everything), filters, [conditions a person adds](docs/lists.md#conditions-a-person-adds) and [counts beside each choice](docs/lists.md#how-many-each-choice-matches), scopes, sorting, automatic refresh, editing in place
   with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
