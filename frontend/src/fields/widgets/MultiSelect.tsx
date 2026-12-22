@@ -34,12 +34,12 @@ export default function MultiSelect({ id, label, options, value, onChange }: Pro
   };
 
   return (
-    <div className="flex items-center gap-2 text-sm text-slate-500">
+    <div className="flex flex-col gap-1 text-sm text-slate-500">
       <span aria-hidden>{label}</span>
       <button
         ref={button}
         type="button"
-        className="input w-auto cursor-pointer text-start"
+        className="input w-full cursor-pointer text-start"
         aria-label={`${label}: ${said}`}
         aria-expanded={open}
         popoverTarget={id}
