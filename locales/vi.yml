@@ -393,6 +393,9 @@ list:
   no_match: Không có kết quả phù hợp.
   count: "%{count} mục"
   page_only: "Trang %{page}"
+  group_by: Nhóm theo
+  no_group: Không nhóm
+  group_none: Chưa đặt
   loaded_of: "Đã tải %{shown} / %{count}"
   loaded: "Đã tải %{count}"
   load_more: Tải thêm

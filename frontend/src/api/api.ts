@@ -308,6 +308,9 @@ export type Resource = {
   per_page: number;
   /** Whether the next page loads as the end of the table is reached. */
   infinite_scroll?: boolean;
+  /** Columns a user can group the table by, and the one it starts grouped by. */
+  group_by?: string[];
+  default_group?: string | null;
   density?: Density;
   page_sizes: number[];
   /** Whether records show who changed them. */

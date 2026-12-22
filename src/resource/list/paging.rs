@@ -89,6 +89,29 @@ impl Resource {
         self
     }
 
+    /// Let users group the table's rows under a header for each value of one of
+    /// these columns, picked in a **Group by** menu. The rows are sorted by the
+    /// column first, so a group is together; a header says how many of its rows
+    /// are on the page, and folds its rows away. The columns must be sortable
+    /// fields of the resource.
+    ///
+    /// ```ignore
+    /// .group_by(&["status", "category_id"])
+    /// ```
+    #[must_use]
+    pub fn group_by(mut self, columns: &[&str]) -> Self {
+        self.group_by = columns.iter().map(|c| c.to_string()).collect();
+        self
+    }
+
+    /// Open the list already grouped by this column, one of
+    /// [`group_by`](Resource::group_by)'s. Users can still pick another or none.
+    #[must_use]
+    pub fn default_group(mut self, column: &str) -> Self {
+        self.default_group = Some(column.to_string());
+        self
+    }
+
     /// The columns the list is sorted by to begin with, and whether each
     /// descends.
     pub(crate) fn starting_sort(&self) -> Vec<(String, bool)> {

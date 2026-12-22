@@ -129,6 +129,15 @@ async fn a_list_cannot_be_declared_wrong() {
             products_resource().infinite_scroll().reorderable("price"),
             "infinite_scroll",
         ),
+        (products_resource().group_by(&["nope"]), "can't group by `nope`"),
+        (
+            products_resource().group_by(&["price"]).default_group("name"),
+            "isn't one of `group_by`",
+        ),
+        (
+            products_resource().group_by(&["price"]).reorderable("price"),
+            "`group_by` lists can't be reordered",
+        ),
     ] {
         let error = Station::new("Test")
             .resource(resource)
@@ -153,6 +162,23 @@ async fn a_list_can_load_more_instead_of_paging() {
     let meta = app.get("/admin/api/meta").await.1;
     assert_eq!(meta["resources"][0]["infinite_scroll"], true);
     assert_eq!(meta["resources"][1]["infinite_scroll"], false);
+}
+
+#[tokio::test]
+async fn a_list_offers_the_columns_it_can_be_grouped_by() {
+    let ctx = context().await;
+    let router = Station::new("Test")
+        .resource(products_resource().group_by(&["price"]).default_group("price"))
+        .resource(categories_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(meta["resources"][0]["group_by"], json!(["price"]));
+    assert_eq!(meta["resources"][0]["default_group"], "price");
+    assert_eq!(meta["resources"][1]["group_by"], json!([]));
+    assert_eq!(meta["resources"][1]["default_group"], serde_json::Value::Null);
 }
 
 #[tokio::test]

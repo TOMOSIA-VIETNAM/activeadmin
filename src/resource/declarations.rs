@@ -213,6 +213,23 @@ impl Resource {
         if self.countless && self.count_scopes {
             return Err("`countless` lists don't `count_scopes`".to_string());
         }
+        for key in &self.group_by {
+            if !self.fields.iter().any(|f| &f.key == key && f.sortable) {
+                return Err(format!(
+                    "can't group by `{key}`, it isn't a sortable field of the resource"
+                ));
+            }
+        }
+        if let Some(key) = &self.default_group {
+            if !self.group_by.contains(key) {
+                return Err(format!("`default_group` `{key}` isn't one of `group_by`"));
+            }
+        }
+        if !self.group_by.is_empty() && self.position.is_some() {
+            return Err("`group_by` lists can't be reordered, \
+                 rows of a group aren't next to each other in the order"
+                .to_string());
+        }
         if self.infinite_scroll && self.position.is_some() {
             return Err("`infinite_scroll` lists can't be reordered, \
                  a row's place is only known within its page"
