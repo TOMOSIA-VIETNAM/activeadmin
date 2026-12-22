@@ -31,9 +31,11 @@ async function copyText(text: string) {
   }
 }
 
-export default function CopyValue({ label, truncate, children }: {
+export default function CopyValue({ label, truncate, fallback, children }: {
   label: string;
   truncate: boolean;
+  /** What to copy when what is shown has no text, as a picture has not. */
+  fallback?: string;
   children: ReactNode;
 }) {
   const value = useRef<HTMLSpanElement>(null);
@@ -46,7 +48,7 @@ export default function CopyValue({ label, truncate, children }: {
   }, [result]);
 
   const copy = async () => {
-    const text = value.current?.textContent;
+    const text = value.current?.textContent || fallback;
     if (!text) return;
     try {
       await copyText(text);

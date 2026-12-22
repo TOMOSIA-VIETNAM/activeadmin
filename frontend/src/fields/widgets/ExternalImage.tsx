@@ -43,7 +43,13 @@ function RemoteImage({ field, src }: { field: Field; src: string }) {
 }
 
 export const externalImageValue: Show = Object.assign(
-  ({ field, value }: Parameters<Show>[0]) => <Preview field={field} value={value} />,
+  ({ field, value, large }: Parameters<Show>[0]) => {
+    const preview = <Preview field={field} value={value} />;
+    const email = field.kind === 'gravatar' && typeof value === 'string' ? value : undefined;
+    // A picture alone doesn't say whose it is: the detail page names the address beside it, a list on hover.
+    if (email && large) return <span className="inline-flex items-center gap-2">{preview}<span className="wrap-anywhere">{email}</span></span>;
+    return email ? <span title={email}>{preview}</span> : preview;
+  },
   { blank: (field: Field) => field.avatar
     ? <AvatarPreview field={field} value={undefined} />
     : <span className="text-slate-400">—</span> },
