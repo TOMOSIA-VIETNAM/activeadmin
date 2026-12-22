@@ -122,6 +122,31 @@ creating records one after another.
 
 See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
 
+## Before deploying to production
+
+- Restrict panel sign-in with `Station::authorize`. Review who can read,
+  create, update and delete each resource. Use explicit resource authorization
+  or staff roles to deny access unless it has been granted.
+  [Permissions](docs/permissions.md)
+- Define row rules for records limited to specific users or tenants. Test
+  access with accounts on both sides of each boundary.
+  [Row rules](docs/permissions.md#rows-per-user) and [tenant isolation](docs/permissions.md#multiple-tenants)
+- Configure upload storage in the host app. Keep upload paths or buckets out
+  of the web server's public files and isolate tenant data in storage.
+  Verify the deployed storage credentials grant access only where needed.
+  [Files](docs/files-and-rich-text.md#files)
+- Require HTTPS at the host or reverse proxy and verify redirects and the
+  `Secure` attribute on host app session cookies. Configure
+  [Station's Content Security Policy](docs/customization.md#a-strict-content-security-policy)
+  and review each allowed source.
+- Use `Field::rich_text(...).pictures()` only for images that may be public.
+  Anyone with the URL can view the picture without signing in.
+  [Rich-text pictures](docs/files-and-rich-text.md#pictures)
+
+Maintainers can review the [Security overview](docs/customization.md#configuration-status)
+in the panel. See the [security policy](SECURITY.md) for private reporting and
+published fixes.
+
 ## Plugins
 
 Install reusable field renderers, list views, menu entries, and styles from

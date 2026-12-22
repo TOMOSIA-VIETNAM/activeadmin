@@ -28,7 +28,8 @@ pub(super) async fn show(
     }
     let messages = &admin.lang.messages;
     let mut resources = Vec::new();
-    let mut uses_storage = false;
+    let mut uses_files = false;
+    let mut uses_public_pictures = false;
     for resource in &state.station.resources {
         if !admin.may(&state, resource, Action::Read).await
             || matches!(admin.rows(&state, resource).await, Rows::None)
@@ -36,17 +37,15 @@ pub(super) async fn show(
             continue;
         }
         let visible = resource.for_user(&state.ctx, &admin.pid).await;
-        uses_storage |= visible
-            .fields
-            .iter()
-            .any(|field| field.holds_files() || field.pictures);
+        uses_files |= visible.fields.iter().any(|field| field.holds_files());
+        uses_public_pictures |= visible.fields.iter().any(|field| field.pictures);
         resources.push(json!({
             "key": resource.name,
             "label": messages.resource_label(resource),
         }));
     }
     let (storage, storage_warning) = match state.ctx.storage.kind() {
-        StorageKind::Unconfigured => ("default", uses_storage),
+        StorageKind::Unconfigured => ("default", uses_files || uses_public_pictures),
         StorageKind::Local => ("local", false),
         StorageKind::External => ("external", false),
     };
@@ -88,6 +87,11 @@ pub(super) async fn show(
         "storage": storage,
         "history": history,
         "warnings": warnings,
+        "security": {
+            "explicit_authorization": closed,
+            "panel_csp": state.station.csp.is_some(),
+            "public_pictures": uses_public_pictures,
+        },
     });
     if staff_role == Some(StaffRole::Developer) {
         snapshot["diagnostics"] = json!({

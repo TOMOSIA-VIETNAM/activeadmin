@@ -145,6 +145,7 @@ async fn refuses_a_policy_that_loosens_it() {
         ),
     ] {
         let error = Station::new("Test")
+            .status_page(|_, _| async { true })
             .csp(policy)
             .mount(Router::new(), &ctx)
             .unwrap_err()
