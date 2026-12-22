@@ -49,6 +49,7 @@ impl Resource {
                     && !field.virtual_input
                     && !field.as_html
                     && !field.only_on_preview()
+                    && !self.expansion_only(field)
                     && (field.kind != Kind::File || field.column_name() == field.key)
             }) {
                 return Err(format!(

@@ -25,7 +25,54 @@ impl Field {
 }
 
 impl Resource {
+    /// Show these declared fields on demand below a row in the resource list.
+    #[must_use]
+    pub fn expand_row(mut self, fields: &[&str]) -> Self {
+        self.expanded_fields = fields.iter().map(|key| (*key).to_owned()).collect();
+        self
+    }
+
+    pub(crate) fn has_expanded_fields(&self) -> bool {
+        self.fields
+            .iter()
+            .any(|field| self.expanded_fields.contains(&field.key))
+    }
+
+    pub(crate) fn expansion_only(&self, field: &Field) -> bool {
+        self.expanded_fields.contains(&field.key)
+            && !(field.on_index || field.on_show || field.on_form)
+    }
+
     pub(crate) fn check_preview(&self) -> Result<(), String> {
+        if self.misplaced_expansion {
+            return Err("`expandable_on_index` must follow a has_many once".into());
+        }
+        if self.singleton
+            && (!self.expanded_fields.is_empty()
+                || self
+                    .has_many
+                    .iter()
+                    .any(|relation| relation.expandable_on_index))
+        {
+            return Err("a singleton has no index for row expansion".into());
+        }
+        for (index, key) in self.expanded_fields.iter().enumerate() {
+            if self.expanded_fields[..index].contains(key) {
+                return Err(format!("`expand_row` lists field `{key}` twice"));
+            }
+            if !self.fields.iter().any(|field| {
+                &field.key == key
+                    && !matches!(
+                        field.kind,
+                        Kind::Hidden | Kind::Password | Kind::Heading | Kind::Preview
+                    )
+                    && !field.virtual_input
+            }) {
+                return Err(format!(
+                    "`expand_row` needs a declared readable field `{key}`"
+                ));
+            }
+        }
         let trigger = self.fields.iter().find(|field| field.kind == Kind::Preview);
         let has_fields = self.fields.iter().any(|field| field.on_preview);
         if !has_fields && trigger.is_some() {

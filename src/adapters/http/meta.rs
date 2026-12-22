@@ -382,6 +382,9 @@ pub(super) async fn meta(
         metadata["default_group"] =
             json!(r.default_group.as_ref().filter(|key| groups.contains(key)));
         metadata["group_by"] = json!(groups);
+        if r.has_expanded_fields() {
+            metadata["expand_row"] = true.into();
+        }
         if !r.slots.is_empty() {
             metadata["slots"] = json!(r
                 .slots
@@ -851,6 +854,9 @@ async fn shown_associations(
         }
         if relation.attachable {
             entry["attachable"] = true.into();
+        }
+        if relation.expandable_on_index {
+            entry["expandable_on_index"] = true.into();
         }
         if let Some(nested) = relation.nested {
             entry["nested"] = json!({ "limit": nested.limit });

@@ -719,6 +719,12 @@ values:
   state_success: "Succeeded"
   state_failed: "Failed"
   state_neutral: "No state"
+row_expansion:
+  expand: "Expand record #%{id}"
+  collapse: "Collapse record #%{id}"
+  region: "Expanded record #%{id}"
+  load_failed: "Couldn't load the expanded content."
+  record: Record
 preview:
   label: Preview
   open: "Preview record #%{id}"

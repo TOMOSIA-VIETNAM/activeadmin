@@ -66,7 +66,7 @@ impl Resource {
                 && if preview {
                     f.on_preview
                 } else {
-                    !f.only_on_preview()
+                    !f.only_on_preview() && !self.expansion_only(f)
                 }
         };
         for field in self.fields.iter().filter(kept) {

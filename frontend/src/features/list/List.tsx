@@ -659,6 +659,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const displayRows = (
     <Rows
       {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
+      resources={resources}
       grid={grid}
       reorder={canReorder ? { busy: reordering, move: moveRow } : undefined}
       scoped={scopedColumns !== undefined}

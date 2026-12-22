@@ -68,6 +68,8 @@ pub(crate) struct HasMany {
     pub lazy: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub attachable: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub expandable_on_index: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nested: Option<Nested>,
     #[serde(skip)]

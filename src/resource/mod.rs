@@ -94,6 +94,7 @@ pub struct Resource {
     pub(crate) hotkey: Option<String>,
     pub(crate) discreet: Vec<Discreet>,
     pub(crate) fields: Vec<Field>,
+    pub(crate) expanded_fields: Vec<String>,
     /// App-drawn content, in declaration order, placed beside the built-in page.
     pub(crate) slots: Vec<(crate::Slot, String)>,
     discover: Option<Discover>,
@@ -104,6 +105,7 @@ pub struct Resource {
     /// The association [`Resource::authorize_association`] applies to.
     pub(crate) last_relation: Option<relations::RelationEnd>,
     pub(crate) misplaced_nested: bool,
+    pub(crate) misplaced_expansion: bool,
     pub(crate) misplaced_link_hooks: bool,
     pub(crate) misplaced_association: bool,
     pub(crate) actions: Vec<CustomAction>,
@@ -277,6 +279,7 @@ impl Resource {
             hotkey: None,
             discreet: Vec::new(),
             fields: Vec::new(),
+            expanded_fields: Vec::new(),
             slots: Vec::new(),
             discover: None,
             sections: Vec::new(),
@@ -285,6 +288,7 @@ impl Resource {
             has_one: Vec::new(),
             last_relation: None,
             misplaced_nested: false,
+            misplaced_expansion: false,
             misplaced_link_hooks: false,
             misplaced_association: false,
             actions: Vec::new(),
@@ -565,6 +569,19 @@ impl Resource {
         self.related_list(resource, key, true, false)
     }
 
+    /// Also show the preceding `has_many` in a collapsible list row.
+    #[must_use]
+    pub fn expandable_on_index(mut self) -> Self {
+        if matches!(self.last_relation, Some(relations::RelationEnd::Many)) {
+            if let Some(relation) = self.has_many.last_mut().filter(|r| !r.expandable_on_index) {
+                relation.expandable_on_index = true;
+                return self;
+            }
+        }
+        self.misplaced_expansion = true;
+        self
+    }
+
     /// Edit child records through the preceding `has_many` association.
     #[must_use]
     pub fn nested(mut self, options: relations::Nested) -> Self {
@@ -583,6 +600,7 @@ impl Resource {
             key: key.into(),
             lazy: false,
             attachable: false,
+            expandable_on_index: false,
             nested: None,
             hooks: Default::default(),
             rule: None,
@@ -597,6 +615,7 @@ impl Resource {
             key: key.to_string(),
             lazy,
             attachable,
+            expandable_on_index: false,
             nested: None,
             hooks: Default::default(),
             rule: None,

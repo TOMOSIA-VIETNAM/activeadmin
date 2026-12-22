@@ -171,6 +171,7 @@ export type HasMany = {
   resource: string;
   key: string;
   lazy?: boolean;
+  expandable_on_index?: boolean;
   attachable?: boolean;
   nested?: { limit: number };
   can?: AssociationAccess;
@@ -245,6 +246,7 @@ export type Resource = {
   editor_url?: string | null;
   description?: string | null;
   click_row_to_view?: boolean;
+  expand_row?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
