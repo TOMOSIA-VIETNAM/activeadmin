@@ -34,7 +34,7 @@ export function Value(given: ValueProps) {
   const shown = wrap ? wrap(single) : single;
   if (!copy || !field.copyable || isBlank(row[field.key]) || row._hidden?.includes(field.key)) return shown;
   if (row._formatted?.[field.key] === '') return shown;
-  return <CopyValue label={field.label} truncate={copy === 'table'}>{shown}</CopyValue>;
+  return <CopyValue label={field.label} truncate={copy === 'table'} fallback={String(row[field.key])}>{shown}</CopyValue>;
 }
 
 function isBlank(value: unknown): boolean {
