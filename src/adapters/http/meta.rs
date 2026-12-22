@@ -372,6 +372,7 @@ pub(super) async fn meta(
             }
         }
         metadata["dynamic_filters"] = json!(r.dynamic_filters);
+        metadata["infinite_scroll"] = json!(r.infinite_scroll);
         if !r.slots.is_empty() {
             metadata["slots"] = json!(r
                 .slots

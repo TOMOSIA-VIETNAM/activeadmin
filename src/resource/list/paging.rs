@@ -74,6 +74,21 @@ impl Resource {
         self
     }
 
+    /// Load the next page as the user scrolls to the end of the table, with a
+    /// **Load more** button as the fallback, instead of numbered pages. Pages
+    /// are the same size as before and the address keeps the last one loaded,
+    /// so going back brings the rows back. Not with
+    /// [`reorderable`](Resource::reorderable).
+    ///
+    /// ```ignore
+    /// events::resource().infinite_scroll()
+    /// ```
+    #[must_use]
+    pub fn infinite_scroll(mut self) -> Self {
+        self.infinite_scroll = true;
+        self
+    }
+
     /// The columns the list is sorted by to begin with, and whether each
     /// descends.
     pub(crate) fn starting_sort(&self) -> Vec<(String, bool)> {

@@ -125,6 +125,10 @@ async fn a_list_cannot_be_declared_wrong() {
         (products_resource().default_sort("pirce"), "pirce"),
         (products_resource().per_page(0), "from 1 to 100"),
         (products_resource().per_page(101), "from 1 to 100"),
+        (
+            products_resource().infinite_scroll().reorderable("price"),
+            "infinite_scroll",
+        ),
     ] {
         let error = Station::new("Test")
             .resource(resource)
@@ -134,6 +138,21 @@ async fn a_list_cannot_be_declared_wrong() {
             .expect_err("mounted");
         assert!(error.to_string().contains(complaint), "{error}");
     }
+}
+
+#[tokio::test]
+async fn a_list_can_load_more_instead_of_paging() {
+    let ctx = context().await;
+    let router = Station::new("Test")
+        .resource(products_resource().infinite_scroll())
+        .resource(categories_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let meta = app.get("/admin/api/meta").await.1;
+    assert_eq!(meta["resources"][0]["infinite_scroll"], true);
+    assert_eq!(meta["resources"][1]["infinite_scroll"], false);
 }
 
 #[tokio::test]

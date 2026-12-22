@@ -665,6 +665,22 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Load more instead of pages
+
+`infinite_scroll` swaps the numbered pages for a list that grows as the user
+reaches the end of the table, with a **Load more** button as the fallback:
+
+```rust
+events::resource().infinite_scroll()
+```
+
+Pages are as large as before (`per_page`) and the address keeps the last one
+loaded, so going back, reloading or sharing the link brings the same rows
+back. Filters, search, sorting and a new page size start again from the first
+page. It works with `countless`, and doesn't go with `reorderable`, since a
+row's place is only known within its page. The REST API is unchanged: it still
+pages.
+
 ## Select rows
 
 Tick rows to edit, delete or run an action on them. Shift+click ticks every row

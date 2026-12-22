@@ -381,6 +381,9 @@ list:
   no_match: Nothing matches.
   count: "Total: %{count}"
   page_only: "Page %{page}"
+  loaded_of: "Loaded %{shown} of %{count}"
+  loaded: "Loaded %{count}"
+  load_more: Load more
   select_all_uncounted: "Select all that match"
   too_many_matching: "More than %{max} match: narrow the list to select them all."
   page: "Page %{page}/%{total}"

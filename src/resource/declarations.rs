@@ -213,6 +213,11 @@ impl Resource {
         if self.countless && self.count_scopes {
             return Err("`countless` lists don't `count_scopes`".to_string());
         }
+        if self.infinite_scroll && self.position.is_some() {
+            return Err("`infinite_scroll` lists can't be reordered, \
+                 a row's place is only known within its page"
+                .to_string());
+        }
         if !(1..=MAX_PER_PAGE).contains(&self.page_size()) {
             return Err(format!("a page holds from 1 to {MAX_PER_PAGE} rows"));
         }
