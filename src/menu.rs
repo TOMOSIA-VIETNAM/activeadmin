@@ -822,23 +822,7 @@ fn check_face(face: &Face, hotkeys: &mut HashSet<String>) -> Result<(), String> 
         }
     }
     if let Some(hotkey) = &face.hotkey {
-        check_hotkey(hotkey)?;
-        if hotkeys.contains(hotkey) {
-            return Err(format!("menu hotkey `{hotkey}` is used twice"));
-        }
-        if let Some(other) = hotkeys.iter().find(|other| {
-            other
-                .strip_prefix(hotkey)
-                .is_some_and(|tail| tail.starts_with(' '))
-                || hotkey
-                    .strip_prefix(other.as_str())
-                    .is_some_and(|tail| tail.starts_with(' '))
-        }) {
-            return Err(format!(
-                "menu hotkeys `{hotkey}` and `{other}` share a prefix"
-            ));
-        }
-        hotkeys.insert(hotkey.clone());
+        reserve_hotkey(hotkey, hotkeys)?;
     }
     Ok(())
 }
@@ -851,7 +835,7 @@ fn check_icon(icon: &str) -> Result<(), String> {
     }
 }
 
-fn check_hotkey(hotkey: &str) -> Result<(), String> {
+pub(crate) fn reserve_hotkey(hotkey: &str, hotkeys: &mut HashSet<String>) -> Result<(), String> {
     let keys: Vec<_> = hotkey.split(' ').collect();
     let ok = (1..=3).contains(&keys.len())
         && keys.iter().all(|key| {
@@ -861,13 +845,28 @@ fn check_hotkey(hotkey: &str) -> Result<(), String> {
                     .next()
                     .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
         });
-    if ok {
-        Ok(())
-    } else {
-        Err(format!(
+    if !ok {
+        return Err(format!(
             "menu hotkey `{hotkey}` needs one to three letters or digits, separated by spaces"
-        ))
+        ));
     }
+    if hotkeys.contains(hotkey) {
+        return Err(format!("menu hotkey `{hotkey}` is used twice"));
+    }
+    if let Some(other) = hotkeys.iter().find(|other| {
+        other
+            .strip_prefix(hotkey)
+            .is_some_and(|tail| tail.starts_with(' '))
+            || hotkey
+                .strip_prefix(other.as_str())
+                .is_some_and(|tail| tail.starts_with(' '))
+    }) {
+        return Err(format!(
+            "menu hotkeys `{hotkey}` and `{other}` share a prefix"
+        ));
+    }
+    hotkeys.insert(hotkey.to_owned());
+    Ok(())
 }
 
 async fn allows(rule: &Option<Rule>, ctx: &Context, pid: &str) -> bool {

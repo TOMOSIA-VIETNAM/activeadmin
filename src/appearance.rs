@@ -2,6 +2,12 @@ use std::fmt::Write;
 
 use crate::Station;
 
+pub(crate) fn valid_hex_color(color: &str) -> bool {
+    color.strip_prefix('#').is_some_and(|digits| {
+        digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+    })
+}
+
 #[derive(Clone, Copy, Default)]
 enum Scheme {
     #[default]
@@ -110,20 +116,18 @@ impl Appearance {
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {
-        let hex = |color: &str| {
-            color.strip_prefix('#').is_some_and(|digits| {
-                digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit())
-            })
-        };
         for (name, color) in [("accent", &self.accent), ("neutral", &self.neutral)] {
-            if color.as_deref().is_some_and(|color| !hex(color)) {
+            if color
+                .as_deref()
+                .is_some_and(|color| !valid_hex_color(color))
+            {
                 return Err(format!("appearance `{name}` needs a six-digit hex color"));
             }
         }
         if self
             .chart_colors
             .as_ref()
-            .is_some_and(|colors| colors.iter().any(|color| !hex(color)))
+            .is_some_and(|colors| colors.iter().any(|color| !valid_hex_color(color)))
         {
             return Err("appearance `chart_colors` needs six-digit hex colors".into());
         }

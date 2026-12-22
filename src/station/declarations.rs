@@ -570,6 +570,25 @@ impl Station {
             );
         }
         let mut hotkeys = HashSet::new();
+        for resource in &self.resources {
+            let error =
+                |message| Error::Message(format!("admin resource `{}`: {message}", resource.name));
+            if resource
+                .color
+                .as_deref()
+                .is_some_and(|color| !crate::appearance::valid_hex_color(color))
+            {
+                return Err(error(
+                    "color needs a six-digit hex value such as #16a34a".to_owned(),
+                ));
+            }
+            if let Some(keys) = &resource.hotkey {
+                if resource.singleton {
+                    return Err(error("a resource hotkey needs a list".to_owned()));
+                }
+                crate::menu::reserve_hotkey(keys, &mut hotkeys).map_err(error)?;
+            }
+        }
         if let Some(menu) = self.menu.as_ref().or(self.menu_extension.as_ref()) {
             menu.check(&resources, &pages, &dashboards, &actions, &mut hotkeys)
                 .map_err(|error| Error::Message(format!("admin station: {error}")))?;

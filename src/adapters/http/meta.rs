@@ -335,6 +335,12 @@ pub(super) async fn meta(
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        if let Some(color) = &r.color {
+            metadata["color"] = color.as_str().into();
+        }
+        if let Some(hotkey) = &r.hotkey {
+            metadata["hotkey"] = hotkey.as_str().into();
+        }
         for (key, controls) in [
             ("show_controls", &r.show_controls),
             ("index_controls", &r.index_controls),

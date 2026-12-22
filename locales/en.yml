@@ -102,6 +102,7 @@ hotkeys:
   next_record: Next record
   previous_record: Previous record
   help: Keyboard shortcuts
+  open_resource: "Open %{resource}"
   search: Search this list or the panel
   global_search: Search the panel
   create: Create a record

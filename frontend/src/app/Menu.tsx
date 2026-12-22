@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import KeyHint from '../components/KeyHint';
 import { keyChord, shortcutModal, typingIn } from '../lib/hotkeys';
-import { type MenuRef, type MenuSection, type Meta, type NoticeContent } from '../api/api';
+import { type MenuRef, type MenuSection, type Meta, type NoticeContent, type Resource } from '../api/api';
 import Icon, { MenuIcon } from '../components/Icon';
+import ResourceAccent from '../components/ResourceAccent';
 import Tip from '../components/Tip';
 import useStandaloneAction from '../features/actions/useStandaloneAction';
 import { MenuSlot } from '../features/slots/Slots';
@@ -32,7 +33,9 @@ type Entry = {
   label: string;
   icon: string | null;
   color?: MenuRef['color'];
+  accent?: string | null;
   hotkey?: string;
+  resourceLink?: boolean;
   external?: boolean;
   group: string | null;
   children?: Entry[];
@@ -51,6 +54,13 @@ const isSection = (entry: MenuSection | MenuRef): entry is MenuSection =>
 const isGroup = (entry: MenuRef): entry is MenuRef & { key: string; label: string; items: MenuRef[] } =>
   entry.group === true && typeof entry.key === 'string' && typeof entry.label === 'string' && Array.isArray(entry.items);
 
+const resourceEntry = (resource: Resource): Entry => ({
+  href: href(resource.name), label: resource.label, icon: resource.icon, group: resource.group,
+  accent: resource.color, hotkey: resource.hotkey ?? undefined, resourceLink: true,
+});
+
+const defaultResources = (meta: Meta) => meta.resources.filter((resource) => resource.in_menu).map(resourceEntry);
+
 function resolve(meta: Meta, item: MenuRef): Entry | undefined {
   const children = item.items?.flatMap((child) => {
     const resolved = resolve(meta, child);
@@ -67,7 +77,7 @@ function resolve(meta: Meta, item: MenuRef): Entry | undefined {
   if (item.resource) {
     const resource = meta.resources.find((other) => other.name === item.resource);
     if (!resource) return;
-    return { ...shared, href: href(resource.name), label: resource.label, icon: item.icon ?? resource.icon };
+    return { ...resourceEntry(resource), ...shared, icon: item.icon ?? resource.icon, hotkey: item.hotkey ?? resource.hotkey ?? undefined };
   }
   if (item.page) {
     const page = meta.pages.find((other) => other.key === item.page);
@@ -87,7 +97,7 @@ function resolve(meta: Meta, item: MenuRef): Entry | undefined {
  * it first appears.
  */
 function grouped(meta: Meta) {
-  const resources: Entry[] = meta.resources.filter((r) => r.in_menu).map((r) => ({ ...r, href: href(r.name) }));
+  const resources = defaultResources(meta);
   const pages: Entry[] = meta.pages.filter((page) => !page.parent).map((p) => ({ ...p, href: href(`_pages/${p.key}`) }));
   const boards: Entry[] = (meta.dashboards ?? []).map((board) => ({ ...board, href: href(`_dashboards/${board.key}`) }));
   const groups = new Map<string, { heading: string; members: Entry[] }>();
@@ -106,10 +116,13 @@ function grouped(meta: Meta) {
 type Shortcut = { keys: string; label: string; href?: string; external?: boolean; action?: { resource: string; key: string } };
 
 export function shortcutsOf(meta: Meta): Shortcut[] {
-  const found: Shortcut[] = [];
+  const found = new Map<string, Shortcut>();
   const take = (item: Entry | undefined) => {
     if (!item) return;
-    if (item.hotkey) found.push({ keys: item.hotkey, label: item.label, href: item.href || undefined, external: item.external, action: item.action });
+    if (item.hotkey) {
+      const label = item.resourceLink ? t('hotkeys.open_resource', { resource: item.label }) : item.label;
+      found.set(item.hotkey, { keys: item.hotkey, label, href: item.href || undefined, external: item.external, action: item.action });
+    }
     item.children?.forEach(take);
   };
   const walk = (items: MenuRef[]) => {
@@ -118,12 +131,13 @@ export function shortcutsOf(meta: Meta): Shortcut[] {
       else take(resolve(meta, item));
     }
   };
+  if (!meta.menu) defaultResources(meta).forEach(take);
   for (const node of meta.menu ?? meta.menu_extension ?? []) {
     if (isSection(node)) walk(node.items);
     else take(resolve(meta, node));
   }
   for (const link of [...(meta.profile ?? []), ...(meta.header ?? [])]) take(resolve(meta, link));
-  return found;
+  return [...found.values()];
 }
 
 export default function Menu({ meta, current, narrow, onError, onDone }: Props) {
@@ -172,10 +186,14 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
 
   const drawnIcon = (icon: string | null, color?: MenuRef['color']) =>
     icon ? <span className={color ? ICON_TONE[color] : undefined}><MenuIcon icon={icon} /></span> : null;
-  const marked = (item: MenuRef): boolean => isGroup(item) ? item.items.some(marked) : Boolean(resolve(meta, item)?.icon);
+  const marked = (item: MenuRef): boolean => {
+    if (isGroup(item)) return item.items.some(marked);
+    const resolved = resolve(meta, item);
+    return Boolean(resolved?.icon || resolved?.accent || resolved?.children?.some((child) => child.accent));
+  };
   const declaredMenu = meta.menu ?? meta.menu_extension ?? [];
-  const icons = declaredMenu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : Boolean(resolve(meta, node)?.icon))
-    || (!meta.menu && [...meta.resources.filter((r) => r.in_menu), ...meta.pages, ...(meta.dashboards ?? [])].some((e) => e.icon));
+  const icons = declaredMenu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : marked(node))
+    || (!meta.menu && [...defaultResources(meta), ...meta.pages, ...(meta.dashboards ?? [])].some((e) => e.icon || ('accent' in e && e.accent)));
   const entry = (to: string, label: string, drawn: ReactNode, external = false, hotkey?: string) => (
     <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
       <a href={to} aria-current={here(to)} aria-description={external ? t('values.opens_new_tab') : undefined}
@@ -193,7 +211,15 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
   );
   const draw = (item: Entry, nested = false): ReactNode => {
     if (item.slot) return <MenuSlot key={item.slot} name={item.slot} />;
-    const picture = nested ? null : drawnIcon(item.icon, item.color);
+    const icon = nested ? null : drawnIcon(item.icon, item.color);
+    const picture = item.accent ? (
+      <span className="relative flex items-center">
+        {icon}
+        <span className={icon ? 'absolute -end-1 -bottom-1 flex' : 'flex'}>
+          <ResourceAccent color={item.accent} />
+        </span>
+      </span>
+    ) : icon;
     const row = item.action ? (
       <button type="button" key={`${item.action.resource}/${item.action.key}`} onClick={() => chooseAction(item.action!.resource, item.action!.key)}
         className={`${link} w-full cursor-pointer text-start ${narrow ? 'md:justify-center md:px-0' : ''}`}>
@@ -276,7 +302,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
                 <span aria-hidden className={`inline-block transition-transform ${open ? 'rotate-90 rtl:-rotate-90' : ''}`}>›</span>
                 <span className="min-w-0 md:truncate">{heading}</span>
               </button>
-              {open && members.map((e) => entry(e.href, e.label, e.icon ? <MenuIcon icon={e.icon} /> : null))}
+              {open && members.map((e) => draw(e))}
             </div>
           );
         })}
