@@ -40,7 +40,7 @@ function HasOnePanel({ resource, child, foreignKey, id, trail }: {
   ) : [];
   const newSearch = new URLSearchParams({ [foreignKey]: id ?? '', from: resource.name });
   return (
-    <section className="mt-5 max-w-5xl space-y-2">
+    <section className="mt-5 max-w-7xl space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{child.label}</h2>
         {row ? (

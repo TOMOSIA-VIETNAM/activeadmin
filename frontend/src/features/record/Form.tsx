@@ -498,7 +498,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
         </div>
       )}
       {values && (
-        <form ref={attachForm} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
+        <form ref={attachForm} onSubmit={submit} noValidate className="max-w-7xl space-y-4">
           {hiddenInputs.map((field) => (
             <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
           ))}
