@@ -477,6 +477,36 @@ impl Resource {
         {
             return Err(format!("panel or tab `{}` is added twice", section.label));
         }
+        let mut keys = HashSet::new();
+        for (index, section) in self
+            .sections
+            .iter()
+            .enumerate()
+            .filter(|(_, section)| section.configured)
+        {
+            if section.label.trim().is_empty()
+                || !self.fields.iter().any(|field| field.section == Some(index))
+            {
+                return Err(format!(
+                    "panel or tab `{}` needs a label and at least one field",
+                    section.label
+                ));
+            }
+            if let Some(key) = &section.key {
+                if !key.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                    || !key.bytes().all(|byte| {
+                        byte.is_ascii_lowercase()
+                            || byte.is_ascii_digit()
+                            || matches!(byte, b'-' | b'_')
+                    })
+                {
+                    return Err(format!("invalid tab key `{key}`"));
+                }
+                if !keys.insert(key) {
+                    return Err(format!("tab key `{key}` is used twice"));
+                }
+            }
+        }
         Ok(())
     }
 

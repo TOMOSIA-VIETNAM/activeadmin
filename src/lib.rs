@@ -98,8 +98,8 @@ pub use resource::{
     Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Breakpoint,
     CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions, Deletion,
     Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext, FileAction,
-    Kind, Language, LocationStorage, Protocol, Resource, RowControls, Rows, Saved, Saving, Target,
-    Tone, View, Width,
+    Kind, Language, LocationStorage, Panel, Protocol, Resource, RowControls, Rows, Saved, Saving,
+    Tab, Target, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;

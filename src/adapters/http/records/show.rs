@@ -1,5 +1,7 @@
 //! Reading one record, and shaping a row for what the resource shows.
 
+use std::borrow::Cow;
+
 use axum::{
     extract::{Path, Query, State},
     Json,
@@ -11,12 +13,13 @@ use super::list::allowed;
 use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, StationState};
 use crate::{
     resource::relations::{self},
-    Action, Kind, Resource, ResourceCardContext, View,
+    Action, Id, Kind, Resource, ResourceCardContext, View,
 };
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub(in crate::adapters::http) struct ShowOptions {
     pub(in crate::adapters::http) cards: Option<String>,
+    pub(in crate::adapters::http) defer_tabs: Option<String>,
 }
 
 /// Cut a row down to what the resource shows on `view`, keeping its labels.
@@ -99,37 +102,33 @@ pub(in crate::adapters::http) async fn show(
     Path((name, id)): Path<(String, String)>,
     Query(options): Query<ShowOptions>,
 ) -> Result<Json<Value>, Error> {
-    let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    let resource = admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(&state, resource).await;
-    let mut row = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
-    let can = allowed(&admin, &state, resource, std::slice::from_ref(&row))
+    let mut row = find_record(&admin, &state, &resource, id).await?;
+    let sections = resource.section_status(&row);
+    let can = allowed(&admin, &state, &resource, std::slice::from_ref(&row))
         .await
         .pop();
-    relations::load_links_for(
-        &state.ctx.db,
-        resource,
-        std::slice::from_mut(&mut row),
-        false,
-    )
-    .await?;
-    add_labels(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
-    totals::add(&admin, &state, resource, std::slice::from_mut(&mut row)).await?;
-    admin
-        .actor(&state)
-        .load_through(resource, std::slice::from_mut(&mut row))
-        .await?;
+    let shown = if options.defer_tabs.as_deref() == Some("1")
+        && resource.sections.iter().any(|section| section.deferred())
+    {
+        let mut eager = (*resource).clone();
+        eager.fields.retain(|f| {
+            f.section
+                .is_none_or(|index| !resource.sections[index].deferred())
+        });
+        Cow::Owned(eager)
+    } else {
+        Cow::Borrowed(resource.as_ref())
+    };
+    load_record_fields(&admin, &state, &shown, &mut row).await?;
     let timestamps = if resource
         .discreet
         .iter()
         .any(|item| matches!(item, crate::Discreet::Timestamps))
     {
         let declared = relations::find(&state.station.resources, &name).ok_or(Error::NotFound)?;
-        crate::adapters::http::discreet::timestamps(declared, resource, &row)
+        crate::adapters::http::discreet::timestamps(declared, &resource, &row)
     } else {
         Vec::new()
     };
@@ -137,12 +136,15 @@ pub(in crate::adapters::http) async fn show(
         .drafts
         .as_ref()
         .map(|(status, _)| row[status.as_str()] == crate::resource::PUBLISHED);
-    let mut row = present(resource, row, View::Show);
-    resource.add_record_images(&mut row, View::Show);
+    let mut row = present(&shown, row, View::Show);
+    shown.add_record_images(&mut row, View::Show);
+    if !sections.is_empty() {
+        row["_sections"] = sections.into();
+    }
     if let Some(published) = published {
         row["_published"] = published.into();
     }
-    crate::adapters::http::discreet::attach(resource, &timestamps, &mut row, &admin.lang.messages);
+    crate::adapters::http::discreet::attach(&shown, &timestamps, &mut row, &admin.lang.messages);
     if let Some(can) = can {
         row["_can"] = can;
     }
@@ -153,10 +155,75 @@ pub(in crate::adapters::http) async fn show(
     }
     if options.cards.as_deref() == Some("1") && !resource.cards.is_empty() {
         let context = ResourceCardContext::show(id);
-        let cards = dashboard::on_resource(&admin, &state, resource, View::Show, context).await;
+        let cards = dashboard::on_resource(&admin, &state, &resource, View::Show, context).await;
         row["_cards"] = cards.into();
     }
     Ok(Json(row))
+}
+
+pub(in crate::adapters::http) async fn tab(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, index)): Path<(String, String, usize)>,
+) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Read).await?;
+    let section = resource
+        .sections
+        .get(index)
+        .filter(|section| section.visible && section.tab && section.deferred())
+        .ok_or(Error::NotFound)?;
+    let id = resource.id(&id).ok_or(Error::NotFound)?;
+    let mut row = find_record(&admin, &state, &resource, id).await?;
+    if !section.shown(&row) {
+        return Err(Error::NotFound);
+    }
+    let mut shown = resource.into_owned();
+    shown
+        .fields
+        .retain(|field| field.section == Some(index) && field.on_show);
+    if shown.fields.is_empty() {
+        return Err(Error::NotFound);
+    }
+    shown.callouts.clear();
+    load_record_fields(&admin, &state, &shown, &mut row).await?;
+    let mut row = present(&shown, row, View::Show);
+    row.as_object_mut()
+        .expect("a record is an object")
+        .retain(|key, _| {
+            matches!(
+                key.as_str(),
+                "id" | "_blank" | "_hidden" | "_labels" | "_formatted"
+            ) || shown.fields.iter().any(|field| field.key == *key)
+        });
+    Ok(Json(row))
+}
+
+async fn find_record(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    id: Id,
+) -> Result<Value, Error> {
+    let reach = admin.rows(state, resource).await;
+    resource
+        .repo
+        .find(&state.ctx.db, id, &reach)
+        .await?
+        .ok_or(Error::NotFound)
+}
+
+async fn load_record_fields(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    row: &mut Value,
+) -> Result<(), Error> {
+    let rows = std::slice::from_mut(row);
+    relations::load_links_for(&state.ctx.db, resource, rows, false).await?;
+    add_labels(admin, state, resource, rows).await?;
+    totals::add(admin, state, resource, rows).await?;
+    admin.actor(state).load_through(resource, rows).await?;
+    Ok(())
 }
 
 pub(in crate::adapters::http) async fn preview(

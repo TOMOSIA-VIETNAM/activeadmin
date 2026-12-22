@@ -221,6 +221,41 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 Fields outside any group come first, then panels, then the tabs. Translate their
 names under `resources.products.sections.Pricing`.
 
+Use `Panel` and `Tab` to add display options:
+
+```rust,ignore
+use station::{Field, Panel, Tab};
+
+products::resource()
+    .panel_with(Panel::new("Pricing")
+        .description("Amounts before tax")
+        .fields([Field::number("price")]))
+    .tab_with(Tab::new("Media")
+        .key("media")
+        .description("Files attached to this product")
+        .badge(|record| record["attachment_count"].as_u64().unwrap_or(0))
+        .lazy()
+        .fields([Field::files("attachments")]))
+```
+
+The selected tab appears in the URL fragment. Give a tab a stable `key`
+such as `media` to keep links like `#sm-tab-media` working after reordering
+tabs or changing their labels. Keys start with a lowercase letter and may
+contain lowercase letters, digits, hyphens or underscores. Translate
+descriptions under `resources.products.section_descriptions`, using the key
+when set and the declared label otherwise.
+
+On a record page, `.lazy()` fetches the tab's fields when it first opens.
+`.manual()` waits for a **Load tab** click. Both offer a retry if loading
+fails. Forms load all their values up front so users can save and see
+validation errors across tabs. Badges count from the saved record.
+
+`.visible_if(|ctx, pid| async move { … })` controls which users may see
+the group and its fields. `.visible_when(|record| …)` hides the layout group
+on the record page and edit form when the stored row fails the check. Use
+field and resource permissions to restrict access through other views and
+operations. The record predicate is evaluated on saved rows.
+
 ### Section navigation
 
 Add `.section_nav()` to a resource with long record pages or forms. The

@@ -70,6 +70,7 @@ pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
+pub use section::{Panel, Tab};
 
 /// One admin page over a table or custom source. Records have an integer or
 /// UUID `id`. Several resources may share a table.

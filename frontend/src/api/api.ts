@@ -272,7 +272,7 @@ export type Resource = {
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
-  sections: { label: string; tab: boolean; side: boolean }[];
+  sections: ({ label: string; tab: boolean; side: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
   section_nav?: boolean;
   has_many: HasMany[];
   has_one?: HasMany[];
@@ -443,6 +443,8 @@ export type Row = {
   _hidden?: string[];
   /** Fields left off its page for having no value. */
   _blank?: string[];
+  /** Visibility and badge counts for the record's configured sections. */
+  _sections?: Record<number, { hidden?: boolean; badge?: number }>;
   /** Set on a record that's in the trash. */
   _trashed?: boolean;
   /** On a record's page, for a resource with drafts: whether it is published. */

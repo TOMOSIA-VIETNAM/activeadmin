@@ -131,6 +131,17 @@ collection that other records can reference. Station uses a dedicated asset
 resource with a file field so access, transformations and storage cleanup
 share the existing resource implementation.
 
+## Record sections decision
+
+[Avo](https://docs.avohq.io/4.0/fields-layout-api.html#tab) (LGPLv3 core)
+loads deferred tabs on Show and keeps Edit ready for full form validation.
+[React-admin](https://github.com/marmelab/react-admin) (MIT) routes tabs
+through individual paths. [Filament](https://github.com/filamentphp/filament/blob/5.x/packages/schemas/src/Components/Tabs.php)
+(MIT) supports restoring the selected tab from a query parameter. Station
+extends its existing field layout and fragment navigation, so switching
+tabs keeps the form and its dirty state mounted. Deferred tabs use the
+record reader and its permissions to fetch just the fields in one tab.
+
 ## Resource color and shortcut decision
 
 [Avo](https://docs.avohq.io/4.0/resources-api.html#navigation) uses resource

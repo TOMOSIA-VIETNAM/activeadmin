@@ -436,6 +436,11 @@ callout:
 
 section_nav:
   title: Mục lục trang này
+record_tabs:
+  load: Tải thẻ
+  loading: Đang tải thẻ…
+  failed: Không tải được thẻ này.
+  empty: Không có trường nào để hiển thị trong thẻ này.
 form:
   search_choices: Tìm lựa chọn
   no_checked_choices: Chưa chọn mục nào

@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { Field, Resource } from '../../api/api';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import type { Field, Resource, Row } from '../../api/api';
 import { hasItemErrors } from '../../fields/values/repeater';
 import { recall, remember } from '../../lib/stored';
 import { t } from '../../lib/i18n';
@@ -7,7 +7,7 @@ import Icon from '../../components/Icon';
 
 type Entry = { id: string; label: string };
 const panelId = (index: number) => `sm-panel-${index}`;
-const tabId = (index: number) => `sm-tab-${index}`;
+const tabId = (key: number | string) => `sm-tab-${key}`;
 
 type Props = {
   resource: Resource;
@@ -16,50 +16,80 @@ type Props = {
   render: (fields: Field[], side?: boolean) => ReactNode;
   /** Messages per field; the tab holding the first one is opened. */
   errors?: Record<string, string>;
+  status?: Row['_sections'];
+  linked?: boolean;
+  revision?: number;
+  renderDeferred?: (fields: Field[], index: number, manual: boolean) => ReactNode;
   relatedSections?: Entry[];
 };
 
 /** Fields without a section first, then panels, then one bar of tabs; a sidebar goes beside them all. */
-export default function Sections({ resource, fields, render, errors, relatedSections = [] }: Props) {
+export default function Sections({ resource, fields, render, errors, status, linked = true, revision = 0, renderDeferred, relatedSections = [] }: Props) {
   const groups = resource.sections
-    .map((section, index) => ({ ...section, index, fields: fields.filter((f) => f.section === index) }))
+    .flatMap((section, index) => section && !status?.[index]?.hidden
+      ? [{ ...section, index, fields: fields.filter((f) => f.section === index) }]
+      : [])
     .filter((g) => g.fields.length > 0);
   const loose = fields.filter((f) => f.section === null);
   const panels = groups.filter((g) => !g.tab && !g.side);
   const tabs = groups.filter((g) => g.tab);
   const side = groups.find((g) => g.side);
-  const enabled = resource.section_nav;
+  const enabled = linked && resource.section_nav;
+  const uid = useId();
+  const anchor = (group: typeof tabs[number]) => linked ? tabId(group.key ?? group.index) : `${uid}-tab-${group.index}`;
   const menu = useRef<HTMLDetailsElement>(null);
   const entries = enabled ? [
     ...panels.map(({ index, label }) => ({ id: panelId(index), label })),
-    ...tabs.map(({ index, label }) => ({ id: tabId(index), label })),
+    ...tabs.map((group) => ({ id: anchor(group), label: group.label })),
     ...relatedSections,
   ] : [];
   const place = `tab_${resource.name}`;
-  const [chosen, setChosen] = useState<number | undefined>(() => tabs.find((g) => g.label === recall(place))?.index);
+  const fromHash = () => linked ? tabs.find((group) =>
+    location.hash === `#${anchor(group)}` || location.hash === `#${tabId(group.index)}`,
+  ) : undefined;
+  const [initial] = useState(() => {
+    const remembered = linked && recall(place);
+    return tabs.find((g) => (g.key ?? g.label) === remembered)?.index;
+  });
+  const [chosen, setChosen] = useState(() => fromHash()?.index ?? initial);
   const open = tabs.find((g) => g.index === chosen) ?? tabs[0];
+  const [visited, setVisited] = useState({ revision, indices: [] as number[] });
   const failed = (list: Field[]) => list.some((f) => errors && (errors[f.key] || hasItemErrors(f.key, errors)));
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!linked) return;
     // A pasted URL can arrive before the record and its anchor are rendered.
     const jump = () => {
-      const target = document.getElementById(location.hash.slice(1));
+      const tab = fromHash();
+      if (tab) setChosen(tab.index);
+      else if (!location.hash) setChosen(initial);
+      if (!tab && !enabled) return;
+      const target = document.getElementById(tab ? anchor(tab) : location.hash.slice(1));
       if (!target || !target.id.startsWith('sm-')) return;
-      if (target.dataset.sectionTab !== undefined) setChosen(Number(target.dataset.sectionTab));
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'start' });
     };
     jump();
     window.addEventListener('hashchange', jump);
     return () => window.removeEventListener('hashchange', jump);
-  }, [enabled]);
+  }, [enabled, linked, tabs.map(anchor).join()]);
+
+  useEffect(() => {
+    if (!renderDeferred || !open?.loading) return;
+    setVisited((seen) => {
+      if (seen.revision !== revision) return { revision, indices: [open.index] };
+      return seen.indices.includes(open.index) ? seen : { revision, indices: [...seen.indices, open.index] };
+    });
+  }, [open?.index, open?.loading, revision, !!renderDeferred]);
 
   // Don't leave a message hidden behind another tab.
   useEffect(() => {
     if (!errors || (open && failed(open.fields))) return;
     const first = tabs.find((g) => failed(g.fields));
-    if (first) setChosen(first.index);
+    if (first) {
+      setChosen(first.index);
+      if (linked) history.replaceState(history.state, '', `#${anchor(first)}`);
+    }
   }, [errors]);
 
   const main = (
@@ -68,6 +98,7 @@ export default function Sections({ resource, fields, render, errors, relatedSect
       {panels.map((g) => (
         <section key={g.index} id={enabled ? panelId(g.index) : undefined} tabIndex={enabled ? -1 : undefined}>
           <h2 className="mb-1.5 text-base font-semibold">{g.label}</h2>
+          {g.description && <p className="mb-2 text-sm text-slate-600">{g.description}</p>}
           <div className="card">{render(g.fields)}</div>
         </section>
       ))}
@@ -79,14 +110,14 @@ export default function Sections({ resource, fields, render, errors, relatedSect
                 key={g.index}
                 type="button"
                 role="tab"
-                id={enabled ? tabId(g.index) : undefined}
-                data-section-tab={enabled ? g.index : undefined}
+                id={anchor(g)}
+                aria-controls={`${anchor(g)}-content`}
                 aria-selected={g === open}
                 onClick={() => {
                   setChosen(g.index);
-                  remember(place, g.label);
-                  if (enabled && location.hash.startsWith('#sm-tab-') && location.hash !== `#${tabId(g.index)}`) {
-                    location.hash = tabId(g.index);
+                  if (linked) {
+                    remember(place, g.key ?? g.label);
+                    if (location.hash !== `#${anchor(g)}`) location.hash = anchor(g);
                   }
                 }}
                 className={`-mb-px cursor-pointer border-b-2 px-3 py-1.5 text-sm font-medium ${
@@ -94,14 +125,22 @@ export default function Sections({ resource, fields, render, errors, relatedSect
                 }`}
               >
                 {g.label}
+                {status?.[g.index]?.badge != null && (
+                  <span className="ms-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{status[g.index].badge}</span>
+                )}
                 {failed(g.fields) && <span className="ms-1 text-red-600">•</span>}
               </button>
             ))}
           </div>
-          {/* All stay on the page, so inputs keep their state. */}
+          {/* Eager inputs stay mounted so forms preserve their state. */}
           {tabs.map((g) => (
-            <div key={g.index} role="tabpanel" hidden={g !== open}>
-              <div className="card">{render(g.fields)}</div>
+            <div key={g.index} id={`${anchor(g)}-content`} role="tabpanel" aria-labelledby={anchor(g)} hidden={g !== open}>
+              {g.description && <p className="mb-2 text-sm text-slate-600">{g.description}</p>}
+              <div className="card">
+                {g.loading && renderDeferred
+                  ? (g === open || (visited.revision === revision && visited.indices.includes(g.index))) && renderDeferred(g.fields, g.index, g.loading === 'manual')
+                  : render(g.fields)}
+              </div>
             </div>
           ))}
         </div>
