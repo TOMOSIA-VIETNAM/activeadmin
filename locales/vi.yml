@@ -501,6 +501,28 @@ discreet:
   created_at: Tạo lúc
   updated_at: Cập nhật lúc
 
+csv_import:
+  title: "Nhập CSV"
+  file: "Tệp CSV"
+  preview: "Xem trước"
+  confirm: "Nhập bản ghi"
+  ignore: "Bỏ qua cột"
+  line: "Dòng %{line}"
+  rows: "Số dòng dữ liệu (%{count})"
+  created: "Số bản ghi đã tạo (%{count})"
+  file_error: "Chọn tệp CSV UTF-8 không quá 256 KiB."
+  invalid_header: "Dùng hàng tiêu đề có từ 1 đến 50 cột có tên."
+  invalid_csv: "Dùng CSV hợp lệ và có cùng số cột trên mỗi dòng."
+  empty: "Thêm ít nhất một dòng dữ liệu."
+  too_large: "Tệp CSV không được vượt quá 256 KiB."
+  too_many_rows: "Nhập tối đa 250 dòng dữ liệu mỗi lần."
+  invalid_mapping: "Chỉ ánh xạ mỗi trường nhập liệu với tối đa một cột."
+  choose_mapping: "Ánh xạ ít nhất một cột với một trường nhập liệu."
+  invalid_resource: "Nhập CSV cần từ 1 đến 50 trường có thể ghi trên danh sách resource."
+  invalid_field: "Trường %{field} không dùng được khi nhập CSV hoặc được khai báo hai lần."
+  busy: "Có quá nhiều bản xem trước đang mở. Hãy thử lại sau."
+  expired: "Bản xem trước đã hết hạn, đã được dùng hoặc không còn khớp. Hãy xem trước tệp lại."
+
 comments:
   title: "Dòng thời gian"
   empty: "Chưa có hoạt động."

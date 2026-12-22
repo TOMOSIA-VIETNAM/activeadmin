@@ -102,6 +102,7 @@ mod hooks;
 mod host_context;
 mod hotkeys;
 mod icons;
+mod import_csv;
 mod inline;
 mod interface;
 mod kanban;

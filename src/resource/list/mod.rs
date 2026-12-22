@@ -10,6 +10,7 @@ mod facets;
 mod filter;
 mod grid;
 pub(crate) mod hierarchy;
+pub(crate) mod import;
 mod inline;
 pub(super) mod kanban;
 mod layout;

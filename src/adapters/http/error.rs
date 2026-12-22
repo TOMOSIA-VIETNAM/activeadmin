@@ -145,7 +145,7 @@ impl Error {
         }
     }
 
-    fn body(&self, lang: &Lang) -> Value {
+    pub(super) fn body(&self, lang: &Lang) -> Value {
         let text = |key| lang.messages.t(key, &[]);
         let message = match self {
             Self::Unauthorized => text("errors.unauthorized"),

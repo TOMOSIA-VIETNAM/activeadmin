@@ -767,6 +767,17 @@ impl<'a> Actor<'a> {
         }
     }
 
+    /// Check the form input without saving, running hooks or checking uniqueness
+    /// against records the reader may not be allowed to see.
+    pub(crate) async fn preview_create(
+        &self,
+        resource: &Resource,
+        input: &Map<String, Value>,
+    ) -> Result<(), Failure> {
+        let checked = self.checked(resource, input, Write::Create, None).await?;
+        self.check_files(resource, &checked, None)
+    }
+
     /// Validate a submitted record, including what its foreign keys point to.
     /// `before` is the record being changed.
     async fn checked(

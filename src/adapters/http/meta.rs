@@ -356,6 +356,9 @@ pub(super) async fn meta(
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }
+        if create && r.csv_import_fields().next().is_some() {
+            metadata["importable"] = true.into();
+        }
         if r.comments.is_some() {
             metadata["comments"] = true.into();
         }

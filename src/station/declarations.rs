@@ -97,6 +97,9 @@ impl Station {
                 return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
             }
             resource.check().map_err(found_in)?;
+            resource
+                .check_csv_import(&self.translations[&self.locales[0]])
+                .map_err(found_in)?;
             if resource.comments.is_some() && (self.comments.is_none() || resource.singleton) {
                 return Err(found_in(
                     self.translations[&self.locales[0]].t("comments.invalid_resource", &[]),

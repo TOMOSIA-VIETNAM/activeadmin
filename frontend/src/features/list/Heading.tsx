@@ -21,6 +21,7 @@ type Props = {
   newPage: string;
   onTrash: (shown: boolean) => void;
   onExport: () => void;
+  onImport: () => void;
   /** The menu to choose the columns, if the user may. */
   columnsMenu?: ReactNode;
   /** The menu of saved views, if the app keeps them. */
@@ -33,7 +34,7 @@ type Props = {
 };
 
 /** The title of the list and the buttons beside it. */
-export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
+export default function Heading({ resource, related, parent, headingInPanel, reload, loading, trashed, canAdd, newPage, onTrash, onExport, onImport, columnsMenu, viewsMenu, relatedAction, layoutMenu, onDone, onError }: Props) {
   return (
     <>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -53,7 +54,7 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
       <div className={`flex flex-wrap gap-2 ${headingInPanel ? 'ms-auto' : ''}`}>
         <PageToolbar
           controls={related ? undefined : resource.index_controls}
-          defaults={['reload', 'editor', 'trash', 'views', 'layouts', 'columns', 'export', 'actions', 'related', 'create']}
+          defaults={['reload', 'editor', 'trash', 'views', 'layouts', 'columns', 'export', 'import', 'actions', 'related', 'create']}
           buttons={{
             reload: reload && (
               <button type="button" className="btn" onClick={reload} disabled={loading}>
@@ -74,6 +75,9 @@ export default function Heading({ resource, related, parent, headingInPanel, rel
               <button type="button" className="btn" onClick={onExport}>
                 <Icon name="download" />{t('actions.export')}
               </button>
+            ),
+            import: !related && !trashed && resource.importable && (
+              <button type="button" className="btn" onClick={onImport}>{t('csv_import.title')}</button>
             ),
             actions: !trashed && (
               <Actions resource={resource} parent={parent} standalone view="index"

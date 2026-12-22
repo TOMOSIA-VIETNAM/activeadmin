@@ -206,6 +206,24 @@ the host. Station follows the separate-storage approach for audit events
 and comments, then combines them on the detail page. Reactions, mentions,
 notifications and subscriptions are outside the initial scope.
 
+## CSV import decision
+
+Station ships opt-in [CSV import](lists.md#import-records-from-csv) on resource
+lists. Users map columns, review sample data and validation errors, then
+confirm creation. The confirmation is single use and tied to the previewed
+file, mapping, user, resource and tenant.
+
+[Avo's assistant](https://docs.avohq.io/4.0/ai-what-you-can-ask.html) proposes
+a mapping and asks for confirmation before creating rows.
+[Filament](https://github.com/filamentphp/filament) (MIT) uses declarative
+import columns and queues imports with per-row failure reports.
+[django-import-export](https://github.com/django-import-export/django-import-export)
+(BSD-2-Clause) supports a dry-run confirmation workflow and optional whole-job
+transactions. Station uses [rust-csv](https://github.com/BurntSushi/rust-csv)
+(MIT or Unlicense) for file parsing and the existing record writer for saves.
+The initial scope uses a bounded synchronous import with per-row outcomes.
+Upsert and templates are tracked in [issue #237](https://github.com/tungnt1203/station-admin/issues/237).
+
 ## Where station differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would

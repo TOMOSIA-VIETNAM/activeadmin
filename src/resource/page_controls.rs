@@ -57,6 +57,7 @@ impl PageControls {
     button!(actions, "Offer the remaining eligible custom actions.");
     button!(create, "Create a record.");
     button!(export, "Export the current list.");
+    button!(import, "Import records from CSV.");
     button!(trash, "Switch between live and trashed records.");
     button!(views, "Show the saved views menu.");
     button!(columns, "Show the column chooser.");
@@ -136,7 +137,8 @@ impl PageControls {
                 "actions",
             ],
             "index" => &[
-                "create", "export", "trash", "views", "columns", "layouts", "actions", "editor",
+                "create", "export", "import", "trash", "views", "columns", "layouts", "actions",
+                "editor",
             ],
             _ => &["save", "cancel", "publish", "save_another"],
         };
