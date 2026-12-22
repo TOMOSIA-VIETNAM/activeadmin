@@ -143,10 +143,12 @@ export type Field = {
   as_html?: boolean;
   default: unknown;
   width?: 'full' | 'two_thirds' | 'half' | 'third';
-  /** The label goes above the field. */
+  /** The label goes above the field; `false` keeps it beside, whatever its neighbours do. */
   stacked?: boolean;
   /** Index into the resource's sections. */
   section: number | null;
+  /** Index into the resource's field cards. */
+  card?: number;
   /** Drawn by the app's own script, registered under this name. */
   component: string | null;
   /** For a `status` field: the state each value stands for. */
@@ -276,8 +278,12 @@ export type Resource = {
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
-  sections: ({ label: string; tab: boolean; side: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
+  sections: ({ label: string; tab: boolean; side: boolean; start?: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
   section_nav?: boolean;
+  /** The titles of cards that fields sit in, inside a section. */
+  field_cards?: ({ label: string; description: string | null } | null)[];
+  /** How many sections go above the page's heading. */
+  header_after?: number;
   has_many: HasMany[];
   has_one?: HasMany[];
   after_create?: SaveDestination | null;

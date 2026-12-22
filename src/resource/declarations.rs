@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::{Field, Kind, Resource, View, MAX_PER_PAGE, MAX_SORT};
+use super::{Field, Kind, Resource, View, Width, MAX_PER_PAGE, MAX_SORT};
 
 impl Resource {
     /// Why this resource can't be mounted, if it can't.
@@ -492,11 +492,43 @@ impl Resource {
                 field.key
             ));
         }
+        if let Some(field) = self.fields.iter().find(|f| {
+            f.look.stacked == Some(false)
+                && (side(f) || f.look.width.is_some_and(|width| width != Width::Full))
+        }) {
+            return Err(format!(
+                "field `{}` has no room for `label_beside`: it needs a whole \
+                 row, outside the sidebar",
+                field.key
+            ));
+        }
+        if let Some(index) = (0..self.field_cards.len())
+            .find(|index| !self.fields.iter().any(|f| f.card == Some(*index)))
+        {
+            return Err(format!(
+                "field card `{}` needs at least one field",
+                self.field_cards[index].label
+            ));
+        }
+        if self.headers.len() > 1 {
+            return Err("has more than one `page_header`".to_string());
+        }
+        if self
+            .headers
+            .iter()
+            .any(|&at| at == 0 || self.sections[..at].iter().any(|s| s.tab || s.side))
+        {
+            return Err(
+                "`page_header` goes after at least one panel or field card, and before \
+                 the tabs and the sidebar"
+                    .to_string(),
+            );
+        }
         if self.section_nav
             && self
                 .sections
                 .iter()
-                .any(|s| !s.side && s.label.trim().is_empty())
+                .any(|s| !s.side && !s.card && s.label.trim().is_empty())
         {
             return Err("section navigation needs a label on each panel and tab".to_string());
         }
@@ -504,7 +536,7 @@ impl Resource {
         if let Some(section) = self
             .sections
             .iter()
-            .filter(|s| !s.side)
+            .filter(|s| !s.side && !s.card)
             .find(|s| !sections.insert(&s.label))
         {
             return Err(format!("panel or tab `{}` is added twice", section.label));

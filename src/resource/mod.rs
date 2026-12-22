@@ -71,7 +71,7 @@ pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
-pub use section::{Panel, Tab};
+pub use section::{FieldCard, Panel, Sidebar, Tab};
 
 /// One admin page over a table or custom source. Records have an integer or
 /// UUID `id`. Several resources may share a table.
@@ -100,6 +100,9 @@ pub struct Resource {
     discover: Option<Discover>,
     pub(crate) sections: Vec<section::Section>,
     pub(crate) section_nav: bool,
+    pub(crate) field_cards: Vec<section::CardFace>,
+    /// How many sections come before the page's heading, for each time it's placed.
+    pub(crate) headers: Vec<usize>,
     pub(crate) has_many: Vec<HasMany>,
     pub(crate) has_one: Vec<HasMany>,
     /// The association [`Resource::authorize_association`] applies to.
@@ -285,6 +288,8 @@ impl Resource {
             discover: None,
             sections: Vec::new(),
             section_nav: false,
+            field_cards: Vec::new(),
+            headers: Vec::new(),
             has_many: Vec::new(),
             has_one: Vec::new(),
             last_relation: None,

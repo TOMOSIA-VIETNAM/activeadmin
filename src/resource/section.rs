@@ -1,13 +1,17 @@
 //! Grouping a record's fields on its page and form.
 
-use std::{future::Future, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashSet},
+    future::Future,
+    sync::Arc,
+};
 
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::{
     access::{Gate, When},
-    Field, Resource,
+    Field, Kind, Resource, Width,
 };
 use crate::Context;
 
@@ -28,9 +32,12 @@ pub(crate) struct Section {
     pub label: String,
     /// Behind a tab, rather than always shown.
     pub tab: bool,
-    /// Beside the other fields, in a narrow column of its own. It has no
-    /// label.
+    /// Beside the other fields, in a narrow column of its own.
     pub side: bool,
+    /// The sidebar goes before the other fields rather than after them.
+    pub start: bool,
+    /// A card on its own among the panels, whose title is the card's.
+    pub card: bool,
     pub key: Option<String>,
     pub description: Option<String>,
     pub loading: Loading,
@@ -47,6 +54,8 @@ impl Section {
             label: label.to_owned(),
             tab,
             side,
+            start: false,
+            card: false,
             configured,
             key: None,
             description: None,
@@ -67,17 +76,82 @@ impl Section {
     }
 }
 
+/// The title and description at the top of a [`FieldCard`].
+#[derive(Clone)]
+pub(crate) struct CardFace {
+    pub label: String,
+    pub description: Option<String>,
+}
+
+/// Fields in a card of their own: among the panels with
+/// [`Resource::field_card`], or inside a panel, a tab or the sidebar.
+pub struct FieldCard {
+    face: CardFace,
+    fields: Vec<Field>,
+}
+
+impl FieldCard {
+    /// The title is optional: pass `""` for none.
+    pub fn new(label: &str) -> Self {
+        Self {
+            face: CardFace {
+                label: label.to_owned(),
+                description: None,
+            },
+            fields: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn description(mut self, description: &str) -> Self {
+        self.face.description = Some(description.to_owned());
+        self
+    }
+
+    #[must_use]
+    pub fn fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.fields.extend(fields);
+        self
+    }
+}
+
+/// What a group holds. A field's `card` counts from the group's first card
+/// until the group is added to a resource.
+#[derive(Default)]
+struct Content {
+    fields: Vec<Field>,
+    cards: Vec<CardFace>,
+}
+
+impl Content {
+    fn of(fields: impl IntoIterator<Item = Field>) -> Self {
+        Self {
+            fields: fields.into_iter().collect(),
+            cards: Vec::new(),
+        }
+    }
+
+    fn card(&mut self, card: FieldCard) {
+        let index = self.cards.len();
+        self.cards.push(card.face);
+        self.fields.extend(card.fields.into_iter().map(|mut field| {
+            field.card = Some(index);
+            field
+        }));
+    }
+}
+
 /// A resource tab with its own content and display options.
 pub struct Tab {
     section: Section,
-    fields: Vec<Field>,
+    content: Content,
 }
 
 impl Tab {
     pub fn new(label: &str) -> Self {
         Self {
             section: Section::new(label, true, false, true),
-            fields: Vec::new(),
+            content: Content::default(),
         }
     }
 
@@ -135,7 +209,14 @@ impl Tab {
 
     #[must_use]
     pub fn fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.fields.extend(fields);
+        self.content.fields.extend(fields);
+        self
+    }
+
+    /// Add a card of fields inside this tab, after those already in it.
+    #[must_use]
+    pub fn card(mut self, card: FieldCard) -> Self {
+        self.content.card(card);
         self
     }
 }
@@ -143,14 +224,14 @@ impl Tab {
 /// A resource panel with a heading and optional description.
 pub struct Panel {
     section: Section,
-    fields: Vec<Field>,
+    content: Content,
 }
 
 impl Panel {
     pub fn new(label: &str) -> Self {
         Self {
             section: Section::new(label, false, false, true),
-            fields: Vec::new(),
+            content: Content::default(),
         }
     }
 
@@ -180,7 +261,63 @@ impl Panel {
 
     #[must_use]
     pub fn fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.fields.extend(fields);
+        self.content.fields.extend(fields);
+        self
+    }
+
+    /// Add a card of fields inside this panel, after those already in it.
+    #[must_use]
+    pub fn card(mut self, card: FieldCard) -> Self {
+        self.content.card(card);
+        self
+    }
+}
+
+/// The narrow column beside a record's other fields, with display options.
+pub struct Sidebar {
+    section: Section,
+    content: Content,
+}
+
+impl Default for Sidebar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sidebar {
+    pub fn new() -> Self {
+        Self {
+            section: Section::new("", false, true, false),
+            content: Content::default(),
+        }
+    }
+
+    /// A heading above the column.
+    #[must_use]
+    pub fn title(mut self, title: &str) -> Self {
+        self.section.label = title.to_owned();
+        self
+    }
+
+    /// Put the column before the other fields, instead of after them. That is
+    /// the left in a left-to-right language, and the top on a narrow screen.
+    #[must_use]
+    pub fn start(mut self) -> Self {
+        self.section.start = true;
+        self
+    }
+
+    #[must_use]
+    pub fn fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.content.fields.extend(fields);
+        self
+    }
+
+    /// Add a card of fields inside this sidebar, after those already in it.
+    #[must_use]
+    pub fn card(mut self, card: FieldCard) -> Self {
+        self.content.card(card);
         self
     }
 }
@@ -202,7 +339,10 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn panel(self, label: &str, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.section(Section::new(label, false, false, false), fields)
+        self.section(
+            Section::new(label, false, false, false),
+            Content::of(fields),
+        )
     }
 
     /// Add fields behind a tab. All of a resource's tabs share one tab bar,
@@ -214,41 +354,122 @@ impl Resource {
     /// ```
     #[must_use]
     pub fn tab(self, label: &str, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.section(Section::new(label, true, false, false), fields)
+        self.section(Section::new(label, true, false, false), Content::of(fields))
     }
 
     /// Add a tab with display options.
     #[must_use]
     pub fn tab_with(self, tab: Tab) -> Self {
-        self.section(tab.section, tab.fields)
+        self.section(tab.section, tab.content)
     }
 
     /// Add a panel with display options.
     #[must_use]
     pub fn panel_with(self, panel: Panel) -> Self {
-        self.section(panel.section, panel.fields)
+        self.section(panel.section, panel.content)
     }
 
     /// Add fields in a narrow column beside the others, such as the ones that
     /// say where a record stands rather than what it is. A resource has one
     /// sidebar, and its fields take the whole column, so they can't have a
-    /// [`width`](Field::width).
+    /// [`width`](Field::width). [`sidebar_with`](Self::sidebar_with) has more options.
     ///
     /// ```ignore
     /// .sidebar([Field::select("status", &[("draft", "Draft")]), Field::datetime("created_at")])
     /// ```
     #[must_use]
     pub fn sidebar(self, fields: impl IntoIterator<Item = Field>) -> Self {
-        self.section(Section::new("", false, true, false), fields)
+        self.sidebar_with(Sidebar::new().fields(fields))
     }
 
-    fn section(mut self, section: Section, fields: impl IntoIterator<Item = Field>) -> Self {
+    /// Add the sidebar with a title, a side or cards of its own.
+    ///
+    /// ```ignore
+    /// .sidebar_with(Sidebar::new().title("Publishing").start().fields([Field::datetime("created_at")]))
+    /// ```
+    #[must_use]
+    pub fn sidebar_with(self, sidebar: Sidebar) -> Self {
+        self.section(sidebar.section, sidebar.content)
+    }
+
+    /// Add a card of fields among the panels, lighter than a
+    /// [`panel`](Resource::panel): its title is inside the card, or left out.
+    ///
+    /// ```ignore
+    /// .field_card(FieldCard::new("Address").fields([Field::text("city"), Field::text("street")]))
+    /// ```
+    #[must_use]
+    pub fn field_card(self, card: FieldCard) -> Self {
+        let mut section = Section::new("", false, false, false);
+        section.card = true;
+        let mut content = Content::default();
+        content.card(card);
+        self.section(section, content)
+    }
+
+    /// Put the page's heading and buttons below the panels and cards declared
+    /// so far, instead of at the top of the record page and form.
+    ///
+    /// ```ignore
+    /// .field_card(FieldCard::new("").fields([Field::select("status", &[("draft", "Draft")])]))
+    /// .page_header()
+    /// .panel("Pricing", [Field::number("price")])
+    /// ```
+    #[must_use]
+    pub fn page_header(mut self) -> Self {
+        self.headers.push(self.sections.len());
+        self
+    }
+
+    fn section(mut self, section: Section, content: Content) -> Self {
         let index = self.sections.len();
+        let cards = self.field_cards.len();
         self.sections.push(section);
-        fields.into_iter().fold(self, |resource, mut field| {
-            field.section = Some(index);
-            resource.field(field)
-        })
+        self.field_cards.extend(content.cards);
+        content
+            .fields
+            .into_iter()
+            .fold(self, |resource, mut field| {
+                field.section = Some(index);
+                field.card = field.card.map(|card| card + cards);
+                resource.field(field)
+            })
+    }
+
+    /// The fields that share a row without filling it, on the record page or
+    /// in the form.
+    pub(crate) fn unfilled_rows(&self) -> Vec<Vec<&str>> {
+        let mut unfilled = Vec::new();
+        for on_page in [|f: &Field| f.on_show, |f: &Field| f.on_form] {
+            let places: BTreeSet<_> = self.fields.iter().map(|f| (f.section, f.card)).collect();
+            for place in places {
+                let mut row = Vec::new();
+                let mut used = 0;
+                for field in self.fields.iter().filter(|f| {
+                    (f.section, f.card) == place
+                        && on_page(f)
+                        && f.kind != Kind::Hidden
+                        && !f.association_table
+                }) {
+                    // A heading takes a row, as a field without a width does.
+                    let width = field.look.width.unwrap_or(Width::Full).sixths();
+                    if used + width > 6 {
+                        unfilled.push(std::mem::take(&mut row));
+                        used = 0;
+                    }
+                    row.push(field.key.as_str());
+                    used += width;
+                    if used == 6 {
+                        row.clear();
+                        used = 0;
+                    }
+                }
+                unfilled.push(row);
+            }
+        }
+        let mut seen = HashSet::new();
+        unfilled.retain(|row| !row.is_empty() && seen.insert(row.clone()));
+        unfilled
     }
 
     /// User visibility is resolved first. Record predicates affect the layout
@@ -274,5 +495,46 @@ impl Resource {
             }
         }
         status
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod people {
+        use sea_orm::entity::prelude::*;
+        use serde::{Deserialize, Serialize};
+
+        #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+        #[sea_orm(table_name = "people")]
+        pub struct Model {
+            #[sea_orm(primary_key)]
+            pub id: i64,
+        }
+
+        #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+        pub enum Relation {}
+
+        impl ActiveModelBehavior for ActiveModel {}
+    }
+
+    fn half(key: &str) -> Field {
+        Field::text(key).width(Width::Half)
+    }
+
+    #[test]
+    fn finds_the_rows_whose_widths_leave_a_gap() {
+        let resource = Resource::new::<people::Entity, people::ActiveModel>("people", "People")
+            .field(half("first"))
+            .field(half("last"))
+            .field(Field::text("nick").width(Width::TwoThirds))
+            .field(Field::text("bio"))
+            .panel("Work", [half("job"), half("team").hide_on_form()])
+            .field_card(FieldCard::new("").fields([Field::text("a").width(Width::Third)]));
+        assert_eq!(
+            resource.unfilled_rows(),
+            [vec!["nick"], vec!["a"], vec!["job"]]
+        );
     }
 }

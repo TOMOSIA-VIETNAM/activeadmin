@@ -42,8 +42,8 @@ pub(crate) struct Look {
     pub(crate) list: Items,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) width: Option<Width>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) stacked: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) stacked: Option<bool>,
     /// Set by [`Field::progress`] and its neighbours.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bar: Option<Bar>,
