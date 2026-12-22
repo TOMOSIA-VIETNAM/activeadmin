@@ -404,6 +404,9 @@ pub(super) async fn meta(
         if r.calendar_fields().is_some() {
             metadata["calendar"] = true.into();
         }
+        if let Some(field) = r.timeline_field() {
+            metadata["timeline"] = json!({ "field": field.key, "kind": field.kind });
+        }
         if let Some(field) = r.kanban_field() {
             metadata["kanban"] = json!({
                 "field": field.key,

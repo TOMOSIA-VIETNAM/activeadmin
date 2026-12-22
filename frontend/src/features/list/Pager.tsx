@@ -4,6 +4,7 @@ import { t } from '../../lib/i18n';
 
 type Props = {
   resource: Resource;
+  infinite?: boolean;
   data: Page;
   /** A page asked for is still on its way. */
   loadingMore?: boolean;
@@ -13,9 +14,8 @@ type Props = {
 };
 
 /** The count of rows under the table, the page size and the way to the next page. */
-export default function Pager({ resource, data, loadingMore, perPage, onPerPage, onPage }: Props) {
+export default function Pager({ resource, data, infinite = !!resource.infinite_scroll, loadingMore, perPage, onPerPage, onPage }: Props) {
   const end = useRef<HTMLDivElement>(null);
-  const infinite = !!resource.infinite_scroll;
   const wanted = infinite && data.more && !loadingMore;
   // Reaching the end of the table asks for the next page; the button is for when it can't.
   useEffect(() => {

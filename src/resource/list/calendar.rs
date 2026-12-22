@@ -33,12 +33,12 @@ impl Resource {
         }
         let invalid = |key: &str| messages.t("calendar_view.invalid_field", &[("field", key)]);
         let start = self
-            .calendar_field(&calendar.start)
+            .stored_list_date(&calendar.start)
             .ok_or_else(|| invalid(&calendar.start))?;
         if let Some(key) = &calendar.end {
             if key == &calendar.start
                 || !self
-                    .calendar_field(key)
+                    .stored_list_date(key)
                     .is_some_and(|end| end.kind == start.kind)
             {
                 return Err(invalid(key));
@@ -47,7 +47,7 @@ impl Resource {
         Ok(())
     }
 
-    fn calendar_field(&self, key: &str) -> Option<&Field> {
+    pub(super) fn stored_list_date(&self, key: &str) -> Option<&Field> {
         self.fields.iter().find(|field| {
             field.key == key
                 && field.on_index
@@ -73,9 +73,9 @@ impl Resource {
     /// Available only when the reader may see both configured fields.
     pub(crate) fn calendar_fields(&self) -> Option<(&Field, Option<&Field>)> {
         let calendar = self.calendar.as_ref()?;
-        let start = self.calendar_field(&calendar.start)?;
+        let start = self.stored_list_date(&calendar.start)?;
         let end = match &calendar.end {
-            Some(key) => Some(self.calendar_field(key)?),
+            Some(key) => Some(self.stored_list_date(key)?),
             None => None,
         };
         Some((start, end))

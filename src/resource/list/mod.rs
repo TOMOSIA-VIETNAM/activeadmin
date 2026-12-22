@@ -24,6 +24,7 @@ mod search;
 
 pub(super) use search::SearchWith;
 mod summary;
+mod timeline;
 mod user_columns;
 
 pub use custom_filter::CustomFilter;

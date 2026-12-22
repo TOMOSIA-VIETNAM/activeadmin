@@ -639,6 +639,11 @@ calendar:
   next: "Next month"
   clear: "Clear date"
 
+timeline_view:
+  title: Timeline
+  undated: No date
+  invalid_resource: "`timeline` needs a table-backed resource with an index and cannot share its key with a custom view."
+  invalid_field: "`timeline` needs an index date or datetime column without conditional visibility or custom sorting: %{field}."
 calendar_view:
   title: "Calendar"
   previous: "Previous"
