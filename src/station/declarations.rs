@@ -90,6 +90,12 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        self.check_webhooks()?;
+        if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
+            return Err(Error::Message(
+                "admin `webhook` needs `Station::mount`, in a Loco app".into(),
+            ));
+        }
         if let Some(repo) = &self.comments {
             Self::check_table(&crate::comments::TABLE, &**repo)?;
             if !repo
@@ -708,6 +714,26 @@ impl Station {
             Some(views) => Self::check_table(&crate::views::TABLE, &**views),
             None => Ok(()),
         }
+    }
+
+    pub(crate) fn check_webhooks(&self) -> Result<()> {
+        if let Some(wrong) = crate::webhooks::wrong(&self.webhooks, self.webhook_retries) {
+            return Err(Error::Message(format!("admin station: {wrong}")));
+        }
+        let Some(deliveries) = &self.webhook_deliveries else {
+            for (set, what) in [
+                (!self.webhooks.is_empty(), "webhook"),
+                (self.declares_webhook_log(), "webhook_log"),
+            ] {
+                if set {
+                    return Err(Error::Message(format!(
+                        "admin `{what}` needs `Station::webhook_deliveries`"
+                    )));
+                }
+            }
+            return Ok(());
+        };
+        Self::check_table(&crate::webhooks::TABLE, &**deliveries)
     }
 
     /// The recent-actions card needs history, and a UUID id needs room in it.

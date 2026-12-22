@@ -38,7 +38,12 @@ async fn related_creation_uses_the_normal_writer_and_reloads_the_parent_list() {
             .unwrap(),
     };
     for (pid, locale, title, allowed) in [
-        ("admin", "en", "New record in %{resource} for %{parent}", true),
+        (
+            "admin",
+            "en",
+            "New record in %{resource} for %{parent}",
+            true,
+        ),
         ("staff", "vi", "Tạo %{resource} cho %{parent}", false),
     ] {
         let (_, meta) = app

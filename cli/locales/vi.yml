@@ -613,6 +613,14 @@ audit:
     restore: "Khôi phục"
     force_delete: "Xoá vĩnh viễn"
     revert: "Hoàn tác"
+webhooks:
+  title: "Lịch sử gửi webhook"
+  empty: "Chưa có lần gửi nào. Các lần gửi webhook sẽ hiển thị tại đây."
+  delivered: "Thành công"
+  failed: "Thất bại"
+  attempt: "Lần gửi %{number}"
+  response: "Phản hồi"
+  more: "Xem các lần gửi cũ hơn"
 editor:
   attachFiles: Chèn ảnh
   tooBig: Ảnh phải nhỏ hơn 10 MB

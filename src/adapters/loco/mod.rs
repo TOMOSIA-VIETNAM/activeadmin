@@ -7,6 +7,7 @@
 
 #[cfg(feature = "testing")]
 pub mod testing;
+mod webhooks;
 
 use std::{path::Path, sync::Arc, time::Duration};
 
@@ -197,6 +198,7 @@ impl Station {
         if self.signing_key.is_none() {
             self.signing_key = signing_key(ctx);
         }
+        self.webhook_sender = webhooks::sender(&self, ctx)?;
         Ok(self.mount_with(router, Context::from(ctx))?)
     }
 }

@@ -1,6 +1,6 @@
 import { apiPath } from '../lib/panelPath';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
@@ -11,6 +11,7 @@ import CustomPage from '../pages/CustomPage';
 import Mfa from '../pages/Mfa';
 import StatusPage from '../pages/StatusPage';
 import Roles from '../pages/Roles';
+import Skeleton from '../components/Skeleton';
 import Dashboard from '../features/dashboard/Dashboard';
 import { NotFoundPage } from '../pages/ErrorPage';
 import Form from '../features/record/Form';
@@ -37,6 +38,8 @@ import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import { setAppearance } from '../lib/appearance';
+
+const WebhookLog = lazy(() => import('../features/record/WebhookLog'));
 
 const CONTAINER_WIDTH = {
   sm: 'max-w-[56rem]',
@@ -205,6 +208,7 @@ export default function App() {
     if (at.page === 'status') return <StatusPage onError={onError} />;
     if (at.page === 'roles') return <Roles onError={onError} />;
     if (at.page === 'history') return <><Crumbs current={t('audit.title')} /><AuditLog resources={meta.resources} onError={onError} /></>;
+    if (at.page === 'webhooks') return <><Crumbs current={t('webhooks.title')} /><Suspense fallback={<div className="card p-4"><Skeleton lines={6} /></div>}><WebhookLog resources={meta.resources} onError={onError} /></Suspense></>;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} pages={meta.pages} query={path.query} onError={onError} />;
@@ -225,7 +229,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : at.page === 'webhooks' ? href('_webhooks') : resource ? href(resource.name) : '';
 
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>

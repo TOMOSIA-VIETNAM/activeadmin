@@ -234,6 +234,8 @@ impl<'a> Actor<'a> {
         transaction.commit().await?;
         self.note(&pivot.owner, pivot.owner_id, "update", None)
             .await;
+        let whole = self.whole(&pivot.owner)?;
+        self.announce_stored(whole, pivot.owner_id, "update").await;
         Ok(())
     }
 }

@@ -12,7 +12,7 @@ use super::{
     error::Error,
     history::{action_label, hide_unseen_links, readable},
 };
-use crate::adapters::http::request_context::RequestState;
+use crate::adapters::http::{request_context::RequestState, StationState};
 use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
 
 const SHOWN: usize = 25;
@@ -32,10 +32,83 @@ pub(super) struct Asking {
 }
 
 /// A resource the viewer can read, as they have it.
-struct Readable {
-    resource: Resource,
+pub(super) struct Readable {
+    pub(super) resource: Resource,
     rows: Rows,
     may_edit: bool,
+}
+
+impl Readable {
+    /// `resource` as the viewer may read it, unless they may not at all or no
+    /// record of it is within their reach.
+    pub(super) async fn of(
+        admin: &Admin,
+        state: &StationState,
+        resource: &Resource,
+    ) -> Option<Self> {
+        if !admin.may(state, resource, Action::Read).await {
+            return None;
+        }
+        let may_edit = admin.may(state, resource, Action::Update).await;
+        let theirs = resource.for_user(&state.ctx, &admin.pid).await.into_owned();
+        let rows = admin.rows(state, &theirs).await;
+        (!matches!(rows, Rows::None)).then_some(Self {
+            resource: theirs,
+            rows,
+            may_edit,
+        })
+    }
+}
+
+/// Which of the records `ids` the viewer may read about: for each, the first of
+/// `candidates` that lets them, and whether it is still there.
+pub(super) async fn visible_records<'r>(
+    admin: &Admin,
+    state: &StationState,
+    candidates: &'r [Readable],
+    mut ids: Vec<Id>,
+) -> Result<HashMap<Id, (&'r Readable, bool)>, Error> {
+    ids.sort_unstable();
+    ids.dedup();
+    let db = &state.ctx.db;
+    let mut found = HashMap::new();
+    for readable in candidates {
+        let resource = &readable.resource;
+        let wanted: Vec<Id> = ids
+            .iter()
+            .copied()
+            .filter(|id| resource.takes(*id))
+            .filter(|id| !found.contains_key(id))
+            .collect();
+        if wanted.is_empty() {
+            continue;
+        }
+        let rows = resource
+            .repo
+            .pick(db, Some(wanted.clone()), 0, &readable.rows)
+            .await?;
+        let mut present = HashSet::new();
+        for row in rows {
+            let Some(id) = Id::from_json(&row["id"]) else {
+                continue;
+            };
+            present.insert(id);
+            if resource
+                .allows_record(&state.ctx, &admin.pid, Action::Read, &row)
+                .await
+            {
+                found.insert(id, (readable, !resource.trashed(&row)));
+            }
+        }
+        // A record that is gone has no row to check the rules on, so only
+        // someone no rule narrows gets to read about it.
+        if matches!(readable.rows, Rows::All) && !resource.has_record_rule() {
+            for id in wanted.into_iter().filter(|id| !present.contains(id)) {
+                found.insert(id, (readable, false));
+            }
+        }
+    }
+    Ok(found)
 }
 
 fn filled(value: Option<String>) -> Option<String> {
@@ -67,18 +140,11 @@ pub(super) async fn show(
         if chosen.as_ref().is_some_and(|name| name != &resource.name) {
             continue;
         }
-        let may_edit = admin.may(&state, resource, Action::Update).await;
-        let theirs = resource.for_user(&state.ctx, &admin.pid).await.into_owned();
-        let rows = admin.rows(&state, &theirs).await;
-        if !matches!(rows, Rows::None) {
+        if let Some(readable) = Readable::of(&admin, &state, resource).await {
             tables
-                .entry(theirs.repo.table())
+                .entry(readable.resource.repo.table())
                 .or_default()
-                .push(Readable {
-                    resource: theirs,
-                    rows,
-                    may_edit,
-                });
+                .push(readable);
         }
     }
 
@@ -106,48 +172,11 @@ pub(super) async fn show(
                 subjects.entry(table).or_default().push(id);
             }
         }
-        // For each record: the first resource that lets the viewer read it,
-        // and whether it is still there.
         let mut found: HashMap<(String, Id), (&Readable, bool)> = HashMap::new();
-        for (table, mut ids) in subjects {
-            ids.sort_unstable();
-            ids.dedup();
-            for readable in tables.get(table).into_iter().flatten() {
-                let resource = &readable.resource;
-                let wanted: Vec<Id> = ids
-                    .iter()
-                    .copied()
-                    .filter(|id| resource.takes(*id))
-                    .filter(|id| !found.contains_key(&(table.to_string(), *id)))
-                    .collect();
-                if wanted.is_empty() {
-                    continue;
-                }
-                let rows = resource
-                    .repo
-                    .pick(db, Some(wanted.clone()), 0, &readable.rows)
-                    .await?;
-                let mut present = HashSet::new();
-                for row in rows {
-                    let Some(id) = Id::from_json(&row["id"]) else {
-                        continue;
-                    };
-                    present.insert(id);
-                    if resource
-                        .allows_record(&state.ctx, &admin.pid, Action::Read, &row)
-                        .await
-                    {
-                        let live = !resource.trashed(&row);
-                        found.insert((table.to_string(), id), (readable, live));
-                    }
-                }
-                // A record that is gone has no row to check the rules on, so
-                // only someone no rule narrows gets to read about it.
-                if matches!(readable.rows, Rows::All) && !resource.has_record_rule() {
-                    for id in wanted.into_iter().filter(|id| !present.contains(id)) {
-                        found.insert((table.to_string(), id), (readable, false));
-                    }
-                }
+        for (table, ids) in subjects {
+            let candidates = tables.get(table).map_or(&[][..], Vec::as_slice);
+            for (id, seen) in visible_records(&admin, &state, candidates, ids).await? {
+                found.insert((table.to_string(), id), seen);
             }
         }
         let names = history::names(&state.ctx, state.station.user_name.as_ref(), &events).await;

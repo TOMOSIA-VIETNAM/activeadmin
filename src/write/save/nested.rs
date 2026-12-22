@@ -355,6 +355,7 @@ impl<'a> Actor<'a> {
                 Change::Delete(plan) => {
                     if plan.resource.trash.is_some() {
                         self.note(plan.resource, plan.id, "delete", None).await;
+                        self.announce(plan.resource, plan.id, "delete", &plan.before);
                         plan.resource
                             .deleted(self.ctx, self.pid, &plan.before)
                             .await;

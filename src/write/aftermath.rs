@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 
 use super::Actor;
-use crate::{history, Id, Resource};
+use crate::{history, resource::relations, webhooks, Id, Resource, Rows};
 
 impl Actor<'_> {
     /// Note that they did `action` to a record, if the app keeps a history.
@@ -31,6 +31,47 @@ impl Actor<'_> {
         };
         if let Err(error) = history::record(&**repo, &self.ctx.db, event).await {
             tracing::error!(target: "loco_rs::station", %error, "couldn't write to the admin history");
+        }
+    }
+
+    /// Tell the webhooks about a committed change to a record of `resource`,
+    /// which has every field; `action` is as the history words it. Sending
+    /// happens elsewhere: this neither waits nor fails.
+    pub(super) fn announce(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
+        let Some(sender) = &self.station.webhook_sender else {
+            return;
+        };
+        let change = webhooks::Change {
+            resource,
+            id,
+            action,
+            record,
+            tenant: self.tenant,
+        };
+        webhooks::announce(&**sender, &self.station.webhooks, change);
+    }
+
+    /// The same, reading the record as it is stored now.
+    pub(super) async fn announce_stored(&self, resource: &Resource, id: Id, action: &str) {
+        if self.station.webhook_sender.is_none()
+            || !webhooks::listening(&self.station.webhooks, action)
+        {
+            return;
+        }
+        let read = async {
+            let db = &self.ctx.db;
+            let Some(mut row) = resource.repo.find(db, id, &Rows::All).await? else {
+                return Ok(None);
+            };
+            relations::load_links(db, resource, std::slice::from_mut(&mut row)).await?;
+            Ok::<_, sea_orm::DbErr>(Some(row))
+        };
+        match read.await {
+            Ok(Some(row)) => self.announce(resource, id, action, &row),
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(target: "loco_rs::station", %error, "couldn't read a changed record for the webhooks");
+            }
         }
     }
 
