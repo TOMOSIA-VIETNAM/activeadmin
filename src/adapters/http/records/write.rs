@@ -48,6 +48,21 @@ pub(in crate::adapters::http) async fn create(
     ))
 }
 
+/// Check one step of a form before the next, writing nothing. `?record=` is
+/// the record being edited.
+pub(in crate::adapters::http) async fn check_step(
+    admin: Admin,
+    RequestState(state): RequestState,
+    Path((name, step)): Path<(String, usize)>,
+    Query(params): Query<HashMap<String, String>>,
+    Json(input): Input,
+) -> Result<StatusCode, Error> {
+    let record = params.get("record").map(String::as_str);
+    let actor = admin.actor(&state);
+    actor.check_step(&name, step, record, &input).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// `PUT`: the body describes the whole record.
 pub(in crate::adapters::http) async fn replace(
     admin: Admin,

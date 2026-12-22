@@ -102,7 +102,7 @@ pub use resource::{
     CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions, Deletion,
     Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext, FieldCard,
     FileAction, Kind, Language, LocationStorage, Panel, Protocol, Resource, RowControls, Rows,
-    Saved, Saving, Sidebar, Tab, Target, Tone, View, Width,
+    Saved, Saving, Sidebar, Step, Tab, Target, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;

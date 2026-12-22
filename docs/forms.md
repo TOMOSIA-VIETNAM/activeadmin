@@ -16,6 +16,68 @@ overwrite after an edit conflict. Cancel or press Escape to keep editing.
 This setting applies to the resource's forms. API clients and inline edits
 use their existing save behavior.
 
+## Steps
+
+Split a long form into steps that are filled in one at a time:
+
+```rust
+products::resource()
+    .step("Basics", [Field::text("name").required(), Field::textarea("description")])
+    .step("Pricing", [Field::number("price"), Field::number("cost")])
+```
+
+The form shows its steps with **Back** and **Next**. **Next** asks the server to
+check the step, and nothing is written until **Save** on the last one, which
+checks everything again and saves once, with hooks and history as usual. A
+refused save opens the first step with an error. The open step is in the
+address, so the browser's Back and Forward move between steps without losing
+what's typed. On the record's page, each step is a
+[panel](resources.md#panels-and-tabs), and [`section_nav`](resources.md#section-navigation)
+lists them there; the form's own list of steps takes its place.
+
+`step_with` takes a `Step` with the display options of a panel: `key` (for a
+stable address such as `#sm-step-pricing`), `description`, `card`,
+`visible_if` and `visible_when`:
+
+```rust,ignore
+use activeadmin::{Field, Step};
+
+products::resource().step_with(
+    Step::new("Pricing")
+        .key("pricing")
+        .description("Amounts before tax")
+        .visible_if(|_ctx, pid| async move { is_manager(&pid).await })
+        .fields([Field::number("price")]),
+)
+```
+
+A step with nothing for this user to fill in is skipped. `visible_when`, on a
+step or a field, looks at the saved record, so it skips steps only when editing.
+
+- **New and duplicated records** go step by step: later steps open once the
+  ones before have passed, and changing an earlier field means passing its step
+  again. **Save** is on the last step; before it, **⌘S** means **Next**.
+- **Saved records** open any step in any order, and **Save** is on all of them.
+  **Next** still checks the step.
+- **Quick create** and adding a related record show the same steps in the
+  dialog, without changing the address.
+- Records [edited along with this one](relations.md) appear on the last step.
+
+**Next** applies permissions, row rules, field rules, references and
+uniqueness. It runs no hooks, so what `before_save` refuses is said on saving.
+A [`validate`](fields.md#rules-across-fields) rule gets a whole record, so on a new one it runs
+on **Next** only once every field of the later steps has a value, and otherwise
+on saving. A value that's `unique_within` a field of a later step is checked
+when that step is.
+
+`mount` refuses a field on the form that is in no step (tabs, panels, cards and
+the sidebar may hold only what the form doesn't show), a step with nothing to
+show, `page_header` with steps, and a field that `depends_on` one of a later
+step.
+
+Translate step names and descriptions as for panels, under
+`resources.products.sections` and `resources.products.section_descriptions`.
+
 ## Long lists
 
 A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a

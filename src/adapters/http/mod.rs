@@ -159,6 +159,7 @@ pub(crate) fn router(
             get(records::list).post(records::create),
         )
         .route("/resources/{name}/single", get(records::single))
+        .route("/resources/{name}/steps/{step}", post(records::check_step))
         .route(
             "/resources/{name}/views",
             get(views::list).post(views::create),

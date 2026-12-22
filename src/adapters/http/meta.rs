@@ -275,6 +275,9 @@ pub(super) async fn meta(
                 if s.deferred() {
                     section["loading"] = json!(s.loading);
                 }
+                if s.step {
+                    section["step"] = true.into();
+                }
                 if s.start {
                     section["start"] = true.into();
                 }
