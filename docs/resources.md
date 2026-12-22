@@ -250,7 +250,8 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
     .tab("Media", [Field::file("photo")])
 ```
 
-Fields outside any group come first, then panels, then the tabs. Translate their
+Fields outside any group come first, then panels and
+[cards](#cards-and-the-place-of-the-heading), then the tabs. Translate their
 names under `resources.products.sections.Pricing`.
 
 Use `Panel` and `Tab` to add display options:
@@ -298,7 +299,8 @@ share, or revisit that part of the same page. Labels use the current panel
 language.
 
 Use nonblank names for panels and tabs when enabling section navigation.
-Panels with no visible fields and the unnamed sidebar have no menu entry.
+Panels with no visible fields, cards outside a panel and a sidebar without a
+title have no menu entry.
 
 ## Fields side by side, and a sidebar
 
@@ -316,9 +318,66 @@ A field takes a whole row unless it says how much:
   screen every field takes a whole row. It works in panels and tabs too.
 - A field narrower than a row has its label above it, since there's no room
   beside it. `stacked()` does the same for a whole-row field.
+- Widths that don't add up to a row leave the rest of it blank. `mount` logs a
+  warning naming those fields, in case it isn't meant.
 - `sidebar` puts fields in a narrow column beside the others, on a record's
-  page and in its form, with their labels above. It has no heading. A resource
-  has one, and its fields can't have a `width`; `mount` refuses both.
+  page and in its form, with their labels above. A resource has one, and its
+  fields can't have a `width`; `mount` refuses both.
+
+Give the sidebar a title, or put it before the other fields, with
+`sidebar_with`. `start()` is the left in a left-to-right language; on a narrow
+screen the sidebar's fields then come first.
+
+```rust,ignore
+use activeadmin::{Field, Sidebar};
+
+posts::resource()
+    .sidebar_with(Sidebar::new()
+        .title("Publishing")
+        .start()
+        .fields([Field::datetime("published_at")]))
+```
+
+To put every label above its field across the panel, use `stacked_fields` on
+the station. `label_beside` leaves a field out:
+
+```rust,ignore
+Station::new("Shop").stacked_fields()
+
+Field::text("sku").label_beside()
+```
+
+`mount` refuses `label_beside` on a field narrower than a row or in the
+sidebar, where there's no room for it.
+
+### Cards, and the place of the heading
+
+A `FieldCard` sets a few fields apart, more lightly than a panel: its title and
+description are inside the card, and both can be left out. Use it among the
+panels, or inside a panel, a tab or the sidebar:
+
+```rust,ignore
+use activeadmin::{Field, FieldCard, Panel};
+
+orders::resource()
+    .field_card(FieldCard::new("").fields([Field::select("status", STATUSES)]))
+    .page_header()
+    .panel_with(Panel::new("Delivery")
+        .fields([Field::text("carrier")])
+        .card(FieldCard::new("Address")
+            .description("Where it's sent")
+            .fields([Field::text("city"), Field::text("street")])))
+```
+
+`page_header` puts the page's heading and buttons below the panels and cards
+declared before it, on a record's page and in its form. Without it they're at the
+top. It goes after at least one panel or card, and before the tabs and the
+sidebar; fields outside any group stay below it. `mount` refuses anything else,
+and a card with no fields.
+
+Translate a card's title and the sidebar's under
+`resources.products.sections`, and a card's description under
+`resources.products.section_descriptions`, as for a panel.
 
 ## Resource descriptions and public pages
 

@@ -123,6 +123,8 @@ pub struct Station {
     pub(crate) explicit_authorization: bool,
     /// The resources nothing says who may use. Filled in by `mount`.
     pub(crate) unruled: Vec<String>,
+    /// Set by [`Station::stacked_fields`].
+    stacked_fields: bool,
     /// Set by [`Station::audit_log`].
     audit_log: Option<Authorize>,
     /// Set by [`Station::keep_deleted_values`].
@@ -214,6 +216,7 @@ impl Station {
             audit_log: None,
             explicit_authorization: false,
             unruled: Vec::new(),
+            stacked_fields: false,
             keep_deleted_values: false,
             saved_views: None,
             edit_locks: None,
@@ -820,6 +823,34 @@ impl Station {
         self
     }
 
+    /// Put every field's label above it, on record pages and in forms, as
+    /// [`Field::stacked`](crate::Field::stacked) does for one field.
+    /// [`Field::label_beside`](crate::Field::label_beside) leaves one out.
+    #[must_use]
+    pub fn stacked_fields(mut self) -> Self {
+        self.stacked_fields = true;
+        self
+    }
+
+    fn lay_out_fields(&mut self) {
+        for resource in &mut self.resources {
+            // It works, and may be meant, so it's said rather than refused.
+            for row in resource.unfilled_rows() {
+                tracing::warn!(
+                    target: "loco_rs::station",
+                    resource = %resource.name,
+                    fields = %row.join(", "),
+                    "field widths don't add up to a whole row, so the rest of it stays blank"
+                );
+            }
+            if self.stacked_fields {
+                for field in &mut resource.fields {
+                    field.look.stacked.get_or_insert(true);
+                }
+            }
+        }
+    }
+
     /// Note which resources have no rule, and close them if asked to.
     fn find_unruled(&mut self) {
         if self.roles.is_some() {
@@ -1087,6 +1118,7 @@ impl Station {
             api.check(&self).map_err(Error::Message)?;
         }
         self.check_layout()?;
+        self.lay_out_fields();
         self.check_icons()?;
         let base = self.base();
         if base != DEFAULT_PATH {

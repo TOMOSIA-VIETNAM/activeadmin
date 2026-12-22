@@ -31,7 +31,7 @@ import { withoutItemErrors } from '../../fields/values/repeater';
 import FieldGrid from './FieldGrid';
 import HasOnePanels from './HasOnePanels';
 import { rowClass } from './layout';
-import Sections from './Sections';
+import Sections, { PanelsAbove } from './Sections';
 import { follow, go, guard, href } from '../../app/route';
 import { formTrail, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
@@ -459,6 +459,87 @@ export default function Form({ resource, resources, query, id, start, onError, e
     }
   };
 
+  const renderFields = (group: Field[], side?: boolean) => values && (
+    <FieldGrid fields={group} side={side}>
+      {(f, stacked) => (
+        <div className={rowClass(stacked)}>
+          <div className="pt-1.5 text-sm font-medium text-slate-700">
+            {/* A saved password may be left blank. */}
+            <FieldCaption field={f} htmlFor={readOnlyPreview(f) ? undefined : controlId(f.key)} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
+          </div>
+          {/* The record it's being added to is settled. */}
+          <fieldset
+            className="min-w-0 max-w-3xl"
+            disabled={parent !== undefined && given.includes(f)}
+            data-field-autofocus={f.autofocus && !locked.includes(f.key) ? true : undefined}
+          >
+            {readOnlyPreview(f) && saved ? (
+              <Value field={f} row={saved} recordUrl={endpoint(resource, id)} large />
+            ) : locked.includes(f.key) ? (
+              // As it's stored, whatever kind it is: there's nothing to type into.
+              <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
+                <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />
+              </div>
+            ) : f.derivation ? (
+              <DerivedInput
+                field={f}
+                controlId={controlId(f.key)}
+                source={fields.find((parent) => parent.key === f.derivation?.source)}
+                value={values[f.derivation.source]}
+                saved={id ? saved : undefined}
+                url={`${endpoint(resource)}/derive/${encodeURIComponent(f.key)}`}
+                onError={onError}
+              />
+            ) : (
+              <div className={sizeOf(f)}>
+                <AffixButton field={f} busy={pressing === f.key} onPress={() => press(f)}>
+                <Input
+                  field={f}
+                  controlId={controlId(f.key)}
+                  record={values}
+                  value={values[f.key]}
+                  onChange={(v) =>
+                    setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
+                  }
+                  onQuickCreate={embedded && !id ? undefined : (name, choicesUrl, select) => {
+                    const target = resources.find((resource) => resource.name === name && resource.can.create);
+                    if (target) setQuickCreate({ resource: target, field: f.key, choicesUrl, select });
+                  }}
+                  choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
+                  uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
+                  uploadRecord={id}
+                  savedUrl={
+                    source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
+                      ? `${endpoint(resource, source)}/files/${f.key}`
+                      : undefined
+                  }
+                  errors={errors}
+                  onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
+                  onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+                  onError={onError}
+                />
+                </AffixButton>
+              </div>
+            )}
+            <FieldHelp field={f} />
+            {!f.derivation && !locked.includes(f.key) && <NullValueHelp field={f} />}
+            <FieldError message={errors[f.key]} />
+            {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
+          </fieldset>
+        </div>
+      )}
+    </FieldGrid>
+  );
+  const sections = { resource, fields: shown, status: id ? saved?._sections : undefined, linked: !embedded, render: renderFields };
+  const pageTitle = (
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">
+        {resource.color && <><ResourceAccent color={resource.color} />{' '}</>}
+        {heading}
+      </h1>
+      {id && <DiscreetInformation row={saved} />}
+    </div>
+  );
   return (
     <>
       {!embedded && <>
@@ -475,13 +556,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
           current={resource.singleton ? resource.label : t(id ? 'actions.edit' : copy ? 'actions.duplicate' : 'actions.new')}
         />
         <PageTitle text={heading} />
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 wrap-anywhere text-xl font-semibold">
-            {resource.color && <><ResourceAccent color={resource.color} />{' '}</>}
-            {heading}
-          </h1>
-          {id && <DiscreetInformation row={saved} />}
-        </div>
+        {!(values && resource.header_after) && pageTitle}
       </>}
       {quickCreate && (
         <CreateRecordDialog resource={quickCreate.resource} resources={resources} onError={onError}
@@ -502,85 +577,12 @@ export default function Form({ resource, resources, query, id, start, onError, e
           {hiddenInputs.map((field) => (
             <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
           ))}
+          {resource.header_after && <>
+            <PanelsAbove {...sections} />
+            {!embedded && pageTitle}
+          </>}
           {values && <Slots resource={resource} place="form_before_fields" subject={id ? (saved ?? values) : values} />}
-          <Sections
-            resource={resource}
-            fields={shown}
-            errors={errors}
-            status={id ? saved?._sections : undefined}
-            linked={!embedded}
-            render={(group, side) => (
-              <FieldGrid fields={group} side={side}>
-                {(f, stacked) => (
-                  <div className={rowClass(stacked)}>
-                    <div className="pt-1.5 text-sm font-medium text-slate-700">
-                      {/* A saved password may be left blank. */}
-                      <FieldCaption field={f} htmlFor={readOnlyPreview(f) ? undefined : controlId(f.key)} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
-                    </div>
-                    {/* The record it's being added to is settled. */}
-                    <fieldset
-                      className="min-w-0 max-w-3xl"
-                      disabled={parent !== undefined && given.includes(f)}
-                      data-field-autofocus={f.autofocus && !locked.includes(f.key) ? true : undefined}
-                    >
-                      {readOnlyPreview(f) && saved ? (
-                        <Value field={f} row={saved} recordUrl={endpoint(resource, id)} large />
-                      ) : locked.includes(f.key) ? (
-                        // As it's stored, whatever kind it is: there's nothing to type into.
-                        <div className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-500">
-                          <Value field={f} row={saved!} recordUrl={endpoint(resource, id)} large />
-                        </div>
-                      ) : f.derivation ? (
-                        <DerivedInput
-                          field={f}
-                          controlId={controlId(f.key)}
-                          source={fields.find((parent) => parent.key === f.derivation?.source)}
-                          value={values[f.derivation.source]}
-                          saved={id ? saved : undefined}
-                          url={`${endpoint(resource)}/derive/${encodeURIComponent(f.key)}`}
-                          onError={onError}
-                        />
-                      ) : (
-                        <div className={sizeOf(f)}>
-                          <AffixButton field={f} busy={pressing === f.key} onPress={() => press(f)}>
-                          <Input
-                            field={f}
-                            controlId={controlId(f.key)}
-                            record={values}
-                            value={values[f.key]}
-                            onChange={(v) =>
-                              setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
-                            }
-                            onQuickCreate={embedded && !id ? undefined : (name, choicesUrl, select) => {
-                              const target = resources.find((resource) => resource.name === name && resource.can.create);
-                              if (target) setQuickCreate({ resource: target, field: f.key, choicesUrl, select });
-                            }}
-                            choicesUrl={`${endpoint(resource)}/options/${f.key}${id ? `?record=${encodeURIComponent(id)}` : ''}`}
-                            uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
-                            uploadRecord={id}
-                            savedUrl={
-                              source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
-                                ? `${endpoint(resource, source)}/files/${f.key}`
-                                : undefined
-                            }
-                            errors={errors}
-                            onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
-                            onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
-                            onError={onError}
-                          />
-                          </AffixButton>
-                        </div>
-                      )}
-                      <FieldHelp field={f} />
-                      {!f.derivation && !locked.includes(f.key) && <NullValueHelp field={f} />}
-                      <FieldError message={errors[f.key]} />
-                      {changed.includes(f) && <p className="mt-1 text-sm text-amber-700">{t('conflict.field')}</p>}
-                    </fieldset>
-                  </div>
-                )}
-              </FieldGrid>
-            )}
-          />
+          <Sections {...sections} errors={errors} />
           {values && <Slots resource={resource} place="form_after_fields" subject={id ? (saved ?? values) : values} />}
           <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
           {theirs && (

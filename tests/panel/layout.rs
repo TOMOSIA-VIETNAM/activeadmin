@@ -1,6 +1,6 @@
 //! Fields side by side, labels above, and a sidebar.
 
-use activeadmin::{Field, Resource, Station, Width};
+use activeadmin::{Field, FieldCard, Panel, Resource, Sidebar, Station, Tab, Width};
 use axum::Router;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -66,6 +66,86 @@ async fn the_interface_is_told_each_width_and_the_sidebar() {
 }
 
 #[tokio::test]
+async fn cards_the_heading_and_the_sidebar_go_where_they_are_declared() {
+    let ctx = context().await;
+    let resource =
+        gadgets()
+            .field_card(
+                FieldCard::new("Standing")
+                    .description("Where it is now")
+                    .fields([Field::text("status")]),
+            )
+            .page_header()
+            .panel_with(
+                Panel::new("Names")
+                    .fields([Field::text("name")])
+                    .card(FieldCard::new("").fields([Field::text("first")])),
+            )
+            .sidebar_with(Sidebar::new().title("More").start().card(
+                FieldCard::new("Secret title").fields([
+                    Field::text("last").visible_if(|_, pid| async move { pid == "admin" }),
+                ]),
+            ));
+    let app = App {
+        router: station(resource).mount(Router::new(), &ctx).unwrap(),
+    };
+    let meta = app.get("/admin/api/meta").await.1;
+    let resource = &meta["resources"][0];
+    let places: Vec<_> = resource["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| json!([f["key"], f["section"], f["card"]]))
+        .collect();
+    assert_eq!(
+        json!(places),
+        json!([
+            ["status", 0, 0],
+            ["name", 1, null],
+            ["first", 1, 1],
+            ["last", 2, 2]
+        ])
+    );
+    assert_eq!(resource["header_after"], 1);
+    assert_eq!(
+        resource["sections"][2],
+        json!({ "label": "More", "tab": false, "side": true, "start": true })
+    );
+    assert_eq!(
+        resource["field_cards"],
+        json!([
+            { "label": "Standing", "description": "Where it is now" },
+            { "label": "", "description": null },
+            { "label": "Secret title", "description": null },
+        ])
+    );
+    let (_, meta) = app.staff("GET", "/admin/api/meta", None).await;
+    assert_eq!(
+        meta["resources"][0]["field_cards"][2],
+        serde_json::Value::Null,
+        "a card's title goes with its fields"
+    );
+}
+
+#[tokio::test]
+async fn labels_go_above_across_the_app_but_for_fields_that_say_otherwise() {
+    let ctx = context().await;
+    let resource = gadgets()
+        .field(Field::text("name"))
+        .field(Field::text("first").label_beside());
+    let app = App {
+        router: station(resource)
+            .stacked_fields()
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let meta = app.get("/admin/api/meta").await.1;
+    let fields = &meta["resources"][0]["fields"];
+    assert_eq!(fields[0]["stacked"], true);
+    assert_eq!(fields[1]["stacked"], false);
+}
+
+#[tokio::test]
 async fn refuses_a_layout_that_cannot_work() {
     let ctx = context().await;
     for (resource, why) in [
@@ -78,6 +158,37 @@ async fn refuses_a_layout_that_cannot_work() {
         (
             gadgets().sidebar([Field::text("name").width(Width::Half)]),
             "can't have a `width`",
+        ),
+        (
+            gadgets().field(Field::text("name").width(Width::Half).label_beside()),
+            "no room for `label_beside`",
+        ),
+        (
+            gadgets().sidebar([Field::text("name").label_beside()]),
+            "no room for `label_beside`",
+        ),
+        (
+            gadgets().tab_with(
+                Tab::new("Names")
+                    .fields([Field::text("name")])
+                    .card(FieldCard::new("Empty")),
+            ),
+            "field card `Empty` needs at least one field",
+        ),
+        (
+            gadgets().field(Field::text("name")).page_header(),
+            "`page_header` goes after at least one panel",
+        ),
+        (
+            gadgets().tab("Names", [Field::text("name")]).page_header(),
+            "`page_header` goes after at least one panel",
+        ),
+        (
+            gadgets()
+                .panel("Names", [Field::text("name")])
+                .page_header()
+                .page_header(),
+            "more than one `page_header`",
         ),
     ] {
         let error = station(resource).mount(Router::new(), &ctx).unwrap_err();

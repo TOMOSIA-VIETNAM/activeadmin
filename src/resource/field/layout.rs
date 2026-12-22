@@ -19,6 +19,18 @@ pub enum Width {
     Third,
 }
 
+impl Width {
+    /// How many of a row's six columns it takes.
+    pub(crate) fn sixths(self) -> u8 {
+        match self {
+            Self::Full => 6,
+            Self::TwoThirds => 4,
+            Self::Half => 3,
+            Self::Third => 2,
+        }
+    }
+}
+
 impl Field {
     /// How much of its row this field takes. A field narrower than a whole
     /// row has its label above it, as [`stacked`](Field::stacked) does, since
@@ -38,7 +50,16 @@ impl Field {
     /// Put the label above the field, instead of beside it.
     #[must_use]
     pub fn stacked(mut self) -> Self {
-        self.look.stacked = true;
+        self.look.stacked = Some(true);
+        self
+    }
+
+    /// Keep the label beside the field, in a panel that puts labels above with
+    /// [`Station::stacked_fields`](crate::Station::stacked_fields). The field
+    /// needs a whole row, outside the sidebar.
+    #[must_use]
+    pub fn label_beside(mut self) -> Self {
+        self.look.stacked = Some(false);
         self
     }
 }

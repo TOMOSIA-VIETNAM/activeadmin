@@ -32,7 +32,8 @@ import Callouts from '../../components/Callouts';
 import Notice from '../../components/Notice';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
-import Sections from './Sections';
+import FieldCards from './FieldCards';
+import Sections, { PanelsAbove } from './Sections';
 import LazyTab from './LazyTab';
 import TrashButtons from '../list/TrashButtons';
 import { go, href } from '../../app/route';
@@ -155,12 +156,14 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
 
   return (
     <>
+      {!pane && <>
+        <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
+        <PageTitle text={heading} />
+      </>}
+      {row && <PanelsAbove resource={resource} linked={!pane} status={row._sections} fields={visibleFields(resource.fields, row)}
+        render={(fields) => renderFields(fields, row)} />}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          {!pane && <>
-            <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
-            <PageTitle text={heading} />
-          </>}
           <div className="flex items-center gap-3">
             <RecordPicture image={row?._images?.avatar} recordUrl={recordUrl} kind="avatar" className="size-12 rounded-full object-cover" />
             <Heading className="text-xl font-semibold">
@@ -260,7 +263,9 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
             <LazyTab key={revision} url={`${recordUrl}/tabs/${index}`} manual={manual} onError={onError}
               render={(tab) => {
                 const visible = visibleFields(fields, tab);
-                return visible.length ? renderFields(visible, tab) : <p className="text-sm text-slate-600">{t('record_tabs.empty')}</p>;
+                return visible.length
+                  ? <FieldCards resource={resource} fields={visible} render={(inside) => renderFields(inside, tab)} />
+                  : <p className="card text-sm text-slate-600">{t('record_tabs.empty')}</p>;
               }} />
           )}
         />

@@ -13,11 +13,11 @@ type Props = {
 
 /** A card's fields: a row each, or side by side where their widths allow. */
 export default function FieldGrid({ fields, side, children }: Props) {
-  // If one field under a heading needs its label above it, they all do.
+  // If one field under a heading needs its label above it, they all do, but for one that says otherwise.
   const stacked = new Set<string>();
   let group: Field[] = [];
   const close = () => {
-    if (group.some(isStacked)) group.forEach((f) => stacked.add(f.key));
+    if (group.some(isStacked)) group.forEach((f) => { if (f.stacked !== false) stacked.add(f.key); });
     group = [];
   };
   for (const f of fields) {

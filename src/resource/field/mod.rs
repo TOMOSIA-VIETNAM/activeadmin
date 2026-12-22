@@ -405,6 +405,9 @@ pub struct Field {
     pub(crate) column: Option<String>,
     /// Which of the resource's panels or tabs it's in.
     pub(crate) section: Option<usize>,
+    /// Index into the resource's field cards.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) card: Option<usize>,
     /// Set by [`Field::component`].
     pub(crate) component: Option<String>,
     #[serde(skip)]
@@ -551,6 +554,7 @@ impl Field {
             through: None,
             column: None,
             section: None,
+            card: None,
             component: None,
             registered_component: false,
             pictures: false,

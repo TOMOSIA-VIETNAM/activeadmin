@@ -274,7 +274,27 @@ pub(super) async fn meta(
                 if s.deferred() {
                     section["loading"] = json!(s.loading);
                 }
+                if s.start {
+                    section["start"] = true.into();
+                }
                 section
+            })
+            .collect();
+        let field_cards: Vec<_> = r
+            .field_cards
+            .iter()
+            .enumerate()
+            .map(|(index, card)| {
+                // Its title says something about the fields this user can't see.
+                if !r.fields.iter().any(|f| f.card == Some(index)) {
+                    return Value::Null;
+                }
+                json!({
+                    "label": messages.section_label(r, &card.label),
+                    "description": card.description.as_deref().map(|written| {
+                        messages.action_text(r, "section_descriptions", &card.label, written)
+                    }),
+                })
             })
             .collect();
         let update = admin.may(&state, r, Action::Update).await;
@@ -400,6 +420,12 @@ pub(super) async fn meta(
         }
         if r.comments.is_some() {
             metadata["comments"] = true.into();
+        }
+        if !field_cards.is_empty() {
+            metadata["field_cards"] = field_cards.into();
+        }
+        if let Some(at) = r.headers.first() {
+            metadata["header_after"] = (*at).into();
         }
         if r.calendar_fields().is_some() {
             metadata["calendar"] = true.into();

@@ -30,11 +30,11 @@ export default function LazyTab({ url, manual, render, onError }: Props) {
     setResult(undefined);
     setAttempt((current) => current + 1);
   };
-  if (!attempt) return <button type="button" className="btn" onClick={load}>{t('record_tabs.load')}</button>;
-  if (!result) return <p role="status" className="text-sm text-slate-600">{t('record_tabs.loading')}</p>;
+  if (!attempt) return <div className="card"><button type="button" className="btn" onClick={load}>{t('record_tabs.load')}</button></div>;
+  if (!result) return <p role="status" className="card text-sm text-slate-600">{t('record_tabs.loading')}</p>;
   if (result instanceof Error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+      <div role="alert" className="card flex flex-wrap items-center gap-2 text-sm">
         <span>{t('record_tabs.failed')}</span>
         <button type="button" className="btn" onClick={load}>{t('actions.retry')}</button>
       </div>
