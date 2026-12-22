@@ -354,3 +354,9 @@ in a dialog and keeps the source form open. After a successful save the
 dropdown selects the new record if it fits the field's available choices.
 The target's usual field permissions, validation, hooks, and create rules
 apply.
+
+On a `has_many` list, **New** uses the same dialog. The foreign key to the
+parent is filled in and locked. The related list reloads after the child is
+saved, keeping its filters and the parent page in place. The button requires
+child create permission, association create permission, and an editable
+foreign-key field on the child's New form.

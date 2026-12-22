@@ -7,7 +7,7 @@ import Picture, { imageType } from '../../components/Picture';
 import { tooBig } from '../values/uploads';
 import type { InputProps, Take } from './types';
 
-function One({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: InputProps) {
+function One({ field, controlId, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: InputProps) {
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<{ path: string; file: File }>();
   // Said here, by the file: the top of a long form is out of sight.
@@ -50,7 +50,7 @@ function One({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy
         {/* The browser's own control speaks its own language and forgets the saved file. */}
         {!denied('upload') && !kept && <>
         <input
-          id={field.key}
+          id={controlId ?? field.key}
           type="file"
           accept={field.accept?.join(',')}
           className="peer sr-only"
@@ -62,7 +62,7 @@ function One({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy
           }}
         />
         <label
-          htmlFor={field.key}
+          htmlFor={controlId ?? field.key}
           className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:cursor-default peer-disabled:opacity-40"
         >
           {t(path ? 'form.replace_file' : 'form.choose_file')}
@@ -82,9 +82,10 @@ function One({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy
 
 export const file: Take = (props) => <One {...props} />;
 
-export const files: Take = ({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }) => (
+export const files: Take = ({ field, controlId, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }) => (
   <FilesInput
     field={field}
+    controlId={controlId}
     value={Array.isArray(value) ? value.map(String) : []}
     onChange={onChange}
     uploadUrl={uploadUrl}

@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use station::{Action, Field, Resource, Station};
+use station::{Action, AssocAction, Field, Resource, Station};
 
 use crate::support::{self, categories, categories_resource, products, App, CATEGORIES, PRODUCTS};
 
@@ -18,6 +18,69 @@ pub fn owner() -> Resource {
                 })
                 .editable_if(|_, pid| async move { pid != "read_only" }),
         )
+}
+
+#[tokio::test]
+async fn related_creation_uses_the_normal_writer_and_reloads_the_parent_list() {
+    let app = App {
+        router: Station::new("Test")
+            .locales(&["en", "vi"])
+            .resource(owner())
+            .resource(
+                target()
+                    .has_many("products", "category_id")
+                    .authorize_association(|_, pid, action| async move {
+                        pid != "staff" || action != AssocAction::Create
+                    }),
+            )
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &support::context().await)
+            .unwrap(),
+    };
+    for (pid, locale, title, allowed) in [
+        ("admin", "en", "Create %{resource} for %{parent}", true),
+        ("staff", "vi", "Tạo %{resource} cho %{parent}", false),
+    ] {
+        let (_, meta) = app
+            .send("GET", "/admin/api/meta", Some(pid), None, None)
+            .await;
+        let parent = meta["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|resource| resource["name"] == "categories")
+            .unwrap();
+        assert_eq!(parent["has_many"][0]["can"]["create"], allowed);
+        let (_, catalog) = app
+            .send("GET", "/admin/api/locale", None, None, Some(locale))
+            .await;
+        assert_eq!(catalog["messages"]["quick_create.related_title"], title);
+    }
+
+    let (status, parent) = app.post(CATEGORIES, json!({"name":"Accessories"})).await;
+    assert_eq!(status, StatusCode::CREATED, "{parent}");
+    let list_url = format!(
+        "{CATEGORIES}/{}/has_many/products/category_id",
+        parent["id"]
+    );
+    let (_, empty) = app.get(&list_url).await;
+    assert_eq!(empty["rows"], json!([]));
+
+    let (status, invalid) = app
+        .post(PRODUCTS, json!({"category_id":parent["id"]}))
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{invalid}");
+    let (status, row) = app
+        .post(
+            PRODUCTS,
+            json!({"name":"Mouse", "price":5, "category_id":parent["id"]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    assert_eq!(row["category_id"], parent["id"]);
+    let (status, list) = app.get(&list_url).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(list["rows"][0]["id"], row["id"]);
 }
 
 pub fn target() -> Resource {

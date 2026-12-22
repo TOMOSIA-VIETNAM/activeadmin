@@ -699,8 +699,9 @@ station.field('stars', {
     el.textContent = '★'.repeat(value);
   },
   // In the form. Call `onChange` with the new value.
-  edit(el, value, onChange) {
+  edit(el, value, onChange, { id }) {
     const input = document.createElement('input');
+    input.id = id;
     input.type = 'range';
     input.min = 1;
     input.max = 5;
@@ -714,7 +715,8 @@ station.field('stars', {
 Leave out `show` or `edit` to keep the built-in one. The field's kind still
 decides what may be saved, so the server checks a `number` as before. A `json`
 field's value is its text while being edited. Both also get a last argument with
-`field`, and `show` with the whole `record`. Set text with `textContent`, not
+`field`. In `edit`, use its `id` on the input so the form's label works in a
+dialog. The `show` callback also gets the whole `record`. Set text with `textContent`, not
 `innerHTML`: values come from your database. The script is public, so keep
 secrets out of it.
 

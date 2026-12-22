@@ -7,6 +7,7 @@ import { tooBig } from '../values/uploads';
 
 type Props = {
   field: Field;
+  controlId?: string;
   value: string[];
   onChange: (value: string[]) => void;
   uploadUrl: string;
@@ -18,7 +19,7 @@ type Props = {
 };
 
 /** Several files: each can be taken off, and more picked at once. */
-export default function FilesInput({ field, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: Props) {
+export default function FilesInput({ field, controlId = field.key, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: Props) {
   const [uploading, setUploading] = useState(false);
   // New uploads aren't on the record yet, so preview what was picked.
   const [picked, setPicked] = useState<Record<string, File>>({});
@@ -82,7 +83,7 @@ export default function FilesInput({ field, value, onChange, uploadUrl, uploadRe
       {!field.denied_files?.includes('upload') && <div className="relative flex flex-wrap items-center gap-3 text-sm">
         {/* The browser's own control speaks its own language and forgets the saved files. */}
         <input
-          id={field.key}
+          id={controlId}
           type="file"
           multiple
           accept={field.accept?.join(',')}
@@ -95,7 +96,7 @@ export default function FilesInput({ field, value, onChange, uploadUrl, uploadRe
             if (files.length) add(files);
           }}
         />
-        <label htmlFor={field.key} className="btn peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-50">
+        <label htmlFor={controlId} className="btn peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-50">
           {t('form.choose_files')}
         </label>
         {uploading && <span className="text-slate-500">{t('form.uploading')}</span>}

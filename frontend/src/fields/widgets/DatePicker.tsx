@@ -3,7 +3,7 @@ import { locale, rtl, t } from '../../lib/i18n';
 import { dateAt, daysIn, isoDay, limitDate, monthOf } from '../values/calendar';
 import { boxOf, type InputProps, type Take } from '../inputs/types';
 
-function DatePicker({ field, value, onChange }: InputProps) {
+function DatePicker({ field, controlId, value, onChange }: InputProps) {
   const text = String(value ?? '');
   const picker = field.date_picker;
   const min = limitDate(picker?.min_date);
@@ -25,7 +25,7 @@ function DatePicker({ field, value, onChange }: InputProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input {...boxOf(field)} lang={locale()} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
+        <input {...boxOf(field, controlId)} lang={locale()} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
         {picker && (
           <button type="button" className="btn" aria-expanded={open} aria-controls={popup} onClick={() => {
             if (!open) setMonth(monthOf(text || min || max || ''));

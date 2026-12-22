@@ -7,6 +7,7 @@ import { blankItem, errorKey, fromItems, type Item, move, titleOf, toItems } fro
 
 type Props = {
   field: Field;
+  controlId?: string;
   value: unknown;
   onChange: (value: Record<string, unknown>[]) => void;
   /** The form's messages; those for this field's items are under `field.index.part`. */
@@ -21,7 +22,7 @@ type Props = {
  * dragging or by the arrows. Drawn from the value once: afterwards the items
  * are held here and each change reports what they make.
  */
-export default function RepeaterInput({ field, value, onChange, errors = {}, onReshape, onError }: Props) {
+export default function RepeaterInput({ field, controlId = field.key, value, onChange, errors = {}, onReshape, onError }: Props) {
   const parts = field.items ?? [];
   const [items, setItems] = useState<Item[]>(() => toItems(value));
   const dragged = useRef<number | undefined>(undefined);
@@ -40,7 +41,7 @@ export default function RepeaterInput({ field, value, onChange, errors = {}, onR
     change(items.map((it, i) => (i === at ? { ...it, data: { ...it.data, [key]: v } } : it)));
 
   return (
-    <div id={field.key} className="space-y-2">
+    <div id={controlId} className="space-y-2">
       {items.map((it, at) => {
         const shut = folded.includes(it.id) && !failed(at);
         return (
@@ -106,10 +107,11 @@ export default function RepeaterInput({ field, value, onChange, errors = {}, onR
                 return (
                   <div key={part.key} className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
                     <div className="mb-0.5 text-xs font-medium text-slate-600">
-                      <FieldCaption field={part} htmlFor={`${field.key}.${it.id}.${part.key}`} required={part.required} />
+                      <FieldCaption field={part} htmlFor={`${controlId}.${it.id}.${part.key}`} required={part.required} />
                     </div>
                     <Input
-                      field={{ ...part, key: `${field.key}.${it.id}.${part.key}` }}
+                      field={part}
+                      controlId={`${controlId}.${it.id}.${part.key}`}
                       record={it.data}
                       value={it.data[part.key]}
                       onChange={(v) => edit(at, part.key, v)}

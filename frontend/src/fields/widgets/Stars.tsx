@@ -34,10 +34,10 @@ export const starsValue: Show = Object.assign(
   { blank: (field: Field) => <StarsValue field={field} value={0} /> },
 );
 
-export const starsInput: Take = ({ field, value, onChange }) => {
+export const starsInput: Take = ({ field, controlId, value, onChange }) => {
   const { max, value: count } = rating(field, value);
   return (
-    <fieldset id={field.key} className="flex flex-wrap items-center gap-2">
+    <fieldset id={controlId ?? field.key} className="flex flex-wrap items-center gap-2">
       <legend className="sr-only">{field.label}</legend>
       <div className="flex flex-wrap gap-0.5">
         {Array.from({ length: max }, (_, index) => {
@@ -46,7 +46,7 @@ export const starsInput: Take = ({ field, value, onChange }) => {
             <label key={choice} className="cursor-pointer">
               <input
                 type="radio"
-                name={field.key}
+                name={controlId ?? field.key}
                 aria-label={starsText(field, choice)}
                 className="peer sr-only"
                 checked={choice === count}

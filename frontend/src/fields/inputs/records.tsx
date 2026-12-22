@@ -7,11 +7,11 @@ import Icon from '../../components/Icon';
 import RecordSelect from '../widgets/RecordSelect';
 import type { InputProps, Take } from './types';
 
-export const belongsTo: Take = ({ field, value, onChange, choicesUrl, onError, onQuickCreate }) => (
+export const belongsTo: Take = ({ field, controlId = field.key, value, onChange, choicesUrl, onError, onQuickCreate }) => (
   <div className="flex items-start gap-2">
     <div className="min-w-0 flex-1">
       <RecordSelect
-        id={field.key}
+        id={controlId}
         url={choicesUrl}
         value={String(value ?? '')}
         onChange={onChange}
@@ -33,7 +33,7 @@ export const belongsTo: Take = ({ field, value, onChange, choicesUrl, onError, o
   </div>
 );
 
-export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError }) => {
+export const belongsToAny: Take = ({ field, controlId = field.key, value, onChange, choicesUrl, onError }) => {
   const selected = selectedReference(value);
   const targets = field.reference?.targets ?? [];
   const type = targets.some((target) => target.resource === selected?.type) ? selected?.type : undefined;
@@ -43,7 +43,7 @@ export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError
       <label className="block space-y-1 text-sm">
         <span>{t('reference.type')}</span>
         <select
-          id={field.key}
+          id={controlId}
           className="input"
           value={type ?? ''}
           onChange={(event) => onChange(event.target.value ? { type: event.target.value, id: '' } : null)}
@@ -54,10 +54,10 @@ export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError
       </label>
       {type && (
         <div className="space-y-1">
-          <label htmlFor={`${field.key}-record`} className="text-sm">{t('reference.record')}</label>
+          <label htmlFor={`${controlId}-record`} className="text-sm">{t('reference.record')}</label>
           <RecordSelect
             key={type}
-            id={`${field.key}-record`}
+            id={`${controlId}-record`}
             url={url}
             value={String(selected?.id ?? '')}
             onChange={(id) => onChange({ type, id })}
@@ -72,7 +72,7 @@ export const belongsToAny: Take = ({ field, value, onChange, choicesUrl, onError
 };
 
 /** One checkbox per record that can be linked, with a search when there are many. */
-function Checks({ field, value, onChange, choicesUrl, onError }: InputProps) {
+function Checks({ field, controlId = field.key, value, onChange, choicesUrl, onError }: InputProps) {
   const { first, searchable } = useChoices(choicesUrl, onError);
   const [text, setText] = useState('');
   const matches = useMatches(choicesUrl, text, onError);
@@ -98,7 +98,7 @@ function Checks({ field, value, onChange, choicesUrl, onError }: InputProps) {
           onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
         />
       )}
-      <fieldset id={field.key} className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+      <fieldset id={controlId} className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
         {ids.map((id) => (
           <label key={id} className="flex items-center gap-2">
             <input
@@ -122,7 +122,7 @@ function Checks({ field, value, onChange, choicesUrl, onError }: InputProps) {
  * select: arrow keys and Shift or Ctrl pick several, and the buttons (or a
  * double click) move what is picked.
  */
-function DualList({ field, value, onChange, choicesUrl, onError }: InputProps) {
+function DualList({ field, controlId = field.key, value, onChange, choicesUrl, onError }: InputProps) {
   const { first } = useChoices(choicesUrl, onError);
   const [text, setText] = useState('');
   const matches = useMatches(choicesUrl, text, onError);
@@ -144,9 +144,9 @@ function DualList({ field, value, onChange, choicesUrl, onError }: InputProps) {
   };
   const list = 'input h-48 w-full';
   return (
-    <div id={field.key} className="grid gap-2 md:grid-cols-[1fr_auto_1fr] md:items-center">
+    <div id={controlId} className="grid gap-2 md:grid-cols-[1fr_auto_1fr] md:items-center">
       <div className="space-y-1">
-        <label htmlFor={`${field.key}-available`} className="text-sm">{t('form.dual_available')}</label>
+        <label htmlFor={`${controlId}-available`} className="text-sm">{t('form.dual_available')}</label>
         <input
           type="search"
           className="input"
@@ -156,7 +156,7 @@ function DualList({ field, value, onChange, choicesUrl, onError }: InputProps) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
         />
-        <select id={`${field.key}-available`} multiple className={list} value={toAdd} onChange={(e) => setToAdd(picked(e))}>
+        <select id={`${controlId}-available`} multiple className={list} value={toAdd} onChange={(e) => setToAdd(picked(e))}>
           {available.map((c) => (
             <option key={String(c.id)} value={String(c.id)} onDoubleClick={() => add([String(c.id)])}>{nameOf(c)}</option>
           ))}
@@ -168,8 +168,8 @@ function DualList({ field, value, onChange, choicesUrl, onError }: InputProps) {
         <button type="button" className="btn" disabled={!toRemove.length} onClick={() => remove(toRemove)}>← {t('form.dual_remove')}</button>
       </div>
       <div className="space-y-1">
-        <label htmlFor={`${field.key}-chosen`} className="text-sm">{t('form.dual_chosen')} ({chosen.length})</label>
-        <select id={`${field.key}-chosen`} multiple className={`${list} md:mt-[2.375rem]`} value={toRemove} onChange={(e) => setToRemove(picked(e))}>
+        <label htmlFor={`${controlId}-chosen`} className="text-sm">{t('form.dual_chosen')} ({chosen.length})</label>
+        <select id={`${controlId}-chosen`} multiple className={`${list} md:mt-[2.375rem]`} value={toRemove} onChange={(e) => setToRemove(picked(e))}>
           {chosen.map((id) => (
             <option key={id} value={id} onDoubleClick={() => remove([id])}>{name(id)}</option>
           ))}

@@ -13,8 +13,8 @@ import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ActionParent, ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
 import AffixButton from './AffixButton';
 import FieldError from '../../components/FieldError';
 import DerivedInput from '../../fields/widgets/DerivedInput';
@@ -49,7 +49,8 @@ type Props = {
   start?: URLSearchParams;
   onError: (e: unknown) => void;
   embedded?: {
-    onSave: (row: Row) => Promise<void>;
+    parent?: ActionParent;
+    onSave: (row: Row) => void | Promise<void>;
     onCancel: () => void;
     onSaving: (saving: boolean) => void;
   };
@@ -61,6 +62,40 @@ type QuickCreate = {
   choicesUrl: string;
   select: (id: string) => void;
 };
+
+type CreateRecordDialogProps = Pick<Props, 'resource' | 'resources' | 'onError'> & {
+  parent?: ActionParent & { label: string };
+  onSave: (row: Row) => void | Promise<void>;
+  onCancel: () => void;
+};
+
+/** Use the regular New form and return its saved row to the caller. */
+export function CreateRecordDialog({ resource, resources, parent, onSave, onCancel, onError }: CreateRecordDialogProps) {
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState('');
+  const title = parent
+    ? t('quick_create.related_title', { resource: resource.label, parent: parent.label })
+    : t('quick_create.title', { resource: resource.label });
+  return (
+    <Dialog formless wide title={title} preventCancel={saving} onCancel={onCancel}
+      onOpen={(dialog) => focusField(dialog.querySelector('form'))}>
+      {failure && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">{failure}</p>}
+      <Form
+        resource={resource}
+        resources={resources}
+        query=""
+        onError={(error) => {
+          if (error instanceof ApiError && error.status === 401) onError(error);
+          else setFailure(error instanceof Error ? error.message : String(error));
+        }}
+        embedded={{ parent, onSave, onCancel, onSaving: (pending) => {
+          if (pending) setFailure('');
+          setSaving(pending);
+        } }}
+      />
+    </Dialog>
+  );
+}
 
 const jsonText = (value: unknown) => (value === null ? '' : JSON.stringify(value, null, 2));
 
@@ -153,18 +188,23 @@ const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
 export default function Form({ resource, resources, query, id, start, onError, embedded }: Props) {
+  const formId = useId();
+  const controlId = (key: string) => embedded ? `${formId}-${key}` : key;
   // A value of another record can only be changed on a record that exists.
   const fields = resource.fields.filter((f) => !f.readonly && f.on_form && !(f.through && !id));
   const base = href(resource.name);
-  // The relations the address fills in, and where it came from.
-  const given = fields.filter((f) => f.kind === 'belongs_to' && start?.has(f.key));
-  const from = start?.get('from');
-  const parent = from && given.length > 0 ? href(`${from}/${start!.get(given[0].key)}`) : undefined;
+  // The relations filled in when creating from another record.
+  const owner = embedded?.parent;
+  const given = fields.filter((f) => f.kind === 'belongs_to' && (owner ? f.key === owner.key : start?.has(f.key)));
+  const givenValues = given.map((f) => [f.key, owner ? String(owner.id) : start!.get(f.key)!]);
+  const from = owner?.resource ?? start?.get('from');
+  const reference = from && givenValues[0] ? `${from}/${givenValues[0][1]}` : undefined;
+  const parent = reference ? href(reference) : undefined;
   // The record a new one is being filled in from.
   const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
   const source = copy ?? id;
-  const expected = parent ? `${from}/${start!.get(given[0].key)}/${given[0].key}` : undefined;
-  const related = useRelatedBreadcrumbs(resource.name, source, source ? query : formTrail(query, expected), resources);
+  const expected = reference ? `${reference}/${given[0].key}` : undefined;
+  const related = useRelatedBreadcrumbs(resource.name, source, embedded || source ? query : formTrail(query, expected), resources);
   const back = source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name));
   const [actionNotice, setActionNotice] = useState<NoticeContent>('');
   const actionFlow = useActionFlow(onError, setActionNotice);
@@ -174,7 +214,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
       : {
           ...defaults(fields),
           ...prefilled(fields, resource.prefill, start),
-          ...Object.fromEntries(given.map((f) => [f.key, start!.get(f.key)])),
+          ...Object.fromEntries(givenValues),
         },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -184,7 +224,6 @@ export default function Form({ resource, resources, query, id, start, onError, e
   // The field whose button is waiting on the app.
   const [pressing, setPressing] = useState<string>();
   const [quickCreate, setQuickCreate] = useState<QuickCreate>();
-  const [quickSaving, setQuickSaving] = useState(false);
   const formElement = useRef<HTMLFormElement>(null);
   const attachForm = useCallback((node: HTMLFormElement | null) => {
     formElement.current = node;
@@ -278,7 +317,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   const nextForm = () => {
     const query = parent && new URLSearchParams([
-      ...given.map((f) => [f.key, start!.get(f.key)!]),
+      ...givenValues,
       ['from', from!],
     ]);
     return `${base}/new${query ? `?${query}` : ''}`;
@@ -334,7 +373,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
         const first = shown.find((f) => e.fields[f.key]);
         if (first) {
           setTimeout(() => {
-            const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(first.key)}`);
+            const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(controlId(first.key))}`);
             input?.scrollIntoView({ block: 'center' });
             input?.focus({ preventScroll: true });
           });
@@ -444,16 +483,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
         </div>
       </>}
       {quickCreate && (
-        <Dialog formless wide preventCancel={quickSaving} title={t('quick_create.title', { resource: quickCreate.resource.label })}
-          onCancel={() => setQuickCreate(undefined)}>
-          <Form
-            resource={quickCreate.resource}
-            resources={resources}
-            query=""
-            onError={onError}
-            embedded={{ onSave: selectedNewRecord, onCancel: () => setQuickCreate(undefined), onSaving: setQuickSaving }}
-          />
-        </Dialog>
+        <CreateRecordDialog resource={quickCreate.resource} resources={resources} onError={onError}
+          onSave={selectedNewRecord} onCancel={() => setQuickCreate(undefined)} />
       )}
       <Callouts all={resource.callouts} scope={resource.name} holding={id ? saved?._callouts : undefined} />
       {dialog}
@@ -483,7 +514,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   <div className={rowClass(stacked)}>
                     <div className="pt-1.5 text-sm font-medium text-slate-700">
                       {/* A saved password may be left blank. */}
-                      <FieldCaption field={f} htmlFor={readOnlyPreview(f) ? undefined : f.key} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
+                      <FieldCaption field={f} htmlFor={readOnlyPreview(f) ? undefined : controlId(f.key)} required={!f.derivation && f.required && !locked.includes(f.key) && !(id && f.kind === 'password')} />
                     </div>
                     {/* The record it's being added to is settled. */}
                     <fieldset
@@ -501,6 +532,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                       ) : f.derivation ? (
                         <DerivedInput
                           field={f}
+                          controlId={controlId(f.key)}
                           source={fields.find((parent) => parent.key === f.derivation?.source)}
                           value={values[f.derivation.source]}
                           saved={id ? saved : undefined}
@@ -512,6 +544,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                           <AffixButton field={f} busy={pressing === f.key} onPress={() => press(f)}>
                           <Input
                             field={f}
+                            controlId={controlId(f.key)}
                             record={values}
                             value={values[f.key]}
                             onChange={(v) =>

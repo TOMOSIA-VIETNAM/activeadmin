@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { Field } from '../../api/api';
 import { locale, t } from '../../lib/i18n';
 
-export default function ChoiceChecklist({ field, value, onChange }: {
+export default function ChoiceChecklist({ field, controlId = field.key, value, onChange }: {
   field: Field;
+  controlId?: string;
   value: string[];
   onChange: (value: string[]) => void;
 }) {
@@ -18,7 +19,7 @@ export default function ChoiceChecklist({ field, value, onChange }: {
     field.options.map(({ value: key }) => key).filter((option) => option === key ? enabled : value.includes(option)),
   );
   return (
-    <fieldset id={field.key} aria-label={field.label} className="space-y-2">
+    <fieldset id={controlId} aria-label={field.label} className="space-y-2">
       {settings?.searchable && (
         <input type="search" className="input" aria-label={t('form.search_choices')} placeholder={t('form.search_choices')} value={search} onChange={(event) => setSearch(event.target.value)} />
       )}

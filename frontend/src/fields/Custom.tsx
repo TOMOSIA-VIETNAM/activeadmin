@@ -4,7 +4,7 @@ import type { Field, Id, List, Row } from '../api/api';
 /** What an app registers with `station.field(name, ...)`. */
 export type Component = {
   show?: (el: HTMLElement, value: unknown, info: { field: Field; record: Row }) => void;
-  edit?: (el: HTMLElement, value: unknown, onChange: (value: unknown) => void, info: { field: Field }) => void;
+  edit?: (el: HTMLElement, value: unknown, onChange: (value: unknown) => void, info: { field: Field; id: string }) => void;
 };
 
 /** What an app registers with `station.page(key, ...)`. */

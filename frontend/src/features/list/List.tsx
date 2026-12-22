@@ -45,7 +45,7 @@ import { useJobsSettled } from '../../lib/jobs';
 import Slots from '../slots/Slots';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { ResourceCards } from '../dashboard/Dashboard';
-import { withTrail } from '../record/relatedTrail';
+import { CreateRecordDialog } from '../record/Form';
 import ColumnsMenu from './ColumnsMenu';
 import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
@@ -55,16 +55,17 @@ const ListMap = lazy(() => import('./ListMap'));
 
 type Props = {
   resource: Resource;
+  resources: Resource[];
   headingInPanel?: boolean;
   onError: (e: unknown) => void;
   /** Set when listing the rows that point at a record, on that record's page. */
-  related?: { url: string; key: string; from: string; id: string; trail: string[]; attachable?: boolean; can?: AssociationAccess };
+  related?: { url: string; key: string; from: string; id: string; parentLabel: string; trail: string[]; attachable?: boolean; can?: AssociationAccess };
 };
 
 /** Where the bar for picked rows goes on a narrow screen. */
 const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:shadow-lg';
 
-export default function List({ resource, onError, related, headingInPanel }: Props) {
+export default function List({ resource, resources, onError, related, headingInPanel }: Props) {
   const [loaded, setData] = useState<Page>();
   const [reordering, setReordering] = useState(false);
   // With infinite scroll, the pages loaded so far, so a new one is all that's fetched.
@@ -210,9 +211,16 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     resource.can.create &&
     permitted('create') &&
     (!related || resource.fields.some((f) => f.key === related.key && f.on_form && !f.readonly));
-  const newPage = related
-    ? withTrail(`${base}/new?${new URLSearchParams({ [related.key]: related.id, from: related.from })}`, related.trail)
-    : `${base}/new`;
+  const [creating, setCreating] = useState(false);
+  const create = canAdd && (related ? (
+    <button type="button" onClick={() => setCreating(true)} className="btn-primary">
+      <Icon name="plus" />{t('actions.new')}
+    </button>
+  ) : (
+    <a data-hotkey="create" href={`${base}/new`} className="btn-primary">
+      <Icon name="plus" />{t('actions.new')} <KeyHint action="create" />
+    </a>
+  ));
   // What can be done with what's in the trash.
   const mayDestroy = permitted('destroy');
   const canDelete = resource.can.delete && mayDestroy;
@@ -318,7 +326,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     const shown = address().toString();
     asked.delete('page');
     const infinite = !!resource.infinite_scroll;
-    const listKey = asked.toString();
+    const listKey = `${version}:${asked}`;
     const pageUrl = (n: number) => (n === query.page ? url : url.replace(/([?&])page=\d+/, `$1page=${n}`));
     setRefreshStatus('on');
 
@@ -679,7 +687,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           {narrowed ? (
             <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
           ) : (
-            canAdd && (related || !resource.index_controls) && <a data-hotkey={related ? undefined : "create"} href={newPage} className="btn-primary">{t('actions.new')} {!related && <KeyHint action="create" />}</a>
+            (related || !resource.index_controls) && create
           )}
         </div>
       )}
@@ -689,6 +697,13 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
   return (
     <>
       {dialog}
+      {creating && canAdd && related && parent && (
+        <CreateRecordDialog resource={resource} resources={resources} parent={{ ...parent, label: related.parentLabel }}
+          onError={onError} onCancel={() => setCreating(false)} onSave={() => {
+            setCreating(false);
+            refreshAfterAction(recordMessage(resource.name, 'created'));
+          }} />
+      )}
       {attaching && canAttach && linkable && <AttachDialog url={linkable.url} resource={resource.label}
         onClose={() => setAttaching(false)} onError={onError} onDone={() => {
           setAttaching(false);
@@ -706,8 +721,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
         reload={headingInPanel ? () => setVersion((v) => v + 1) : undefined}
         loading={loading}
         trashed={trashed}
-        canAdd={canAdd}
-        newPage={newPage}
+        create={create}
         onTrash={showTrash}
         onExport={() => setExporting(true)}
         onImport={() => setImporting(true)}

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { endpoint, request, type Field, type Resource, type Row, titleOf } from '../../api/api';
 import FieldError from '../../components/FieldError';
 import { Input, Value } from '../../fields';
@@ -166,6 +166,7 @@ function ChildRow({ group, row, errors, update, remove, onBusy, onError }: {
   onBusy: (busy: boolean) => void; onError: (error: unknown) => void;
 }) {
   const prefix = `${group.key}.${row.key}`;
+  const rowId = useId();
   const shown = fieldsOf(group, row.stored).filter((field) => !field.derivation && field.kind !== 'hidden');
   const stored = row.stored;
   const allowed = stored?._can ?? group.resource.can;
@@ -189,15 +190,14 @@ function ChildRow({ group, row, errors, update, remove, onBusy, onError }: {
         <div className="grid gap-3 sm:grid-cols-2">
           {shown.map((field) => {
             const locked = !editable || stored?._locked?.includes(field.key);
-            const inputId = `nested-${prefix}-${field.key}`;
-            const fieldErrors = Object.fromEntries(Object.entries(localErrors).flatMap(([key, message]) =>
-              key === field.key || key.startsWith(`${field.key}.`) ? [[inputId + key.slice(field.key.length), message]] : []));
+            const inputId = `${rowId}-${field.key}`;
             return <div key={field.key} className="min-w-0 space-y-1">
               <div className="text-sm font-medium">
                 <FieldCaption field={field} htmlFor={locked ? undefined : inputId} required={field.required && !locked} />
               </div>
               {locked && stored ? <Value field={field} row={stored} recordUrl={recordUrl} /> : (
-                <Input field={{ ...field, key: inputId }}
+                <Input field={field}
+                  controlId={inputId}
                   value={row.values[field.key]} record={row.values}
                   onChange={(value) => update((current) => ({
                     ...current,
@@ -207,7 +207,7 @@ function ChildRow({ group, row, errors, update, remove, onBusy, onError }: {
                   uploadUrl={`${endpoint(group.resource)}/uploads/${encodeURIComponent(field.key)}`}
                   uploadRecord={stored?.id}
                   savedUrl={stored ? `${recordUrl}/files/${encodeURIComponent(field.key)}` : undefined}
-                  errors={fieldErrors} onBusy={onBusy} onError={onError}
+                  errors={localErrors} onBusy={onBusy} onError={onError}
                 />
               )}
               <FieldHelp field={field} />

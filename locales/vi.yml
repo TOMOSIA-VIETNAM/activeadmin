@@ -702,6 +702,7 @@ reference:
 quick_create:
   add: "Tạo bản ghi cho %{field}"
   title: "Tạo %{resource}"
+  related_title: "Tạo %{resource} cho %{parent}"
   unavailable: "Bản ghi đã được tạo và không khả dụng cho trường này."
 
 values:

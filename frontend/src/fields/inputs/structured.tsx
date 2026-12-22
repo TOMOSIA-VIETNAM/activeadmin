@@ -2,9 +2,9 @@ import KeyValueInput from '../widgets/KeyValueInput';
 import RepeaterInput from '../widgets/RepeaterInput';
 import type { Take } from './types';
 
-export const keyValue: Take = ({ field, value, onChange }) => (
+export const keyValue: Take = ({ field, controlId, value, onChange }) => (
   <KeyValueInput
-    id={field.key}
+    id={controlId ?? field.key}
     value={value}
     onChange={onChange}
     fixed={field.fixed_keys}
@@ -17,6 +17,6 @@ export const keyValue: Take = ({ field, value, onChange }) => (
   />
 );
 
-export const repeater: Take = ({ field, value, onChange, errors, onReshape, onError }) => (
-  <RepeaterInput field={field} value={value} onChange={onChange} errors={errors} onReshape={onReshape} onError={onError} />
+export const repeater: Take = ({ field, controlId, value, onChange, errors, onReshape, onError }) => (
+  <RepeaterInput field={field} controlId={controlId} value={value} onChange={onChange} errors={errors} onReshape={onReshape} onError={onError} />
 );
