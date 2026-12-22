@@ -393,6 +393,9 @@ list:
   no_match: Không có kết quả phù hợp.
   count: "%{count} mục"
   page_only: "Trang %{page}"
+  loaded_of: "Đã tải %{shown} / %{count}"
+  loaded: "Đã tải %{count}"
+  load_more: Tải thêm
   select_all_uncounted: "Chọn tất cả mục khớp"
   too_many_matching: "Có hơn %{max} mục khớp: hãy lọc bớt để chọn tất cả."
   page: "Trang %{page}/%{total}"

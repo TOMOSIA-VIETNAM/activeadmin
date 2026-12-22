@@ -6,6 +6,7 @@ import useConfirm from '../../components/useConfirm';
 import Actions, { actionsOn } from '../actions/Actions';
 import FilterChips from './FilterChips';
 import Heading from './Heading';
+import { type Grown, heldPages, joinPages } from './infinite';
 import Pager from './Pager';
 import Rows from './Rows';
 import ListSkeleton from './ListSkeleton';
@@ -66,6 +67,8 @@ const PHONE_DOCK = 'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 ma
 export default function List({ resource, onError, related, headingInPanel }: Props) {
   const [loaded, setData] = useState<Page>();
   const [reordering, setReordering] = useState(false);
+  // With infinite scroll, the pages loaded so far, so a new one is all that's fetched.
+  const grown = useRef<Grown | undefined>(undefined);
   const [facetResult, setFacetResult] = useState<{ key: string; counts: FacetCounts }>();
   const [distribution, setDistribution] = useState<string>();
   // Rows deleted but still to be taken back aren't shown, nor counted.
@@ -314,6 +317,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
     asked.delete('summaries');
     const shown = address().toString();
     asked.delete('page');
+    const infinite = !!resource.infinite_scroll;
+    const listKey = asked.toString();
+    const pageUrl = (n: number) => (n === query.page ? url : url.replace(/([?&])page=\d+/, `$1page=${n}`));
     setRefreshStatus('on');
 
     const load = async (background: boolean) => {
@@ -328,11 +334,26 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
               (error: unknown) => ({ error }) as const,
             )
           : undefined;
-        const next = await request<Page>(url);
+        let next: Page;
+        let lastRows: number;
+        if (infinite && query.page > 1) {
+          const kept = background ? [] : heldPages(grown.current, listKey, query.page);
+          const fresh = await Promise.all(
+            Array.from({ length: query.page - kept.length }, (_, i) => request<Page>(pageUrl(kept.length + i + 1))),
+          );
+          const pages = [...kept, ...fresh];
+          lastRows = fresh[fresh.length - 1].rows.length;
+          next = joinPages(pages);
+          if (!stale) grown.current = { key: listKey, pages };
+        } else {
+          next = await request<Page>(url);
+          lastRows = next.rows.length;
+          if (infinite && !stale) grown.current = { key: listKey, pages: [next] };
+        }
         // An older response or a refresh arriving during editing can't replace the list.
         if (stale || (background && !canRefresh())) return;
         setRefreshStatus('on');
-        if (next.rows.length === 0 && next.page > 1) {
+        if (lastRows === 0 && next.page > 1) {
           // Uncounted, the last page is unknown: step back if this one emptied.
           const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
           setQuery((c) => ({ ...c, page: back }));
@@ -347,8 +368,9 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           remember(resource.name, {
             query: asked.toString(),
             address: shown,
-            page: next.page,
-            perPage: Number(query.per_page),
+            // Rows loaded one page after another are one long page to step through.
+            page: infinite ? 1 : next.page,
+            perPage: infinite ? next.rows.length : Number(query.per_page),
             total: next.total,
             more: next.more,
             ids: next.rows.map((r) => r.id),
@@ -867,6 +889,7 @@ export default function List({ resource, onError, related, headingInPanel }: Pro
           <Pager
             resource={resource}
             data={data}
+            loadingMore={data.page !== query.page}
             perPage={query.per_page}
             onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
             onPage={(page) => setQuery((c) => ({ ...c, page }))}

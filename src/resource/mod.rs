@@ -186,6 +186,8 @@ pub struct Resource {
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::countless`].
     pub(crate) countless: bool,
+    /// Set by [`Resource::infinite_scroll`].
+    pub(crate) infinite_scroll: bool,
     /// Set by [`Resource::defer_filters`].
     pub(crate) defer_filters: bool,
     /// Set by [`Resource::dynamic_filters`].
@@ -340,6 +342,7 @@ impl Resource {
             usual_page_size: list::PER_PAGE,
             page_steps: list::PAGE_SIZES.to_vec(),
             countless: false,
+            infinite_scroll: false,
             lock: None,
             trash: None,
             undo_seconds: None,

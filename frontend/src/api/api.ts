@@ -306,6 +306,8 @@ export type Resource = {
   /** The order the list starts in. */
   sort: { key: string; descending: boolean }[];
   per_page: number;
+  /** Whether the next page loads as the end of the table is reached. */
+  infinite_scroll?: boolean;
   density?: Density;
   page_sizes: number[];
   /** Whether records show who changed them. */

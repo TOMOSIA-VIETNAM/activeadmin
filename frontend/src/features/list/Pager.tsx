@@ -1,16 +1,51 @@
+import { useEffect, useRef } from 'react';
 import { type List as Page, type Resource } from '../../api/api';
 import { t } from '../../lib/i18n';
 
 type Props = {
   resource: Resource;
   data: Page;
+  /** A page asked for is still on its way. */
+  loadingMore?: boolean;
   perPage: string;
   onPerPage: (size: string) => void;
   onPage: (page: number) => void;
 };
 
 /** The count of rows under the table, the page size and the way to the next page. */
-export default function Pager({ resource, data, perPage, onPerPage, onPage }: Props) {
+export default function Pager({ resource, data, loadingMore, perPage, onPerPage, onPage }: Props) {
+  const end = useRef<HTMLDivElement>(null);
+  const infinite = !!resource.infinite_scroll;
+  const wanted = infinite && data.more && !loadingMore;
+  // Reaching the end of the table asks for the next page; the button is for when it can't.
+  useEffect(() => {
+    const node = end.current;
+    if (!wanted || !node || typeof IntersectionObserver === 'undefined') return;
+    const watcher = new IntersectionObserver((seen) => {
+      if (seen.some((one) => one.isIntersecting)) onPage(data.page + 1);
+    }, { rootMargin: '200px' });
+    watcher.observe(node);
+    return () => watcher.disconnect();
+  }, [wanted, data.page, onPage]);
+
+  if (infinite) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
+        <span>
+          {data.total !== null
+            ? t('list.loaded_of', { shown: data.rows.length, count: data.total })
+            : t('list.loaded', { count: data.rows.length })}
+        </span>
+        <div ref={end} className="flex items-center gap-2">
+          {data.more && (
+            <button type="button" className="btn" disabled={loadingMore} onClick={() => onPage(data.page + 1)}>
+              {loadingMore ? t('app.loading') : t('list.load_more')}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
     <div className="flex flex-wrap items-center gap-3">
