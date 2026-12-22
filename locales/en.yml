@@ -2,14 +2,14 @@ icons:
   unknown_heroicon: "Unknown Heroicon %{name}. Use a name from Heroicons 24px Outline."
 cli_scaffold:
   usage: |
-    cargo station action <name> --resource <module>
-    cargo station filter <name> --resource <module>
-    cargo station scope <name> --resource <module>
-    cargo station card <name>
-    cargo station dashboard <name>
-    cargo station page <name>
+    cargo activeadmin action <name> --resource <module>
+    cargo activeadmin filter <name> --resource <module>
+    cargo activeadmin scope <name> --resource <module>
+    cargo activeadmin card <name>
+    cargo activeadmin dashboard <name>
+    cargo activeadmin page <name>
   invalid_name: "Use a lowercase name starting with a letter and containing only ASCII letters, digits and underscores."
-  install_first: "Run `cargo station install` first."
+  install_first: "Run `cargo activeadmin install` first."
   missing_resource: "Resource module %{file} is missing. Generate it or add it first."
   exists: "%{file} already exists."
   created: "Created %{file}."
@@ -17,7 +17,7 @@ cli_scaffold:
   register_builder: "Add this to the builder chain in %{file}:"
   register_resource: "Bind your builder to `resource` in %{file}, then return:"
   register_station: "Bind your builder to `station` in %{file}, then return:"
-  users_left: "left out `users`, the sign-in table: add it with `cargo station resource users` if admins should manage it"
+  users_left: "left out `users`, the sign-in table: add it with `cargo activeadmin resource users` if admins should manage it"
   all_none: "No models found in %{dir}/."
   unreadable: "left out %{table}: %{error}"
   no_id: "left out `%{table}`: it needs an integer or UUID `id` column"
@@ -1106,12 +1106,12 @@ record_cli:
   usage: |-
     Read and write records through the Station REST API.
 
-    cargo station records list <resource> [--page <number>] [--per-page <number>]
-    cargo station records show <resource> <id>
-    cargo station records create <resource> --input <file|->
-    cargo station records update <resource> <id> --input <file|->
-    cargo station records delete <resource> <id>
-    cargo station records openapi
+    cargo activeadmin records list <resource> [--page <number>] [--per-page <number>]
+    cargo activeadmin records show <resource> <id>
+    cargo activeadmin records create <resource> --input <file|->
+    cargo activeadmin records update <resource> <id> --input <file|->
+    cargo activeadmin records delete <resource> <id>
+    cargo activeadmin records openapi
 
     Set STATION_URL and STATION_API_TOKEN before sending requests.
     Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
@@ -1130,7 +1130,7 @@ record_cli:
   output: "Could not write the API response to standard output."
 
 mcp:
-  usage: "Run cargo station mcp to serve the Station REST API over MCP stdio. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  usage: "Run cargo activeadmin mcp to serve the Station REST API over MCP stdio. Set STATION_URL and STATION_API_TOKEN in the client environment."
   stream: "Could not run the Station MCP session."
   instructions: "Use station_openapi to discover available resources, fields and write requirements. Station applies the configured REST credential and panel policies on every call."
   contract: "Station did not return an OpenAPI document with resource paths."

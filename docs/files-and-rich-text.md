@@ -142,7 +142,7 @@ A file field follows its resource: who may read a record may download its files,
 and who may edit it may add and remove them. To narrow that for one field:
 
 ```rust
-use station::{Field, FileAction};
+use activeadmin::{Field, FileAction};
 
 Field::file("contract").authorize_files(|ctx, pid, action| async move {
     match action {

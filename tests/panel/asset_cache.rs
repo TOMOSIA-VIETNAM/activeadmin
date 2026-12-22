@@ -1,11 +1,11 @@
 //! How the interface's files are sent: kept by the browser, and compressed.
 
+use activeadmin::Station;
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
     Router,
 };
-use station::Station;
 use tower::ServiceExt;
 
 use crate::support::{context, App};

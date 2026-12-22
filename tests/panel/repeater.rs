@@ -1,9 +1,9 @@
 //! A list of items, each a small group of fields, in one JSON column.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, Resource, Station};
 
 use crate::support::{context, page, App};
 

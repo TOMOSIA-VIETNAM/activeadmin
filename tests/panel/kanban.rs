@@ -1,7 +1,7 @@
+use activeadmin::{Action, Field, GridCard, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use station::{Action, Field, GridCard, Resource, Rows, Station};
 
 use crate::support::{context, item, products, App, PRODUCTS};
 

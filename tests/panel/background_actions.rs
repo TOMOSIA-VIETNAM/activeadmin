@@ -5,9 +5,9 @@ use std::{
     time::Duration,
 };
 
+use activeadmin::{ActionResult, CustomAction, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{ActionResult, CustomAction, Station};
 
 use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
 

@@ -1,6 +1,6 @@
+use activeadmin::{Card, MetricFormat, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Card, MetricFormat, Station};
 
 use crate::support::{context, App};
 

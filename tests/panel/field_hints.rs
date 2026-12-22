@@ -1,5 +1,5 @@
+use activeadmin::{CustomAction, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
-use station::{CustomAction, Field, Resource, Station};
 
 use crate::support::{self, products};
 

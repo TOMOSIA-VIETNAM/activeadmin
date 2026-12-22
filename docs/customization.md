@@ -6,7 +6,7 @@ Add cards and the panel opens on a dashboard. Metrics and charts run a query
 you supply:
 
 ```rust
-use station::Card;
+use activeadmin::Card;
 
 Station::new("My App")
     .card(Card::value("users", "Users", |ctx| async move {
@@ -26,7 +26,7 @@ The cards above stay on the front page. Add a named dashboard when a set of
 cards needs its own page, menu entry and permission:
 
 ```rust
-use station::{Card, Dashboard, Station};
+use activeadmin::{Card, Dashboard, Station};
 
 Station::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
@@ -87,7 +87,7 @@ series. Use the same category labels across series to compare values.
 `Card::pie` and `Card::donut` take a single list of (label, value) pairs.
 
 ```rust
-use station::{Card, ChartSeries, Station};
+use activeadmin::{Card, ChartSeries, Station};
 
 Station::new("Shop")
     .card(Card::line("activity", "Sales and returns", |_| async {
@@ -130,7 +130,7 @@ Use `MetricFormat::Decimal { digits }` for fixed precision (0–20 places) or
 `trend` takes a separate query for the previous period.
 
 ```rust
-use station::{Card, MetricFormat, Station};
+use activeadmin::{Card, MetricFormat, Station};
 
 Station::new("Shop").card(
     Card::value("sales", "Weekly sales", |_| async { Ok(1250.5) })
@@ -157,7 +157,7 @@ to name a resource and `.record(id)` to link individual rows to it:
 ```rust
 use sea_orm::{EntityTrait, QueryOrder, QuerySelect};
 use serde_json::json;
-use station::{Card, CardDensity, CardRow};
+use activeadmin::{Card, CardDensity, CardRow};
 
 let latest = Card::table(
     "latest_products",
@@ -209,7 +209,7 @@ one column and size to their content. Cards without an explicit size use
 one column for a value or two for a chart, table or list when space allows.
 
 ```rust
-use station::{Card, Station};
+use activeadmin::{Card, Station};
 
 let station = Station::new("Shop")
     .card_divider("Sales")
@@ -271,7 +271,7 @@ refresh control. `.refresh_every(duration)` polls while the dashboard is open.
 
 ```rust
 use std::time::Duration;
-use station::{Card, Station};
+use activeadmin::{Card, Station};
 
 Station::new("Shop").card(
     Card::dashboard_value("orders", "Orders", |selection| async move {
@@ -310,7 +310,7 @@ picked there: `Card::dashboard_value`, `dashboard_bars`, `dashboard_line`,
 `dashboard_donut`.
 
 ```rust
-use station::{Card, Dashboard, Station};
+use activeadmin::{Card, Dashboard, Station};
 
 Station::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
@@ -365,7 +365,7 @@ page (Show). A `Card::resource_value` appears in both views unless you specify
 one with `.visible_on(View::Index)` or `.visible_on(View::Show)`.
 
 ```rust
-use station::{Card, View};
+use activeadmin::{Card, View};
 
 products::resource()
     .card(
@@ -449,7 +449,7 @@ A modal takes priority over the page underneath. Existing menu sequences such
 as `g p` remain available from the page.
 
 ```rust,ignore
-use station::{Hotkeys, Station};
+use activeadmin::{Hotkeys, Station};
 
 Station::new("Shop").hotkeys(
     Hotkeys::new()
@@ -475,7 +475,7 @@ stores the visitor's choice in the browser. Use `.lock()` to enforce the
 configured scheme and hide the selector.
 
 ```rust,ignore
-use station::{Appearance, Station};
+use activeadmin::{Appearance, Station};
 
 Station::new("Shop").appearance(
     Appearance::auto()
@@ -501,7 +501,7 @@ The header's account menu shows the signed-in person's name and avatar.
 Supply a profile lookup and use the existing profile menu for app links.
 
 ```rust,ignore
-use station::{MenuBar, MenuTarget, Profile, StaffRole, Station};
+use activeadmin::{MenuBar, MenuTarget, Profile, StaffRole, Station};
 
 Station::new("Shop")
     .user_profile(|app, pid| async move {
@@ -569,7 +569,7 @@ the data:
 
 ```rust
 use serde_json::json;
-use station::Page;
+use activeadmin::Page;
 
 Station::new("My App")
     .page(
@@ -618,7 +618,7 @@ without replacing those pages. Avo's slots can also wrap or replace a region;
 these only add a block, in the order you declare them.
 
 ```rust
-use station::Slot;
+use activeadmin::Slot;
 
 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
     .slot(Slot::ShowAfterFields, "product-chart")
@@ -663,7 +663,7 @@ Use `Station::breadcrumbs` to replace the starting links and
 `Page::breadcrumb` to insert a link before a custom page's title:
 
 ```rust
-use station::{Breadcrumb, Page, Station};
+use activeadmin::{Breadcrumb, Page, Station};
 
 Station::new("Shop")
     .breadcrumbs([Breadcrumb::new("shop", "Shop admin", "/admin")])
@@ -725,7 +725,7 @@ secrets out of it.
 Load a stylesheet on every panel page, including sign-in:
 
 ```rust
-use station::Station;
+use activeadmin::Station;
 
 let station = Station::new("Shop").style(include_str!("admin.css"));
 ```
@@ -743,7 +743,7 @@ station's default language.
 Have the browser run nothing but the panel's own files and yours:
 
 ```rust
-use station::{Csp, Station};
+use activeadmin::{Csp, Station};
 
 let station = Station::new("Shop").csp(Csp::strict());
 ```
@@ -782,7 +782,7 @@ removing its pages.
 To choose the order, add outside links, or start a heading folded:
 
 ```rust
-use station::{Menu, MenuBar, MenuTarget, Station};
+use activeadmin::{Menu, MenuBar, MenuTarget, Station};
 
 Station::new("Shop")
     .menu(
@@ -847,7 +847,7 @@ links only.
 ## Panel layout
 
 ```rust
-use station::{ContainerWidth, Station};
+use activeadmin::{ContainerWidth, Station};
 
 Station::new("Shop")
     .sidebar_width(280)

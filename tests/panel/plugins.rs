@@ -1,12 +1,12 @@
 //! Crate-provided declarations use the panel's normal APIs.
 
+use activeadmin::{Csp, Field, Menu, MenuTarget, Plugin, Resource, Station};
 use axum::{
     body::{to_bytes, Body},
     http::{header, Request, StatusCode},
     Router,
 };
 use serde_json::json;
-use station::{Csp, Field, Menu, MenuTarget, Plugin, Resource, Station};
 use tower::ServiceExt;
 
 use crate::support::{categories, context, App};

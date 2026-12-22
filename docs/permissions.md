@@ -4,7 +4,7 @@
 with one resource, give it a rule:
 
 ```rust
-use station::Action;
+use activeadmin::Action;
 
 // Everyone may look, only owners may change things.
 products::resource().authorize(|ctx, user_pid, action| async move {
@@ -70,7 +70,7 @@ own database or schema, plus a dedicated storage namespace and appropriately
 scoped services for any app callbacks that use them.
 
 ```rust,ignore
-use station::{Rows, Station, Tenant};
+use activeadmin::{Rows, Station, Tenant};
 
 let panel = Station::new("Shops")
     .authorize(may_use_admin)
@@ -119,7 +119,7 @@ records**: one shop's orders, or an author's own posts.
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
-use station::Rows;
+use activeadmin::Rows;
 
 orders::resource().rows(|ctx, user_pid| async move {
     match shop_of(&ctx, &user_pid).await {
@@ -147,7 +147,7 @@ looks up besides the records it was given. Nor are
 Hide a field from some users, or let them see it without changing it:
 
 ```rust
-use station::{Context, Field};
+use activeadmin::{Context, Field};
 
 async fn manager(ctx: Context, user_pid: String) -> bool {
     is_manager(&ctx, &user_pid).await

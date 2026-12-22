@@ -1,3 +1,5 @@
+use activeadmin::Context;
+use activeadmin::{Identity, Station};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Method, Request, StatusCode},
@@ -6,8 +8,6 @@ use axum::{
 use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::Context;
-use station::{Identity, Station};
 use tower::ServiceExt;
 
 use crate::support::{categories_resource, context, products_resource, SECRET};
@@ -287,7 +287,7 @@ async fn bare_context() -> Context {
     Context::new(
         app.db.clone(),
         Context::from(&app).storage,
-        station::Environment::Test,
+        activeadmin::Environment::Test,
         (),
     )
 }
@@ -317,7 +317,7 @@ async fn mount_with_serves_a_panel_for_a_host_that_has_no_loco_app_context() {
 
 #[tokio::test]
 async fn mount_with_needs_something_that_signs_users_in() {
-    let result: Result<Router, station::Error> = Station::new("Test")
+    let result: Result<Router, activeadmin::Error> = Station::new("Test")
         .authorize(|_, _| async { true })
         .mount_with(Router::new(), bare_context().await);
 

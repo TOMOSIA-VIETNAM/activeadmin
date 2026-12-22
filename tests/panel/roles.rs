@@ -1,9 +1,9 @@
 //! Roles kept in the database.
 
+use activeadmin::{Action, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Action, Station};
 
 use crate::support::{
     admin_changes, app_with, categories_resource, context, products_resource, App, PRODUCTS,
@@ -32,12 +32,12 @@ pub mod admin_roles {
 
 const ROLES: &str = "/admin/api/roles";
 
-async fn panel(products: station::Resource) -> App {
+async fn panel(products: activeadmin::Resource) -> App {
     let (app, _) = panel_with_db(products).await;
     app
 }
 
-async fn panel_with_db(products: station::Resource) -> (App, loco_rs::app::AppContext) {
+async fn panel_with_db(products: activeadmin::Resource) -> (App, loco_rs::app::AppContext) {
     let ctx = context().await;
     for table in [
         Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_roles::Entity),

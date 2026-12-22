@@ -1,8 +1,8 @@
 //! Tidying what's sent, and wording what's shown.
 
+use activeadmin::{Field, Resource, Station, View};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station, View};
 
 use crate::support::{app_with, context, csv, item, products, PRODUCTS};
 

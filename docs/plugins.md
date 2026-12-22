@@ -7,7 +7,7 @@ The [badge example crate](../examples/badge-plugin) adds a text field renderer,
 a compact list view, a documentation link, and CSS. In the host app:
 
 ```rust
-use station::{Resource, Station};
+use activeadmin::{Resource, Station};
 use station_badge_plugin::{badge, BadgePlugin};
 
 Station::new("Shop")
@@ -21,7 +21,7 @@ Station::new("Shop")
 ```
 
 The example belongs to this project's Cargo workspace. Run
-`cargo check -p station-badge-plugin` to compile it. Use a path or Git
+`cargo check -p activeadmin-badge-plugin` to compile it. Use a path or Git
 dependency to install it in a different app.
 
 ## Register an extension

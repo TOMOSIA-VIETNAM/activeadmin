@@ -2,9 +2,9 @@
 
 use std::sync::{Arc, Mutex};
 
+use activeadmin::{CustomAction, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Map, Value};
-use station::{CustomAction, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories_resource, context, item, products_resource, App, PRODUCTS,

@@ -1,6 +1,6 @@
+use activeadmin::{Field, GridCard, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Field, GridCard, Resource, Station};
 
 use crate::support::{categories_resource, context, products, App, PRODUCTS};
 

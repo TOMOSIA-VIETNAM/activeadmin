@@ -7,8 +7,8 @@ credential for the panel user whose permissions the client should use.
 
 ## Connect a client
 
-Install the binary with `cargo install station-admin-cli`.
-Configure the client to run `cargo-station mcp` over stdio. This example uses
+Install the binary with `cargo install activeadmin-cli`.
+Configure the client to run `cargo-activeadmin mcp` over stdio. This example uses
 the `mcpServers` configuration format. Set the command to the binary's
 absolute path if it is outside your client's PATH.
 
@@ -16,7 +16,7 @@ absolute path if it is outside your client's PATH.
 {
   "mcpServers": {
     "station": {
-      "command": "cargo-station",
+      "command": "cargo-activeadmin",
       "args": ["mcp"],
       "env": {
         "STATION_URL": "https://example.com/backoffice/api/v1",

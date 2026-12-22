@@ -19,8 +19,8 @@ fn cli(url: &str, locale: &str) -> Command {
 }
 
 fn station(url: &str, locale: &str) -> Command {
-    let mut cli = Command::new(env!("CARGO_BIN_EXE_cargo-station"));
-    cli.arg("station")
+    let mut cli = Command::new(env!("CARGO_BIN_EXE_cargo-activeadmin"));
+    cli.arg("activeadmin")
         .current_dir(std::env::temp_dir())
         .env("STATION_URL", url)
         .env("STATION_API_TOKEN", "fixture-token")

@@ -8,9 +8,9 @@ use std::{
     time::Duration,
 };
 
+use activeadmin::{Action, Card, CustomAction, Dashboard, DashboardControls, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Action, Card, CustomAction, Dashboard, DashboardControls, Station};
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 

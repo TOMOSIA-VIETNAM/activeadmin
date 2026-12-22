@@ -1,10 +1,10 @@
 //! The test app: its tables, its resources and how to call it.
 
+use activeadmin::{CustomAction, Field, Resource, Station};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT, tests_cfg::app::get_app_context};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{CustomAction, Field, Resource, Station};
 use tower::ServiceExt;
 
 pub mod categories {
@@ -446,8 +446,8 @@ pub async fn rich_documents() -> (App, AppContext) {
 /// `boss` reaches everything. `ann` reaches draft products and the categories
 /// whose names start with "A". Anyone else reaches nothing.
 pub async fn limited_app() -> (App, AppContext) {
+    use activeadmin::Rows;
     use sea_orm::{ColumnTrait, Condition};
-    use station::Rows;
 
     let ctx = context().await;
     for table in [

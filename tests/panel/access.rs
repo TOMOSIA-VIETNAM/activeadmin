@@ -1,9 +1,9 @@
 //! Who gets into the panel, and what each resource lets them do.
 
+use activeadmin::Context;
+use activeadmin::{Action, Station};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::Context;
-use station::{Action, Station};
 use tower::ServiceExt;
 
 use crate::support::{

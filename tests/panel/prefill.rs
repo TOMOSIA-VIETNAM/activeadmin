@@ -1,9 +1,9 @@
 //! Filling the form for a new record from a link. The interface does the
 //! filling, so here it's which fields a link may fill.
 
+use activeadmin::{Action, Field, Resource, Station};
 use axum::Router;
 use serde_json::{json, Value};
-use station::{Action, Field, Resource, Station};
 
 use crate::support::{app_with, categories_resource, context, products, products_resource, App};
 

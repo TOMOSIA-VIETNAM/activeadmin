@@ -4,10 +4,10 @@ use std::sync::{
 };
 use std::time::Duration;
 
+use activeadmin::{Action, Card, CustomAction, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Action, Card, CustomAction, Rows, Station};
 
 use crate::support::{
     admin_changes, categories_resource, context, products, products_resource, App, CATEGORIES,

@@ -1,9 +1,9 @@
 //! Search that follows a belongs_to, and a query the resource writes itself.
 
+use activeadmin::{Action, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
-use station::{Action, Field, Resource, Rows, Station};
 
 use crate::support::{
     categories, categories_resource, category, context, names, products, App, CATEGORIES, PRODUCTS,

@@ -1,8 +1,8 @@
 //! Pages of the app's own.
 
+use activeadmin::{Page, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Page, Station};
 
 use crate::support::{categories_resource, context, page, App};
 
@@ -131,8 +131,8 @@ async fn refuses_pages_that_cant_work() {
 mod forms {
     use std::sync::{Arc, Mutex};
 
+    use activeadmin::{Action, Field, PageForm, Resource, Rows};
     use sea_orm::{ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition};
-    use station::{Action, Field, PageForm, Resource, Rows};
 
     use super::*;
     use crate::support::products;

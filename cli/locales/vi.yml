@@ -2,14 +2,14 @@ icons:
   unknown_heroicon: "Không tìm thấy biểu tượng Heroicons %{name}. Hãy dùng tên trong bộ Heroicons 24px Outline."
 cli_scaffold:
   usage: |
-    cargo station action <tên> --resource <mô-đun>
-    cargo station filter <tên> --resource <mô-đun>
-    cargo station scope <tên> --resource <mô-đun>
-    cargo station card <tên>
-    cargo station dashboard <tên>
-    cargo station page <tên>
+    cargo activeadmin action <tên> --resource <mô-đun>
+    cargo activeadmin filter <tên> --resource <mô-đun>
+    cargo activeadmin scope <tên> --resource <mô-đun>
+    cargo activeadmin card <tên>
+    cargo activeadmin dashboard <tên>
+    cargo activeadmin page <tên>
   invalid_name: "Tên phải bắt đầu bằng chữ thường và chỉ chứa chữ cái ASCII viết thường, chữ số và dấu gạch dưới."
-  install_first: "Hãy chạy `cargo station install` trước."
+  install_first: "Hãy chạy `cargo activeadmin install` trước."
   missing_resource: "Thiếu mô-đun tài nguyên %{file}. Hãy tạo mô-đun trước."
   exists: "%{file} đã tồn tại."
   created: "Đã tạo %{file}."
@@ -17,7 +17,7 @@ cli_scaffold:
   register_builder: "Thêm đoạn sau vào chuỗi cấu hình trong %{file}:"
   register_resource: "Gán cấu hình vào biến `resource` trong %{file}, rồi trả về:"
   register_station: "Gán cấu hình vào biến `station` trong %{file}, rồi trả về:"
-  users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo station resource users` nếu quản trị viên cần quản lý nó"
+  users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo activeadmin resource users` nếu quản trị viên cần quản lý nó"
   all_none: "Không tìm thấy model nào trong %{dir}/."
   unreadable: "bỏ qua %{table}: %{error}"
   no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên hoặc UUID"
@@ -1106,12 +1106,12 @@ record_cli:
   usage: |-
     Đọc và ghi bản ghi qua REST API của Station.
 
-    cargo station records list <resource> [--page <number>] [--per-page <number>]
-    cargo station records show <resource> <id>
-    cargo station records create <resource> --input <file|->
-    cargo station records update <resource> <id> --input <file|->
-    cargo station records delete <resource> <id>
-    cargo station records openapi
+    cargo activeadmin records list <resource> [--page <number>] [--per-page <number>]
+    cargo activeadmin records show <resource> <id>
+    cargo activeadmin records create <resource> --input <file|->
+    cargo activeadmin records update <resource> <id> --input <file|->
+    cargo activeadmin records delete <resource> <id>
+    cargo activeadmin records openapi
 
     Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
     Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
@@ -1130,7 +1130,7 @@ record_cli:
   output: "Không thể ghi phản hồi API ra đầu ra chuẩn."
 
 mcp:
-  usage: "Chạy cargo station mcp để dùng REST API của Station qua MCP stdio. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  usage: "Chạy cargo activeadmin mcp để dùng REST API của Station qua MCP stdio. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
   stream: "Không thể chạy phiên MCP của Station."
   instructions: "Dùng station_openapi để xem resource, trường và yêu cầu ghi. Station áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
   contract: "Station không trả về tài liệu OpenAPI có đường dẫn resource."

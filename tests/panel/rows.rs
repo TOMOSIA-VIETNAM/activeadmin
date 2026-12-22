@@ -1,10 +1,10 @@
 //! Row rules: each user reaches only some rows.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 use tower::ServiceExt;
 
 use crate::support::{
@@ -240,9 +240,9 @@ async fn a_file_on_a_row_out_of_reach_cannot_be_downloaded() {
         .field(Field::file("attachment"))
         .rows(|_, pid| async move {
             if pid == "admin" {
-                station::Rows::All
+                activeadmin::Rows::All
             } else {
-                station::Rows::None
+                activeadmin::Rows::None
             }
         });
     let router = Station::new("Test")

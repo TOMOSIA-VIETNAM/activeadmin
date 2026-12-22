@@ -6,9 +6,9 @@ use std::{
     time::Duration,
 };
 
+use activeadmin::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
 
 use crate::support::{self, context, products_resource, App};
 

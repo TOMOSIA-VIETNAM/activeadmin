@@ -1,5 +1,5 @@
+use activeadmin::{Action, CustomAction, CustomFilter, Field, Resource};
 use sea_orm::{ColumnTrait, Condition};
-use station::{Action, CustomAction, CustomFilter, Field, Resource};
 
 use crate::models::_entities::products::{ActiveModel, Column, Entity};
 

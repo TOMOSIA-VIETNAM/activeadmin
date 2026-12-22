@@ -1,10 +1,10 @@
 //! What the menu lists.
 
-use axum::{http::StatusCode, Router};
-use serde_json::json;
-use station::{
+use activeadmin::{
     Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Station,
 };
+use axum::{http::StatusCode, Router};
+use serde_json::json;
 
 use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
 

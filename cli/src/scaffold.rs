@@ -35,7 +35,7 @@ impl Kind {
         let label = humanize(key);
         match self {
             Self::Action => format!(
-                r#"use station::CustomAction;
+                r#"use activeadmin::CustomAction;
 
 pub fn action() -> CustomAction {{
     CustomAction::new("{key}", "{label}", |_, ids| async move {{
@@ -47,7 +47,7 @@ pub fn action() -> CustomAction {{
             ),
             Self::Filter => format!(
                 r#"use sea_orm::Condition;
-use station::CustomFilter;
+use activeadmin::CustomFilter;
 
 pub fn filter() -> CustomFilter {{
     CustomFilter::text("{key}", "{label}", |_value| {{
@@ -59,7 +59,7 @@ pub fn filter() -> CustomFilter {{
             ),
             Self::Scope => format!(
                 r#"use sea_orm::Condition;
-use station::Resource;
+use activeadmin::Resource;
 
 pub fn register(resource: Resource) -> Resource {{
     // Replace this with the condition for this scope.
@@ -68,7 +68,7 @@ pub fn register(resource: Resource) -> Resource {{
 "#
             ),
             Self::Card => format!(
-                r#"use station::Card;
+                r#"use activeadmin::Card;
 
 pub fn card() -> Card {{
     Card::value("{key}", "{label}", |_ctx| async {{
@@ -79,7 +79,7 @@ pub fn card() -> Card {{
 "#
             ),
             Self::Dashboard => format!(
-                r#"use station::{{Card, Station}};
+                r#"use activeadmin::{{Card, Station}};
 
 pub fn register(station: Station) -> Station {{
     station.card(Card::value("{key}_overview", "{label}", |_ctx| async {{
@@ -90,7 +90,7 @@ pub fn register(station: Station) -> Station {{
 "#
             ),
             Self::Page => format!(
-                r##"use station::{{Page, Station}};
+                r##"use activeadmin::{{Page, Station}};
 
 pub fn register(station: Station) -> Station {{
     station

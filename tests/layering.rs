@@ -18,7 +18,7 @@ const ADAPTERS: &[&str] = &["src/adapters"];
 const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::"];
 
 /// The one place the core's root may name an adapter: re-exporting the
-/// public `station::testing` from where it now lives.
+/// public `activeadmin::testing` from where it now lives.
 const PUBLIC_REEXPORTS: &[&str] = &["pub use adapters::loco::testing;"];
 
 /// The name the panel logs under, which has to say `loco_rs` because Loco's

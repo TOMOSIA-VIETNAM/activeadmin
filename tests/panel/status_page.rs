@@ -1,7 +1,7 @@
+use activeadmin::{Action, Csp, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::config::{LocalStorageConfig, StorageConfig};
 use serde_json::json;
-use station::{Action, Csp, Field, Resource, Rows, Station};
 
 use crate::support::{admin_changes, categories, categories_resource, context, products, App};
 

@@ -1,6 +1,6 @@
+use activeadmin::{Appearance, Csp, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Appearance, Csp, Station};
 
 use crate::support::{context, page, App};
 

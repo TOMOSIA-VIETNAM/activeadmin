@@ -1,11 +1,11 @@
 //! Declared icons in the panel's metadata and mount checks.
 
-use axum::Router;
-use sea_orm::Condition;
-use station::{
+use activeadmin::{
     Card, CustomAction, CustomFilter, Dashboard, Discreet, DiscreetLink, Icon, Menu, MenuBar,
     MenuTarget, Page, Station,
 };
+use axum::Router;
+use sea_orm::Condition;
 
 use crate::support::{categories_resource, context, products_resource, App};
 

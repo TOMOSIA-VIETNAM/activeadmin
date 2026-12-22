@@ -1,4 +1,4 @@
-//! `cargo station locks`: tell who is editing a record.
+//! `cargo activeadmin locks`: tell who is editing a record.
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ const BY_HAND: &str = "    .locks::<admin_locks::Entity, admin_locks::ActiveMode
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo station install` first.".to_string());
+        return Err("Run `cargo activeadmin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 
@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn adds_locks_to_the_installed_station() {
-        let admin = "use station::{Context, Station};\n\nuse crate::models::users;\n\n\
+        let admin = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\n\
                      pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();

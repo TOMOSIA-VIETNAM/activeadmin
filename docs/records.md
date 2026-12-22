@@ -6,7 +6,7 @@ Run your own code around saving and deleting. Every hook knows who is signed
 in.
 
 ```rust
-use station::Resource;
+use activeadmin::Resource;
 
 posts::resource()
     // Before: fill in or change what gets written, or say why not.
@@ -158,7 +158,7 @@ than 60 seconds.
 See who changed what, and when:
 
 ```sh
-cargo station history   # with your database running
+cargo activeadmin history   # with your database running
 ```
 
 That creates an `admin_changes` table and adds it to your panel:
@@ -234,7 +234,7 @@ The panel only sees what goes through it. A job or an endpoint of yours that
 changes records can add to the same history:
 
 ```rust
-use station::Change;
+use activeadmin::Change;
 
 Change::new("products", product.id, "update") // the database table, the row
     .by("price-sync")                         // a user's pid, or the job's name
@@ -252,7 +252,7 @@ History says what changed; versions let you see a record as it was, compare two,
 and go back to one:
 
 ```sh
-cargo station versions   # with your database running
+cargo activeadmin versions   # with your database running
 ```
 
 That creates an `admin_versions` table and adds it to your panel:

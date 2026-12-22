@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
+use activeadmin::Station;
 use axum::Router;
-use station::Station;
 
 use crate::support::{categories_resource, context, products_resource, App};
 

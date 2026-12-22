@@ -1,9 +1,9 @@
 //! Markdown typed with a preview.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, Resource, Station};
 
 use crate::support::{context, page, App};
 
@@ -100,7 +100,7 @@ async fn markdown_is_filtered_and_exported_as_written() {
 #[tokio::test]
 async fn refuses_a_language_on_markdown() {
     let ctx = context().await;
-    let fields = vec![Field::markdown("body").language(station::Language::Json)];
+    let fields = vec![Field::markdown("body").language(activeadmin::Language::Json)];
     let error = station(fields).mount(Router::new(), &ctx).unwrap_err();
     assert!(error.to_string().contains("language"), "{error}");
 }

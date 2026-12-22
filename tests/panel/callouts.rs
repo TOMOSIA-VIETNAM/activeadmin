@@ -1,8 +1,8 @@
 //! Boxes of words above pages.
 
+use activeadmin::{Callout, Resource, Station};
 use axum::Router;
 use serde_json::{json, Value};
-use station::{Callout, Resource, Station};
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 

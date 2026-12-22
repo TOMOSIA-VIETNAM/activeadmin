@@ -65,7 +65,7 @@ stop `mount`.
 Choose where the form goes after a successful save:
 
 ```rust
-use station::{SaveDestination, View};
+use activeadmin::{SaveDestination, View};
 
 products::resource()
     .after_save_go_to(View::Index)
@@ -139,7 +139,7 @@ To keep a second person out while someone is editing, instead of telling them
 afterwards, make the resource lockable:
 
 ```sh
-cargo station locks   # with your database running
+cargo activeadmin locks   # with your database running
 ```
 
 That creates an `admin_locks` table and adds it to your panel:
@@ -231,7 +231,7 @@ Declare who can open and submit it, then pass validated inputs to a Rust
 handler. Station supplies the panel context, user PID and locale.
 
 ```rust
-use station::{Field, Page, PageForm, Station};
+use activeadmin::{Field, Page, PageForm, Station};
 
 let settings = Page::new("settings", "Settings");
 let message = Page::new("send-message", "Send a message")

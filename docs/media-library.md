@@ -10,7 +10,7 @@ Define a SeaORM entity with a primary key, a name column and a text column for
 the file path. Then register it in the station.
 
 ```rust
-use station::{Field, Resource, Station};
+use activeadmin::{Field, Resource, Station};
 
 let media = Resource::new::<assets::Entity, assets::ActiveModel>("assets", "")
     .title("name")

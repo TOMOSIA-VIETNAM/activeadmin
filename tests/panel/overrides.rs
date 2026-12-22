@@ -1,13 +1,13 @@
 //! The app writing and deleting records itself.
 
+use activeadmin::{Deletion, Field, Id, Resource, Saving, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};
 use serde_json::{json, Value};
-use station::{Deletion, Field, Id, Resource, Saving, Station};
 
 use crate::support::{app_with, context, item, products, products_resource, App, PRODUCTS};
 
-async fn run(ctx: &station::Context, sql: String) -> Result<(), String> {
+async fn run(ctx: &activeadmin::Context, sql: String) -> Result<(), String> {
     ctx.db
         .execute_unprepared(&sql)
         .await

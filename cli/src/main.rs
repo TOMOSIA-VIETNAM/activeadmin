@@ -16,24 +16,24 @@ use std::process::ExitCode;
 const USAGE: &str = "\
 Commands for the Station admin panel.
 
-  cargo station records --help    use the station's REST API from any directory
-  cargo station mcp --help        start the MCP server over stdio
+  cargo activeadmin records --help    use the station's REST API from any directory
+  cargo activeadmin mcp --help        start the MCP server over stdio
 
 Run inside a Loco app:
 
-  cargo station install           add the panel to the app
-  cargo station resource <name>   manage a table, e.g. `resource product`
-  cargo station resource --all    manage every table, with its relations
-  cargo station history           keep track of who changed what
-  cargo station saved-views       let users save lists under a name
-  cargo station locks             tell who is editing a record
-  cargo station versions          keep what a record held after each save
+  cargo activeadmin install           add the panel to the app
+  cargo activeadmin resource <name>   manage a table, e.g. `resource product`
+  cargo activeadmin resource --all    manage every table, with its relations
+  cargo activeadmin history           keep track of who changed what
+  cargo activeadmin saved-views       let users save lists under a name
+  cargo activeadmin locks             tell who is editing a record
+  cargo activeadmin versions          keep what a record held after each save
 ";
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    // Cargo runs `cargo-station station ...`.
-    if args.first().is_some_and(|a| a == "station") {
+    // Cargo runs `cargo-activeadmin station ...`.
+    if args.first().is_some_and(|a| a == "activeadmin") {
         args.remove(0);
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();

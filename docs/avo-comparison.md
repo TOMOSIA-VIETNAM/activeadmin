@@ -51,7 +51,7 @@ request time because grants and field visibility depend on the caller.
 ### Command-line client
 
 Station ships a [record CLI](rest-api.md#command-line-client) in the existing
-`cargo station` binary. It provides CRUD, single-page listing and OpenAPI
+`cargo activeadmin` binary. It provides CRUD, single-page listing and OpenAPI
 export as JSON using the same bearer credentials and REST policy checks.
 The host continues to manage credentials and configure REST resources.
 
@@ -297,7 +297,7 @@ import columns and queues imports with per-row failure reports.
 transactions. Station uses [rust-csv](https://github.com/BurntSushi/rust-csv)
 (MIT or Unlicense) for file parsing and the existing record writer for saves.
 The initial scope uses a bounded synchronous import with per-row outcomes.
-Upsert and templates are tracked in [issue #237](https://github.com/tungnt1203/station-admin/issues/237).
+Upsert and templates are tracked in [issue #237](https://github.com/TOMOSIA-VIETNAM/activeadmin/issues/237).
 
 ## Security overview decision
 

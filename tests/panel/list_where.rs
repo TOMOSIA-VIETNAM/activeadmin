@@ -1,9 +1,9 @@
 //! Records left out of lists and choices, but not forbidden.
 
+use activeadmin::{Field, Station};
 use axum::http::StatusCode;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};
 use serde_json::{json, Value};
-use station::{Field, Station};
 
 use crate::support::{
     categories, categories_with_products, category, context, names, products, products_resource,

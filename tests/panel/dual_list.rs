@@ -1,5 +1,5 @@
+use activeadmin::{Field, Station};
 use axum::Router;
-use station::{Field, Station};
 
 use crate::pivots::memberships;
 use crate::support::{categories_resource, context, products_resource};

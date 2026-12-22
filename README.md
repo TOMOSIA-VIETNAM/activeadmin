@@ -1,4 +1,4 @@
-# station
+# activeadmin
 
 **English** | [日本語](README.ja.md)
 
@@ -51,10 +51,10 @@ Related lists can [load on demand](docs/relations.md#load-related-lists-on-deman
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install station-admin-cli
+cargo install activeadmin-cli
 
-cargo station install            # add the panel to the app
-cargo station resource product   # manage a table
+cargo activeadmin install            # add the panel to the app
+cargo activeadmin resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -80,7 +80,7 @@ To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-i
 
 Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
 
-Use `cargo station action publish --resource products` to scaffold
+Use `cargo activeadmin action publish --resource products` to scaffold
 an action. The CLI also generates filters, scopes, cards, dashboard groups
 and pages. See [CLI generators](docs/generators.md) for registration examples.
 
@@ -90,7 +90,7 @@ and pages. See [CLI generators](docs/generators.md) for registration examples.
 timestamps and links on record pages.
 
 For coding agents, use the [API map](llms.txt) and the
-[station-resource skill](skills/station-resource/SKILL.md).
+[activeadmin-resource skill](skills/activeadmin-resource/SKILL.md).
 Copy the skill folder into your agent's skills directory to use it in a
 Loco app. Keep its `assets/` folder with the instructions.
 
@@ -158,7 +158,7 @@ another crate with `Station::plugin`. See the
 ## Using icons
 
 Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
-filter. Import `station::Icon` and choose a name from
+filter. Import `activeadmin::Icon` and choose a name from
 [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline).
 The panel ships the SVGs, and `Station::mount` reports unknown Heroicons.
 Existing values such as `.icon("📦")`, built-in icon names, and app-served SVG
@@ -170,7 +170,7 @@ Enable Station's `testing` feature in your app's dev-dependency. With
 your Loco test context, configured panel, and a product fixture:
 
 ```rust
-use station::testing::{ActionRequest, Client};
+use activeadmin::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {

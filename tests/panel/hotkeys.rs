@@ -1,6 +1,6 @@
+use activeadmin::{Hotkeys, Menu, MenuBar, MenuTarget, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Hotkeys, Menu, MenuBar, MenuTarget, Resource, Station};
 
 use crate::support::{categories_resource, context, products, products_resource, App};
 

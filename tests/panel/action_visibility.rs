@@ -1,8 +1,8 @@
 //! Who is offered an action, for which records, and where.
 
+use activeadmin::{CustomAction, Resource, Station, View};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{CustomAction, Resource, Station, View};
 
 use crate::support::{app_with, context, item, products_resource, App, PRODUCTS};
 

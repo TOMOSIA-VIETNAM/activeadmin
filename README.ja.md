@@ -1,4 +1,4 @@
-# stationmaster
+# activeadmin
 
 [English](README.md) | **日本語**
 
@@ -43,10 +43,10 @@ Loco 向けの宣言的な管理画面ライブラリです。Rails の Avo の�
 SaaS スターターで作成した Loco アプリでの手順です。
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/TOMOSIA-VIETNAM/activeadmin activeadmin-cli
 
-cargo stationmaster install            # アプリに管理画面を追加
-cargo stationmaster resource product   # テーブルを管理対象にする
+cargo activeadmin install            # アプリに管理画面を追加
+cargo activeadmin resource product   # テーブルを管理対象にする
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -65,13 +65,13 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 
 リソースには説明文を表示したり、[公開ページへのリンク](docs/resources.md#resource-descriptions-and-public-pages)を付けたりできます。
 
-アクションの雛形は `cargo stationmaster action publish --resource products` で生成できます。CLI はフィルター、スコープ、カード、ダッシュボードのグループ、ページも生成します。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
+アクションの雛形は `cargo activeadmin action publish --resource products` で生成できます。CLI はフィルター、スコープ、カード、ダッシュボードのグループ、ページも生成します。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
 
 ## ドキュメント
 
 [レコード見出しの詳細](docs/resources.md#record-heading-details)に、ID、タイムスタンプ、リンクを表示できます。
 
-コーディングエージェント向けには、[API マップ](llms.txt)と [station-resource スキル](skills/station-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
+コーディングエージェント向けには、[API マップ](llms.txt)と [activeadmin-resource スキル](skills/activeadmin-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 | ページ | 内容 |
 |---|---|
@@ -94,10 +94,10 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 
 ## アクションのテスト
 
-アプリの dev-dependency で Stationmaster の `testing` feature を有効にします。Loco のテストコンテキスト、設定済みのパネル、product のフィクスチャがあれば、次のように書けます。
+アプリの dev-dependency で ActiveAdmin の `testing` feature を有効にします。Loco のテストコンテキスト、設定済みのパネル、product のフィクスチャがあれば、次のように書けます。
 
 ```rust
-use stationmaster::testing::{ActionRequest, Client};
+use activeadmin::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {

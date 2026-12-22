@@ -1,8 +1,8 @@
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{context, products, App, PRODUCTS};
 
@@ -47,7 +47,7 @@ fn setup() -> Station {
                 .field(Field::text("status").readonly())
                 .rows(|_, pid| async move {
                     if pid == "admin" {
-                        station::Rows::All
+                        activeadmin::Rows::All
                     } else {
                         Condition::all()
                             .add(products::Column::Name.ne("Private car"))

@@ -1,8 +1,8 @@
 //! Actions that hand over a file or send the user to a page.
 
+use activeadmin::{ActionResult, CustomAction, Station, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{ActionResult, CustomAction, Station, View};
 
 use crate::support::{app_with, categories_resource, context, products_resource, PRODUCTS};
 

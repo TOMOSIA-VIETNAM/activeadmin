@@ -1,9 +1,9 @@
 //! Changing the same fields of many records at once.
 
+use activeadmin::{Action, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
-use station::{Action, Field, Resource, Rows, Station};
 
 use crate::support::{app_with, context, item, products, products_resource, App, PRODUCTS};
 

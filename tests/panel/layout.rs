@@ -1,9 +1,9 @@
 //! Fields side by side, labels above, and a sidebar.
 
+use activeadmin::{Field, Resource, Station, Width};
 use axum::Router;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, Resource, Station, Width};
 
 use crate::support::{context, App};
 

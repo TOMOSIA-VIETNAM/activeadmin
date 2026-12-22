@@ -1,5 +1,5 @@
 [package]
-name = "station-badge-plugin"
+name = "activeadmin-badge-plugin"
 version = "0.1.0"
 edition = "2021"
 publish = false
@@ -7,4 +7,4 @@ license = "MIT OR Apache-2.0"
 description = "Example Station plugin for a text badge"
 
 [dependencies]
-station-admin = { path = "../.." }
+activeadmin = { path = "../.." }

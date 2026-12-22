@@ -1,9 +1,9 @@
 //! Deleting many records at once.
 
+use activeadmin::{Action, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
-use station::{Action, Station};
 
 use crate::support::{
     admin_changes, app_with, categories_resource, context, item, products_resource, App,

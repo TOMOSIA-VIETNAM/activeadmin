@@ -1,8 +1,8 @@
 //! Creating, reading, changing and deleting records.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{categories, context, App, CATEGORIES, PRODUCTS};
 
@@ -180,8 +180,8 @@ mod countries {
 #[tokio::test]
 async fn an_id_that_is_text_is_refused_at_boot() {
     let ctx = crate::support::context().await;
-    let error = station::Station::new("Test")
-        .resource(station::Resource::new::<
+    let error = activeadmin::Station::new("Test")
+        .resource(activeadmin::Resource::new::<
             countries::Entity,
             countries::ActiveModel,
         >("countries", "Countries"))

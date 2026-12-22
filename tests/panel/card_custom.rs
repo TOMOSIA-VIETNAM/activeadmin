@@ -1,8 +1,8 @@
 use std::time::Duration;
 
+use activeadmin::{Card, Dashboard, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Card, Dashboard, Station};
 
 use crate::support::{categories_resource, context, page, App};
 

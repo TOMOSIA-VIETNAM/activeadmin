@@ -1,9 +1,9 @@
 //! Code and configuration typed into an editor.
 
+use activeadmin::{Field, Language, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, Language, Resource, Station};
 
 use crate::support::{context, names, page, App};
 

@@ -1,9 +1,9 @@
 //! Amounts of money.
 
+use activeadmin::{CustomAction, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{CustomAction, Field, Resource, Station};
 
 use crate::support::{context, names, App};
 
