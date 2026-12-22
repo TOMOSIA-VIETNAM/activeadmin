@@ -53,7 +53,11 @@ use axum::{
     routing::{get, patch, post, put},
     Router,
 };
-use tower_http::compression::CompressionLayer;
+use tower_http::{
+    compression::CompressionLayer,
+    trace::{DefaultMakeSpan, TraceLayer},
+};
+use tracing::Level;
 
 use crate::{resource::MAX_BYTES, Density, Station};
 
@@ -363,6 +367,42 @@ pub(crate) fn router(
             error::translate,
         ))
         .with_state(state)
+        .layer(request_log())
+}
+
+/// One line when a request starts and one when it finishes, as Loco writes for
+/// its own routes. Loco's middleware doesn't reach routes added after the
+/// app's, so without this nothing under the panel's path would be logged. The
+/// lines are debug, except that a request that failed is a warning, or an
+/// error if the server was at fault, so that they show at a quieter level.
+fn request_log() -> RequestLog {
+    TraceLayer::new_for_http()
+        .make_span_with(DefaultMakeSpan::new().level(Level::DEBUG))
+        .on_response(finished as FinishedFn)
+}
+
+type FinishedFn = fn(&axum::http::Response<axum::body::Body>, std::time::Duration, &tracing::Span);
+type RequestLog = TraceLayer<
+    tower_http::classify::SharedClassifier<tower_http::classify::ServerErrorsAsFailures>,
+    DefaultMakeSpan,
+    tower_http::trace::DefaultOnRequest,
+    FinishedFn,
+>;
+
+fn finished(
+    response: &axum::http::Response<axum::body::Body>,
+    latency: std::time::Duration,
+    _: &tracing::Span,
+) {
+    let status = response.status().as_u16();
+    let latency = latency.as_millis();
+    if response.status().is_server_error() {
+        tracing::error!(target: "tower_http::trace::on_response", latency, status, "finished processing request");
+    } else if response.status().is_client_error() {
+        tracing::warn!(target: "tower_http::trace::on_response", latency, status, "finished processing request");
+    } else {
+        tracing::debug!(target: "tower_http::trace::on_response", latency, status, "finished processing request");
+    }
 }
 
 impl Station {

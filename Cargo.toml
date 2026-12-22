@@ -41,7 +41,7 @@ csv = "1.4"
 base64 = "0.22"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"], optional = true }
 axum = "0.8"
-tower-http = { version = "0.6", features = ["compression-br", "compression-gzip"] }
+tower-http = { version = "0.6", features = ["compression-br", "compression-gzip", "trace"] }
 sea-orm = { version = "2.0", features = ["with-uuid"] }
 async-trait = "0.1"
 bytes = "1"
