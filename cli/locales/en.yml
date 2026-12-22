@@ -69,6 +69,17 @@ actions:
   restore: Restore
   delete_forever: Delete forever
   public_page: View public page
+page_form:
+  navigation: "Page navigation"
+  submit: "Submit"
+  submitted: "Form submitted."
+  failed: "Couldn't submit this form."
+  no_fields: "The form needs an editable field."
+  invalid_field: "Invalid page form field %{field}."
+  invalid_source: "Invalid prefill mapping for resource %{resource}."
+  invalid_parent: "Subpage must name a root page. Check %{page}."
+  invalid_page: "A form page requires an authorization rule and cannot use a custom data loader."
+
 app:
   staff_admin: Administrator
   staff_developer: Developer
