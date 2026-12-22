@@ -357,18 +357,32 @@ export default function Rows({
     : `sticky z-10 ${controlsLeft ? 'start-0' : 'end-0'}`;
   // On hover: a narrow cell with a button that opens them. A touch screen can't hover, so it shows them.
   const tucked = resource.row_controls?.on_hover && mouse;
-  const controls = (row: Row, index: number) => (
-    <td className={`list-row-controls ${controlsClass} ${tucked ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-start' : 'text-end'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
-      {toneLabel(row)}
-      {row._images && <span className="me-2 inline-flex items-center gap-1 align-middle">
-        {picture(row, 'avatar', 'size-7 rounded-full object-cover')}
-        {picture(row, 'cover', 'h-7 w-12 rounded object-cover')}
-      </span>}
-      {rowReorder.controls(row, index)}
-      {expandButton(row)}
-      {tucked ? <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu> : actions(row)}
-    </td>
-  );
+  const controls = (row: Row, index: number) => {
+    const images = row._images && <span className="me-2 inline-flex shrink-0 items-center gap-1 align-middle">
+      {picture(row, 'avatar', 'size-7 shrink-0 rounded-full object-cover')}
+      {picture(row, 'cover', 'h-7 w-12 shrink-0 rounded object-cover')}
+    </span>;
+    // The menu button is a block of its own, so it goes in a row with the pictures rather than under them.
+    const narrow = tucked && !row._images;
+    return (
+      <td className={`list-row-controls ${controlsClass} ${narrow ? 'w-11 min-w-11 text-center' : `px-3 ${controlsLeft ? 'text-start' : 'text-end'}`} whitespace-nowrap bg-white py-1 group-hover/row:bg-slate-50`}>
+        {toneLabel(row)}
+        {tucked ? (
+          <div className="flex items-center justify-center gap-2">
+            {images}
+            {rowReorder.controls(row, index)}
+            <RowMenu id={row.id} right={!controlsLeft}>{actions(row)}</RowMenu>
+          </div>
+        ) : (
+          <>
+            {images}
+            {rowReorder.controls(row, index)}
+            {actions(row)}
+          </>
+        )}
+      </td>
+    );
+  };
 
   const density = resource.density ?? 'normal';
   const pinned = pinnedColumn(columns);

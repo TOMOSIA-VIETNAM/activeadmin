@@ -331,6 +331,7 @@ list:
     right: Right-aligned column
   columns: Columns
   columns_reset: Reset columns
+  column_fixed: Always shown
   column_up: "Move %{column} up"
   column_down: "Move %{column} down"
   no_scope_columns: "No columns are available for this view."
