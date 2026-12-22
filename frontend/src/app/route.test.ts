@@ -13,9 +13,11 @@ test('section fragments preserve the current page through browser history', asyn
     dispatchEvent: window.dispatchEvent.bind(window),
   });
   try {
-    const { NAVIGATED, watchLinks } = await import('./route.ts');
+    const { LEAVING, NAVIGATED, watchLinks } = await import('./route.ts');
     watchLinks();
     let navigations = 0;
+    let departures = 0;
+    window.addEventListener(LEAVING, () => departures++);
     window.addEventListener(NAVIGATED, () => navigations++);
     const hashChange = () => new Promise<void>((resolve) => {
       window.addEventListener('hashchange', () => resolve(), { once: true });
@@ -36,6 +38,7 @@ test('section fragments preserve the current page through browser history', asyn
     assert.equal(window.location.hash, '#sm-tab-1');
     assert.equal(window.location.search, '?from=categories');
     assert.equal(navigations, 0);
+    assert.equal(departures, 0);
 
     window.history.pushState(null, '', '/admin/products/8');
     window.dispatchEvent(new window.Event(NAVIGATED));
@@ -46,6 +49,7 @@ test('section fragments preserve the current page through browser history', asyn
     await navigated;
     assert.equal(window.location.pathname, '/admin/products/7');
     assert.equal(navigations, 2);
+    assert.equal(departures, 1);
   } finally {
     window.close();
   }
@@ -65,7 +69,7 @@ test('a nested mount follows panel links and leaves host and asset links to the 
   });
   window.scrollTo = () => {};
   try {
-    const { href, readRoute, watchLinks } = await import('./route.ts');
+    const { LEAVING, href, readRoute, watchLinks } = await import('./route.ts');
     watchLinks();
     assert.deepEqual(readRoute(), { parts: ['products', '7'], query: 'from=catalog' });
     assert.equal(href(), '/staff/office');
@@ -82,12 +86,15 @@ test('a nested mount follows panel links and leaves host and asset links to the 
       return followed;
     }
 
+    const departures: string[] = [];
+    window.addEventListener(LEAVING, () => departures.push(window.location.pathname));
     assert.equal(followedByPanel(href('products/8')), true);
     assert.equal(window.location.pathname, '/staff/office/products/8');
     assert.equal(followedByPanel('/staff/office-extra'), false);
     assert.equal(followedByPanel(href('api/meta')), false);
     assert.equal(followedByPanel(href('static/theme.js')), false);
     assert.equal(followedByPanel(href('pictures/sample')), false);
+    assert.deepEqual(departures, ['/staff/office/products/7']);
   } finally {
     window.close();
   }

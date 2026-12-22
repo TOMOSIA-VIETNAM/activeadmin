@@ -712,8 +712,9 @@ events::resource().infinite_scroll()
 
 Pages are as large as before (`per_page`) and the address keeps the last one
 loaded, so going back, reloading or sharing the link brings the same rows
-back. Filters, search, sorting and a new page size start again from the first
-page. It works with `countless`, and doesn't go with `reorderable`, since a
+back. Browser Back and Forward restore the scroll position of a standalone
+list after its rows have loaded. Filters, search, sorting and a new page size
+start again from the first page. It works with `countless`, and doesn't go with `reorderable`, since a
 row's place is only known within its page. The REST API is unchanged: it still
 pages.
 

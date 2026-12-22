@@ -7,6 +7,8 @@ import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
 export const NAVIGATED = 'station:navigated';
+/** A panel page is about to be replaced by another history entry. */
+export const LEAVING = 'station:leaving';
 
 /** What the server serves itself, so a link there is left to the browser. */
 const SERVED = /^(api|static|pictures)(\/|$)|^custom\.(css|js)$/;
@@ -21,6 +23,7 @@ export const readRoute = () => ({
 
 const here = () => location.pathname + location.search;
 const show = () => dispatchEvent(new Event(NAVIGATED));
+const leave = () => dispatchEvent(new Event(LEAVING));
 
 /** The page that may have unsaved work: its address, and whether it does. */
 let held: { at: string; unsaved: () => boolean } | undefined;
@@ -64,8 +67,10 @@ export function go(to: string, message: NoticeContent = '', { revisit = false } 
   const samePage = to === here();
   if ((samePage && !revisit) || !mayLeave()) return;
   carried = message;
-  if (!samePage) history.pushState(null, '', to);
-  else if (location.hash) history.replaceState(history.state, '', to);
+  if (!samePage) {
+    leave();
+    history.pushState(null, '', to);
+  } else if (location.hash) history.replaceState(history.state, '', to);
   window.scrollTo(0, 0);
   show();
 }
@@ -112,6 +117,7 @@ export function watchLinks() {
     // Only a `#` within the page.
     if (stay === here() || (previous.page === here() && previous.hash !== location.hash)) return remember();
     if (!mayLeave()) return history.pushState(null, '', stay!);
+    leave();
     show();
   });
 
