@@ -52,7 +52,7 @@ type Props = {
     parent?: ActionParent;
     onSave: (row: Row) => void | Promise<void>;
     onCancel: () => void;
-    onSaving: (saving: boolean) => void;
+    onSaving?: (saving: boolean) => void;
   };
 };
 
@@ -273,7 +273,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && (nested.payload.length > 0
     || (!!opened.current && !!values && differs(opened.current, values)));
-  useEffect(() => embedded ? undefined : guard(() => unsaved.current()), [!!embedded]);
+  const guardNavigation = !embedded || !!id;
+  useEffect(() => guardNavigation ? guard(() => unsaved.current()) : undefined, [guardNavigation]);
 
   const show = (row: Row) => {
     setSaved(row);
@@ -326,7 +327,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   /** Save what's in the form over `version` of the record. */
   const save = (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
-    embedded?.onSaving(true);
+    embedded?.onSaving?.(true);
     setErrors({});
     nested.showErrors({});
     setRefusal('');
@@ -385,7 +386,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
       })
       .finally(() => {
         setSaving(false);
-        embedded?.onSaving(false);
+        embedded?.onSaving?.(false);
       });
   };
 
@@ -550,7 +551,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                             onChange={(v) =>
                               setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
                             }
-                            onQuickCreate={embedded ? undefined : (name, choicesUrl, select) => {
+                            onQuickCreate={embedded && !id ? undefined : (name, choicesUrl, select) => {
                               const target = resources.find((resource) => resource.name === name && resource.can.create);
                               if (target) setQuickCreate({ resource: target, field: f.key, choicesUrl, select });
                             }}

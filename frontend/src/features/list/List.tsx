@@ -39,7 +39,7 @@ import Notice from '../../components/Notice';
 import Scopes from './Scopes';
 import DateHierarchy from './DateHierarchy';
 import TrashButtons from './TrashButtons';
-import { href } from '../../app/route';
+import { href, mayLeave } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { groupedOrder } from './grouping';
 import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
@@ -48,6 +48,7 @@ import Slots from '../slots/Slots';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { ResourceCards } from '../dashboard/Dashboard';
 import { CreateRecordDialog } from '../record/Form';
+import SplitList from './SplitList';
 import ColumnsMenu from './ColumnsMenu';
 import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
@@ -83,11 +84,12 @@ export default function List({ resource, resources, onError, related, headingInP
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const custom = resource.custom_views?.items ?? [];
-  const defaultLayout = resource.custom_views?.default ?? (resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
+  const defaultLayout = resource.custom_views?.default ?? (resource.split_view?.default ? 'split' : resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
   const [layout, setLayout] = useState(() => {
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
-      || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban) || custom.some((item) => item.key === requested)
+      || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban)
+      || (requested === 'split' && resource.split_view) || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
   });
   // The column rows are grouped under; '' for none.
@@ -115,6 +117,8 @@ export default function List({ resource, resources, onError, related, headingInP
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
+  const offerSplit = !!resource.split_view && !related && !trashed;
+  const split = offerSplit && layout === 'split';
   const offerKanban = !!resource.kanban && !related && !trashed;
   const board = offerKanban && layout === 'kanban';
   const offerCalendar = !!resource.calendar && !related && !trashed;
@@ -239,7 +243,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
   const parent = related && { resource: related.from, id: related.id, key: related.key };
-  const selectable = !board && !calendar && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
+  const selectable = !board && !calendar && !split && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -306,7 +310,7 @@ export default function List({ resource, resources, onError, related, headingInP
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map || resource.kanban || resource.calendar || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (group !== usualGroup) kept.set('group', group);
@@ -524,6 +528,7 @@ export default function List({ resource, resources, onError, related, headingInP
   };
 
   const showTrash = (shown: boolean) => {
+    if (split && !mayLeave()) return;
     setTrashed(shown);
     if (resource.default_scope) setScope(usualScope(shown));
     // Filters left alone follow along; ones the user set stay.
@@ -620,6 +625,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const grid = offerGrid && layout === 'grid';
   const mapView = offerMap && layout === 'map';
   const layouts = [{ key: 'table', label: t('list.view_table') }];
+  if (offerSplit) layouts.push({ key: 'split', label: t('split_view.title') });
   if (offerGrid) layouts.push({ key: 'grid', label: t('list.view_grid') });
   if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
   if (offerCalendar) layouts.push({ key: 'calendar', label: t('calendar_view.title') });
@@ -749,10 +755,14 @@ export default function List({ resource, resources, onError, related, headingInP
           <div role="group" className="flex flex-wrap gap-1" aria-label={t('list.layout')}>
             {layouts.map(({ key, label }) => <button type="button" key={key}
               className={layout === key ? 'btn-primary' : 'btn'} aria-pressed={layout === key}
-              onClick={() => { setLayout(key); if (key === 'kanban' || key === 'calendar') setPicked([]); }}>{label}</button>)}
+              onClick={() => {
+                if (layout === key || (split && !mayLeave())) return;
+                setLayout(key);
+                if (key === 'kanban' || key === 'calendar' || (offerSplit && key === 'split')) setPicked([]);
+              }}>{label}</button>)}
           </div>
         ) : undefined}
-        columnsMenu={mayChoose && !grid && !board && !calendar ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        columnsMenu={mayChoose && !grid && !board && !calendar && !split ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -928,6 +938,9 @@ export default function List({ resource, resources, onError, related, headingInP
           </Suspense>
         ) : board ? (
           data && <Kanban resource={resource} rows={rows} onSaved={refreshAfterAction} onError={onError} />
+        ) : split ? (
+          <SplitList {...{ resource, resources, rows, onError }} onChanged={refreshAfterAction}
+            empty={t(narrowed ? 'list.no_match' : 'list.empty')} />
         ) : customView && data ? (
           <CustomListView key={customView.key} kind={customView.key} resource={resource.name} data={data}>
             {displayRows}

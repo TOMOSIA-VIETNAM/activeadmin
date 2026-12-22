@@ -679,6 +679,27 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Split view
+
+Offer a compact list beside the selected record's detail and edit views:
+
+```rust
+tickets::resource()
+    .view_type("split")
+    .default_view_type("split") // optional
+```
+
+Use the list's **Split view** button to switch layouts. Click a record or
+focus a record button and press **Up** or **Down** to move between loaded
+rows. Edit uses the resource's regular form, permissions, validations and
+history. Saving returns to the detail and refreshes the list without leaving
+the page. Changing records or layouts with unsaved edits asks first. On
+narrow screens the record appears below the list.
+
+Mount rejects a split view on a singleton or a default layout that was not
+enabled. A custom renderer already registered as `split` keeps its existing
+behavior.
+
 ## Expand rows
 
 Use `expand_row` to show declared fields below a record. Use
