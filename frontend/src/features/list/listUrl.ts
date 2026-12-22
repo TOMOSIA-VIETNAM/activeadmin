@@ -16,5 +16,5 @@ export const readList = () => new URLSearchParams(location.search);
 export function writeList(resource: string, params: URLSearchParams) {
   const query = params.toString();
   left[resource] = `${href(resource)}${query ? `?${query}` : ''}`;
-  history.replaceState(null, '', left[resource]);
+  history.replaceState(history.state, '', left[resource]);
 }

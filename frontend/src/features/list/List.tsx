@@ -34,6 +34,7 @@ import { edgeOfDay } from '../../lib/datetime';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from '../record/recordFailure';
 import { readList, writeList } from './listUrl';
+import { useListScroll } from './useListScroll';
 import Notice from '../../components/Notice';
 import Scopes from './Scopes';
 import DateHierarchy from './DateHierarchy';
@@ -78,6 +79,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const hidden = useMemo(() => hiddenIds(held, resource.name), [held, resource.name]);
   const data = useMemo(() => withoutHeld(loaded, hidden), [loaded, hidden]);
   const [loading, setLoading] = useState(true);
+  useListScroll(!related && !!resource.infinite_scroll, !!data && !loading);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const custom = resource.custom_views?.items ?? [];
