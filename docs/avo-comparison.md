@@ -1,4 +1,4 @@
-# stationmaster compared with Avo
+# loco_admin compared with Avo
 
 Read from the Avo 4.0 documentation and pricing page in December 2026, and
 checked against this code. "Paid" means Avo sells it as an add-on.
@@ -35,7 +35,7 @@ hooks closed the ones found.
 Kanban, calendar and map views, notifications, comments, AI chat and MCP. They
 are products of their own rather than part of administering records.
 
-## Where stationmaster differs
+## Where loco_admin differs
 
 Everything above that Avo sells separately (authorization, scopes, search) would
 be part of the library. Declarations are checked when the app boots.

@@ -1,13 +1,13 @@
 cli_scaffold:
   usage: |
-    cargo stationmaster action <name> --resource <module>
-    cargo stationmaster filter <name> --resource <module>
-    cargo stationmaster scope <name> --resource <module>
-    cargo stationmaster card <name>
-    cargo stationmaster dashboard <name>
-    cargo stationmaster page <name>
+    cargo loco_admin action <name> --resource <module>
+    cargo loco_admin filter <name> --resource <module>
+    cargo loco_admin scope <name> --resource <module>
+    cargo loco_admin card <name>
+    cargo loco_admin dashboard <name>
+    cargo loco_admin page <name>
   invalid_name: "Use a lowercase name starting with a letter and containing only ASCII letters, digits and underscores."
-  install_first: "Run `cargo stationmaster install` first."
+  install_first: "Run `cargo loco_admin install` first."
   missing_resource: "Resource module %{file} is missing. Generate it or add it first."
   exists: "%{file} already exists."
   created: "Created %{file}."
@@ -15,7 +15,7 @@ cli_scaffold:
   register_builder: "Add this to the builder chain in %{file}:"
   register_resource: "Bind your builder to `resource` in %{file}, then return:"
   register_station: "Bind your builder to `station` in %{file}, then return:"
-  users_left: "left out `users`, the sign-in table: add it with `cargo stationmaster resource users` if admins should manage it"
+  users_left: "left out `users`, the sign-in table: add it with `cargo loco_admin resource users` if admins should manage it"
   all_none: "No models found in %{dir}/."
   unreadable: "left out %{table}: %{error}"
   no_id: "left out `%{table}`: it needs an integer or UUID `id` column"
@@ -160,7 +160,7 @@ files:
 configuration:
   title: "Configuration status"
   runtime: "Runtime configuration"
-  version: "Stationmaster version"
+  version: "Loco Admin version"
   storage: "Storage configuration"
   storage_default: "Loco default"
   storage_local: "Local filesystem"

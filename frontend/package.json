@@ -1,5 +1,5 @@
 {
-  "name": "stationmaster-frontend",
+  "name": "loco_admin-frontend",
   "private": true,
   "type": "module",
   "scripts": {

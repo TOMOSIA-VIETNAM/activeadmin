@@ -48,7 +48,7 @@ fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> R
 }
 
 /// What the app's scripts call to register their components and pages.
-const REGISTRY: &str = "window.stationmaster = {
+const REGISTRY: &str = "window.loco_admin = {
   fields: {},
   field(name, component) { this.fields[name] = component; },
   pages: {},

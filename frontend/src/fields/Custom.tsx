@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Field, Id, List, Row } from '../api/api';
 
-/** What an app registers with `stationmaster.field(name, ...)`. */
+/** What an app registers with `loco_admin.field(name, ...)`. */
 export type Component = {
   show?: (el: HTMLElement, value: unknown, info: { field: Field; record: Row }) => void;
   edit?: (el: HTMLElement, value: unknown, onChange: (value: unknown) => void, info: { field: Field }) => void;
 };
 
-/** What an app registers with `stationmaster.page(key, ...)`. */
+/** What an app registers with `loco_admin.page(key, ...)`. */
 export type PageComponent = {
   /** May return a function to call when the page is left or drawn again. */
   render: (
@@ -17,7 +17,7 @@ export type PageComponent = {
   ) => void | (() => void);
 };
 
-/** What an app registers with `stationmaster.view(key, ...)`. */
+/** What an app registers with `loco_admin.view(key, ...)`. */
 export type ListViewComponent = {
   render: (el: HTMLElement, rows: Row[], info: Pick<List, 'page' | 'total' | 'total_pages' | 'more'> & {
     resource: string;
@@ -28,7 +28,7 @@ export type ListViewComponent = {
 
 declare global {
   interface Window {
-    stationmaster?: {
+    loco_admin?: {
       fields: Record<string, Component>;
       pages: Record<string, PageComponent>;
       slots?: Record<string, { render: (el: HTMLElement, subject: unknown, info: { resource: string; place: string }) => void | (() => void) }>;
@@ -38,7 +38,7 @@ declare global {
 }
 
 export const componentFor = (field: Field): Component | undefined =>
-  field.component ? window.stationmaster?.fields[field.component] : undefined;
+  field.component ? window.loco_admin?.fields[field.component] : undefined;
 
 type Props = {
   /** Fill the element. Runs again only when `redraw` changes. */

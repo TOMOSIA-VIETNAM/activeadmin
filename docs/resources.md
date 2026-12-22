@@ -32,7 +32,7 @@ and the dashboard, a custom page and an error say their own heading.
 Show a record ID, timestamps or links next to the title on Show and Edit:
 
 ```rust
-use stationmaster::{Discreet, DiscreetLink};
+use loco_admin::{Discreet, DiscreetLink};
 
 products::resource().discreet(&[
     Discreet::Id,

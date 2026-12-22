@@ -2,7 +2,7 @@
 
 use axum::Router;
 use serde_json::{json, Value};
-use stationmaster::{Callout, Resource, Station};
+use loco_admin::{Callout, Resource, Station};
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 

@@ -4,7 +4,7 @@
 with one resource, give it a rule:
 
 ```rust
-use stationmaster::Action;
+use loco_admin::Action;
 
 // Everyone may look, only owners may change things.
 products::resource().authorize(|ctx, user_pid, action| async move {
@@ -69,7 +69,7 @@ records**: one shop's orders, or an author's own posts.
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
-use stationmaster::Rows;
+use loco_admin::Rows;
 
 orders::resource().rows(|ctx, user_pid| async move {
     match shop_of(&ctx, &user_pid).await {
@@ -98,7 +98,7 @@ Hide a field from some users, or let them see it without changing it:
 
 ```rust
 use loco_rs::app::AppContext;
-use stationmaster::Field;
+use loco_admin::Field;
 
 async fn manager(ctx: AppContext, user_pid: String) -> bool {
     is_manager(&ctx, &user_pid).await

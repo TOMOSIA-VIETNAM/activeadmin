@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};
 use serde_json::{json, Value};
-use stationmaster::{Deletion, Field, Id, Resource, Saving, Station};
+use loco_admin::{Deletion, Field, Id, Resource, Saving, Station};
 
 use crate::support::{app_with, context, item, products, products_resource, App, PRODUCTS};
 

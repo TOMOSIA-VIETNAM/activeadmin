@@ -246,7 +246,7 @@ impl Resource {
             return;
         };
         if let Err(error) = hook(deletion(ctx, user_pid, record)).await {
-            tracing::error!(target: "loco_rs::stationmaster", resource = %self.name, %error, "after_delete failed");
+            tracing::error!(target: "loco_rs::loco_admin", resource = %self.name, %error, "after_delete failed");
         }
     }
 
@@ -338,7 +338,7 @@ impl Resource {
             inputs,
         };
         if let Err(error) = hook(saved).await {
-            tracing::error!(target: "loco_rs::stationmaster", resource = %self.name, %error, "after_save failed");
+            tracing::error!(target: "loco_rs::loco_admin", resource = %self.name, %error, "after_save failed");
         }
     }
 }

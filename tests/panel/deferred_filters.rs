@@ -1,7 +1,7 @@
 //! Filters that wait to be applied.
 
 use axum::Router;
-use stationmaster::{Resource, Station};
+use loco_admin::{Resource, Station};
 
 use crate::support::{categories_resource, context, products_resource, App};
 

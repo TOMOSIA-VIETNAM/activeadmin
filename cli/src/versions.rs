@@ -1,4 +1,4 @@
-//! `cargo stationmaster versions`: keep what a record held after each save.
+//! `cargo loco_admin versions`: keep what a record held after each save.
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ const BY_HAND: &str = "    .versions::<admin_versions::Entity, admin_versions::A
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo stationmaster install` first.".to_string());
+        return Err("Run `cargo loco_admin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 

@@ -434,7 +434,7 @@ impl Resource {
     /// `key`:
     ///
     /// ```js
-    /// stationmaster.slot('product-chart', {
+    /// loco_admin.slot('product-chart', {
     ///   render(el, subject) { el.textContent = subject.name ?? ''; },
     /// });
     /// ```

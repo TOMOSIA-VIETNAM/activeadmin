@@ -5,7 +5,7 @@ import { t } from '../lib/i18n.ts';
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
-export const NAVIGATED = 'stationmaster:navigated';
+export const NAVIGATED = 'loco_admin:navigated';
 
 const BASE = '/admin';
 /** What the server serves itself, so a link there is left to the browser. */

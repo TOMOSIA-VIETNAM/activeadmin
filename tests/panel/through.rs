@@ -8,7 +8,7 @@ use std::sync::{
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Action, Field, Resource, Rows, Station};
+use loco_admin::{Action, Field, Resource, Rows, Station};
 
 use crate::support::{admin_changes, context, App};
 
@@ -308,7 +308,7 @@ async fn refuses_what_cannot_be_followed() {
         (
             plain()
                 .field(Field::text("x").through("shelf_id", "name"))
-                .save_with(|_| async { Ok(stationmaster::Id::from(1)) }),
+                .save_with(|_| async { Ok(loco_admin::Id::from(1)) }),
             "save_with",
         ),
         (

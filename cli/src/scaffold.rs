@@ -35,7 +35,7 @@ impl Kind {
         let label = humanize(key);
         match self {
             Self::Action => format!(
-                r#"use stationmaster::CustomAction;
+                r#"use loco_admin::CustomAction;
 
 pub fn action() -> CustomAction {{
     CustomAction::new("{key}", "{label}", |_, ids| async move {{
@@ -47,7 +47,7 @@ pub fn action() -> CustomAction {{
             ),
             Self::Filter => format!(
                 r#"use sea_orm::Condition;
-use stationmaster::CustomFilter;
+use loco_admin::CustomFilter;
 
 pub fn filter() -> CustomFilter {{
     CustomFilter::text("{key}", "{label}", |_value| {{
@@ -59,7 +59,7 @@ pub fn filter() -> CustomFilter {{
             ),
             Self::Scope => format!(
                 r#"use sea_orm::Condition;
-use stationmaster::Resource;
+use loco_admin::Resource;
 
 pub fn register(resource: Resource) -> Resource {{
     // Replace this with the condition for this scope.
@@ -68,7 +68,7 @@ pub fn register(resource: Resource) -> Resource {{
 "#
             ),
             Self::Card => format!(
-                r#"use stationmaster::Card;
+                r#"use loco_admin::Card;
 
 pub fn card() -> Card {{
     Card::value("{key}", "{label}", |_ctx| async {{
@@ -79,7 +79,7 @@ pub fn card() -> Card {{
 "#
             ),
             Self::Dashboard => format!(
-                r#"use stationmaster::{{Card, Station}};
+                r#"use loco_admin::{{Card, Station}};
 
 pub fn register(station: Station) -> Station {{
     station.card(Card::value("{key}_overview", "{label}", |_ctx| async {{
@@ -90,12 +90,12 @@ pub fn register(station: Station) -> Station {{
 "#
             ),
             Self::Page => format!(
-                r##"use stationmaster::{{Page, Station}};
+                r##"use loco_admin::{{Page, Station}};
 
 pub fn register(station: Station) -> Station {{
     station
         .page(Page::new("{key}", "{label}"))
-        .script(r#"stationmaster.page('{key}', {{
+        .script(r#"loco_admin.page('{key}', {{
     render(element, data) {{
         // Render the data returned by Page::load.
         element.textContent = data == null ? '' : JSON.stringify(data);
@@ -154,7 +154,7 @@ impl Words {
 }
 
 fn current_messages() -> HashMap<String, String> {
-    let locale = std::env::var("STATIONMASTER_LOCALE")
+    let locale = std::env::var("LOCO_ADMIN_LOCALE")
         .or_else(|_| std::env::var("LANG"))
         .unwrap_or_default();
     messages(&locale)
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn generator_checks_inputs_and_preserves_existing_files() {
         let root =
-            std::env::temp_dir().join(format!("stationmaster-scaffold-{}", std::process::id()));
+            std::env::temp_dir().join(format!("loco_admin-scaffold-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let project = Project { root: root.clone() };
         let words = messages("en");

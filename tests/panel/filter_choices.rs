@@ -4,7 +4,7 @@ use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{CustomFilter, Field, Resource, Station};
+use loco_admin::{CustomFilter, Field, Resource, Station};
 
 use crate::support::{context, names, page, App};
 

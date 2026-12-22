@@ -7,7 +7,7 @@ use std::sync::{
 
 use axum::Router;
 use serde_json::{json, Value};
-use stationmaster::{Field, Resource, Station};
+use loco_admin::{Field, Resource, Station};
 
 use crate::support::{app_with, categories_resource, context, csv, products, App, PRODUCTS};
 

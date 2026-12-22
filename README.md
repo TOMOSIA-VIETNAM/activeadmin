@@ -1,4 +1,4 @@
-# stationmaster
+# loco_admin
 
 **English** | [日本語](README.ja.md)
 
@@ -17,10 +17,10 @@ writing any frontend.
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/TOMOSIA-VIETNAM/loco_admin loco_admin-cli
 
-cargo stationmaster install            # add the panel to the app
-cargo stationmaster resource product   # manage a table
+cargo loco_admin install            # add the panel to the app
+cargo loco_admin resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -38,7 +38,7 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
 The CLI also generates actions, filters, scopes, cards, dashboard groups and
-pages, for example `cargo stationmaster action publish --resource products`.
+pages, for example `cargo loco_admin action publish --resource products`.
 See [CLI generators](docs/generators.md) for registration examples.
 
 ## What you get
@@ -91,17 +91,17 @@ See [CLI generators](docs/generators.md) for registration examples.
 | [Testing the panel](docs/testing.md) | Test actions, list and create requests, and authentication setup. |
 
 For coding agents, use the [API map](llms.txt) and the
-[stationmaster-resource skill](skills/stationmaster-resource/SKILL.md).
+[loco_admin-resource skill](skills/loco_admin-resource/SKILL.md).
 Copy the skill folder into your agent's skills directory to use it in a
 Loco app. Keep its `assets/` folder with the instructions.
 
 ## Testing an action
 
-Enable Stationmaster's `testing` feature in your app's dev-dependency. With
+Enable Loco Admin's `testing` feature in your app's dev-dependency. With
 your Loco test context, configured panel, and a product fixture:
 
 ```rust
-use stationmaster::testing::{ActionRequest, Client};
+use loco_admin::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {

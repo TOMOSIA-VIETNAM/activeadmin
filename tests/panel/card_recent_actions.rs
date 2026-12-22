@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use stationmaster::{Action, Card, CustomAction, Rows, Station};
+use loco_admin::{Action, Card, CustomAction, Rows, Station};
 
 use crate::support::{
     admin_changes, categories_resource, context, products, products_resource, App, CATEGORIES,

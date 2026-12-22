@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Card, Dashboard, Station};
+use loco_admin::{Card, Dashboard, Station};
 
 use crate::support::{context, App};
 

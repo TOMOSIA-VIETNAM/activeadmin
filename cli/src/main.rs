@@ -11,23 +11,23 @@ mod versions;
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-Generators for the stationmaster admin panel.
+Generators for the loco_admin admin panel.
 
 Run inside a Loco app:
 
-  cargo stationmaster install           add the panel to the app
-  cargo stationmaster resource <name>   manage a table, e.g. `resource product`
-  cargo stationmaster resource --all    manage every table, with its relations
-  cargo stationmaster history           keep track of who changed what
-  cargo stationmaster saved-views       let users save lists under a name
-  cargo stationmaster locks             tell who is editing a record
-  cargo stationmaster versions          keep what a record held after each save
+  cargo loco_admin install           add the panel to the app
+  cargo loco_admin resource <name>   manage a table, e.g. `resource product`
+  cargo loco_admin resource --all    manage every table, with its relations
+  cargo loco_admin history           keep track of who changed what
+  cargo loco_admin saved-views       let users save lists under a name
+  cargo loco_admin locks             tell who is editing a record
+  cargo loco_admin versions          keep what a record held after each save
 ";
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    // Cargo runs `cargo-stationmaster stationmaster ...`.
-    if args.first().is_some_and(|a| a == "stationmaster") {
+    // Cargo runs `cargo-loco_admin loco_admin ...`.
+    if args.first().is_some_and(|a| a == "loco_admin") {
         args.remove(0);
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();

@@ -5,7 +5,7 @@
 /** The part of `Storage` that is used, so a test can give its own. */
 export type Place = Pick<Storage, 'getItem' | 'setItem'>;
 
-const PREFIX = 'stationmaster_';
+const PREFIX = 'loco_admin_';
 
 const browser = (): Place | undefined => {
   try {

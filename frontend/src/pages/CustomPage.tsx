@@ -6,7 +6,7 @@ import { t } from '../lib/i18n';
 
 /** A page the app's script draws, from data its server code loads. */
 export default function CustomPage({ page, onError }: { page: Page; onError: (e: unknown) => void }) {
-  const component = window.stationmaster?.pages[page.key];
+  const component = window.loco_admin?.pages[page.key];
   const [params, setParams] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState<{ data: unknown }>();
   const [failed, setFailed] = useState(false);

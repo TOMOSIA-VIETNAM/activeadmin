@@ -33,7 +33,7 @@ impl Actor<'_> {
         )
         .await;
         if let Err(error) = kept {
-            tracing::error!(target: "loco_rs::stationmaster", %error, "couldn't keep a version of a record");
+            tracing::error!(target: "loco_rs::loco_admin", %error, "couldn't keep a version of a record");
         }
     }
 }

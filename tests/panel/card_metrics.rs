@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, MetricFormat, Station};
+use loco_admin::{Card, MetricFormat, Station};
 
 use crate::support::{context, App};
 

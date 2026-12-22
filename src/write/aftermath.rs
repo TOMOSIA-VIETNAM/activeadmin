@@ -30,7 +30,7 @@ impl Actor<'_> {
             changes,
         };
         if let Err(error) = history::record(&**repo, &self.ctx.db, event).await {
-            tracing::error!(target: "loco_rs::stationmaster", %error, "couldn't write to the admin history");
+            tracing::error!(target: "loco_rs::loco_admin", %error, "couldn't write to the admin history");
         }
     }
 
@@ -57,7 +57,7 @@ impl Actor<'_> {
                         continue;
                     }
                     if let Err(error) = resource.delete_if_unused(self.ctx, field, path).await {
-                        tracing::warn!(target: "loco_rs::stationmaster", %error, path, "couldn't delete an unused file");
+                        tracing::warn!(target: "loco_rs::loco_admin", %error, path, "couldn't delete an unused file");
                     }
                 }
             }

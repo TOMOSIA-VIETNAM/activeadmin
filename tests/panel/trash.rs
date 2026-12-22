@@ -8,7 +8,7 @@ use sea_orm::{
     Condition, ConnectionTrait, DbBackend, Schema,
 };
 use serde_json::{json, Value};
-use stationmaster::{Action, CustomAction, Field, Resource, Station};
+use loco_admin::{Action, CustomAction, Field, Resource, Station};
 
 use crate::support::{admin_changes, categories_resource, context, App};
 

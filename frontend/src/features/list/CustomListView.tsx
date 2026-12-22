@@ -12,7 +12,7 @@ export default function CustomListView({ kind, resource, data, children }: {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const language = locale();
-  const component = window.stationmaster?.views?.[kind];
+  const component = window.loco_admin?.views?.[kind];
   useEffect(() => {
     if (typeof component?.render !== 'function' || !host.current) return;
     const el = host.current;

@@ -1,7 +1,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use stationmaster::{Action, CustomAction, Field, Resource, Station};
+use loco_admin::{Action, CustomAction, Field, Resource, Station};
 
 use crate::support::{self, products, App, CATEGORIES, PRODUCTS};
 
@@ -45,7 +45,7 @@ fn products() -> Resource {
             if pid == "staff" {
                 Condition::all().add(products::Column::Price.lt(100)).into()
             } else {
-                stationmaster::Rows::All
+                loco_admin::Rows::All
             }
         })
 }
@@ -131,9 +131,9 @@ async fn related_distribution_requires_a_visible_parent_and_only_counts_its_chil
             .resource(
                 support::categories_with_products().rows(|_, pid| async move {
                     if pid == "staff" {
-                        stationmaster::Rows::None
+                        loco_admin::Rows::None
                     } else {
-                        stationmaster::Rows::All
+                        loco_admin::Rows::All
                     }
                 }),
             )

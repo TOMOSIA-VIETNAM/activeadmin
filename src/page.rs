@@ -35,7 +35,7 @@ pub struct PageRequest {
 /// ```
 ///
 /// ```js
-/// stationmaster.page('reports', {
+/// loco_admin.page('reports', {
 ///   render(el, data) { el.textContent = `${data.users} users`; },
 /// });
 /// ```

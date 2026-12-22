@@ -16,7 +16,7 @@ export type Trail = {
   ids: Id[];
 };
 
-const KEY = 'stationmaster.trail.';
+const KEY = 'loco_admin.trail.';
 
 export const remember = (resource: string, trail: Trail) =>
   sessionStorage.setItem(KEY + resource, JSON.stringify(trail));

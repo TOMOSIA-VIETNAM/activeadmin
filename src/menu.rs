@@ -414,7 +414,7 @@ impl Section {
         })
     }
 
-    /// A place the app's script draws, under [`window.stationmaster.slots`](crate::Resource::slot).
+    /// A place the app's script draws, under [`window.loco_admin.slots`](crate::Resource::slot).
     /// The key is the name the script registered.
     #[must_use]
     pub fn slot(self, key: &str) -> Self {

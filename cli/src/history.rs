@@ -1,4 +1,4 @@
-//! `cargo stationmaster history`: keep track of who changed what.
+//! `cargo loco_admin history`: keep track of who changed what.
 
 use std::process::Command;
 
@@ -30,7 +30,7 @@ const BY_HAND: &str = "    .history::<admin_changes::Entity, admin_changes::Acti
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo stationmaster install` first.".to_string());
+        return Err("Run `cargo loco_admin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 

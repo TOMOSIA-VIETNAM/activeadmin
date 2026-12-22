@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::http::StatusCode;
 use serde_json::{json, Value};
-use stationmaster::{Action, CustomAction, Id, Resource};
+use loco_admin::{Action, CustomAction, Id, Resource};
 
 use crate::support::{app_with, item, products_resource, App, PRODUCTS};
 

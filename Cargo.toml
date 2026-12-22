@@ -1,11 +1,11 @@
 [package]
-name = "stationmaster"
+name = "loco_admin"
 version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
 description = "Declarative admin panel for Loco apps"
-repository = "https://github.com/tungnt1203/stationmaster"
+repository = "https://github.com/TOMOSIA-VIETNAM/loco_admin"
 
 [workspace]
 members = ["cli"]

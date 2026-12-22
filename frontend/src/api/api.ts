@@ -427,8 +427,8 @@ export type List = {
   cards?: Card[];
 };
 
-const TOKEN = 'stationmaster_token';
-const PROOF = 'stationmaster_mfa';
+const TOKEN = 'loco_admin_token';
+const PROOF = 'loco_admin_mfa';
 export const session = {
   get: () => localStorage.getItem(TOKEN),
   set: (token: string) => localStorage.setItem(TOKEN, token),

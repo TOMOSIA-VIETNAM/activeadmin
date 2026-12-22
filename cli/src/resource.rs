@@ -14,7 +14,7 @@ const SECRET: [&str; 4] = ["password", "token", "secret", "api_key"];
 
 pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
     if !project.has("src/admin/mod.rs") {
-        return Err("Run `cargo stationmaster install` first.".to_string());
+        return Err("Run `cargo loco_admin install` first.".to_string());
     }
     let table = find_table(project, name)?;
     let file = format!("src/admin/{table}.rs");
@@ -496,7 +496,7 @@ fn generate(
         .map(|l| format!("use crate::models::_entities::{};\n", l.join))
         .collect();
     let code = format!(
-        "use stationmaster::{{Field, Resource}};
+        "use loco_admin::{{Field, Resource}};
 
 {joins}use crate::models::_entities::{table}::{{ActiveModel, Entity}};
 
@@ -669,7 +669,7 @@ mod tests {
     /// An app with these tables, and an admin that `install` would have made.
     fn app(name: &str, tables: &[(&str, &[(&str, &str)])]) -> Project {
         let root =
-            std::env::temp_dir().join(format!("stationmaster-all-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("loco_admin-all-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("src/models/_entities")).unwrap();
         std::fs::create_dir_all(root.join("src/admin")).unwrap();

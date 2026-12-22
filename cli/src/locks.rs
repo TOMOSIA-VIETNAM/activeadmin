@@ -1,4 +1,4 @@
-//! `cargo stationmaster locks`: tell who is editing a record.
+//! `cargo loco_admin locks`: tell who is editing a record.
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ const BY_HAND: &str = "    .locks::<admin_locks::Entity, admin_locks::ActiveMode
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo stationmaster install` first.".to_string());
+        return Err("Run `cargo loco_admin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 

@@ -5,7 +5,7 @@ export type Locale = {
   messages: Record<string, string>;
 };
 
-const CHOICE = 'stationmaster_locale';
+const CHOICE = 'loco_admin_locale';
 
 // `?locale=en` is a choice too: remember it.
 const fromUrl = new URLSearchParams(location.search).get('locale');

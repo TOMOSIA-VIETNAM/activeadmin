@@ -26,7 +26,7 @@ export default function Slots({ resource, place, subject }: { resource: Resource
   );
 }
 
-/** A menu slot. The script registered `name` under `window.stationmaster.slots`. */
+/** A menu slot. The script registered `name` under `window.loco_admin.slots`. */
 export function MenuSlot({ name }: { name: string }) {
   return <SlotHost name={name} place="menu" resource="" subject={null} stamp="menu" />;
 }
@@ -42,7 +42,7 @@ function SlotHost({ name, place, resource, subject, stamp }: {
   const current = useRef(subject);
   current.current = subject;
   const [failed, setFailed] = useState(false);
-  const draw: Draw | undefined = window.stationmaster?.slots?.[name]?.render;
+  const draw: Draw | undefined = window.loco_admin?.slots?.[name]?.render;
 
   useEffect(() => {
     const el = host.current;

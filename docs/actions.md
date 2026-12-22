@@ -6,7 +6,7 @@ Buttons that run your own code on the records picked in the list, or on the one
 being viewed:
 
 ```rust
-use stationmaster::CustomAction;
+use loco_admin::CustomAction;
 
 products::resource().action(
     CustomAction::new("publish", "Publish", |ctx, ids| async move {
@@ -55,7 +55,7 @@ The returned text is shown to the user, as success for `Ok` and as an error for
 ### When and for whom
 
 ```rust
-use stationmaster::View;
+use loco_admin::View;
 
 CustomAction::new("publish", "Publish", publish)
     .only_when(|post| post["status"] == "draft")
@@ -131,7 +131,7 @@ their usual response.
 `ActionResult` in place of the text:
 
 ```rust
-use stationmaster::{ActionResult, CustomAction};
+use loco_admin::{ActionResult, CustomAction};
 
 CustomAction::with_result("invoice", "Invoice", |action| async move {
     let pdf = invoice(&action.ctx.db, &action.ids).await.map_err(|e| e.to_string())?;

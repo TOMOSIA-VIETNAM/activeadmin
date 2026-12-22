@@ -1,6 +1,6 @@
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Discreet, DiscreetLink, Field, Resource, Station};
+use loco_admin::{Discreet, DiscreetLink, Field, Resource, Station};
 
 use crate::support::{app_with, categories_resource, context, products, PRODUCTS};
 

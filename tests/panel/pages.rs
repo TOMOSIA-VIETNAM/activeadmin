@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use stationmaster::{Page, Station};
+use loco_admin::{Page, Station};
 
 use crate::support::{categories_resource, context, page, App};
 
@@ -25,7 +25,7 @@ async fn app_with_pages(pages: Vec<Page>) -> App {
         Station::new("Test")
             .locales(&["en", "vi"])
             .resource(categories_resource())
-            .script("stationmaster.page('reports', { render() {} });")
+            .script("loco_admin.page('reports', { render() {} });")
             .authorize(|_, _| async { true }),
         Station::page,
     );

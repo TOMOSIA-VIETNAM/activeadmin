@@ -2,7 +2,7 @@
 
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use stationmaster::{Card, ChartSeries, Field, Resource, Station, Tone};
+use loco_admin::{Card, ChartSeries, Field, Resource, Station, Tone};
 
 use crate::support::{
     app_with, categories, categories_resource, context, products_resource, App, CATEGORIES,
@@ -422,7 +422,7 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
 
 #[tokio::test]
 async fn refuses_invalid_chart_declarations_before_loading() {
-    use stationmaster::CardDensity;
+    use loco_admin::CardDensity;
 
     fn chart(key: &str, label: &str) -> Card {
         Card::line(key, label, |_| async {

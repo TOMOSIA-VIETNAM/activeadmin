@@ -1,4 +1,4 @@
-//! `cargo stationmaster saved-views`: let users save lists under a name.
+//! `cargo loco_admin saved-views`: let users save lists under a name.
 
 use std::process::Command;
 
@@ -21,7 +21,7 @@ const BY_HAND: &str = "    .saved_views::<admin_views::Entity, admin_views::Acti
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo stationmaster install` first.".to_string());
+        return Err("Run `cargo loco_admin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 

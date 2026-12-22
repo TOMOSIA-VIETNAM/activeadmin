@@ -1,13 +1,13 @@
 cli_scaffold:
   usage: |
-    cargo stationmaster action <tên> --resource <mô-đun>
-    cargo stationmaster filter <tên> --resource <mô-đun>
-    cargo stationmaster scope <tên> --resource <mô-đun>
-    cargo stationmaster card <tên>
-    cargo stationmaster dashboard <tên>
-    cargo stationmaster page <tên>
+    cargo loco_admin action <tên> --resource <mô-đun>
+    cargo loco_admin filter <tên> --resource <mô-đun>
+    cargo loco_admin scope <tên> --resource <mô-đun>
+    cargo loco_admin card <tên>
+    cargo loco_admin dashboard <tên>
+    cargo loco_admin page <tên>
   invalid_name: "Tên phải bắt đầu bằng chữ thường và chỉ chứa chữ cái ASCII viết thường, chữ số và dấu gạch dưới."
-  install_first: "Hãy chạy `cargo stationmaster install` trước."
+  install_first: "Hãy chạy `cargo loco_admin install` trước."
   missing_resource: "Thiếu mô-đun tài nguyên %{file}. Hãy tạo mô-đun trước."
   exists: "%{file} đã tồn tại."
   created: "Đã tạo %{file}."
@@ -15,7 +15,7 @@ cli_scaffold:
   register_builder: "Thêm đoạn sau vào chuỗi cấu hình trong %{file}:"
   register_resource: "Gán cấu hình vào biến `resource` trong %{file}, rồi trả về:"
   register_station: "Gán cấu hình vào biến `station` trong %{file}, rồi trả về:"
-  users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo stationmaster resource users` nếu quản trị viên cần quản lý nó"
+  users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo loco_admin resource users` nếu quản trị viên cần quản lý nó"
   all_none: "Không tìm thấy model nào trong %{dir}/."
   unreadable: "bỏ qua %{table}: %{error}"
   no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên hoặc UUID"
@@ -160,7 +160,7 @@ files:
 configuration:
   title: "Trạng thái cấu hình"
   runtime: "Cấu hình hệ thống"
-  version: "Phiên bản Stationmaster"
+  version: "Phiên bản Loco Admin"
   storage: "Cấu hình lưu trữ"
   storage_default: "Mặc định của Loco"
   storage_local: "Hệ thống tệp cục bộ"

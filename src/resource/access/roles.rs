@@ -167,7 +167,7 @@ impl Roles {
                 }
             });
         let rows = read.inspect_err(|error| {
-            tracing::error!(target: "loco_rs::stationmaster", %error, "couldn't read the admin roles; refusing what they would allow");
+            tracing::error!(target: "loco_rs::loco_admin", %error, "couldn't read the admin roles; refusing what they would allow");
         })?;
         let roles = Arc::new(rows.iter().map(Role::from_row).collect::<Vec<_>>());
         *self

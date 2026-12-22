@@ -3,7 +3,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{CustomAction, Field, Resource, Station};
+use loco_admin::{CustomAction, Field, Resource, Station};
 
 use crate::support::{context, names, App};
 

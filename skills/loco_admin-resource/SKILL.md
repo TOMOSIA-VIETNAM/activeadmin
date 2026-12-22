@@ -1,12 +1,12 @@
 ---
-name: stationmaster-resource
-description: Add or edit a Stationmaster resource, field, custom action, or list filter in a Loco app backed by SeaORM. Use this for the host app's declarations and mount tests.
+name: loco_admin-resource
+description: Add or edit a Loco Admin resource, field, custom action, or list filter in a Loco app backed by SeaORM. Use this for the host app's declarations and mount tests.
 ---
 
-# Stationmaster resource
+# Loco Admin resource
 
 Read the SeaORM model in `src/models/_entities/` and the app's existing
-`src/admin/mod.rs` before editing. Match the app's installed Stationmaster
+`src/admin/mod.rs` before editing. Match the app's installed Loco Admin
 version. Use one `Resource::new::<Entity, ActiveModel>(key, label)` per admin
 page, with a unique key and an integer or UUID `id`. Multiple pages can use
 the same entity.
@@ -25,7 +25,7 @@ the parent resource and needs the matching child field.
 For a new `src/admin/products.rs`, add `mod products;` in `src/admin/mod.rs`
 and add `.resource(products::resource())` to its `Station` builder. Preserve
 the app's `Station::authorize` and any existing mounts. In a Loco app that
-has installed Stationmaster, `Hooks::after_routes` calls
+has installed Loco Admin, `Hooks::after_routes` calls
 `crate::admin::station().mount(router, ctx)` and returns its result.
 
 - The station rule decides who can enter. A resource rule limits

@@ -1,14 +1,14 @@
 [package]
-name = "stationmaster-cli"
+name = "loco_admin-cli"
 version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
-description = "Generators for the stationmaster admin panel"
+description = "Generators for the loco_admin admin panel"
 
-# The `cargo-` prefix is what makes `cargo stationmaster` work.
+# The `cargo-` prefix is what makes `cargo loco_admin` work.
 [[bin]]
-name = "cargo-stationmaster"
+name = "cargo-loco_admin"
 path = "src/main.rs"
 
 [dependencies]

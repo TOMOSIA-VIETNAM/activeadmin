@@ -6,7 +6,7 @@ Add cards and the panel opens on a dashboard. Metrics and charts run a query
 you supply:
 
 ```rust
-use stationmaster::Card;
+use loco_admin::Card;
 
 Station::new("My App")
     .card(Card::value("users", "Users", |ctx| async move {
@@ -26,7 +26,7 @@ The cards above stay on the front page. Add a named dashboard when a set of
 cards needs its own page, menu entry and permission:
 
 ```rust
-use stationmaster::{Card, Dashboard, Station};
+use loco_admin::{Card, Dashboard, Station};
 
 Station::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
@@ -87,7 +87,7 @@ series. Use the same category labels across series to compare values.
 `Card::pie` and `Card::donut` take a single list of (label, value) pairs.
 
 ```rust
-use stationmaster::{Card, ChartSeries, Station};
+use loco_admin::{Card, ChartSeries, Station};
 
 Station::new("Shop")
     .card(Card::line("activity", "Sales and returns", |_| async {
@@ -130,7 +130,7 @@ Use `MetricFormat::Decimal { digits }` for fixed precision (0–20 places) or
 `trend` takes a separate query for the previous period.
 
 ```rust
-use stationmaster::{Card, MetricFormat, Station};
+use loco_admin::{Card, MetricFormat, Station};
 
 Station::new("Shop").card(
     Card::value("sales", "Weekly sales", |_| async { Ok(1250.5) })
@@ -157,7 +157,7 @@ to name a resource and `.record(id)` to link individual rows to it:
 ```rust
 use sea_orm::{EntityTrait, QueryOrder, QuerySelect};
 use serde_json::json;
-use stationmaster::{Card, CardDensity, CardRow};
+use loco_admin::{Card, CardDensity, CardRow};
 
 let latest = Card::table(
     "latest_products",
@@ -197,7 +197,7 @@ only values its viewers may see.
 Both layouts take `CardDensity::{Tight, Normal, Relaxed}` and a custom
 `.empty_message(...)`. Translate a header under
 `card_headers.latest_products.name` and an empty message under
-`card_empty.product_list` in the app's locale files. Stationmaster checks
+`card_empty.product_list` in the app's locale files. Loco Admin checks
 header keys, resource names, list fields and limits when mounting. A malformed
 row returned by a query shows an error on its card.
 
@@ -209,7 +209,7 @@ one column and size to their content. Cards without an explicit size use
 one column for a value or two for a chart, table or list when space allows.
 
 ```rust
-use stationmaster::{Card, Station};
+use loco_admin::{Card, Station};
 
 let station = Station::new("Shop")
     .card_divider("Sales")
@@ -231,7 +231,7 @@ refresh control. `.refresh_every(duration)` polls while the dashboard is open.
 
 ```rust
 use std::time::Duration;
-use stationmaster::{Card, Station};
+use loco_admin::{Card, Station};
 
 Station::new("Shop").card(
     Card::dashboard_value("orders", "Orders", |selection| async move {
@@ -270,7 +270,7 @@ picked there: `Card::dashboard_value`, `dashboard_bars`, `dashboard_line`,
 `dashboard_donut`.
 
 ```rust
-use stationmaster::{Card, Dashboard, Station};
+use loco_admin::{Card, Dashboard, Station};
 
 Station::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
@@ -325,7 +325,7 @@ page (Show). A `Card::resource_value` appears in both views unless you specify
 one with `.visible_on(View::Index)` or `.visible_on(View::Show)`.
 
 ```rust
-use stationmaster::{Card, View};
+use loco_admin::{Card, View};
 
 products::resource()
     .card(
@@ -368,7 +368,7 @@ Station::new("Shop").status_page(|ctx, pid| async move {
 ```
 
 Allowed viewers can open **Configuration status** from the menu or visit
-`/admin/status`. It lists the Stationmaster crate version, the Loco storage
+`/admin/status`. It lists the Loco Admin crate version, the Loco storage
 configuration category, history setup, and configuration warnings. Resource
 links follow resource read rules and omit resources whose row rule returns
 `Rows::None`. The page reads configuration metadata only. Its response includes the storage
@@ -386,7 +386,7 @@ the data:
 
 ```rust
 use serde_json::json;
-use stationmaster::Page;
+use loco_admin::Page;
 
 Station::new("My App")
     .page(
@@ -404,7 +404,7 @@ and your JavaScript draws it, under the same key:
 
 ```js
 // admin.js
-stationmaster.page('sales', {
+loco_admin.page('sales', {
   render(el, data, { reload }) {
     const total = document.createElement('p');
     total.textContent = `Total: ${data.total}`;
@@ -435,7 +435,7 @@ without replacing those pages. Avo's slots can also wrap or replace a region;
 these only add a block, in the order you declare them.
 
 ```rust
-use stationmaster::Slot;
+use loco_admin::Slot;
 
 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
     .slot(Slot::ShowAfterFields, "product-chart")
@@ -443,7 +443,7 @@ Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
 ```
 
 ```js
-stationmaster.slot('product-chart', {
+loco_admin.slot('product-chart', {
   render(el, subject, info) {
     // On a list, subject is { rows, page, total, total_pages, more }.
     // On a record page or a form, subject is the record.
@@ -480,7 +480,7 @@ Use `Station::breadcrumbs` to replace the starting links and
 `Page::breadcrumb` to insert a link before a custom page's title:
 
 ```rust
-use stationmaster::{Breadcrumb, Page, Station};
+use loco_admin::{Breadcrumb, Page, Station};
 
 Station::new("Shop")
     .breadcrumbs([Breadcrumb::new("shop", "Shop admin", "/admin")])
@@ -510,7 +510,7 @@ Station::new("My App").script(include_str!("admin.js"))
 
 ```js
 // admin.js
-stationmaster.field('stars', {
+loco_admin.field('stars', {
   // In the list and on the record's page.
   show(el, value) {
     el.textContent = '★'.repeat(value);
@@ -540,7 +540,7 @@ secrets out of it.
 Load a stylesheet on every panel page, including sign-in:
 
 ```rust
-use stationmaster::Station;
+use loco_admin::Station;
 
 let station = Station::new("Shop").style(include_str!("admin.css"));
 ```
@@ -558,7 +558,7 @@ station's default language.
 Have the browser run nothing but the panel's own files and yours:
 
 ```rust
-use stationmaster::{Csp, Station};
+use loco_admin::{Csp, Station};
 
 let station = Station::new("Shop").csp(Csp::strict());
 ```
@@ -597,7 +597,7 @@ removing its pages.
 To choose the order, add outside links, or start a heading folded:
 
 ```rust
-use stationmaster::{Menu, MenuBar, MenuTarget, Station};
+use loco_admin::{Menu, MenuBar, MenuTarget, Station};
 
 Station::new("Shop")
     .menu(
@@ -642,7 +642,7 @@ same shortcut cannot be used twice.
 
 `.action` runs a resource's standalone action in the same dialog the list
 uses. `.slot` is a place the app's script draws, registered like a
-[slot](#slots) under `window.stationmaster.slots`.
+[slot](#slots) under `window.loco_admin.slots`.
 `.visible` after an item hides that item. After a section or a top-level
 link, it hides the whole thing. A heading with nothing left that this person
 may see is left out.

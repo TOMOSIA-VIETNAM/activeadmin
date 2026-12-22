@@ -323,7 +323,7 @@ impl Progress {
 
 /// Where the files are kept: nothing else is in it.
 fn dir() -> std::path::PathBuf {
-    std::env::temp_dir().join("stationmaster-exports")
+    std::env::temp_dir().join("loco_admin-exports")
 }
 
 /// Run `make`, which builds the bytes of a file called `name` (`None` if it

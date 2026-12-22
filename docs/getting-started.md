@@ -5,10 +5,10 @@
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/TOMOSIA-VIETNAM/loco_admin loco_admin-cli
 
-cargo stationmaster install            # add the panel to the app
-cargo stationmaster resource product   # manage a table
+cargo loco_admin install            # add the panel to the app
+cargo loco_admin resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -27,7 +27,7 @@ first. Columns that look secret (passwords, tokens) are left out.
 To do every table at once:
 
 ```sh
-cargo stationmaster resource --all
+cargo loco_admin resource --all
 ```
 
 It writes a resource for each model, each after the tables it points to, so a
@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-stationmaster = { git = "https://github.com/tungnt1203/stationmaster" }
+loco_admin = { git = "https://github.com/TOMOSIA-VIETNAM/loco_admin" }
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with

@@ -8,7 +8,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DbBackend, EntityTrait, Schema, Set,
 };
 use serde_json::{json, Value};
-use stationmaster::{Action, Resource, Station};
+use loco_admin::{Action, Resource, Station};
 
 use crate::support::{
     admin_changes, categories_resource, context, item, products, products_resource, App, PRODUCTS,

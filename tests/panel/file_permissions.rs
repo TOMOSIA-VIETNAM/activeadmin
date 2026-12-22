@@ -6,7 +6,7 @@
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use stationmaster::{Field, FileAction, Resource, Station};
+use loco_admin::{Field, FileAction, Resource, Station};
 
 use crate::support::{context, documents, App, DOCUMENTS};
 

@@ -1,16 +1,16 @@
 # CLI generators
 
-Run these in a Loco app with Stationmaster installed. For commands that take
+Run these in a Loco app with Loco Admin installed. For commands that take
 `--resource`, give the module name in `src/admin/`, such as `products`.
 
 ```sh
-cargo stationmaster resource --all     # every table, with its relations
-cargo stationmaster action publish --resource products
-cargo stationmaster filter keyword --resource products
-cargo stationmaster scope featured --resource products
-cargo stationmaster card order_count
-cargo stationmaster dashboard sales
-cargo stationmaster page annual_report
+cargo loco_admin resource --all     # every table, with its relations
+cargo loco_admin action publish --resource products
+cargo loco_admin filter keyword --resource products
+cargo loco_admin scope featured --resource products
+cargo loco_admin card order_count
+cargo loco_admin dashboard sales
+cargo loco_admin page annual_report
 ```
 
 Each command creates one Rust module in `src/admin/` and prints its
@@ -56,7 +56,7 @@ page_annual_report::register(station)
 The dashboard scaffold adds starter cards to the station's existing dashboard.
 The page scaffold registers its JavaScript and `Page` together. Replace the
 example conditions, metric values, action body and page renderer with your
-app's logic. Stationmaster checks the resulting configuration at `mount`.
+app's logic. Loco Admin checks the resulting configuration at `mount`.
 
-Set `STATIONMASTER_LOCALE=vi` to get scaffold messages in Vietnamese. The
+Set `LOCO_ADMIN_LOCALE=vi` to get scaffold messages in Vietnamese. The
 generators use `LANG` when that setting is absent.

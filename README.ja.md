@@ -1,4 +1,4 @@
-# stationmaster
+# loco_admin
 
 [English](README.md) | **日本語**
 
@@ -17,10 +17,10 @@
 SaaS スターターで作成した Loco アプリでの手順です。
 
 ```sh
-cargo install --git https://github.com/tungnt1203/stationmaster stationmaster-cli
+cargo install --git https://github.com/TOMOSIA-VIETNAM/loco_admin loco_admin-cli
 
-cargo stationmaster install            # アプリに管理画面を追加
-cargo stationmaster resource product   # テーブルを管理対象にする
+cargo loco_admin install            # アプリに管理画面を追加
+cargo loco_admin resource product   # テーブルを管理対象にする
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -33,7 +33,7 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
 
 `resource` コマンドは `src/models/_entities/` のモデルを読み取り、カラムの型から各フィールドを推測して `src/admin/<table>.rs` を生成します。ラベルやオプションを変えたいときはこのファイルを編集してください。`category_id` をドロップダウンにしたい場合は、先に `category` を追加します。パスワードやトークンなど秘密情報に見えるカラムは除外されます。
 
-CLI を使わずに追加する場合は、[手動でセットアップする](docs/getting-started.md#set-it-up-by-hand)を参照してください。CLI はアクション、フィルター、スコープ、カード、ダッシュボードのグループ、ページも生成できます(例: `cargo stationmaster action publish --resource products`)。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
+CLI を使わずに追加する場合は、[手動でセットアップする](docs/getting-started.md#set-it-up-by-hand)を参照してください。CLI はアクション、フィルター、スコープ、カード、ダッシュボードのグループ、ページも生成できます(例: `cargo loco_admin action publish --resource products`)。登録方法の例は [CLI ジェネレーター](docs/generators.md)を参照してください。
 
 ## できること
 
@@ -84,14 +84,14 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 | [Languages](docs/languages.md) | ラベル、メッセージ、リソースごとの保存・削除通知の翻訳 |
 | [Testing the panel](docs/testing.md) | アクション、一覧、作成リクエストのテストと認証の設定 |
 
-コーディングエージェント向けには、[API マップ](llms.txt)と [stationmaster-resource スキル](skills/stationmaster-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
+コーディングエージェント向けには、[API マップ](llms.txt)と [loco_admin-resource スキル](skills/loco_admin-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 ## アクションのテスト
 
-アプリの dev-dependency で Stationmaster の `testing` feature を有効にします。Loco のテストコンテキスト、設定済みのパネル、product のフィクスチャがあれば、次のように書けます。
+アプリの dev-dependency で Loco Admin の `testing` feature を有効にします。Loco のテストコンテキスト、設定済みのパネル、product のフィクスチャがあれば、次のように書けます。
 
 ```rust
-use stationmaster::testing::{ActionRequest, Client};
+use loco_admin::testing::{ActionRequest, Client};
 
 let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {
