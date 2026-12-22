@@ -15,25 +15,27 @@ export function groupedOrder(group: string, order: Order[]): Order[] {
 }
 
 /** The words for a row's group: a record's name, the app's wording, or the value. */
-export function groupLabel(key: string, row: Shown): string {
+export function groupLabel(key: string, row: Shown, options: readonly { value: string; label: string }[] = []): string {
   const label = row._labels?.[key];
   if (typeof label === 'string' && label) return label;
   const formatted = row._formatted?.[key];
   if (formatted) return formatted;
   const raw = row[key];
-  return raw === null || raw === undefined || raw === '' ? '' : String(raw);
+  if (raw === null || raw === undefined || raw === '') return '';
+  const text = String(raw);
+  return options.find((option) => option.value === text)?.label ?? text;
 }
 
-export type Run<T> = { label: string; rows: T[] };
+export type Run<T> = { key: string; label: string; rows: T[] };
 
 /** The rows cut where the group changes, in order. */
-export function groupRuns<T extends Shown>(key: string, rows: T[]): Run<T>[] {
+export function groupRuns<T extends Shown>(key: string, rows: T[], options?: readonly { value: string; label: string }[]): Run<T>[] {
   const runs: Run<T>[] = [];
   for (const row of rows) {
-    const label = groupLabel(key, row);
+    const value = JSON.stringify(row[key] ?? null);
     const last = runs[runs.length - 1];
-    if (last && last.label === label) last.rows.push(row);
-    else runs.push({ label, rows: [row] });
+    if (last && last.key === value) last.rows.push(row);
+    else runs.push({ key: value, label: groupLabel(key, row, options), rows: [row] });
   }
   return runs;
 }

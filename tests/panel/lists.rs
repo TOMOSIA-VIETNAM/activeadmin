@@ -1,7 +1,8 @@
 //! Search, sorting and pages.
 
-use activeadmin::{Card, CardDensity, Density, Field, Resource, Station};
+use activeadmin::{Action, Card, CardDensity, Density, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
+use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
 
 use crate::support::{
@@ -134,6 +135,10 @@ async fn a_list_cannot_be_declared_wrong() {
             "can't group by `nope`",
         ),
         (
+            products_resource().group_by(&["price", "price"]),
+            "can't group by `price` twice",
+        ),
+        (
             products_resource()
                 .group_by(&["price"])
                 .default_group("name"),
@@ -192,6 +197,51 @@ async fn a_list_offers_the_columns_it_can_be_grouped_by() {
     assert_eq!(
         meta["resources"][1]["default_group"],
         serde_json::Value::Null
+    );
+}
+
+#[tokio::test]
+async fn grouping_respects_field_visibility_and_row_permissions() {
+    let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name").sortable())
+        .field(Field::text("status"))
+        .field(
+            Field::number("price")
+                .sortable()
+                .visible_if(|_, pid| async move { pid == "admin" }),
+        )
+        .group_by(&["price", "name"])
+        .default_group("price")
+        .authorize(|_, pid, action| async move { pid != "denied" || action != Action::Read })
+        .rows(|_, pid| async move {
+            if pid == "admin" {
+                Rows::All
+            } else {
+                Rows::Where(Condition::all().add(products::Column::Price.eq(5)))
+            }
+        });
+    let app = App {
+        router: Station::new("Test")
+            .resource(resource)
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &context().await)
+            .unwrap(),
+    };
+    for (name, price) in [("A", 20), ("B", 5), ("C", 5)] {
+        app.product(name, price).await;
+    }
+
+    let (_, meta) = app.staff("GET", "/admin/api/meta", None).await;
+    assert_eq!(meta["resources"][0]["group_by"], json!(["name"]));
+    assert!(meta["resources"][0]["default_group"].is_null());
+    let url = format!("{PRODUCTS}?sort=price,name");
+    let (status, shown) = app.staff("GET", &url, None).await;
+    assert_eq!(status, StatusCode::OK, "{shown}");
+    assert_eq!(names(&shown), ["B", "C"]);
+    assert!(shown["rows"][0].get("price").is_none());
+    assert_eq!(
+        app.as_user("denied", "GET", &url, None).await.0,
+        StatusCode::FORBIDDEN
     );
 }
 

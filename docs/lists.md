@@ -690,12 +690,15 @@ products::resource()
     .default_group("status")
 ```
 
-The columns must be sortable fields. The list is sorted by the group first, so
+Declare distinct, sortable fields using `.sortable()`. The menu includes the
+configured fields the viewer can read. The list is sorted by the group first, so
 a group's rows are together, then by whatever the user sorted by (three sorted
 columns at most, the group counting as one). A header shows the value (a
-record's name for `belongs_to`), how many of its rows are on this page, and
+record's name for `belongs_to`), how many of its rows are loaded, and
 folds its rows away when clicked. A group that runs over two pages has a
-header, with its own count, on each. The choice is kept in the address
+header, with its own count, on each page. Infinite scroll counts the rows
+loaded so far. Distinct values with the same display label remain separate
+groups. The choice is kept in the address
 (`?group=status`), and `group=` alone means no grouping. It applies to the
 table, not to related lists, and doesn't go with `reorderable`. Search,
 filters, scopes, permissions and row rules work as before, since only the order

@@ -120,15 +120,15 @@ export default function Rows({
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  type Entry = { head: { id: string; label: string; count: number; open: boolean }; row?: undefined; index?: undefined }
+  type Entry = { head: { id: string; start: Id; label: string; count: number; open: boolean }; row?: undefined; index?: undefined }
     | { head?: undefined; row: Row; index: number };
   const entries: Entry[] = [];
   if (groupBy && rows) {
     let at = 0;
-    for (const run of groupRuns(groupBy.key, rows)) {
-      const id = `${groupBy.key}:${run.label}`;
+    for (const run of groupRuns(groupBy.key, rows, groupBy.options)) {
+      const id = `${groupBy.key}:${run.key}`;
       const open = !folded.has(id);
-      entries.push({ head: { id, label: run.label, count: run.rows.length, open } });
+      entries.push({ head: { id, start: run.rows[0].id, label: run.label || t('list.group_none'), count: run.rows.length, open } });
       for (const row of run.rows) {
         if (open) entries.push({ row, index: at });
         at += 1;
@@ -364,11 +364,12 @@ export default function Rows({
         />
         <tbody className="divide-y divide-slate-100">
           {entries.map((entry) => entry.head ? (
-            <tr key={`group:${entry.head.id}`} className="bg-slate-50">
+            <tr key={`group:${entry.head.start}`} className="bg-slate-50">
               <th scope="colgroup" colSpan={columns.length + 1 + Number(Boolean(selection)) + Number(showIdentifier)} className="px-3 py-1.5 text-start font-semibold text-slate-700">
-                <button type="button" className="flex items-center gap-2" aria-expanded={entry.head.open} onClick={() => fold(entry.head.id)}>
+                <button type="button" className="flex items-center gap-2" aria-expanded={entry.head.open}
+                  aria-label={t('list.group_count', { group: entry.head.label, count: entry.head.count })} onClick={() => fold(entry.head.id)}>
                   <span aria-hidden="true" className="inline-block w-3 text-slate-400">{entry.head.open ? '▾' : '▸'}</span>
-                  {entry.head.label || t('list.group_none')}
+                  {entry.head.label}
                   <span className="rounded-full bg-slate-200 px-2 text-xs font-normal text-slate-600">{entry.head.count}</span>
                 </button>
               </th>

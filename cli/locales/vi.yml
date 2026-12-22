@@ -396,6 +396,7 @@ list:
   group_by: Nhóm theo
   no_group: Không nhóm
   group_none: Chưa đặt
+  group_count: "%{group}, %{count} bản ghi"
   loaded_of: "Đã tải %{shown} / %{count}"
   loaded: "Đã tải %{count}"
   load_more: Tải thêm
@@ -1071,6 +1072,10 @@ countries:
   ZW: "Zimbabwe"
 
 plurals:
+  list:
+    group_count:
+      one: "%{group}, %{count} bản ghi"
+      other: "%{group}, %{count} bản ghi"
   values:
     item_count:
       one: "%{count} mục"

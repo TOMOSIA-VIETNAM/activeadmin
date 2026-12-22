@@ -97,6 +97,8 @@ export default function List({ resource, resources, onError, related, headingInP
     const asked = related ? null : start.get('group');
     return asked === '' || (asked !== null && groupable.includes(asked)) ? asked : usualGroup;
   });
+  const tableGroup = layout === 'table' ? group : '';
+  const showGroups = layout === 'table' && !related && groupable.length > 0;
   const [search, setSearch] = useState(start.get('q') ?? '');
   const [columnDraft, setColumnDraft] = useState<Values>(() => Object.fromEntries(
     resource.fields.filter((field) => field.searchable_individually)
@@ -275,7 +277,7 @@ export default function List({ resource, resources, onError, related, headingInP
     const { columnSearch, ...list } = query;
     const all = new URLSearchParams({ ...list, page: String(list.page) });
     for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
-    if (group) all.set('sort', writeOrder(groupedOrder(group, query.sort ? readOrder(query.sort) : resource.sort)));
+    if (tableGroup) all.set('sort', writeOrder(groupedOrder(tableGroup, query.sort ? readOrder(query.sort) : resource.sort)));
     for (const [key, value] of Object.entries(filters)) {
       if (!value) continue;
       const [column, end] = key.split('.');
@@ -429,7 +431,7 @@ export default function List({ resource, resources, onError, related, headingInP
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, group]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -608,7 +610,7 @@ export default function List({ resource, resources, onError, related, headingInP
 
   const hasFilters = filterable.length > 0 || resource.filters.length > 0;
   const facetCounts = facetResult?.key === facetSearch(params()) ? facetResult.counts : undefined;
-  const toolbar = searchable || hasFilters;
+  const toolbar = searchable || hasFilters || showGroups;
   // What can be done with the picked rows lies over the search and filters.
   const covered = toolbar && selectable && selected.length > 0;
   // On a phone the bar is docked at the foot instead, and covers nothing up here.
@@ -662,7 +664,7 @@ export default function List({ resource, resources, onError, related, headingInP
       scoped={scopedColumns !== undefined}
       trail={related?.trail}
       parent={parent}
-      groupBy={group && !grid ? resource.fields.find((f) => f.key === group) : undefined}
+      groupBy={tableGroup ? resource.fields.find((f) => f.key === tableGroup) : undefined}
       rows={data?.rows}
       summaries={hidden.size ? undefined : data?.summaries}
       onDistribution={hidden.size ? undefined : setDistribution}
@@ -792,7 +794,7 @@ export default function List({ resource, resources, onError, related, headingInP
                 />
               </div>
             )}
-            {groupable.length > 0 && !related && (
+            {showGroups && (
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 {t('list.group_by')}
                 <select
