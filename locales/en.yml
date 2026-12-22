@@ -305,6 +305,7 @@ reorder:
   saved: Record order saved.
   invalid: These records could not be assigned the requested positions.
 list:
+  loading_records: Loading records…
   custom_view_unavailable: This custom view could not be displayed.
   layout: List layout
   view_grid: Grid

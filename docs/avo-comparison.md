@@ -144,6 +144,18 @@ the existing SeaORM entity. This keeps one Rust record model and allows
 each subtype page to declare its own fields and rules without an ORM-level
 class hierarchy. A link only switches to a subtype visible to the viewer.
 
+## List loading decision
+
+[Avo](https://docs.avohq.io/4.0/performance.html) (LGPLv3 core) combines
+eager loading with a rendered-row cache that can outlive a request.
+[SeaORM's loader](https://github.com/SeaQL/sea-orm/blob/master/src/query/loader.rs)
+(MIT or Apache-2.0) and [SQLAlchemy's select-in loader](https://github.com/sqlalchemy/sqlalchemy/blob/main/doc/build/orm/queryguide/relationships.rst)
+(MIT) fetch related rows separately from the page query, grouping them by
+key. Station applies the same strategy using its existing resource
+permissions and repository layer. A page-local cache shares target rows
+across fields while every new request still sees current permissions and
+association labels.
+
 ## Request context decision
 
 [Avo](https://docs.avohq.io/4.0/avo-current.html) (LGPLv3 core) exposes its
