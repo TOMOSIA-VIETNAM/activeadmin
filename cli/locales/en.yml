@@ -711,8 +711,8 @@ reference:
 
 quick_create:
   add: "Create a record for %{field}"
-  title: "Create %{resource}"
-  related_title: "Create %{resource} for %{parent}"
+  title: "New record in %{resource}"
+  related_title: "New record in %{resource} for %{parent}"
   unavailable: "The record was created and is unavailable for this field."
 
 values:

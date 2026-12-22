@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import Icon from '../../components/Icon';
 import { locale, rtl, t } from '../../lib/i18n';
 import { dateAt, daysIn, isoDay, limitDate, monthOf } from '../values/calendar';
 import { boxOf, type InputProps, type Take } from '../inputs/types';
@@ -24,13 +25,13 @@ function DatePicker({ field, controlId, value, onChange }: InputProps) {
   };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <input {...boxOf(field, controlId)} lang={locale()} type="date" data-own-calendar={picker ? true : undefined} min={min} max={max} value={text} onChange={(event) => onChange(event.target.value)} />
         {picker && (
-          <button type="button" className="btn" aria-expanded={open} aria-controls={popup} onClick={() => {
+          <button type="button" className="btn-icon shrink-0 border border-slate-300 pointer-coarse:size-10" aria-label={t('calendar.open')} title={t('calendar.open')} aria-expanded={open} aria-controls={popup} onClick={() => {
             if (!open) setMonth(monthOf(text || min || max || ''));
             setOpen(!open);
-          }}>{t('calendar.open')}</button>
+          }}><Icon name="calendar" /></button>
         )}
       </div>
       {picker && open && (

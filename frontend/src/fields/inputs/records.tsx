@@ -164,8 +164,8 @@ function DualList({ field, controlId = field.key, value, onChange, choicesUrl, o
         {matches?.length === 0 && <p className="text-sm text-slate-400">{t('form.no_matches')}</p>}
       </div>
       <div className="flex gap-2 md:flex-col">
-        <button type="button" className="btn" disabled={!toAdd.length} onClick={() => add(toAdd)}>{t('form.dual_add')} →</button>
-        <button type="button" className="btn" disabled={!toRemove.length} onClick={() => remove(toRemove)}>← {t('form.dual_remove')}</button>
+        <button type="button" className="btn justify-center" aria-label={t('form.dual_add')} title={t('form.dual_add')} disabled={!toAdd.length} onClick={() => add(toAdd)}><span aria-hidden dir="ltr">→</span></button>
+        <button type="button" className="btn justify-center" aria-label={t('form.dual_remove')} title={t('form.dual_remove')} disabled={!toRemove.length} onClick={() => remove(toRemove)}><span aria-hidden dir="ltr">←</span></button>
       </div>
       <div className="space-y-1">
         <label htmlFor={`${controlId}-chosen`} className="text-sm">{t('form.dual_chosen')} ({chosen.length})</label>

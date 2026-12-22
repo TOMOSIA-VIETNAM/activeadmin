@@ -16,10 +16,10 @@ export default function ColorInput({ id, value, onChange, placeholder, disabled 
     <span className="flex items-center gap-2">
       <input
         type="color"
-        className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white p-1 disabled:cursor-default disabled:opacity-40"
+        className={`h-9 w-12 shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white p-1 disabled:cursor-default disabled:opacity-40 ${text ? '' : 'opacity-60'}`}
         aria-label={t('form.pick_color')}
-        // A color box can't be empty: it shows black until one is picked.
-        value={hexOf(text) ?? '#000000'}
+        // A color box can't be empty: while none is chosen it shows the hint's color, dimmed.
+        value={hexOf(text) ?? hexOf(placeholder ?? '#3b82f6') ?? '#000000'}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       />
