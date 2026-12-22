@@ -1,10 +1,10 @@
 //! Versions of a record: kept, compared, gone back to.
 
+use activeadmin::{Action, Resource, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ColumnTrait, ConnectionTrait, DbBackend, Schema, Set};
 use serde_json::{json, Value};
-use station::{Action, Resource, Station};
 
 use crate::support::{
     admin_changes, categories_resource, context, item, products, products_resource, App, PRODUCTS,

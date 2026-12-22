@@ -1,7 +1,7 @@
 //! Filters that wait to be applied.
 
+use activeadmin::{Resource, Station};
 use axum::Router;
-use station::{Resource, Station};
 
 use crate::support::{categories_resource, context, products_resource, App};
 

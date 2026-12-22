@@ -1,14 +1,14 @@
 //! The helpers exercise the same mounted routes and Loco authentication as
 //! consumers of the library.
 
+use activeadmin::{
+    testing::{ActionRequest, Client},
+    CustomAction, Field, Id, Rows, Station,
+};
 use axum::{http::StatusCode, Router};
 use loco_rs::config::{JWTLocation, JWTLocationConfig};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Map, Value};
-use station::{
-    testing::{ActionRequest, Client},
-    CustomAction, Field, Id, Rows, Station,
-};
 
 use crate::support::{categories_resource, context, products, products_resource};
 

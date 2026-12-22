@@ -1,12 +1,12 @@
 //! Exercise the same Rust module shipped with the resource authoring skill.
 
+use activeadmin::{CustomFilter, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{CustomFilter, Station};
 
 use crate::support::{context, App, PRODUCTS};
 
-#[path = "../../skills/station-resource/assets/products.rs"]
+#[path = "../../skills/activeadmin-resource/assets/products.rs"]
 mod sample;
 
 #[tokio::test]

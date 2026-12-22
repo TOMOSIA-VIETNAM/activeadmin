@@ -1,7 +1,7 @@
+use activeadmin::{DatePickerOptions, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{DatePickerOptions, Field, Resource, Station};
 
 use crate::support::{self, admin_changes, App};
 

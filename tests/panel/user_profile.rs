@@ -1,6 +1,6 @@
+use activeadmin::{Field, MenuBar, MenuTarget, Profile, Resource, StaffRole, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Field, MenuBar, MenuTarget, Profile, Resource, StaffRole, Station};
 
 use crate::support::{categories, categories_resource, context, App};
 

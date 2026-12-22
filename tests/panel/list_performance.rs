@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex};
 
+use activeadmin::{Field, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, Station};
 
 use crate::support::{
     categories_resource, context, product_tags, products_resource, tags_field, App, CATEGORIES,

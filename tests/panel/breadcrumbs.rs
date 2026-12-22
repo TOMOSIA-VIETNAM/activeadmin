@@ -1,7 +1,7 @@
+use activeadmin::{Breadcrumb, Page, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use station::{Breadcrumb, Page, Rows, Station};
 
 use crate::support::{
     categories, categories_with_products, context, products, products_resource, App, CATEGORIES,

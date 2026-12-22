@@ -14,7 +14,7 @@ const SECRET: [&str; 4] = ["password", "token", "secret", "api_key"];
 
 pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
     if !project.has("src/admin/mod.rs") {
-        return Err("Run `cargo station install` first.".to_string());
+        return Err("Run `cargo activeadmin install` first.".to_string());
     }
     let table = find_table(project, name)?;
     let file = format!("src/admin/{table}.rs");
@@ -496,7 +496,7 @@ fn generate(
         .map(|l| format!("use crate::models::_entities::{};\n", l.join))
         .collect();
     let code = format!(
-        "use station::{{Field, Resource}};
+        "use activeadmin::{{Field, Resource}};
 
 {joins}use crate::models::_entities::{table}::{{ActiveModel, Entity}};
 

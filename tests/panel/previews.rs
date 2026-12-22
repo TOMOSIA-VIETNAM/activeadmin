@@ -1,9 +1,9 @@
 //! Read-only previews through the mounted panel.
 
+use activeadmin::{Action, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Action, Field, Resource, Rows, Station};
 
 use crate::support::{
     admin_changes, categories_resource, category, context, csv, products, App, PRODUCTS,

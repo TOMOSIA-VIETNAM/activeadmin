@@ -4,13 +4,13 @@ Run these in a Loco app with Station installed. For commands that take
 `--resource`, give the module name in `src/admin/`, such as `products`.
 
 ```sh
-cargo station resource --all     # every table, with its relations
-cargo station action publish --resource products
-cargo station filter keyword --resource products
-cargo station scope featured --resource products
-cargo station card order_count
-cargo station dashboard sales
-cargo station page annual_report
+cargo activeadmin resource --all     # every table, with its relations
+cargo activeadmin action publish --resource products
+cargo activeadmin filter keyword --resource products
+cargo activeadmin scope featured --resource products
+cargo activeadmin card order_count
+cargo activeadmin dashboard sales
+cargo activeadmin page annual_report
 ```
 
 Each command creates one Rust module in `src/admin/` and prints its

@@ -40,7 +40,7 @@ Show page:
 ```rust
 use sea_orm::ColumnType;
 use serde_json::json;
-use station::{Field, Resource, SourceColumn};
+use activeadmin::{Field, Resource, SourceColumn};
 
 let statuses = Resource::array(
     "statuses",
@@ -63,7 +63,7 @@ client and any credentials.
 ```rust,ignore
 use sea_orm::ColumnType;
 use serde_json::Value;
-use station::{CustomRepo, Field, Id, Resource, SourceColumn, SourcePage, SourceQuery};
+use activeadmin::{CustomRepo, Field, Id, Resource, SourceColumn, SourcePage, SourceQuery};
 
 struct Directory {
     client: reqwest::Client,
@@ -184,7 +184,7 @@ list column with `hide_on_index` and still display it as a cover or avatar.
 Show a record ID, timestamps or links next to the title on Show and Edit:
 
 ```rust
-use station::{Discreet, DiscreetLink};
+use activeadmin::{Discreet, DiscreetLink};
 
 products::resource().discreet(&[
     Discreet::Id,
@@ -256,7 +256,7 @@ names under `resources.products.sections.Pricing`.
 Use `Panel` and `Tab` to add display options:
 
 ```rust,ignore
-use station::{Field, Panel, Tab};
+use activeadmin::{Field, Panel, Tab};
 
 products::resource()
     .panel_with(Panel::new("Pricing")
@@ -398,7 +398,7 @@ products::resource().group("Shop").icon("box")
 
 - `Icon::heroicon("cube")`, a bundled
   [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline)
-  SVG. Import `station::Icon`. Unknown Heroicons fail at mount.
+  SVG. Import `activeadmin::Icon`. Unknown Heroicons fail at mount.
 
 - A name the panel draws itself: `bell`, `box`, `briefcase`, `building`,
   `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`,

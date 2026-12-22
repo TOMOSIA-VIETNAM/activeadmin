@@ -1,7 +1,7 @@
+use activeadmin::{ExportFormat, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
-use station::{ExportFormat, Field, Resource, Station};
 
 use crate::support::{self, app_with, context, products::Column, products_resource, App, PRODUCTS};
 

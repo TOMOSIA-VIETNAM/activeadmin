@@ -1,5 +1,5 @@
 ---
-name: station-resource
+name: activeadmin-resource
 description: Add or edit a Station resource, field, custom action, or list filter in a Loco app backed by SeaORM. Use this for the host app's declarations and mount tests.
 ---
 

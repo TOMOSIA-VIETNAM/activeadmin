@@ -2,12 +2,12 @@
 
 use std::{io::Cursor, path::Path};
 
+use activeadmin::{Field, FileAction, Resource, Station};
 use axum::{http::StatusCode, Router};
 use image::{DynamicImage, ImageFormat};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Field, FileAction, Resource, Station};
 
 use crate::support::{context, documents, App, DOCUMENTS};
 

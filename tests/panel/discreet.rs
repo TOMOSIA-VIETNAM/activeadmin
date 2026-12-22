@@ -1,6 +1,6 @@
+use activeadmin::{Discreet, DiscreetLink, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Discreet, DiscreetLink, Field, Resource, Station};
 
 use crate::support::{app_with, categories_resource, context, products, PRODUCTS};
 

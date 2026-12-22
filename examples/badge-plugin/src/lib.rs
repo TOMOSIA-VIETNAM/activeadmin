@@ -1,6 +1,6 @@
 //! A reusable Station component for text badges.
 
-use station::{Field, Menu, MenuTarget, Plugin, Station};
+use activeadmin::{Field, Menu, MenuTarget, Plugin, Station};
 
 const COMPONENT: &str = "example-text-badge";
 
@@ -25,7 +25,7 @@ impl Plugin for BadgePlugin {
             .extend_style(include_str!("badge.css"))
             .extend_menu(Menu::new().link(
                 "Station guide",
-                "https://github.com/tungnt1203/station-admin",
+                "https://github.com/TOMOSIA-VIETNAM/activeadmin",
                 MenuTarget::External,
             ))
     }

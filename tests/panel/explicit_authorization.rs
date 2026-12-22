@@ -1,9 +1,9 @@
 //! Resources nobody wrote a rule for, when the panel wants one for each.
 
+use activeadmin::{Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Resource, Rows, Station};
 
 use crate::roles::admin_roles;
 use crate::support::{categories_resource, context, products_resource, App, CATEGORIES, PRODUCTS};

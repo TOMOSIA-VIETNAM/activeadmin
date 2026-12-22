@@ -1,4 +1,4 @@
-//! `cargo station versions`: keep what a record held after each save.
+//! `cargo activeadmin versions`: keep what a record held after each save.
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ const BY_HAND: &str = "    .versions::<admin_versions::Entity, admin_versions::A
 
 pub fn run(project: &Project) -> Result<(), String> {
     if !project.has(ADMIN) {
-        return Err("Run `cargo station install` first.".to_string());
+        return Err("Run `cargo activeadmin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
 
@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn adds_versions_to_the_installed_station() {
-        let admin = "use station::{Context, Station};\n\nuse crate::models::users;\n\n\
+        let admin = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\n\
                      pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();

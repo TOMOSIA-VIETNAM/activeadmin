@@ -1,8 +1,8 @@
 //! The panel itself: mounting, languages, the interface, menu and dashboard.
 
+use activeadmin::{Card, ChartSeries, Field, Resource, Station, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Card, ChartSeries, Field, Resource, Station, Tone};
 
 use crate::support::{
     app_with, categories, categories_resource, context, products_resource, App, CATEGORIES,
@@ -459,7 +459,7 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
 
 #[tokio::test]
 async fn refuses_invalid_chart_declarations_before_loading() {
-    use station::CardDensity;
+    use activeadmin::CardDensity;
 
     fn chart(key: &str, label: &str) -> Card {
         Card::line(key, label, |_| async {

@@ -1,8 +1,8 @@
 //! Dashboards besides the cards on the front page.
 
+use activeadmin::{Card, Dashboard, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Card, Dashboard, Station};
 
 use crate::support::{context, App};
 

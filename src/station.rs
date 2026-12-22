@@ -580,7 +580,7 @@ impl Station {
     /// Keep a history of what's done through the panel, and show it on each
     /// record's page. The entity's table needs `id`, `subject_table`,
     /// `subject_id`, `action`, `user_pid`, `changes` (nullable JSON) and
-    /// `created_at`; `cargo station history` creates it.
+    /// `created_at`; `cargo activeadmin history` creates it.
     ///
     /// ```ignore
     /// .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -653,7 +653,7 @@ impl Station {
     ///
     /// The table needs `resource` and `record_id` (text), `owner_pid` (text)
     /// and `expires_at` (a timestamp with a time zone);
-    /// `cargo station locks` creates it.
+    /// `cargo activeadmin locks` creates it.
     ///
     /// ```ignore
     /// .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
@@ -679,7 +679,7 @@ impl Station {
     ///
     /// The table needs `resource`, `record_id` and `user_pid` (text),
     /// `snapshot` (JSON) and `created_at` (a timestamp);
-    /// `cargo station versions` creates it.
+    /// `cargo activeadmin versions` creates it.
     ///
     /// ```ignore
     /// .versions::<admin_versions::Entity, admin_versions::ActiveModel>()

@@ -1,8 +1,8 @@
 //! Changing one value right in the list. Saving is a `PATCH`, which other tests
 //! cover; here it's what may be marked and what the interface is told.
 
+use activeadmin::{Field, Resource, Station};
 use axum::Router;
-use station::{Field, Resource, Station};
 
 use crate::support::{app_with, context, products, tags_field};
 

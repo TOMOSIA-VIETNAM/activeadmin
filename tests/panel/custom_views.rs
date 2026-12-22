@@ -1,6 +1,6 @@
+use activeadmin::Station;
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::Station;
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 

@@ -1,9 +1,9 @@
 //! Responsive lists use the same permissions and write path as the table.
 
+use activeadmin::{Action, Breakpoint, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Action, Breakpoint, Field, Resource, Rows, Station};
 
 use crate::support::{admin_changes, context, names, products, App, PRODUCTS};
 

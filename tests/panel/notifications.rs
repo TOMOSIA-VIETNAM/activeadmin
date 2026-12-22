@@ -1,8 +1,8 @@
+use activeadmin::{Context, Notification, NotificationLevel, Notifications, Rows, Station, Tenant};
 use axum::{http::StatusCode, Router};
 use chrono::{Duration, Utc};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Context, Notification, NotificationLevel, Notifications, Rows, Station, Tenant};
 
 use crate::support::{context, item, products, products_resource, App, PRODUCTS};
 
@@ -293,7 +293,7 @@ async fn validates_primary_key_type_and_delivers_to_a_uuid_table() {
         .send(&data, "staff", Notification::new("UUID notice"))
         .await
         .unwrap();
-    assert!(matches!(id, station::Id::Uuid(_)));
+    assert!(matches!(id, activeadmin::Id::Uuid(_)));
     let app = App {
         router: station()
             .notifications(inbox)

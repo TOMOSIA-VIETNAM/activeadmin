@@ -5,10 +5,10 @@
 In a Loco app created with the SaaS starter:
 
 ```sh
-cargo install station-admin-cli
+cargo install activeadmin-cli
 
-cargo station install            # add the panel to the app
-cargo station resource product   # manage a table
+cargo activeadmin install            # add the panel to the app
+cargo activeadmin resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
@@ -27,7 +27,7 @@ first. Columns that look secret (passwords, tokens) are left out.
 To do every table at once:
 
 ```sh
-cargo station resource --all
+cargo activeadmin resource --all
 ```
 
 It writes a resource for each model, each after the tables it points to, so a
@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-station-admin = "0.1"
+activeadmin = "0.1"
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with
@@ -80,7 +80,7 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 ## What callbacks receive
 
 Every callback you give Station (`authorize`, `user_name`, actions, hooks, card
-loaders) receives a `station::Context`, not Loco's `AppContext`. It carries what
+loaders) receives a `activeadmin::Context`, not Loco's `AppContext`. It carries what
 the panel itself needs:
 
 - `ctx.db`: the app's database connection.
@@ -145,10 +145,10 @@ lookup returns a localized 503 response. Configure one builder per station.
 
 `Station::mount` is the Loco entry point: it reads the app's JWT to sign users
 in. An app on plain axum leaves Loco out of the build, builds a
-`station::Context` itself and uses `mount_with`:
+`activeadmin::Context` itself and uses `mount_with`:
 
 ```toml
-station-admin = { version = "0.1", default-features = false }
+activeadmin = { version = "0.1", default-features = false }
 ```
 
 ```rust
@@ -162,14 +162,14 @@ let router = Station::new("My App")
     .mount_with(router, ctx)?;
 ```
 
-- `storage` is a `station::Storage` over your own `StorageDriver` (`upload`,
+- `storage` is a `activeadmin::Storage` over your own `StorageDriver` (`upload`,
   `download`, `delete`, `list`).
 - The last argument of `Context::new` is whatever state of your app callbacks
   should be able to reach with `ctx.host::<T>()`; `()` if there is none.
 - The `loco` feature (on by default) is what brings `loco-rs`, `Station::mount`
   and the `testing` helpers; turn it off and none of them is built.
 - `mount_with` fails when nothing signs users in, so `authenticate` and
-  `auth_paths` are not optional here. The error is a `station::Error`.
+  `auth_paths` are not optional here. The error is a `activeadmin::Error`.
 
 ## Mount at a custom path
 
@@ -206,7 +206,7 @@ identity lookup and sign-in and sign-out routes.
 
 ```rust,ignore
 use axum_extra::extract::cookie::CookieJar;
-use station::Station;
+use activeadmin::Station;
 
 let panel = Station::new("Shop")
     .authenticate(|app, headers| async move {
@@ -239,7 +239,7 @@ for the panel and the sign-out route restricted to the panel's origin. When
 the browser sends Fetch Metadata, the panel checks the request site as well.
 
 With Station MFA enabled, return
-`Some(station::Identity::session(session.user_pid, session.id))`
+`Some(activeadmin::Identity::session(session.user_pid, session.id))`
 instead of the PID alone. Use an identifier from the verified session that
 changes at every new sign-in. The panel uses it to bind MFA proof to that
 session. Its proof signing uses the Loco JWT secret from the mount context,

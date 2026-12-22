@@ -5,10 +5,10 @@ use std::sync::{
     Arc,
 };
 
+use activeadmin::{Action, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Action, Field, Resource, Rows, Station};
 
 use crate::support::{admin_changes, context, App};
 
@@ -308,7 +308,7 @@ async fn refuses_what_cannot_be_followed() {
         (
             plain()
                 .field(Field::text("x").through("shelf_id", "name"))
-                .save_with(|_| async { Ok(station::Id::from(1)) }),
+                .save_with(|_| async { Ok(activeadmin::Id::from(1)) }),
             "save_with",
         ),
         (

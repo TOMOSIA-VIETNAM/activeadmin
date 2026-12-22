@@ -1,8 +1,8 @@
 //! Search, sorting and pages.
 
+use activeadmin::{Card, CardDensity, Density, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Card, CardDensity, Density, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories_resource, context, names, products, products_resource, App, PRODUCTS,
@@ -129,13 +129,20 @@ async fn a_list_cannot_be_declared_wrong() {
             products_resource().infinite_scroll().reorderable("price"),
             "infinite_scroll",
         ),
-        (products_resource().group_by(&["nope"]), "can't group by `nope`"),
         (
-            products_resource().group_by(&["price"]).default_group("name"),
+            products_resource().group_by(&["nope"]),
+            "can't group by `nope`",
+        ),
+        (
+            products_resource()
+                .group_by(&["price"])
+                .default_group("name"),
             "isn't one of `group_by`",
         ),
         (
-            products_resource().group_by(&["price"]).reorderable("price"),
+            products_resource()
+                .group_by(&["price"])
+                .reorderable("price"),
             "`group_by` lists can't be reordered",
         ),
     ] {
@@ -168,7 +175,11 @@ async fn a_list_can_load_more_instead_of_paging() {
 async fn a_list_offers_the_columns_it_can_be_grouped_by() {
     let ctx = context().await;
     let router = Station::new("Test")
-        .resource(products_resource().group_by(&["price"]).default_group("price"))
+        .resource(
+            products_resource()
+                .group_by(&["price"])
+                .default_group("price"),
+        )
         .resource(categories_resource())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -178,7 +189,10 @@ async fn a_list_offers_the_columns_it_can_be_grouped_by() {
     assert_eq!(meta["resources"][0]["group_by"], json!(["price"]));
     assert_eq!(meta["resources"][0]["default_group"], "price");
     assert_eq!(meta["resources"][1]["group_by"], json!([]));
-    assert_eq!(meta["resources"][1]["default_group"], serde_json::Value::Null);
+    assert_eq!(
+        meta["resources"][1]["default_group"],
+        serde_json::Value::Null
+    );
 }
 
 #[tokio::test]

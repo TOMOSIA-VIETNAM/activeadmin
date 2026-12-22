@@ -3,10 +3,10 @@ use std::sync::{
     Arc,
 };
 
+use activeadmin::{Field, Panel, Resource, Rows, Station, Tab};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
-use station::{Field, Panel, Resource, Rows, Station, Tab};
 
 use crate::support::{context, products, App, PRODUCTS};
 

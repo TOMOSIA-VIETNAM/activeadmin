@@ -1,6 +1,6 @@
+use activeadmin::{AssocAction, Field, Nested, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{AssocAction, Field, Nested, Resource, Station};
 
 use crate::support::{
     categories_resource, context, products, products_resource, App, CATEGORIES, PRODUCTS,

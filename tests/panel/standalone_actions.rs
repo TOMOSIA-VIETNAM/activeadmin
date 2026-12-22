@@ -1,8 +1,8 @@
 //! Actions that run on no record.
 
+use activeadmin::{CustomAction, Field, Station, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{CustomAction, Field, Station, View};
 
 use crate::support::{app_with, categories_resource, context, products_resource, PRODUCTS};
 

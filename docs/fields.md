@@ -491,7 +491,7 @@ colored label. By default the colors only tell the choices apart. To have them
 mean something:
 
 ```rust
-use station::Tone;
+use activeadmin::Tone;
 
 Field::select("status", &[("queued", "Queued"), ("done", "Done"), ("failed", "Failed")])
     .color("done", Tone::Success)
@@ -579,7 +579,7 @@ Configuration or a script, typed into an editor with colors, line numbers and
 indentation:
 
 ```rust
-use station::Language;
+use activeadmin::Language;
 
 Field::code("config").language(Language::Yaml).rows(12)
 ```
@@ -938,7 +938,7 @@ people, use [`visible_if`](permissions.md#fields-per-user).
 `parse` tidies what's sent for a field. `format` words what's shown.
 
 ```rust
-use station::View;
+use activeadmin::View;
 
 Field::email("email").parse(|v| v.as_str().map(|s| s.trim().to_lowercase().into()))
 Field::number("price").format(|price, _record| format!("{price} ₫"))

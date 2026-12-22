@@ -1,9 +1,9 @@
 //! Fields with a value for each language.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{categories_resource, context, App};
 

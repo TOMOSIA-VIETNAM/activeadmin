@@ -6,11 +6,11 @@ use std::{
     time::Duration,
 };
 
+use activeadmin::{Card, Field, Resource, Rows, Station, Tenant};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryOrder};
 use serde_json::json;
-use station::{Card, Field, Resource, Rows, Station, Tenant};
 
 use crate::support::{categories, categories_resource, context, item, products, App};
 

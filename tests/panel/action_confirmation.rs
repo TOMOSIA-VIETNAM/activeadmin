@@ -5,9 +5,9 @@ use std::sync::{
     Arc,
 };
 
+use activeadmin::{CustomAction, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{CustomAction, Station};
 
 use crate::support::{
     app_with, categories_resource, context, item, products_resource, App, PRODUCTS,

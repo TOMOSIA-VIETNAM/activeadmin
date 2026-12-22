@@ -7,7 +7,7 @@ Station's `Context` for the identity database. Loco apps can access their full
 `AppContext` using `ctx.host::<AppContext>()`.
 
 ```rust
-use station::{Action, RestApi, RestToken, Station};
+use activeadmin::{Action, RestApi, RestToken, Station};
 
 let api = RestApi::new(|ctx, bearer| async move {
     // Application code checks the credential and returns its owner and grants.
@@ -82,8 +82,8 @@ station's locale header `X-Locale` to request a configured language.
 
 ## Command-line client
 
-Install the CLI with `cargo install station-admin-cli`.
-Use `cargo station records` from any directory. Set `STATION_URL` to the full
+Install the CLI with `cargo install activeadmin-cli`.
+Use `cargo activeadmin records` from any directory. Set `STATION_URL` to the full
 REST API base URL and supply `STATION_API_TOKEN` through the environment.
 For a tenant station, include `/tenants/{key}` in the base URL. Set
 `STATION_MFA_TOKEN` when the server requires a session proof. Use
@@ -93,13 +93,13 @@ configured for Vietnamese. The default locale is English.
 ```sh
 export STATION_URL=https://example.com/backoffice/api/v1
 
-cargo station records list products --page 2 --per-page 20
-cargo station records show products 42
-cargo station records create products --input product.json
+cargo activeadmin records list products --page 2 --per-page 20
+cargo activeadmin records show products 42
+cargo activeadmin records create products --input product.json
 printf '%s\n' '{"name":"Pencil","_version":3}' |
-  cargo station records update products 42 --input -
-cargo station records delete products 42
-cargo station records openapi > openapi.json
+  cargo activeadmin records update products 42 --input -
+cargo activeadmin records delete products 42
+cargo activeadmin records openapi > openapi.json
 ```
 
 Create and update read a JSON object from the file named by `--input`, or from

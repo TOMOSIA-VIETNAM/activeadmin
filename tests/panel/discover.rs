@@ -1,7 +1,7 @@
+use activeadmin::{Discover, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
-use station::{Discover, Field, Resource, Station};
 
 use crate::support::{self, accounts, products, App};
 

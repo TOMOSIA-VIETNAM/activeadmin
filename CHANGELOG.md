@@ -14,9 +14,9 @@ frontend to write. The README and `docs/` list what it does.
   [Mount without Loco](docs/getting-started.md).
 - **SeaORM** is the data layer, on purpose (Postgres, MySQL and SQLite).
 - Callbacks (`authorize`, actions, filters, cards, hooks) receive a
-  `station::Context` with `db`, `storage` and `environment`, not a Loco
+  `activeadmin::Context` with `db`, `storage` and `environment`, not a Loco
   `AppContext`. The Loco `AppContext` converts into it.
-- `cargo station` (the `station-admin-cli` crate): `install`, `resource` and the
+- `cargo activeadmin` (the `activeadmin-cli` crate): `install`, `resource` and the
   other generators work inside a Loco app. `records` and `mcp` work from any
   directory.
 - Plugins: the `Plugin` trait, field and view renderers and styles. See

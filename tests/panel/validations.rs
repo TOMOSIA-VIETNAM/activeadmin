@@ -1,9 +1,9 @@
 //! The ready-made rules: lengths, ranges, patterns and uniqueness.
 
+use activeadmin::{CustomAction, Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::{json, Value};
-use station::{CustomAction, Field, Resource, Station};
 
 use crate::support::{
     app_with, categories_resource, context, products, products_resource, App, CATEGORIES, PRODUCTS,

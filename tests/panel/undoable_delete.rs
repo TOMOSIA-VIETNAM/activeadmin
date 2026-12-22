@@ -1,8 +1,8 @@
 //! A delete the panel holds back for a few seconds, so it can be undone.
 
+use activeadmin::Station;
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::Station;
 
 use crate::support::{app_with, categories_resource, context, products_resource, PRODUCTS};
 

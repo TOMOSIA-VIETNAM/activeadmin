@@ -1,8 +1,8 @@
 //! Conditions a person adds on the filterable fields.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{
     app_with, categories_resource, context, names, products, products_resource, App, PRODUCTS,

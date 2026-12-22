@@ -1,10 +1,10 @@
 //! Formatted text and the pictures in it.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
-use station::{Field, Resource, Station};
 use tower::ServiceExt;
 
 use crate::support::{context, documents, page, rich_documents, App, DOCUMENTS};

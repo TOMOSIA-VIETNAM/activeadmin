@@ -9,7 +9,7 @@ authentication. Station::mount validates declarations before serving routes.
 ## Start here
 
 - [Install and mount](docs/getting-started.md): CLI setup and Loco Hooks::after_routes.
-- [Resource authoring skill](skills/station-resource/SKILL.md): create and test working resource, action and filter declarations.
+- [Resource authoring skill](skills/activeadmin-resource/SKILL.md): create and test working resource, action and filter declarations.
 - [Conventions](CONVENTIONS.md): declarations, permissions, writes, load-time validation and translations.
 
 ## API guides

@@ -2,11 +2,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{context, names, page, App};
 
@@ -161,7 +161,10 @@ async fn what_needs_choices_at_boot_is_refused() {
     let ctx = database().await;
     let open: Open = Arc::default();
     for (field, wrong) in [
-        (depots(&open).color("north", station::Tone::Info), "`color`"),
+        (
+            depots(&open).color("north", activeadmin::Tone::Info),
+            "`color`",
+        ),
         (depots(&open).filterable_many(), "`filterable_many`"),
         (depots(&open).filter_default("north"), "filter_default"),
     ] {

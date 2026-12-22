@@ -1,9 +1,9 @@
 //! Custom actions.
 
+use activeadmin::{Action, CustomAction, Field, Resource, RowControls, Station, View};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::{json, Value};
-use station::{Action, CustomAction, Field, Resource, RowControls, Station, View};
 
 use crate::support::{
     app_with, categories_resource, categories_with_products, category, context, item,

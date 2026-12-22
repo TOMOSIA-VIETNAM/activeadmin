@@ -1,8 +1,8 @@
 //! How dates and times are written, and where the panel opens.
 
+use activeadmin::Station;
 use axum::Router;
 use sea_orm::ConnectionTrait;
-use station::Station;
 
 use crate::support::{categories_resource, context, csv, products_resource, App};
 

@@ -1,12 +1,12 @@
 //! Signing in in two steps.
 
+use activeadmin::Station;
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use hmac::{Hmac, Mac};
 use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 use sha1::Sha1;
-use station::Station;
 use tower::ServiceExt;
 
 use crate::support::{categories_resource, context, products_resource, SECRET};

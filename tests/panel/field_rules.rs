@@ -1,9 +1,9 @@
 //! Fields hidden or locked for some users.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
-use station::{Field, Resource, Station};
 
 use crate::support::{
     categories_resource, category, context, product_tags, products, products_resource, tags_field,

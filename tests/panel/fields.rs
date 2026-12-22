@@ -1,10 +1,10 @@
 //! Kinds of field, and how a record is laid out.
 
+use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
-use station::{Field, Resource, Station};
 
 use crate::support::{
     accounts, app_with, categories, context, documents, page, products, products_resource,

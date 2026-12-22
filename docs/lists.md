@@ -22,7 +22,7 @@ or override it on one resource. Related tables use the child resource's
 settings.
 
 ```rust
-use station::{RowControls, Station};
+use activeadmin::{RowControls, Station};
 
 let station = Station::new("Shop")
     .row_controls(RowControls::left().on_hover());
@@ -92,7 +92,7 @@ users may read it.
 including `has_many` tables.
 
 ```rust
-use station::{Density, Station};
+use activeadmin::{Density, Station};
 
 let station = Station::new("Shop").density(Density::Tight);
 ```
@@ -114,7 +114,7 @@ its usual actions. You can select individual cards or the whole page, sort by
 the card's sortable fields, and edit inline fields in place.
 
 ```rust
-use station::{Breakpoint, Field};
+use activeadmin::{Breakpoint, Field};
 
 products::resource()
     .field(Field::text("sku").visible_from(Breakpoint::Md))
@@ -315,7 +315,7 @@ a dropdown, or types:
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
-use station::CustomFilter;
+use activeadmin::CustomFilter;
 
 products::resource()
     .filter(CustomFilter::select(
@@ -503,7 +503,7 @@ endpoint.
 Use `.summary(...)` to show figures for the current page and all matching rows.
 
 ```rust
-use station::{Field, Summary};
+use activeadmin::{Field, Summary};
 
 Field::number("price")
     .summary(Summary::Sum)
@@ -607,7 +607,7 @@ Let users save a list as it is (search, filters, sorting, tab and columns)
 under a name, and open it again later:
 
 ```sh
-cargo station saved-views   # with your database running
+cargo activeadmin saved-views   # with your database running
 ```
 
 That creates an `admin_views` table and adds it to your panel:
@@ -759,7 +759,7 @@ one stops `mount`.
 ## Export
 
 ```rust
-use station::ExportFormat::{Csv, Json, Xlsx};
+use activeadmin::ExportFormat::{Csv, Json, Xlsx};
 
 products::resource().exportable()                         // CSV
 products::resource().export_formats(&[Csv, Xlsx, Json])   // the first is the usual one
@@ -830,7 +830,7 @@ Offer a grid alongside the table with `.grid()`. Use `.default_grid()`
 to open the grid first:
 
 ```rust
-use station::GridCard;
+use activeadmin::GridCard;
 
 products::resource()
     .grid(|row| GridCard {
@@ -915,7 +915,7 @@ resource's enabled and default layouts.
 Use `.row_tone()` to color rows and cards by a value in the current list:
 
 ```rust
-use station::Tone;
+use activeadmin::Tone;
 
 products::resource()
     .row_tone(|record| (record["stock"] == 0).then_some(Tone::Danger))
@@ -932,7 +932,7 @@ Add a board for a resource with a static select or status field on its list.
 Declare at least two choices. The choices supply the column order and labels.
 
 ```rust
-use station::{Field, GridCard};
+use activeadmin::{Field, GridCard};
 
 let orders = orders_resource()
     .field(Field::select("stage", &[
@@ -964,7 +964,7 @@ resource list and leaves its table view available.
 Add a read-only month and week calendar to a database-backed resource list.
 
 ```rust
-use station::{Field, Tone};
+use activeadmin::{Field, Tone};
 
 let events = events_resource()
     .field(Field::text("name").searchable())

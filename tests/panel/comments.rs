@@ -1,7 +1,7 @@
+use activeadmin::{Action, Change, Field, Resource, Rows, Station, Tenant};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, EntityTrait, Schema, Set};
 use serde_json::json;
-use station::{Action, Change, Field, Resource, Rows, Station, Tenant};
 
 use crate::support::{admin_changes, categories_resource, context, products, App, PRODUCTS};
 

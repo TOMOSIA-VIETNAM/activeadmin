@@ -1,11 +1,11 @@
 //! A Content Security Policy for the panel's pages.
 
+use activeadmin::{Csp, Station};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
     Router,
 };
-use station::{Csp, Station};
 use tower::ServiceExt;
 
 use crate::support::{context, App};

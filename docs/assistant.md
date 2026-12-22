@@ -5,7 +5,7 @@ appears on authenticated panel pages. Users can ask a general question or
 choose to attach context on an opted-in list or record page.
 
 ```rust
-use station::{Assistant, Station};
+use activeadmin::{Assistant, Station};
 
 let assistant = Assistant::new(|request| async move {
     // Application code calls its chosen model and returns a text answer.

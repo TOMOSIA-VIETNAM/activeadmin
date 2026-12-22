@@ -1,9 +1,9 @@
 //! Several choices in a `select`, steps on numbers, and settings for looks.
 
+use activeadmin::{Field, Protocol, Resource, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
-use station::{Field, Protocol, Resource, Station};
 
 use crate::support::{context, names, page, App};
 

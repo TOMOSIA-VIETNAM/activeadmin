@@ -6,7 +6,7 @@ Buttons that run your own code on the records picked in the list, or on the one
 being viewed:
 
 ```rust
-use station::CustomAction;
+use activeadmin::CustomAction;
 
 products::resource().action(
     CustomAction::new("publish", "Publish", |ctx, ids| async move {
@@ -63,7 +63,7 @@ the choices for this input.
 Return `ActionResult::next(key, state)` to open the next dialog:
 
 ```rust
-use station::{ActionResult, CustomAction, Field};
+use activeadmin::{ActionResult, CustomAction, Field};
 
 products::resource()
     .action(
@@ -121,7 +121,7 @@ use the existing menu and dashboard action declarations.
 ### When and for whom
 
 ```rust
-use station::View;
+use activeadmin::View;
 
 CustomAction::new("publish", "Publish", publish)
     .only_when(|post| post["status"] == "draft")
@@ -197,7 +197,7 @@ their usual response.
 `ActionResult` in place of the text:
 
 ```rust
-use station::{ActionResult, CustomAction};
+use activeadmin::{ActionResult, CustomAction};
 
 CustomAction::with_result("invoice", "Invoice", |action| async move {
     let pdf = invoice(&action.ctx.db, &action.ids).await.map_err(|e| e.to_string())?;

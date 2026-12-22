@@ -23,13 +23,13 @@ jobs:
       - run: cargo test --workspace --all-features
       # The panel builds and is tested with Loco left out: its unit tests and
       # `tests/plain_axum.rs`, a host with its own sign-in and storage.
-      - run: cargo clippy -p station-admin --all-targets --no-default-features
-      - run: cargo test -p station-admin --no-default-features
+      - run: cargo clippy -p activeadmin --all-targets --no-default-features
+      - run: cargo test -p activeadmin --no-default-features
       - name: Loco stays out of the dependency tree without the `loco` feature
-        run: "! cargo tree -p station-admin --no-default-features -e normal | grep -i loco"
+        run: "! cargo tree -p activeadmin --no-default-features -e normal | grep -i loco"
       # Both crates build from their packaged files, which is what crates.io
       # users get. A file read from outside a crate's folder fails here.
-      - run: cargo package -p station-admin -p station-admin-cli
+      - run: cargo package -p activeadmin -p activeadmin-cli
 
   frontend:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
+use activeadmin::{ActionResult, AssocAction, CustomAction, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{ActionResult, AssocAction, CustomAction, Station};
 
 use crate::support::{
     categories_with_products, category, context, products_resource, App, PRODUCTS,
@@ -13,7 +13,7 @@ pub fn station() -> Station {
             |owner| format!("{} / {} / {}", owner.resource, owner.id, owner.key),
         ))
     })
-    .requires(station::Action::Read);
+    .requires(activeadmin::Action::Read);
     let start = CustomAction::with_result("prepare", "Prepare", |_| async {
         Ok(ActionResult::next("finish", "saved"))
     })

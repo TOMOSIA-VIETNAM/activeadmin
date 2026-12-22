@@ -1,9 +1,9 @@
 //! A `select` shown as radio buttons, its colors, and the choices either may
 //! offer.
 
+use activeadmin::{Field, Resource, Station, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
-use station::{Field, Resource, Station, Tone};
 
 use crate::support::{app_with, context, products, App, PRODUCTS};
 

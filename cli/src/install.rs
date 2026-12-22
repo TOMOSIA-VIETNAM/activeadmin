@@ -1,10 +1,10 @@
 use crate::project::Project;
 
-const DEPENDENCY: &str = "station-admin = \"0.1\"\n";
+const DEPENDENCY: &str = "activeadmin = \"0.1\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
-use station::{Context, Station};
+use activeadmin::{Context, Station};
 
 use crate::models::users;
 
@@ -46,7 +46,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     let app = project.read("src/app.rs")?;
 
     // Work out every edit before writing anything.
-    let cargo = if cargo.lines().any(|l| l.starts_with("station")) {
+    let cargo = if cargo.lines().any(|l| l.starts_with("activeadmin")) {
         None
     } else {
         Some(add_dependency(&cargo)?)
@@ -84,7 +84,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     }
     println!(
         "\nInstalled. Next:\n  \
-         cargo station resource <name>\n  \
+         cargo activeadmin resource <name>\n  \
          ADMIN_EMAILS=you@example.com cargo loco start   # then open /admin"
     );
     Ok(())
@@ -129,6 +129,6 @@ mod tests {
     #[test]
     fn adds_the_dependency_once_under_dependencies() {
         let out = add_dependency("[package]\n\n[dependencies]\nserde = \"1\"\n").unwrap();
-        assert!(out.contains("[dependencies]\nstation-admin = "));
+        assert!(out.contains("[dependencies]\nactiveadmin = "));
     }
 }

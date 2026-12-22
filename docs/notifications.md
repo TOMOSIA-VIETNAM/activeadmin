@@ -45,7 +45,7 @@ required columns and types at mount.
 ## Enable the bell and send notices
 
 ```rust
-use station::{Notification, NotificationLevel, Notifications, Station};
+use activeadmin::{Notification, NotificationLevel, Notifications, Station};
 
 let inbox = Notifications::new::<admin_notifications::Entity, admin_notifications::ActiveModel>();
 let station = Station::new("Back office")
@@ -66,7 +66,7 @@ inbox
     .await?;
 ```
 
-Pass the panel user's PID and a `station::Context`. In a tenant station, use
+Pass the panel user's PID and a `activeadmin::Context`. In a tenant station, use
 the recipient's tenant context. Actions and hooks already receive the context
 for their tenant. The browser reads the inbox belonging to the signed-in user
 and selected tenant. A linked notice appears only while the user can read that

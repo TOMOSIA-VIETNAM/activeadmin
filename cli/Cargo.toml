@@ -1,17 +1,17 @@
 [package]
-name = "station-admin-cli"
+name = "activeadmin-cli"
 version = "0.1.0"
 edition = "2021"
 publish = true
 license = "MIT OR Apache-2.0"
 description = "Generators and a record client for the Station admin panel"
-repository = "https://github.com/tungnt1203/station-admin"
+repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
 keywords = ["admin", "loco", "cli", "generator"]
 categories = ["command-line-utilities", "development-tools::cargo-plugins"]
 
-# The `cargo-` prefix is what makes `cargo station` work.
+# The `cargo-` prefix is what makes `cargo activeadmin` work.
 [[bin]]
-name = "cargo-station"
+name = "cargo-activeadmin"
 path = "src/main.rs"
 
 [dependencies]
