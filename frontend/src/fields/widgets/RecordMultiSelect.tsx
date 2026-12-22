@@ -23,9 +23,9 @@ export default function RecordMultiSelect({ id, url, value, onChange, none, labe
   const { first, searchable } = useChoices(url, onError);
   if (searchable) {
     return (
-      <div className="flex items-center gap-2 text-sm text-slate-500">
+      <div className="flex flex-col gap-1 text-sm text-slate-500">
         <span aria-hidden>{label}</span>
-        <RecordSelect id={id} url={url} value={value} onChange={onChange} none={none} className="input w-auto" label={label} onError={onError} />
+        <RecordSelect id={id} url={url} value={value} onChange={onChange} none={none} className="input w-full" label={label} onError={onError} />
       </div>
     );
   }

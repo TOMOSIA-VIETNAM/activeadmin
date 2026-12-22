@@ -40,7 +40,7 @@ function Range({ field, values, onChange }: { field: Field } & Pick<Props, 'valu
   const type = number ? 'number' : field.kind === 'time' ? 'time' : 'date';
   return (
     <fieldset className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-slate-500">
-      <legend className="sm:float-start sm:me-2">{field.label}</legend>
+      <legend className="mb-1">{field.label}</legend>
       {(['from', 'to'] as const).map((end) => (
         <Fragment key={end}>
           {end === 'to' && <span aria-hidden>–</span>}
@@ -88,9 +88,9 @@ function Filter({ resource, field, value, onChange, onError, counts }: FilterPro
       return <RecordMultiSelect id={`filter-${field.key}`} url={url} value={value} onChange={onChange} none={t('list.all')} label={field.label} onError={onError} />;
     }
     return (
-      <div className="flex items-center gap-2 text-sm text-slate-500">
+      <div className="flex flex-col gap-1 text-sm text-slate-500">
         <span aria-hidden>{field.label}</span>
-        <RecordSelect url={url} value={value} onChange={onChange} none={t('list.all')} className="input w-auto" label={field.label} onError={onError} />
+        <RecordSelect url={url} value={value} onChange={onChange} none={t('list.all')} className="input w-full" label={field.label} onError={onError} />
       </div>
     );
   }
@@ -130,9 +130,9 @@ type DropdownProps = {
 function Dropdown({ id, label, ...props }: DropdownProps) {
   // Not a `<label>`: a click on a listed option would go on to reopen the list.
   return (
-    <div className="flex items-center gap-2 text-sm text-slate-500">
+    <div className="flex flex-col gap-1 text-sm text-slate-500">
       <span aria-hidden>{label}</span>
-      <OptionSelect {...props} id={`filter-${id}`} label={label} none={t('list.all')} className="input w-auto" />
+      <OptionSelect {...props} id={`filter-${id}`} label={label} none={t('list.all')} className="input w-full" />
     </div>
   );
 }
@@ -150,9 +150,9 @@ function TextFilter({ label, value, onChange }: Omit<DropdownProps, 'id' | 'opti
   }, [text]);
 
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-500">
+    <label className="flex flex-col gap-1 text-sm text-slate-500">
       {label}
-      <input className="input w-40" type="search" value={text} onChange={(e) => setText(e.target.value)} />
+      <input className="input w-full" type="search" value={text} onChange={(e) => setText(e.target.value)} />
     </label>
   );
 }
@@ -168,7 +168,7 @@ function Custom({ filter, value, onChange }: { filter: CustomFilter } & Pick<Dro
   );
 
   return filter.icon ? (
-    <div className="flex items-center gap-2 text-slate-500">
+    <div className="flex items-end gap-2 text-slate-500 [&>:last-child]:min-w-0 [&>:last-child]:flex-1">
       <span aria-hidden="true" className="inline-flex shrink-0"><MenuIcon icon={filter.icon} /></span>
       {control}
     </div>
@@ -179,7 +179,7 @@ export default function Filters({ resource, fields, values, onChange, onError, c
   // A filter that waits on another one that isn't set is left out.
   const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
   return (
-    <>
+    <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-end gap-x-4 gap-y-3">
       {fields.filter((f) => isShown(waits, f.key, values)).map((f) =>
         isRange(f) ? (
           <Range key={f.key} field={f} values={values} onChange={onChange} />
@@ -198,6 +198,6 @@ export default function Filters({ resource, fields, values, onChange, onError, c
       {resource.filters.filter((f) => isShown(waits, f.key, values)).map((f) => (
         <Custom key={f.key} filter={f} value={values[f.key] ?? ''} onChange={(value) => onChange(f.key, value)} />
       ))}
-    </>
+    </div>
   );
 }
