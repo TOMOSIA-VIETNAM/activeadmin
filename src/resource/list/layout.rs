@@ -99,7 +99,8 @@ impl Resource {
         self.row_tone = Some(Arc::new(tone));
         self
     }
-    /// Offer an application-defined layout on this resource's list.
+    /// Offer an application-defined layout or the built-in `"split"` list
+    /// with records on one side and a detail or edit form on the other.
     #[must_use]
     pub fn view_type(mut self, key: &str) -> Self {
         self.view_types.push(key.to_string());

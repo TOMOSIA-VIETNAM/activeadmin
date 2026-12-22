@@ -40,9 +40,12 @@ import { withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import Slots from '../slots/Slots';
 
-type Props = { resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void };
+type Props = {
+  resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void;
+  pane?: { edit: () => void; changed: (message: NoticeContent) => void };
+};
 
-export default function Show({ resource, resources, id, query, onError }: Props) {
+export default function Show({ resource, resources, id, query, onError, pane }: Props) {
   const [row, setRow] = useState<Row>();
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<NoticeContent>('');
@@ -82,8 +85,13 @@ export default function Show({ resource, resources, id, query, onError }: Props)
   const { dialog, ask } = useConfirm();
 
   const done = (message: NoticeContent) => {
-    setNotice(message);
+    if (pane) pane.changed(message);
+    else setNotice(message);
     load();
+  };
+  const removed = (message: NoticeContent = '') => {
+    if (pane) pane.changed(message);
+    else go(back, message);
   };
 
   const remove = () => {
@@ -98,10 +106,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
         // The message goes where Undo is, until the time to undo is up.
         if (resource.undo_seconds) {
           holdDelete(resource, [id], message, onError);
-          return go(back);
+          return removed();
         }
         request(endpoint(resource, id), 'DELETE')
-          .then(() => go(back, message))
+          .then(() => removed(message))
           .catch((error) => onError(recordFailure(resource.name, 'delete_failed', error)));
       },
     });
@@ -128,6 +136,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
   const deletable = !row?._trashed && can?.delete;
   const offered = row ? actionsOn(resource, 'show').filter((a) => !row._can?.actions || row._can.actions.includes(a.key)) : [];
   const deleteInMenu = deletable && offered.length > 1;
+  const Heading = pane ? 'h2' : 'h1';
   const visibleFields = (fields: Field[], record: Row) => fields.filter((field) =>
     field.on_show && !field.association_table && !record._hidden?.includes(field.key) && !record._blank?.includes(field.key),
   );
@@ -148,14 +157,16 @@ export default function Show({ resource, resources, id, query, onError }: Props)
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
-          <PageTitle text={heading} />
+          {!pane && <>
+            <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
+            <PageTitle text={heading} />
+          </>}
           <div className="flex items-center gap-3">
             <RecordPicture image={row?._images?.avatar} recordUrl={recordUrl} kind="avatar" className="size-12 rounded-full object-cover" />
-            <h1 className="text-xl font-semibold">
+            <Heading className="text-xl font-semibold">
               {resource.color && <><ResourceAccent color={resource.color} />{' '}</>}
               {heading}
-            </h1>
+            </Heading>
           </div>
         </div>
         <DiscreetInformation row={row} />
@@ -164,8 +175,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
             controls={resource.show_controls}
             defaults={['back', 'neighbors', 'divider', 'delete', 'editor', 'public_page', 'trash_actions', 'actions', 'duplicate', 'edit']}
             buttons={{
-              back: <a href={back} className="btn"><Icon name="back" />{t('actions.back')}</a>,
-              neighbors: trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />,
+              back: pane
+                ? <a href={`${base}/${id}`} className="btn">{t('split_view.open_record')}</a>
+                : <a href={back} className="btn"><Icon name="back" />{t('actions.back')}</a>,
+              neighbors: !pane && trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />,
               divider: <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />,
               delete: deletable && (resource.show_controls || !deleteInMenu) && (
                 <button type="button" className="btn-danger" onClick={remove}>
@@ -182,7 +195,8 @@ export default function Show({ resource, resources, id, query, onError }: Props)
                 <TrashButtons resource={resource} name={heading} ids={[row.id]}
                   can={row._can ?? { restore: resource.can.update, delete: resource.can.delete }}
                   onDone={(gone, message) => {
-                    if (gone) go(back, message);
+                    if (gone) removed(message);
+                    else if (pane) done(message ?? '');
                     else load();
                   }}
                   onError={onError}
@@ -203,11 +217,15 @@ export default function Show({ resource, resources, id, query, onError }: Props)
                   <Icon name="copy" />{t('actions.duplicate')}
                 </a>
               ),
-              edit: !row?._trashed && can?.update && (
+              edit: !row?._trashed && can?.update && (pane ? (
+                <button type="button" data-hotkey="edit" onClick={pane.edit} className="btn-primary">
+                  <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
+                </button>
+              ) : (
                 <a data-hotkey="edit" href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
                   <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
                 </a>
-              ),
+              )),
             }}
             action={(key) => row && !row._trashed && offeredActions(resource, 'show', undefined, false, row._can?.actions).some(a => a.key === key)
               ? <Actions resource={resource} ids={[row.id]} view="show" only={row._can?.actions} actionKey={key} portal
@@ -232,6 +250,7 @@ export default function Show({ resource, resources, id, query, onError }: Props)
       {row && (
         <Sections
           resource={resource}
+          linked={!pane}
           relatedSections={relatedSections}
           status={row._sections}
           revision={revision}

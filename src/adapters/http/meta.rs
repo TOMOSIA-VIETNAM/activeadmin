@@ -420,7 +420,19 @@ pub(super) async fn meta(
                 let local = messages.t(&message, &[]);
                 Some(json!({ "key": key, "label": if local == message { label } else { &local } }))
             }).collect::<Vec<_>>();
-            metadata["custom_views"] = json!({ "items": items, "default": r.default_view_type });
+            let split = r.view_types.iter().any(|key| key == "split")
+                && !items.iter().any(|item| item["key"] == "split");
+            if split {
+                metadata["split_view"] =
+                    json!({ "default": r.default_view_type.as_deref() == Some("split") });
+            }
+            if !items.is_empty() {
+                let default = r
+                    .default_view_type
+                    .as_deref()
+                    .filter(|key| !(split && *key == "split"));
+                metadata["custom_views"] = json!({ "items": items, "default": default });
+            }
         }
         metadata["has_one"] = json!(has_one);
         metadata["export"] = json!(export);

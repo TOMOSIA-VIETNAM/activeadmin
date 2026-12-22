@@ -760,13 +760,13 @@ impl Station {
             if !offered.insert(key) {
                 return Err(format!("view type `{key}` is enabled twice"));
             }
-            if !self.view_types.iter().any(|(name, _)| name == key) {
+            if key != "split" && !self.view_types.iter().any(|(name, _)| name == key) {
                 return Err(format!(
                     "view type `{key}` is not registered with Station::view_type"
                 ));
             }
             if resource.singleton {
-                return Err("a singleton has no custom list layout".into());
+                return Err("a singleton has no alternative list layout".into());
             }
         }
         if let Some(key) = &resource.default_view_type {

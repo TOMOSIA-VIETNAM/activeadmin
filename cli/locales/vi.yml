@@ -719,6 +719,11 @@ values:
   state_success: Thành công
   state_failed: Thất bại
   state_neutral: Chưa có trạng thái
+split_view:
+  title: Chế độ xem chia đôi
+  records: Danh sách bản ghi
+  detail: Chi tiết bản ghi
+  open_record: Mở trang bản ghi
 row_expansion:
   expand: "Mở rộng bản ghi #%{id}"
   collapse: "Thu gọn bản ghi #%{id}"

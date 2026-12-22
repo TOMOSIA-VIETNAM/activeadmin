@@ -246,6 +246,7 @@ export type Resource = {
   editor_url?: string | null;
   description?: string | null;
   click_row_to_view?: boolean;
+  split_view?: { default: boolean };
   expand_row?: boolean;
   callouts: Callout[];
   /** What an empty list says, in place of the usual words. */

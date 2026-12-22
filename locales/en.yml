@@ -719,6 +719,11 @@ values:
   state_success: "Succeeded"
   state_failed: "Failed"
   state_neutral: "No state"
+split_view:
+  title: Split view
+  records: Records
+  detail: Record details
+  open_record: Open full record
 row_expansion:
   expand: "Expand record #%{id}"
   collapse: "Collapse record #%{id}"
