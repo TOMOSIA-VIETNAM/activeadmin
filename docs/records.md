@@ -303,3 +303,46 @@ restricted dependencies without their counts or resource names.
 
 The check also runs before **Delete forever** in the trash. The delete
 operation checks the current links again when confirmed.
+
+## Record comments and timeline
+
+Register the app's comment entity with `Station::comments`, then enable
+comments on each resource that needs them.
+
+```rust
+let panel = Station::new("Admin")
+    .comments::<admin_comments::Entity, admin_comments::ActiveModel>()
+    .resource(
+        orders::resource().comments(|_, pid| async move { pid == "operator" }),
+    );
+```
+
+The comment table needs an auto-incrementing integer primary key `id` and
+the following non-null columns.
+
+| Column | Type |
+| --- | --- |
+| `tenant_key` | Text. The tenant key, or an empty string for a panel without tenants. |
+| `resource` | Text. The resource name as registered with Station. |
+| `record_id` | Text. The canonical integer or UUID ID of the record. |
+| `user_pid` | Text. The signed-in author's PID. |
+| `body` | Text. The comment, up to 4,000 characters. |
+| `created_at` | Timestamp with time zone. |
+
+Index `(tenant_key, resource, record_id, id)` for loading a thread. Migrate
+the table in each data context where the panel uses comments. Station checks
+the entity's column declarations at mount. Keep resource names and record
+IDs stable. If your app reuses IDs or renames resources, migrate or remove
+the corresponding comments as part of that operation.
+
+Readers of a live record can see its comments. The rule passed to
+`Resource::comments` grants posting and removing one's own comments.
+Station checks resource permissions, row reach and record read rules on
+every comment request. Comments are displayed as plain text. Configure
+`Station::user_name` to show author names instead of their PIDs.
+
+The detail page loads 50 comments at a time. If the panel already uses
+`Station::history`, the same timeline includes its recent edits and
+actions. The timeline omits changes for fields the reader cannot see,
+conditionally visible fields and relationship field values. Comment
+activity does not change the record or create an audit history event.

@@ -154,11 +154,17 @@ pub(super) async fn show(
     let repo = state.station.history.as_ref().ok_or(Error::NotFound)?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
     let reach = admin.rows(&state, resource).await;
-    resource
+    let subject = resource
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
+    if resource.comments.is_some() {
+        admin
+            .actor(&state)
+            .check_record(resource, Action::Read, &subject)
+            .await?;
+    }
     let rows = history::of(&**repo, &state.ctx.db, resource.repo.table(), id).await?;
     let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;
 
@@ -174,9 +180,16 @@ pub(super) async fn show(
                 .as_object()
                 .into_iter()
                 .flatten()
-                .filter(|(key, _)| resource.fields.iter().any(|f| &f.key == *key && listed(f)))
+                .filter(|(key, _)| resource.fields.iter().any(|f| {
+                    &f.key == *key && listed(f) &&
+                        (resource.comments.is_none() || (f.on_show && f.show_when.is_none()
+                            && f.target.is_none() && f.reference.is_none()
+                            && f.through.is_none() && f.kind != Kind::Hidden))
+                }))
                 .map(|(key, change)| (key.clone(), readable(resource, key, change)))
                 .collect();
+            let all_changes_visible = resource.comments.is_none() || row["changes"].as_object()
+                .is_some_and(|all| all.len() == changes.len());
             let pid = row["user_pid"].as_str().unwrap_or_default();
             json!({
                 "id": row["id"],
@@ -185,7 +198,7 @@ pub(super) async fn show(
                 "user": names.get(pid).map_or(pid, String::as_str),
                 "at": row["created_at"],
                 "changes": changes,
-                "revertible": may_edit && crate::write::revertible(resource, stored, &row["changes"]),
+                "revertible": may_edit && all_changes_visible && crate::write::revertible(resource, stored, &row["changes"]),
             })
         })
         .collect();

@@ -259,7 +259,10 @@ export default function Show({ resource, resources, id, query, onError }: Props)
           onError={onError}
         />
       )}
-      {row && resource.history && <History resource={resource} record={row} id={id} version={row} onReverted={load} onError={onError} />}
+      {row && (resource.history || (resource.comments && !row._trashed)) && (
+        <History resource={resource} record={row} id={id} version={row} showComments={!!resource.comments && !row._trashed}
+          onReverted={load} onError={onError} />
+      )}
     </>
   );
 }

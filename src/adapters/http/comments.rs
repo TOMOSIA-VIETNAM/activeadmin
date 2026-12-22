@@ -1,0 +1,162 @@
+//! Comment requests must resolve a live record through the panel's read rules.
+
+use axum::{
+    extract::{Path, Query, State},
+    http::{header::CACHE_CONTROL, StatusCode},
+    response::IntoResponse,
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+
+use super::{auth::Admin, error::Error, StationState};
+use crate::{
+    comments::{Thread, MAX_BODY, PAGE},
+    Action, Id,
+};
+
+async fn thread<'a>(
+    admin: &Admin,
+    state: &'a StationState,
+    name: &'a str,
+    raw_record: &str,
+) -> Result<(Thread<'a>, bool), Error> {
+    let resource = admin.resource(state, name, Action::Read).await?;
+    let repo = state.station.comments.as_deref().ok_or(Error::NotFound)?;
+    if resource.comments.is_none() {
+        return Err(Error::NotFound);
+    }
+    let record = resource.id(raw_record).ok_or(Error::NotFound)?;
+    let rows = admin.rows(state, &resource).await;
+    let row = resource
+        .repo
+        .find(&state.ctx.db, record, &rows)
+        .await?
+        .filter(|row| !resource.trashed(row))
+        .ok_or(Error::NotFound)?;
+    admin
+        .actor(state)
+        .check_record(&resource, Action::Read, &row)
+        .await?;
+    let may_write = resource.may_comment(&state.ctx, &admin.pid).await;
+    Ok((
+        Thread {
+            repo,
+            db: &state.ctx.db,
+            tenant: state.tenant.as_deref().unwrap_or_default(),
+            resource: name,
+            record,
+        },
+        may_write,
+    ))
+}
+
+#[derive(Deserialize)]
+pub(super) struct Older {
+    before: Option<String>,
+}
+
+pub(super) async fn list(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Query(older): Query<Older>,
+) -> Result<impl IntoResponse, Error> {
+    let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
+    let before = older
+        .before
+        .map(|value| {
+            value
+                .parse::<i64>()
+                .ok()
+                .filter(|id| *id > 0)
+                .ok_or_else(|| invalid(&admin, "before", "comments.invalid_cursor"))
+        })
+        .transpose()?;
+    let mut rows = thread.list(before).await?;
+    let more = rows.len() > PAGE;
+    rows.truncate(PAGE);
+    let before = if more {
+        rows.last()
+            .and_then(|row| row["id"].as_i64())
+            .map(|id| id.to_string())
+    } else {
+        None
+    };
+    let comments = present(&admin, &state, &rows, may_write).await;
+    Ok((
+        [(CACHE_CONTROL, "no-store")],
+        Json(json!({ "comments": comments, "before": before, "may_write": may_write })),
+    ))
+}
+
+pub(super) async fn post(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id)): Path<(String, String)>,
+    Json(input): Json<Value>,
+) -> Result<impl IntoResponse, Error> {
+    let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
+    if !may_write {
+        return Err(Error::NotAllowed);
+    }
+    let body = input["body"].as_str().unwrap_or_default().trim();
+    if body.is_empty() {
+        return Err(invalid(&admin, "body", "comments.required"));
+    }
+    if body.chars().take(MAX_BODY + 1).count() > MAX_BODY || body.contains('\0') {
+        return Err(invalid(&admin, "body", "comments.invalid_body"));
+    }
+    let row = thread
+        .post(&admin.pid, body)
+        .await?
+        .ok_or(Error::NotFound)?;
+    let mut comments = present(&admin, &state, &[row], true).await;
+    Ok((
+        StatusCode::CREATED,
+        Json(comments.pop().ok_or(Error::NotFound)?),
+    ))
+}
+
+pub(super) async fn remove(
+    admin: Admin,
+    State(state): State<StationState>,
+    Path((name, id, comment)): Path<(String, String, i64)>,
+) -> Result<StatusCode, Error> {
+    let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
+    if !may_write {
+        return Err(Error::NotAllowed);
+    }
+    if !thread.remove(Id::from(comment), &admin.pid).await? {
+        return Err(Error::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn invalid(admin: &Admin, field: &str, message: &str) -> Error {
+    Error::Invalid(Map::from_iter([(
+        field.into(),
+        admin.lang.messages.t(message, &[]).into(),
+    )]))
+}
+
+async fn present(
+    admin: &Admin,
+    state: &StationState,
+    rows: &[Value],
+    may_write: bool,
+) -> Vec<Value> {
+    let names = crate::history::names(&state.ctx, state.station.user_name.as_ref(), rows).await;
+    rows.iter()
+        .map(|row| {
+            let pid = row["user_pid"].as_str().unwrap_or_default();
+            json!({
+                "id": row["id"].as_i64().map(|id| id.to_string()),
+                "user": names.get(pid).map_or(pid, String::as_str),
+                "body": row["body"],
+                "at": row["created_at"],
+                "removable": may_write && pid == admin.pid,
+            })
+        })
+        .collect()
+}

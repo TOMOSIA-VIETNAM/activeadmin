@@ -115,6 +115,7 @@ pub struct Station {
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
+    pub(crate) comments: Option<Arc<dyn Repo>>,
     /// Set by [`Station::explicit_authorization`].
     pub(crate) explicit_authorization: bool,
     /// The resources nothing says who may use. Filled in by `mount`.
@@ -204,6 +205,7 @@ impl Station {
             style: None,
             csp: None,
             history: None,
+            comments: None,
             audit_log: None,
             explicit_authorization: false,
             unruled: Vec::new(),
@@ -591,6 +593,24 @@ impl Station {
             + 'static,
     {
         self.history = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// Use the app's table for record comments. Opt resources in separately
+    /// with [`Resource::comments`].
+    #[must_use]
+    pub fn comments<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.comments = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
         self
     }
 

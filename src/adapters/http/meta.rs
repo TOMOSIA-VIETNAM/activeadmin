@@ -356,6 +356,9 @@ pub(super) async fn meta(
         if r.grid.is_some() {
             metadata["grid"] = json!({ "default": r.default_grid });
         }
+        if r.comments.is_some() {
+            metadata["comments"] = true.into();
+        }
         if r.calendar_fields().is_some() {
             metadata["calendar"] = true.into();
         }

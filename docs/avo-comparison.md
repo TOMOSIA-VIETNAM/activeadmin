@@ -30,10 +30,6 @@ hooks closed the ones found.
 - Warn before leaving a form with unsaved changes
 - Dark mode
 
-## Left out on purpose
-
-Comments are outside the current scope.
-
 ## REST API decision
 
 Station ships an opt-in [REST API v1](rest-api.md) with resource CRUD,
@@ -191,6 +187,24 @@ resource lookup, React field widgets and Rust validation. The handler owns
 host operations. The initial scope covers one native form per page and
 leaves uploads, relationship inputs and multiple forms on a page outside
 the declaration API.
+
+## Record collaboration decision
+
+Station ships opt-in [comments and a record timeline](records.md#record-comments-and-timeline).
+The same timeline shows recent history when the panel has history enabled.
+Readers must be able to reach the record. A separate rule grants posting
+and removing one's own comments. Comments have their own storage and
+tenant scope. Existing history continues to record panel and app changes.
+
+[Avo's paid Collaboration add-on](https://docs.avohq.io/4.0/collaboration.html)
+combines comments, emoji reactions and watched field changes.
+[Odoo Chatter](https://github.com/odoo/odoo/blob/19.0/addons/mail/models/mail_thread.py)
+(LGPL-3.0) uses a message-thread mixin for posts, tracking and follower
+notifications. [PaperTrail](https://github.com/paper-trail-gem/paper_trail)
+(MIT) tracks model changes in an audit store and leaves conversation to
+the host. Station follows the separate-storage approach for audit events
+and comments, then combines them on the detail page. Reactions, mentions,
+notifications and subscriptions are outside the initial scope.
 
 ## Where station differs
 

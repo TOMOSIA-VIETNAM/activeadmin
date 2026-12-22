@@ -501,6 +501,20 @@ discreet:
   created_at: Created at
   updated_at: Updated at
 
+comments:
+  title: "Timeline"
+  empty: "No activity yet."
+  body: "Comment"
+  post: "Post comment"
+  remove: "Delete comment"
+  confirm: "Delete this comment?"
+  older: "Load older comments"
+  required: "Enter a comment."
+  invalid_body: "Enter a plain-text comment of at most 4,000 characters."
+  invalid_cursor: "Choose a valid comment to load older entries."
+  invalid_id: "Record comments require an integer id column."
+  invalid_resource: "Comments need a record detail page and Station::comments."
+
 history:
   title: History
   empty: No changes recorded yet.
