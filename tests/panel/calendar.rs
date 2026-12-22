@@ -3,7 +3,7 @@ use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 
-use crate::support::{context, App};
+use crate::support::{admin_changes, context, App};
 
 mod events {
     use sea_orm::entity::prelude::*;
@@ -84,6 +84,120 @@ async fn add(app: &App, data: Value) -> String {
     let (status, row) = app.post(EVENTS, data).await;
     assert_eq!(status, StatusCode::CREATED, "{row}");
     row["id"].to_string()
+}
+
+#[tokio::test]
+async fn timeline_sorts_each_page_and_preserves_search_scope_access_and_history() {
+    let ctx = context().await;
+    for table in [
+        Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity),
+        Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity),
+    ] {
+        ctx.db.execute(&table).await.unwrap();
+    }
+    let resource = Resource::new::<events::Entity, events::ActiveModel>("events", "Events")
+        .field(Field::text("name").searchable().filterable())
+        .field(
+            Field::datetime("starts_at")
+                .editable()
+                .visible_if(|_, pid| async move { pid != "no-date" }),
+        )
+        .scope("session", "Sessions", || {
+            Condition::all().add(events::Column::Name.starts_with("Session"))
+        })
+        .timeline("starts_at")
+        .per_page(1)
+        .authorize(|_, pid, action| async move { pid != "denied" || action != Action::Read })
+        .rows(|_, pid| async move {
+            if pid == "admin" {
+                Rows::All
+            } else {
+                Condition::all()
+                    .add(events::Column::Name.ne("Private"))
+                    .into()
+            }
+        });
+    let app = App {
+        router: Station::new("Test")
+            .resource(resource)
+            .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let newest = add(
+        &app,
+        json!({"name":"Session B", "starts_at":"2026-06-03T02:00:00Z"}),
+    )
+    .await;
+    for (name, starts_at) in [
+        ("Session A", "2026-06-02T20:00:00Z"),
+        ("Private", "2026-06-09T20:00:00Z"),
+        ("Other", "2026-06-01T20:00:00Z"),
+    ] {
+        add(&app, json!({"name":name, "starts_at":starts_at})).await;
+    }
+    let url = format!("{EVENTS}?view=timeline");
+    let history_url = format!("{EVENTS}/{newest}/history");
+    let (_, history) = app.get(&history_url).await;
+    for (page, name, more) in [
+        (1, "Session B", true),
+        (2, "Session A", true),
+        (3, "Other", false),
+    ] {
+        let (status, body) = app.staff("GET", &format!("{url}&page={page}"), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["rows"][0]["name"], name);
+        assert_eq!(body["more"], more);
+    }
+    for (filter, count, name) in [
+        ("q=Other", 1, "Other"),
+        ("f.name=Session%20A", 1, "Session A"),
+        ("scope=session", 2, "Session B"),
+    ] {
+        let (status, body) = app.staff("GET", &format!("{url}&{filter}"), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["total"], count);
+        assert_eq!(body["rows"][0]["name"], name);
+    }
+    assert_eq!(app.get(&history_url).await.1, history);
+    assert_eq!(
+        app.as_user("denied", "GET", &url, None).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        app.get("/admin/api/meta").await.1["resources"][0]["timeline"],
+        json!({
+            "field": "starts_at", "kind": "datetime",
+        })
+    );
+    let (_, meta) = app.as_user("no-date", "GET", "/admin/api/meta", None).await;
+    assert!(meta["resources"][0].get("timeline").is_none());
+    let (_, page) = app.as_user("no-date", "GET", &url, None).await;
+    assert_eq!(page["rows"][0]["name"], "Other");
+    assert!(page["rows"][0].get("starts_at").is_none());
+}
+
+#[tokio::test]
+async fn timeline_supports_date_columns_and_refuses_invalid_declarations() {
+    let app = fixture(resource().timeline("day")).await;
+    add(&app, json!({"name":"Later","day":"2026-06-17"})).await;
+    add(&app, json!({"name":"Earlier","day":"2026-06-12"})).await;
+    let (_, body) = app.get(&format!("{EVENTS}?view=timeline")).await;
+    assert_eq!(body["rows"][0]["name"], "Later");
+    let ctx = context().await;
+    for resource in [
+        resource().timeline("missing"),
+        resource().timeline("name"),
+        resource().timeline("ends_at"),
+        resource().timeline("day").view_type("timeline"),
+    ] {
+        let error = Station::new("Test")
+            .resource(resource)
+            .mount(Router::new(), &ctx)
+            .unwrap_err();
+        assert!(error.to_string().contains("timeline"), "{error}");
+    }
 }
 
 #[tokio::test]

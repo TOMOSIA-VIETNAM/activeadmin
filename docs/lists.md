@@ -679,6 +679,27 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Timeline
+
+Offer a chronological view grouped by calendar day:
+
+```rust
+events::resource().timeline("occurred_at")
+```
+
+The field must be a stored date or datetime shown on the index. Timed
+records are grouped using the panel's display timezone and shown newest
+first. Date-only values stay on their stored day. Records with no date
+appear under **No date**. Scrolling continues to load the next page under
+the same day headings, with **Load more** as an alternative.
+
+Search, filters, scopes and row permissions are the same as in the table.
+Follow the record link to edit or view its history. The **Timeline** button
+is available only to readers who may see the date field. Mount rejects
+non-date fields, fields with per-record visibility or custom ordering,
+singletons, custom repositories, and a custom view with the same key on
+the resource.
+
 ## Split view
 
 Offer a compact list beside the selected record's detail and edit views:

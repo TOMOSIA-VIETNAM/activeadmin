@@ -639,6 +639,11 @@ calendar:
   next: "Tháng sau"
   clear: "Xóa ngày"
 
+timeline_view:
+  title: Dòng thời gian
+  undated: Chưa có ngày
+  invalid_resource: "`timeline` cần một resource dựa trên bảng và có trang danh sách. Khóa này không được trùng với chế độ xem tùy chỉnh."
+  invalid_field: "`timeline` cần cột ngày hoặc ngày giờ trên danh sách, không có điều kiện hiển thị theo bản ghi hoặc sắp xếp tùy chỉnh: %{field}."
 calendar_view:
   title: "Lịch"
   previous: "Trước"

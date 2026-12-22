@@ -47,7 +47,15 @@ impl Resource {
             .collect();
         let search = text.map(|q| (q.to_string(), searchable));
 
-        let sort = self.asked_sort(params);
+        let sort = if params.get("view").is_some_and(|view| view == "timeline")
+            && !params.get("trashed").is_some_and(|value| value == "1")
+        {
+            self.timeline_field()
+                .map(|field| vec![(field.key.clone(), true)])
+        } else {
+            None
+        }
+        .unwrap_or_else(|| self.asked_sort(params));
         let per_page = params
             .get("per_page")
             .and_then(|n| n.parse().ok())

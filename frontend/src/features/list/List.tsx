@@ -49,6 +49,7 @@ import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refres
 import { ResourceCards } from '../dashboard/Dashboard';
 import { CreateRecordDialog } from '../record/Form';
 import SplitList from './SplitList';
+import ListTimeline from './ListTimeline';
 import ColumnsMenu from './ColumnsMenu';
 import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
@@ -80,7 +81,6 @@ export default function List({ resource, resources, onError, related, headingInP
   const hidden = useMemo(() => hiddenIds(held, resource.name), [held, resource.name]);
   const data = useMemo(() => withoutHeld(loaded, hidden), [loaded, hidden]);
   const [loading, setLoading] = useState(true);
-  useListScroll(!related && !!resource.infinite_scroll, !!data && !loading);
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const custom = resource.custom_views?.items ?? [];
@@ -89,7 +89,8 @@ export default function List({ resource, resources, onError, related, headingInP
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
       || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban)
-      || (requested === 'split' && resource.split_view) || custom.some((item) => item.key === requested)
+      || (requested === 'split' && resource.split_view) || (requested === 'timeline' && resource.timeline)
+      || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
   });
   // The column rows are grouped under; '' for none.
@@ -119,6 +120,10 @@ export default function List({ resource, resources, onError, related, headingInP
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
   const offerSplit = !!resource.split_view && !related && !trashed;
   const split = offerSplit && layout === 'split';
+  const offerTimeline = !!resource.timeline && !related && !trashed;
+  const timeline = offerTimeline && layout === 'timeline';
+  const infinite = !!resource.infinite_scroll || timeline;
+  useListScroll(!related && infinite, !!data && !loading);
   const offerKanban = !!resource.kanban && !related && !trashed;
   const board = offerKanban && layout === 'kanban';
   const offerCalendar = !!resource.calendar && !related && !trashed;
@@ -243,7 +248,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
   const parent = related && { resource: related.from, id: related.id, key: related.key };
-  const selectable = !board && !calendar && !split && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
+  const selectable = !board && !calendar && !split && !timeline && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -282,6 +287,7 @@ export default function List({ resource, resources, onError, related, headingInP
     const all = new URLSearchParams({ ...list, page: String(list.page) });
     for (const [key, value] of Object.entries(columnSearch)) all.set(`s.${key}`, value);
     if (tableGroup) all.set('sort', writeOrder(groupedOrder(tableGroup, query.sort ? readOrder(query.sort) : resource.sort)));
+    if (timeline) all.set('view', 'timeline');
     for (const [key, value] of Object.entries(filters)) {
       if (!value) continue;
       const [column, end] = key.split('.');
@@ -310,7 +316,7 @@ export default function List({ resource, resources, onError, related, headingInP
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || resource.timeline || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (group !== usualGroup) kept.set('group', group);
@@ -343,7 +349,6 @@ export default function List({ resource, resources, onError, related, headingInP
     asked.delete('summaries');
     const shown = address().toString();
     asked.delete('page');
-    const infinite = !!resource.infinite_scroll;
     const listKey = `${version}:${asked}`;
     const pageUrl = (n: number) => (n === query.page ? url : url.replace(/([?&])page=\d+/, `$1page=${n}`));
     setRefreshStatus('on');
@@ -435,7 +440,7 @@ export default function List({ resource, resources, onError, related, headingInP
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -626,6 +631,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const mapView = offerMap && layout === 'map';
   const layouts = [{ key: 'table', label: t('list.view_table') }];
   if (offerSplit) layouts.push({ key: 'split', label: t('split_view.title') });
+  if (offerTimeline) layouts.push({ key: 'timeline', label: t('timeline_view.title') });
   if (offerGrid) layouts.push({ key: 'grid', label: t('list.view_grid') });
   if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
   if (offerCalendar) layouts.push({ key: 'calendar', label: t('calendar_view.title') });
@@ -635,7 +641,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
   const applied = appliedCount(filters) + conditions.length;
   const position = resource.position;
-  const canReorder = position && !group && !related && !trashed && !mapView && !customView && !board && !calendar &&
+  const canReorder = position && !group && !related && !trashed && !mapView && !customView && !board && !calendar && !timeline &&
     !scope && !query.q && !Object.values(query.columnSearch).some(Boolean) &&
     !applied && !date && !query.sort && !hidden.size;
   const moveRow = async (from: Id, to: Id) => {
@@ -662,6 +668,24 @@ export default function List({ resource, resources, onError, related, headingInP
   const docked = selected.length > 0 && (toolbar || cards);
   const barPosition = toolbar ? 'col-start-1 row-start-1 sm:z-10' : 'min-h-12';
 
+  const emptyRows = (
+    <div className="px-4 py-12 text-center text-slate-500">
+      {resource.empty_state && !narrowed && !trashed ? (
+        <>
+          <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
+          {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
+          <div className="mt-3" />
+        </>
+      ) : (
+        <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
+      )}
+      {narrowed ? (
+        <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
+      ) : (
+        (related || !resource.index_controls) && create
+      )}
+    </div>
+  );
   const displayRows = (
     <Rows
       {...{ resource, columns, cards, marked, bin, onError, showIdentifier }}
@@ -695,24 +719,7 @@ export default function List({ resource, resources, onError, related, headingInP
           aria-label={t('related_panel.detach_record', { id: row.id })} onClick={() => detach(row)}>
           {t('related_panel.detach')}
         </button> : undefined}
-      empty={(
-        <div className="px-4 py-12 text-center text-slate-500">
-          {resource.empty_state && !narrowed && !trashed ? (
-            <>
-              <p className="font-medium text-slate-700">{resource.empty_state.title}</p>
-              {resource.empty_state.text && <p className="mt-1 text-sm">{resource.empty_state.text}</p>}
-              <div className="mt-3" />
-            </>
-          ) : (
-            <p className="mb-3">{t(narrowed ? 'list.no_match' : 'list.empty')}</p>
-          )}
-          {narrowed ? (
-            <button type="button" className="btn" onClick={clearFilters}>{t('list.clear_filters')}</button>
-          ) : (
-            (related || !resource.index_controls) && create
-          )}
-        </div>
-      )}
+      empty={emptyRows}
     />
   );
 
@@ -757,12 +764,18 @@ export default function List({ resource, resources, onError, related, headingInP
               className={layout === key ? 'btn-primary' : 'btn'} aria-pressed={layout === key}
               onClick={() => {
                 if (layout === key || (split && !mayLeave())) return;
+                if (timeline || (offerTimeline && key === 'timeline')) {
+                  setData(undefined);
+                  setLoading(true);
+                  setQuery(current => ({ ...current, page: 1 }));
+                  setPicked([]);
+                }
                 setLayout(key);
                 if (key === 'kanban' || key === 'calendar' || (offerSplit && key === 'split')) setPicked([]);
               }}>{label}</button>)}
           </div>
         ) : undefined}
-        columnsMenu={mayChoose && !grid && !board && !calendar && !split ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        columnsMenu={mayChoose && !grid && !board && !calendar && !split && !timeline ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -930,7 +943,7 @@ export default function List({ resource, resources, onError, related, headingInP
             <ListMap resource={resource} rows={data.rows} />
           </Suspense>
         )}
-        {!board && !calendar && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
+        {!board && !calendar && !timeline && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
         {loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
           <Suspense fallback={<ListSkeleton cards />}>
             <ListCalendar resource={resource} filters={params().toString()} hidden={hidden}
@@ -941,6 +954,8 @@ export default function List({ resource, resources, onError, related, headingInP
         ) : split ? (
           <SplitList {...{ resource, resources, rows, onError }} onChanged={refreshAfterAction}
             empty={t(narrowed ? 'list.no_match' : 'list.empty')} />
+        ) : timeline ? (
+          <ListTimeline {...{ resource, rows }} empty={emptyRows} />
         ) : customView && data ? (
           <CustomListView key={customView.key} kind={customView.key} resource={resource.name} data={data}>
             {displayRows}
@@ -949,8 +964,9 @@ export default function List({ resource, resources, onError, related, headingInP
         {data && !calendar && (
           <Pager
             resource={resource}
+            infinite={infinite}
             data={data}
-            loadingMore={data.page !== query.page}
+            loadingMore={loading || data.page !== query.page}
             perPage={query.per_page}
             onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
             onPage={(page) => setQuery((c) => ({ ...c, page }))}
