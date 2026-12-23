@@ -162,13 +162,7 @@ async fn stored(
     resource: &Resource,
     id: &str,
 ) -> Result<Value, Error> {
-    let id = resource.id(id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(state, resource).await;
-    let mut row = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (_, mut row) = admin.record(state, resource, id).await?;
     relations::load_links(&state.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
     Ok(row)
 }

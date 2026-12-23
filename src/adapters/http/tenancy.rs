@@ -1,8 +1,12 @@
-use axum::Json;
+use axum::{routing, Json, Router};
 use serde_json::{json, Value};
 
-use super::auth::Admin;
+use super::{auth::Admin, AppState};
 use crate::adapters::http::request_context::RequestState;
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/tenants", routing::get(list))
+}
 
 pub(super) async fn list(admin: Admin, RequestState(state): RequestState) -> Json<Value> {
     let mut visible = Vec::new();

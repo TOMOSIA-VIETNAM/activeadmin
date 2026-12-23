@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use axum::{extract::Query, Json};
+use axum::{extract::Query, routing, Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -10,9 +10,14 @@ use super::{
     audit::{visible_records, Readable},
     auth::Admin,
     error::Error,
+    AppState,
 };
 use crate::adapters::http::request_context::RequestState;
 use crate::{webhooks, Id};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/webhook-deliveries", routing::get(show))
+}
 
 const SHOWN: usize = 25;
 const BATCH: u64 = 100;

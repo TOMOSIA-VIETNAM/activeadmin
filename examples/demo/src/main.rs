@@ -15,7 +15,7 @@ use std::{
 
 use activeadmin::{
     Action, ActiveAdmin, Appearance, Card, ChartSeries, Context, Environment, Field, GridCard,
-    Resource, StaffRole, Storage, StorageDriver, StorageError, StorageKind, StoredFile,
+    Resource, Saving, StaffRole, Storage, StorageDriver, StorageError, StorageKind, StoredFile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -84,6 +84,14 @@ fn allow() -> impl Fn(Context, String, Action) -> std::future::Ready<bool> + Clo
     |_, _, _| std::future::ready(true)
 }
 
+/// These tables have no default for `created_at`.
+async fn stamp(mut saving: Saving) -> Result<Saving, String> {
+    if saving.is_new() {
+        saving.set("created_at", Utc::now().to_rfc3339());
+    }
+    Ok(saving)
+}
+
 fn panel() -> ActiveAdmin {
     ActiveAdmin::new("Atelier")
         .appearance(Appearance::dark().accent("#ff5a24"))
@@ -105,6 +113,7 @@ fn panel() -> ActiveAdmin {
                 )
                 .field(Field::boolean("featured"))
                 .field(Field::datetime("created_at").label("Created").sortable())
+                .before_save(stamp)
                 .authorize(allow()),
         )
         .resource(
@@ -125,6 +134,7 @@ fn panel() -> ActiveAdmin {
                     .filterable(),
                 )
                 .field(Field::datetime("created_at").label("Placed").sortable())
+                .before_save(stamp)
                 .kanban("stage", |row| GridCard {
                     title: row["reference"].as_str().unwrap_or_default().into(),
                     body: row["total"].as_i64().map(|t| format!("${t}")),

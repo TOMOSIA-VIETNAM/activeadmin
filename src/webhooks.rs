@@ -22,6 +22,8 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use url::Url;
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{
     repo::{Filter, Holds, Query, Repo, TableSpec},
     resource::{Field, Kind},
@@ -515,6 +517,28 @@ pub(crate) async fn page(
         .into_iter()
         .collect();
     repo.rows(db, &asking(filters, limit), 0, limit).await
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_webhooks(&self) -> Result<()> {
+        if let Some(wrong) = crate::webhooks::wrong(&self.webhooks, self.webhook_retries) {
+            return Err(Error::Message(format!("activeadmin: {wrong}")));
+        }
+        let Some(deliveries) = &self.webhook_deliveries else {
+            for (set, what) in [
+                (!self.webhooks.is_empty(), "webhook"),
+                (self.declares_webhook_log(), "webhook_log"),
+            ] {
+                if set {
+                    return Err(Error::Message(format!(
+                        "admin `{what}` needs `ActiveAdmin::webhook_deliveries`"
+                    )));
+                }
+            }
+            return Ok(());
+        };
+        Self::check_table(&crate::webhooks::TABLE, &**deliveries)
+    }
 }
 
 #[cfg(test)]

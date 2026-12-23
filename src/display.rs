@@ -8,6 +8,9 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde_json::{json, Value};
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
+
 /// What a format may hold: the same on the screen (`frontend/src/lib/datetime.ts`)
 /// and in the CSV, and in every language.
 const LETTERS: &str = "YymdeHMS";
@@ -114,6 +117,27 @@ fn write(format: &str, at: &NaiveDateTime) -> String {
         }
     }
     out
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_display(&self) -> Result<()> {
+        if let Some(name) = &self.timezone {
+            if name.parse::<chrono_tz::Tz>().is_err() {
+                return Err(Error::Message(format!(
+                    "activeadmin: `timezone` `{name}` isn't a time zone name such as `Asia/Ho_Chi_Minh`"
+                )));
+            }
+        }
+        for (what, format) in [
+            ("date_format", &self.date_format),
+            ("date_time_format", &self.date_time_format),
+        ] {
+            if let Some(wrong) = format.as_deref().and_then(crate::display::bad_format) {
+                return Err(Error::Message(format!("activeadmin: `{what}`: {wrong}")));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

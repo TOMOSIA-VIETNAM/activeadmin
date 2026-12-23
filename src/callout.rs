@@ -5,7 +5,9 @@ use std::{future::Future, pin::Pin, sync::Arc};
 use crate::Context;
 use serde_json::{json, Value};
 
+use crate::kernel::error::{Error, Result};
 use crate::resource::Tone;
+use crate::ActiveAdmin;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
@@ -174,6 +176,17 @@ pub(crate) async fn visible(all: &[Callout], ctx: &Context, pid: &str) -> Vec<Va
         }
     }
     seen
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_callouts(&self) -> Result<()> {
+        for callout in &self.callouts {
+            if let Some(wrong) = callout.wrong(true) {
+                return Err(Error::Message(format!("activeadmin: {wrong}")));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

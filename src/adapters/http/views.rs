@@ -1,6 +1,6 @@
 //! Saved views of a list: lists, creates, renames, shares and deletes them.
 
-use axum::{extract::Path, http::StatusCode, Json};
+use axum::{extract::Path, http::StatusCode, routing, Json, Router};
 use sea_orm::TransactionTrait;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -12,6 +12,15 @@ use crate::{
     views::{self, MAX_NAME, MAX_QUERY},
     Action, Id, Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/views", routing::get(list).post(create))
+        .route(
+            "/resources/{name}/views/{id}",
+            routing::patch(modify).delete(remove),
+        )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Sent {

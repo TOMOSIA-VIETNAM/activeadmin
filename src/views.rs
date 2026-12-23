@@ -5,6 +5,8 @@
 use sea_orm::DatabaseConnection;
 use serde_json::{json, Map, Value};
 
+use crate::kernel::error::Result;
+use crate::ActiveAdmin;
 use crate::{
     repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
@@ -110,4 +112,13 @@ pub(crate) async fn find(
         .find(db, id, &Rows::All)
         .await?
         .filter(|view| view["resource"] == resource))
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_saved_views(&self) -> Result<()> {
+        match &self.saved_views {
+            Some(views) => Self::check_table(&crate::views::TABLE, &**views),
+            None => Ok(()),
+        }
+    }
 }

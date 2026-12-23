@@ -37,6 +37,7 @@ mod page_controls;
 mod pages;
 mod pivots;
 mod realtime;
+mod record;
 mod records;
 mod request_context;
 mod rest;
@@ -49,23 +50,17 @@ mod versions;
 mod views;
 mod webhook_log;
 
-use crate::resource::repeater::every_field;
 use std::{collections::HashMap, sync::Arc};
 
 use crate::Context;
-use axum::{
-    extract::DefaultBodyLimit,
-    middleware,
-    routing::{get, patch, post, put},
-    Router,
-};
+use axum::{middleware, routing::get, Router};
 use tower_http::{
     compression::CompressionLayer,
     trace::{DefaultMakeSpan, TraceLayer},
 };
 use tracing::Level;
 
-use crate::{resource::MAX_BYTES, ActiveAdmin, Density};
+use crate::{ActiveAdmin, Density};
 
 #[derive(Clone)]
 struct AppState {
@@ -103,33 +98,6 @@ pub(crate) fn router(
     density: Density,
     editor_links: HashMap<String, String>,
 ) -> Router {
-    // Room for the biggest file any field takes; each upload is then held to
-    // its own field's limit.
-    let biggest = active_admin
-        .resources
-        .iter()
-        .flat_map(|r| every_field(&r.fields))
-        .map(|(_, field)| field)
-        .filter(|field| !field.direct_upload)
-        .filter_map(|f| f.max_size)
-        .fold(MAX_BYTES, u64::max);
-    let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
-    let action_limit = active_admin
-        .resources
-        .iter()
-        .flat_map(|resource| &resource.actions)
-        .map(|action| {
-            action
-                .fields
-                .iter()
-                .filter(|field| field.holds_files())
-                .map(|field| field.size_limit().div_ceil(3).saturating_mul(4))
-                .fold(0u64, u64::saturating_add)
-        })
-        .max()
-        .unwrap_or(0)
-        .saturating_add(2 * 1024 * 1024);
-    let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
     let state = AppState {
         identity: ctx.clone(),
         ctx,
@@ -144,226 +112,50 @@ pub(crate) fn router(
         action_steps: Arc::default(),
         import_steps: Arc::default(),
     };
-    let api = Router::new()
-        .route("/meta", get(meta::meta))
-        .route("/status", get(status::show))
-        .route("/developer/reference", get(developer::reference))
-        .route("/developer/columns", get(developer::columns))
-        .route("/dashboard", get(dashboard::show))
-        .route(
-            "/dashboard/{key}",
-            get(dashboard::card).post(dashboard::refresh),
-        )
-        .route("/dashboards/{key}", get(dashboard::named))
-        .route(
-            "/dashboards/{key}/{card}",
-            get(dashboard::named_card).post(dashboard::named_refresh),
-        )
-        .route("/search", get(search::search))
-        .route("/pages/{key}", get(pages::show))
-        .route("/pages/{key}/form", get(pages::form).post(pages::submit))
-        .route(
-            "/resources/{name}",
-            get(records::list).post(records::create),
-        )
-        .route("/resources/{name}/single", get(records::single))
-        .route("/resources/{name}/steps/{step}", post(records::check_step))
-        .route(
-            "/resources/{name}/views",
-            get(views::list).post(views::create),
-        )
-        .route(
-            "/resources/{name}/views/{id}",
-            axum::routing::patch(views::modify).delete(views::remove),
-        )
-        .route("/resources/{name}/options/{field}", get(records::options))
-        .route(
-            "/resources/{name}/derive/{field}",
-            post(records::derive_field),
-        )
-        .route(
-            "/resources/{name}/fields/{field}/action",
-            post(records::field_action),
-        )
-        .route(
-            "/resources/{name}/summary/{field}",
-            get(records::distribution),
-        )
-        .route("/resources/{name}/facets", get(records::facets))
-        .route("/resources/{name}/export", get(export::download))
-        .route("/resources/{name}/import/preview", post(import::preview))
-        .route("/resources/{name}/import", post(import::commit))
-        .route(
-            "/resources/{name}/actions/{key}",
-            post(actions::run).layer(DefaultBodyLimit::max(action_limit)),
-        )
-        .route(
-            "/resources/{name}/actions/{key}/options/{field}",
-            get(actions::options),
-        )
-        .route("/roles", get(roles::list).post(roles::create))
-        .route(
-            "/roles/{id}",
-            axum::routing::put(roles::replace).delete(roles::remove),
-        )
-        .route("/jobs", get(jobs::list))
-        .route("/jobs/{id}/cancel", post(jobs::cancel))
-        .route("/jobs/{id}/file", get(jobs::file))
-        .route("/resources/{name}/bulk", post(bulk::edit))
-        .route("/resources/{name}/bulk-delete", post(bulk::delete))
-        .route("/resources/{name}/delete-impact", post(bulk::delete_impact))
-        .route(
-            "/resources/{name}/uploads/{field}",
-            post(files::upload).layer(DefaultBodyLimit::max(biggest)),
-        )
-        .route(
-            "/resources/{name}/uploads/{field}/direct",
-            post(direct_uploads::begin).layer(DefaultBodyLimit::max(4096)),
-        )
-        .route(
-            "/resources/{name}/uploads/{field}/direct/complete",
-            post(direct_uploads::complete).layer(DefaultBodyLimit::max(4096)),
-        )
-        .route("/resources/{name}/{id}/files/{field}", get(files::download))
-        .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
-        .route("/resources/{name}/calendar", get(calendar::show))
-        .route("/history", get(audit::show))
-        .route("/webhook-deliveries", get(webhook_log::show))
-        .route("/resources/{name}/{id}/history", get(history::show))
-        .route("/resources/{name}/{id}/raw", get(developer::raw))
-        .route(
-            "/resources/{name}/{id}/comments",
-            get(comments::list).post(comments::post),
-        )
-        .route(
-            "/resources/{name}/{id}/comments/{comment}",
-            axum::routing::delete(comments::remove),
-        )
-        .route(
-            "/resources/{name}/{id}/history/{event}/revert",
-            post(history::revert),
-        )
-        .route(
-            "/resources/{name}/{id}/impersonate",
-            post(impersonate::start),
-        )
-        .route("/impersonate/stop", post(impersonate::stop))
-        .route("/resources/{name}/{id}/restore", post(records::restore))
-        .route("/resources/{name}/{id}/versions", get(versions::list))
-        .route(
-            "/resources/{name}/{id}/versions/compare",
-            get(versions::compare),
-        )
-        .route(
-            "/resources/{name}/{id}/versions/{version}/restore",
-            post(versions::restore),
-        )
-        .route(
-            "/resources/{name}/{id}/lock",
-            post(locks::take).delete(locks::release),
-        )
-        .route(
-            "/resources/{name}/{id}/has_one/{child}/{key}",
-            get(records::related_one),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}",
-            get(records::related),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/nested",
-            get(records::nested_rows),
-        )
-        .route(
-            "/resources/{name}/{id}/many_to_many/{key}",
-            get(pivots::page),
-        )
-        .route(
-            "/resources/{name}/{id}/many_to_many/{key}/options",
-            get(pivots::options),
-        )
-        .route(
-            "/resources/{name}/{id}/many_to_many/{key}/members",
-            post(pivots::attach),
-        )
-        .route(
-            "/resources/{name}/{id}/many_to_many/{key}/members/{target}",
-            patch(pivots::edit).delete(pivots::detach),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/options",
-            get(associations::options),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/members/{member}",
-            put(associations::change).delete(associations::change),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/members",
-            post(associations::attach_many),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/summary/{field}",
-            get(records::related_distribution),
-        )
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/facets",
-            get(records::related_facets),
-        )
-        .route("/resources/{name}/{id}/preview", get(records::preview))
-        .route("/resources/{name}/{id}/expansion", get(records::expansion))
-        .route("/resources/{name}/{id}/tabs/{index}", get(records::tab))
-        .route("/resources/{name}/reorder", post(records::reorder))
-        .route("/resources/{name}/tree", get(records::level))
-        .route("/resources/{name}/{id}/move", post(records::move_node))
-        .route(
-            "/resources/{name}/{id}/has_many/{child}/{key}/parent",
-            get(breadcrumbs::parent),
-        )
-        .route(
-            "/resources/{parent}/{owner}/children/{child}/{id}",
-            get(records::show_nested)
-                .put(records::update_nested)
-                .patch(records::update_nested),
-        )
-        .route(
-            "/resources/{name}/{id}",
-            get(records::show)
-                .put(records::replace)
-                .patch(records::modify)
-                .delete(records::remove),
-        );
-    let api = if state.active_admin.realtime.is_some() {
-        api.route(
-            "/realtime",
-            post(realtime::stream).layer(DefaultBodyLimit::max(256 * 1024)),
-        )
-    } else {
-        api
-    };
-    let api = if state.active_admin.assistant.is_some() {
-        api.route(
-            "/assistant",
-            post(assistant::reply).layer(DefaultBodyLimit::max(256 * 1024)),
-        )
-    } else {
-        api
-    };
-    let api = if state.active_admin.notifications.is_some() {
-        api.route("/notifications", get(notifications::list))
-            .route("/notifications/unread", get(notifications::unread))
-            .route("/notifications/{id}/read", patch(notifications::mark_read))
-    } else {
-        api
-    };
+    // Rails' `routes.rb`: each feature declares its own.
+    let mut api = Router::new()
+        .merge(meta::routes())
+        .merge(status::routes())
+        .merge(developer::routes())
+        .merge(dashboard::routes())
+        .merge(search::routes())
+        .merge(pages::routes())
+        .merge(records::routes())
+        .merge(views::routes())
+        .merge(export::routes())
+        .merge(import::routes())
+        .merge(actions::routes(&state.active_admin))
+        .merge(roles::routes())
+        .merge(jobs::routes())
+        .merge(bulk::routes())
+        .merge(files::routes(&state.active_admin))
+        .merge(direct_uploads::routes())
+        .merge(hierarchy::routes())
+        .merge(calendar::routes())
+        .merge(audit::routes())
+        .merge(webhook_log::routes())
+        .merge(history::routes())
+        .merge(comments::routes())
+        .merge(impersonate::routes())
+        .merge(versions::routes())
+        .merge(locks::routes())
+        .merge(pivots::routes())
+        .merge(associations::routes())
+        .merge(breadcrumbs::routes());
+    if state.active_admin.realtime.is_some() {
+        api = api.merge(realtime::routes());
+    }
+    if state.active_admin.assistant.is_some() {
+        api = api.merge(assistant::routes());
+    }
+    if state.active_admin.notifications.is_some() {
+        api = api.merge(notifications::routes());
+    }
+    // The same in every tenant, and reached before one is chosen.
     let global_api = Router::new()
         .route("/locale", get(meta::locale))
-        .route("/tenants", get(tenancy::list))
-        .route("/mfa", get(mfa::status))
-        .route("/mfa/setup", post(mfa::setup))
-        .route("/mfa/enable", post(mfa::enable))
-        .route("/mfa/verify", post(mfa::verify))
-        .route("/mfa/disable", post(mfa::disable));
+        .merge(tenancy::routes())
+        .merge(mfa::routes());
     let api = match &state.active_admin.tenancy {
         Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
             router.nest(

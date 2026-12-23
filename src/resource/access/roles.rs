@@ -12,6 +12,8 @@ use sea_orm::DbErr;
 use serde_json::Value;
 
 use super::{Action, Gate, Rule};
+use crate::kernel::error::Result;
+use crate::ActiveAdmin;
 use crate::{
     repo::{Holds, Query, Repo, TableSpec},
     Resource, Rows,
@@ -255,9 +257,9 @@ impl Resource {
     /// gates, on top of what the app wrote.
     pub(crate) fn follow_roles(&mut self, roles: &Arc<Roles>) {
         let name = self.name.clone();
-        let before: Option<Rule> = self.rule.take();
+        let before: Option<Rule> = self.access.resource.take();
         let (kept, owner) = (roles.clone(), name.clone());
-        self.rule = Some(Arc::new(move |ctx: Context, pid: String, action| {
+        self.access.resource = Some(Arc::new(move |ctx: Context, pid: String, action| {
             let (roles, name, before) = (kept.clone(), owner.clone(), before.clone());
             Box::pin(async move {
                 if !roles.allows(&ctx, &pid, &name, action).await {
@@ -296,6 +298,15 @@ impl Resource {
                         }
                 }
             }));
+        }
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_roles(&self) -> Result<()> {
+        match &self.roles {
+            Some(roles) => Self::check_table(&crate::resource::ROLE_TABLE, &*roles.repo),
+            None => Ok(()),
         }
     }
 }

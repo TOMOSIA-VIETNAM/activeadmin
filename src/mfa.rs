@@ -11,7 +11,9 @@ use hmac::{Hmac, Mac};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
+use crate::kernel::error::{Error, Result};
 use crate::repo::{Holds, TableSpec};
+use crate::ActiveAdmin;
 
 /// The table this feature keeps its records in.
 pub(crate) const TABLE: TableSpec = TableSpec {
@@ -253,6 +255,19 @@ impl Attempts {
 
     pub(crate) fn passed(&self, pid: &str) {
         self.all().remove(pid);
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_mfa(&self) -> Result<()> {
+        match &self.mfa {
+            Some(mfa) => Self::check_table(&crate::mfa::TABLE, &**mfa),
+            None if self.mfa_required => Err(Error::Message(
+                "activeadmin: `require_mfa` needs `mfa`, the table to keep the secrets in"
+                    .to_string(),
+            )),
+            None => Ok(()),
+        }
     }
 }
 

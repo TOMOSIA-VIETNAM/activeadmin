@@ -4,6 +4,8 @@
 use sea_orm::DatabaseConnection;
 use serde_json::{Map, Value};
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{
     repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
@@ -172,4 +174,32 @@ pub(crate) async fn keep(
         }
     }
     Ok(())
+}
+
+impl ActiveAdmin {
+    /// `versions` needs the table of versions, and a count that makes sense.
+    pub(crate) fn check_versions(&self) -> Result<()> {
+        for resource in &self.resources {
+            let Some(most) = resource.versions else {
+                continue;
+            };
+            if self.versions.is_none() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `versions` needs `ActiveAdmin::versions`",
+                    resource.name
+                )));
+            }
+            if !(1..=crate::versions::MOST).contains(&most) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `versions` keeps from 1 to {} per record",
+                    resource.name,
+                    crate::versions::MOST
+                )));
+            }
+        }
+        match &self.versions {
+            Some(versions) => Self::check_table(&crate::versions::TABLE, &**versions),
+            None => Ok(()),
+        }
+    }
 }

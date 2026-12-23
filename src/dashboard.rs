@@ -1,9 +1,11 @@
 //! Named dashboards besides the cards on the panel's front page.
 
-use std::future::Future;
+use std::{collections::HashSet, future::Future};
 
 use crate::Context;
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{resource::access::Gate, Card};
 
 mod controls;
@@ -155,5 +157,86 @@ impl Dashboard {
             Some(rule) => rule.passes(ctx, pid).await,
             None => true,
         }
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_dashboards(&self) -> Result<()> {
+        let mut keys = HashSet::new();
+        for board in &self.dashboards {
+            let plain = !board.key.is_empty()
+                && board
+                    .key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if !plain {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` needs a key of letters, digits, `-` and `_`",
+                    board.key
+                )));
+            }
+            if !keys.insert(&board.key) {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` is added twice",
+                    board.key
+                )));
+            }
+            if board.cards.is_empty() {
+                return Err(Error::Message(format!(
+                    "dashboard `{}` needs a card",
+                    board.key
+                )));
+            }
+            let mut previous = None;
+            for (at, label) in &board.dividers {
+                let wrong = if label.trim().is_empty() {
+                    "needs a label"
+                } else if previous == Some(*at) || *at == board.cards.len() {
+                    "needs at least one card after it"
+                } else {
+                    previous = Some(*at);
+                    continue;
+                };
+                return Err(Error::Message(format!(
+                    "dashboard `{}` divider {label:?} {wrong}",
+                    board.key
+                )));
+            }
+            if let Some(controls) = &board.controls {
+                controls
+                    .check(&self.resources)
+                    .and_then(|()| Self::check_reloaded_cards(&board.cards, controls))
+                    .map_err(|reason| {
+                        Error::Message(format!("dashboard `{}`: {reason}", board.key))
+                    })?;
+            }
+            Self::check_page_ranges(&board.cards, &board.ranges)
+                .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
+            self.check_card_set(&board.cards, false)
+                .map_err(|reason| Error::Message(format!("dashboard `{}`: {reason}", board.key)))?;
+        }
+        Ok(())
+    }
+
+    fn check_reloaded_cards(
+        cards: &[crate::Card],
+        controls: &crate::DashboardControls,
+    ) -> std::result::Result<(), String> {
+        if !controls.reloads() {
+            return Ok(());
+        }
+        for card in cards {
+            let key = &card.key;
+            if key.is_empty()
+                || !key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+            {
+                return Err(format!(
+                    "card `{key}` reloads with the controls, so it needs a key of letters, digits, '-' or '_'"
+                ));
+            }
+        }
+        Ok(())
     }
 }

@@ -54,10 +54,9 @@ impl Resource {
             return Ok(());
         }
         self.repo.check_source()?;
-        if !self.row_rules.is_empty()
+        if !self.access.rows.is_empty()
             || self.list_where.is_some()
-            || self.search_with.is_some()
-            || self.search_ids.is_some()
+            || self.search.declared()
             || !self.scopes.is_empty()
             || !self.filters.is_empty()
         {

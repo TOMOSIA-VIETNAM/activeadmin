@@ -8,6 +8,9 @@ use std::{
 
 use uuid::Uuid;
 
+use crate::kernel::error::{Error, Result};
+use crate::resource::repeater::every_field;
+use crate::ActiveAdmin;
 use crate::Id;
 
 pub(crate) const URL_LIFE: Duration = Duration::from_secs(15 * 60);
@@ -137,6 +140,57 @@ pub(crate) fn is_direct_path(path: &str) -> bool {
     path.rsplit('/')
         .nth(1)
         .is_some_and(|folder| folder.starts_with("direct-"))
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_direct_uploads(&self, context: &crate::Context) -> Result<()> {
+        let messages = &self.translations[&self.locales[0]];
+        let unavailable = self.tenancy.as_ref().map_or_else(
+            || context.storage.direct_uploads().is_none(),
+            |tenancy| {
+                tenancy
+                    .tenants
+                    .iter()
+                    .any(|tenant| tenant.app.storage.direct_uploads().is_none())
+            },
+        );
+        for resource in &self.resources {
+            let fields = every_field(&resource.fields).into_iter();
+            for (address, field) in fields.filter(|(_, field)| field.direct_upload) {
+                let message = if !field.holds_files()
+                    || !field.writable()
+                    || field.column.is_some()
+                    || field.through.is_some()
+                    || field.virtual_input
+                    || field.size_limit() > crate::direct_uploads::MAX_DIRECT_BYTES
+                {
+                    "direct_upload.invalid_field"
+                } else if unavailable {
+                    "direct_upload.unavailable"
+                } else {
+                    continue;
+                };
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {}",
+                    resource.name,
+                    messages.t(message, &[("field", &address)])
+                )));
+            }
+            if let Some(field) = resource
+                .actions
+                .iter()
+                .flat_map(|action| &action.fields)
+                .find(|field| field.direct_upload)
+            {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: {}",
+                    resource.name,
+                    messages.t("direct_upload.invalid_field", &[("field", &field.key)])
+                )));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

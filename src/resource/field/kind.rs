@@ -7,7 +7,70 @@
 
 use super::Kind;
 
+/// How a value holds the ids of other records, which `obfuscate_ids` has to
+/// hide on the way out and read on the way in.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HoldsIds {
+    None,
+    /// The value is an id.
+    One,
+    /// The value is a list of ids.
+    Many,
+    /// `{ "type": ..., "id": ... }`.
+    Typed,
+    /// Its items have fields of their own, which may.
+    InItems,
+}
+
 impl Kind {
+    pub(crate) fn holds_ids(self) -> HoldsIds {
+        match self {
+            Kind::BelongsTo | Kind::RecordLink => HoldsIds::One,
+            Kind::ManyToMany => HoldsIds::Many,
+            Kind::BelongsToAny => HoldsIds::Typed,
+            Kind::Repeater | Kind::Blocks => HoldsIds::InItems,
+            Kind::Text
+            | Kind::Textarea
+            | Kind::Email
+            | Kind::Gravatar
+            | Kind::Number
+            | Kind::Money
+            | Kind::Boolean
+            | Kind::Select
+            | Kind::Date
+            | Kind::Time
+            | Kind::Datetime
+            | Kind::Tags
+            | Kind::MultiSelect
+            | Kind::Code
+            | Kind::Markdown
+            | Kind::RichText
+            | Kind::File
+            | Kind::Files
+            | Kind::Color
+            | Kind::Country
+            | Kind::BooleanGroup
+            | Kind::CheckboxList
+            | Kind::Computed
+            | Kind::Password
+            | Kind::Json
+            | Kind::KeyValue
+            | Kind::Block
+            | Kind::Aggregate
+            | Kind::Stamp
+            | Kind::Preview
+            | Kind::Status
+            | Kind::Range
+            | Kind::Stars
+            | Kind::ExternalImage
+            | Kind::Heading
+            | Kind::Hidden
+            | Kind::Location
+            | Kind::Area
+            | Kind::Array => HoldsIds::None,
+        }
+    }
+
     /// A scalar that the form can clear with a submitted string.
     pub(crate) fn allows_null_values(self) -> bool {
         match self {

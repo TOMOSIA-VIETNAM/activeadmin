@@ -56,8 +56,8 @@ impl Resource {
         F: Fn(Context, String, Action) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        let earlier = self.rule.take();
-        self.rule = Some(Arc::new(move |ctx: Context, pid: String, action| {
+        let earlier = self.access.resource.take();
+        self.access.resource = Some(Arc::new(move |ctx: Context, pid: String, action| {
             let earlier = earlier
                 .as_ref()
                 .map(|e| e(ctx.clone(), pid.clone(), action));
@@ -70,11 +70,11 @@ impl Resource {
     /// Whether there is no rule about who may use this, and if so and `close`,
     /// make the rule that nobody may.
     pub(crate) fn close_if_unruled(&mut self, close: bool) -> bool {
-        if self.rule.is_some() {
+        if self.access.resource.is_some() {
             return false;
         }
         if close {
-            self.rule = Some(Arc::new(|_, _, _| Box::pin(async { false })));
+            self.access.resource = Some(Arc::new(|_, _, _| Box::pin(async { false })));
         }
         true
     }
@@ -86,7 +86,7 @@ impl Resource {
         if !self.repo.supports(action) || (self.singleton && action == Action::Delete) {
             return false;
         }
-        let Some(rule) = &self.rule else {
+        let Some(rule) = &self.access.resource else {
             return true;
         };
         if !rule(ctx.clone(), pid.to_string(), Action::Read).await {

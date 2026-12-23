@@ -2,6 +2,7 @@
 //! them backwards.
 
 mod auth;
+mod checks;
 mod hooks;
 mod incoming;
 mod many;

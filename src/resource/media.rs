@@ -30,7 +30,7 @@ impl Resource {
         if self.singleton || self.repo.custom() {
             return Err(messages.t("media_library.invalid_resource", &[]));
         }
-        if !roles && self.rule.is_none() {
+        if !roles && self.access.resource.is_none() {
             return Err(messages.t("media_library.missing_permission", &[]));
         }
         if !self.fields.iter().any(|field| {

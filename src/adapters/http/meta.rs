@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use axum::{
     extract::State,
     http::{header, HeaderMap},
-    Json,
+    routing, Json, Router,
 };
 use serde_json::{json, Value};
 
@@ -16,6 +16,10 @@ use crate::menu::{Face, Item, Link, Menu, MenuEntry, Section};
 use crate::resource::{relations, relations::AssocAction, Resource, Tally};
 use crate::Action;
 use crate::{SaveDestination, View};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/meta", routing::get(meta))
+}
 
 /// The panel's text. Public: the sign-in page needs it.
 pub(super) async fn locale(State(state): State<AppState>, headers: HeaderMap) -> Json<Value> {

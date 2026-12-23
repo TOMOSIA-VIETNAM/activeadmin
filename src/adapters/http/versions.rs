@@ -3,7 +3,7 @@
 use crate::id::Segment;
 use axum::{
     extract::{Path, Query},
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -15,6 +15,19 @@ use crate::{
     resource::{relations, Write},
     versions, Action, Id, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/{id}/versions", routing::get(list))
+        .route(
+            "/resources/{name}/{id}/versions/compare",
+            routing::get(compare),
+        )
+        .route(
+            "/resources/{name}/{id}/versions/{version}/restore",
+            routing::post(restore),
+        )
+}
 
 /// The resource, and the record's id, when the resource keeps versions, the
 /// user may do `action` with it, the record rule included, and the record is
@@ -33,13 +46,7 @@ async fn kept<'a>(
         .versions
         .as_ref()
         .ok_or(Error::NotFound)?;
-    let id = resource.id(id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(state, &resource).await;
-    let record = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (id, record) = admin.record(state, &resource, id).await?;
     admin
         .actor(state)
         .check_record(&resource, action, &record)
@@ -125,12 +132,7 @@ pub(super) async fn compare(
     let after = match to {
         Some(to) => version(to).await?,
         None => {
-            let reach = admin.rows(&state, &resource).await;
-            let mut row = resource
-                .repo
-                .find(db, id, &reach)
-                .await?
-                .ok_or(Error::NotFound)?;
+            let mut row = admin.find(&state, &resource, id).await?;
             relations::load_links(db, &resource, std::slice::from_mut(&mut row)).await?;
             resource.snapshot_of(&row)
         }

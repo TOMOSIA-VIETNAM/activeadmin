@@ -25,9 +25,10 @@
   and `repo/` know nothing of history, versions, saved views, edit locks, MFA
   or HTTP. `callout` and `card` are display parts of the core. A feature that
   keeps records in the app's table declares it once as a `TableSpec` (`repo/table.rs`);
-  `mount` checks every such table the same way. Rules that join the panel and
-  a feature (such as `lockable` needing `ActiveAdmin::locks`) stay in
-  `active_admin/declarations.rs`.
+  `mount` checks every such table the same way. What `mount` checks of a
+  feature (such as `lockable` needing `ActiveAdmin::locks`) sits with the
+  feature; `active_admin/declarations.rs` keeps the order the checks run in and
+  the rules no one feature owns.
 - Records are created, edited and deleted only through `write/`, which checks
   permissions, rows and fields, runs hooks and keeps the history. A new way of
   changing records calls it; it doesn't repeat those steps.

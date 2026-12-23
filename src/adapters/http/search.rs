@@ -2,13 +2,17 @@
 
 use std::collections::HashMap;
 
-use axum::{extract::Query, Json};
+use axum::{extract::Query, routing, Json, Router};
 use futures_util::future::try_join_all;
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{id::IdKind, resource::rich_text, Action, Kind, Resource};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/search", routing::get(search))
+}
 
 /// Most results shown for one resource; its own list has the rest.
 const SHOWN: u64 = 5;

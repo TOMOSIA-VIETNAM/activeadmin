@@ -7,9 +7,9 @@ use axum::{
     extract::{Path, Query},
     http::header,
     response::{IntoResponse, Response},
+    routing, Json, Router,
 };
 
-use axum::Json;
 use serde_json::{json, Value};
 
 use super::{
@@ -20,6 +20,10 @@ use super::{
 };
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/resources/{name}/export", routing::get(download))
+}
 
 /// Most rows one export holds.
 const MAX_ROWS: u64 = 10_000;

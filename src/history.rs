@@ -6,6 +6,10 @@ use crate::Context;
 use sea_orm::{DatabaseConnection, DbErr};
 use serde_json::{json, Map, Value};
 
+use crate::history;
+use crate::id::IdKind;
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{
     repo::{Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
@@ -434,4 +438,45 @@ pub(crate) async fn names(
         }
     }
     names
+}
+
+impl ActiveAdmin {
+    /// The recent-actions card needs history, and a UUID or string id needs room
+    /// in it.
+    pub(crate) fn check_history(&self) -> Result<()> {
+        if self.history.is_none() {
+            for (set, what) in [
+                (self.declares_audit_log(), "audit_log"),
+                (self.keep_deleted_values, "keep_deleted_values"),
+            ] {
+                if set {
+                    return Err(Error::Message(format!(
+                        "admin `{what}` needs `ActiveAdmin::history`"
+                    )));
+                }
+            }
+        }
+        let Some(history) = &self.history else {
+            if self
+                .cards
+                .iter()
+                .any(|card| matches!(card.source, crate::card::Source::RecentActions))
+            {
+                return Err(Error::Message(
+                    "admin card `recent_actions` needs `ActiveAdmin::history`".into(),
+                ));
+            }
+            return Ok(());
+        };
+        Self::check_table(&history::TABLE, &**history)?;
+        let worded = self.resources.iter().find(|r| r.id_kind() != IdKind::Int);
+        if let Some(resource) = worded.filter(|_| !history.is_text("subject_id")) {
+            return Err(Error::Message(format!(
+                "admin history: `subject_id` must be a string column to hold the UUIDs or \
+                 string ids of `{}`",
+                resource.name
+            )));
+        }
+        Ok(())
+    }
 }

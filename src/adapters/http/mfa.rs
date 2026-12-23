@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use axum::{http::StatusCode, Json};
+use axum::{http::StatusCode, routing, Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
@@ -18,6 +18,15 @@ use crate::{
     repo::{Filter, Query, Written},
     Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/mfa", routing::get(status))
+        .route("/mfa/setup", routing::post(setup))
+        .route("/mfa/enable", routing::post(enable))
+        .route("/mfa/verify", routing::post(verify))
+        .route("/mfa/disable", routing::post(disable))
+}
 
 /// What the app's JWT secret signs the proof with.
 fn key(state: &AppState) -> String {

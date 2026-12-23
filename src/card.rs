@@ -6,12 +6,19 @@ mod metric;
 mod records;
 mod resource;
 
-use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashSet},
+    future::Future,
+    pin::Pin,
+    sync::Arc,
+};
 
 use crate::Context;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{resource::access::Gate, Density, Tone};
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
@@ -217,5 +224,83 @@ impl Card {
             Source::List(list) => Some(&list.resource),
             _ => self.link_resource.as_deref(),
         }
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_cards(&self) -> Result<()> {
+        let mut previous = None;
+        for (at, label) in &self.card_dividers {
+            let wrong = if label.trim().is_empty() {
+                "needs a label"
+            } else if previous == Some(*at) || *at == self.cards.len() {
+                "needs at least one card after it"
+            } else {
+                previous = Some(*at);
+                continue;
+            };
+            return Err(Error::Message(format!(
+                "admin `card_divider` {label:?} {wrong}"
+            )));
+        }
+        Self::check_page_ranges(&self.cards, &self.card_ranges)
+            .map_err(|reason| Error::Message(format!("admin `card_ranges`: {reason}")))?;
+        self.check_card_set(&self.cards, false)
+            .map_err(|reason| Error::Message(format!("admin {reason}")))
+    }
+
+    pub(crate) fn check_page_ranges(
+        cards: &[crate::Card],
+        ranges: &crate::card::Ranges,
+    ) -> std::result::Result<(), String> {
+        ranges.check()?;
+        if ranges.options.is_none() {
+            return Ok(());
+        }
+        let mut followed = false;
+        for card in cards.iter().filter(|card| card.loading.follows(ranges)) {
+            let key = &card.key;
+            if key.is_empty()
+                || !key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+            {
+                return Err(format!(
+                    "card `{key}` reloads with the range, so it needs a key of letters, digits, '-' or '_'"
+                ));
+            }
+            followed = true;
+        }
+        if !followed {
+            return Err(
+                "ranges need a card that reads them, such as a `dashboard_*` or custom card without ranges of its own"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_card_set(
+        &self,
+        cards: &[crate::Card],
+        on_resource: bool,
+    ) -> std::result::Result<(), String> {
+        let mut keys = HashSet::new();
+        for card in cards {
+            if !keys.insert(&card.key) {
+                return Err(format!("card `{}` is added twice", card.key));
+            }
+            card.check(&self.resources, on_resource)
+                .map_err(|reason| format!("card `{}`: {reason}", card.key))?;
+            if card.component.is_some()
+                && self.scripts.iter().all(|script| script.trim().is_empty())
+            {
+                return Err(format!(
+                    "card `{}` has nothing to draw it: add a script with `ActiveAdmin::script`",
+                    card.key
+                ));
+            }
+        }
+        Ok(())
     }
 }

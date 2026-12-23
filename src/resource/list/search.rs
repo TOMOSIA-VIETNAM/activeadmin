@@ -16,10 +16,10 @@ use sea_orm::{
 use crate::{repo::Query, resource::Resource, Context, Id};
 
 /// A match added to the search box, built from the text the user typed.
-pub(crate) type SearchWith = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
+type SearchWith = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
 
 /// The app's search engine, as given to [`Resource::search_ids`].
-pub(crate) type SearchIds = Arc<
+type SearchIds = Arc<
     dyn Fn(Context, SearchRequest) -> Pin<Box<dyn Future<Output = Result<Vec<Id>, String>> + Send>>
         + Send
         + Sync,
@@ -57,6 +57,24 @@ pub struct SearchRequest {
     pub limit: u64,
 }
 
+/// The app's own ways to search a resource.
+#[derive(Clone, Default)]
+pub(in crate::resource) struct Search {
+    /// Set by [`Resource::search_with`].
+    pub(super) with: Option<SearchWith>,
+    /// Set by [`Resource::search_ids`].
+    ids: Option<SearchIds>,
+    /// Set by [`Resource::search_timeout`].
+    timeout: Option<std::time::Duration>,
+}
+
+impl Search {
+    /// Whether the app decides what a search finds.
+    pub(in crate::resource) fn declared(&self) -> bool {
+        self.with.is_some() || self.ids.is_some()
+    }
+}
+
 impl Resource {
     /// Also match `q` when `condition` says so. It is or-ed with the
     /// searchable columns, including a [`belongs_to`](crate::Field::belongs_to)
@@ -72,7 +90,7 @@ impl Resource {
         mut self,
         condition: impl Fn(&str) -> Condition + Send + Sync + 'static,
     ) -> Self {
-        self.search_with = Some(Arc::new(condition));
+        self.search.with = Some(Arc::new(condition));
         self
     }
 
@@ -98,7 +116,7 @@ impl Resource {
         Fut: Future<Output = Result<Vec<Id>, E>> + Send + 'static,
         E: std::fmt::Display,
     {
-        self.search_ids = Some(Arc::new(move |ctx, request| {
+        self.search.ids = Some(Arc::new(move |ctx, request| {
             let found = find(ctx, request);
             Box::pin(async move { found.await.map_err(|error| error.to_string()) })
         }));
@@ -109,36 +127,34 @@ impl Resource {
     /// unless said otherwise.
     #[must_use]
     pub fn search_timeout(mut self, timeout: Duration) -> Self {
-        self.search_timeout = Some(timeout);
+        self.search.timeout = Some(timeout);
         self
     }
 
     /// Whether a search box has anything to ask this resource.
     pub(crate) fn searches(&self) -> bool {
-        self.search_with.is_some()
-            || self.search_ids.is_some()
-            || self.fields.iter().any(|field| field.searchable)
+        self.search.declared() || self.fields.iter().any(|field| field.searchable)
     }
 
     /// Whether a search puts the best match first.
     pub(crate) fn ranks(&self) -> bool {
-        self.search_ids.is_some()
+        self.search.ids.is_some()
     }
 
     pub(crate) fn check_search(&self) -> Result<(), String> {
-        if self.search_ids.is_none() {
-            return match self.search_timeout {
+        if self.search.ids.is_none() {
+            return match self.search.timeout {
                 Some(_) => Err("`search_timeout` needs `search_ids`".into()),
                 None => Ok(()),
             };
         }
-        if self.search_timeout.is_some_and(|timeout| timeout.is_zero()) {
+        if self.search.timeout.is_some_and(|timeout| timeout.is_zero()) {
             return Err("`search_timeout` must be more than zero".into());
         }
         if self.singleton {
             return Err("`search_ids` requires a resource list".into());
         }
-        if self.search_with.is_some() {
+        if self.search.with.is_some() {
             return Err("`search_with` can't be combined with `search_ids`, \
                         which alone answers the search box"
                 .into());
@@ -163,7 +179,7 @@ impl Resource {
         tenant: Option<&str>,
         searched: &Searched,
     ) -> Result<(), DbErr> {
-        let (Some(find), Some((text, _))) = (&self.search_ids, &query.search) else {
+        let (Some(find), Some((text, _))) = (&self.search.ids, &query.search) else {
             return Ok(());
         };
         let asked = (
@@ -184,7 +200,7 @@ impl Resource {
                     tenant: tenant.map(str::to_owned),
                     limit: MAX_FOUND as u64,
                 };
-                let timeout = self.search_timeout.unwrap_or(TIMEOUT);
+                let timeout = self.search.timeout.unwrap_or(TIMEOUT);
                 let found = tokio::time::timeout(timeout, find(ctx.clone(), request))
                     .await
                     .unwrap_or_else(|_| Err(format!("no answer within {timeout:?}")))

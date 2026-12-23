@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use axum::{extract::Path, http::StatusCode, Json};
+use axum::{extract::Path, http::StatusCode, routing, Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
@@ -13,6 +13,12 @@ use crate::{
     resource::{Role, Roles},
     Id, Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/roles", routing::get(list).post(create))
+        .route("/roles/{id}", routing::put(replace).delete(remove))
+}
 
 const ACTIONS: [&str; 4] = ["read", "create", "update", "delete"];
 

@@ -3,10 +3,10 @@
 use std::{borrow::Cow, path::Path as StoragePath};
 
 use axum::{
-    extract::Path,
+    extract::{DefaultBodyLimit, Path},
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -19,6 +19,18 @@ use crate::{
     resource::{repeater::split_address, safe_name},
     Action, Environment, FileAction, Id, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/uploads/{field}/direct",
+            routing::post(begin).layer(DefaultBodyLimit::max(4096)),
+        )
+        .route(
+            "/resources/{name}/uploads/{field}/direct/complete",
+            routing::post(complete).layer(DefaultBodyLimit::max(4096)),
+        )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Begin {
@@ -180,14 +192,7 @@ async fn resource<'a>(
         return Err(Error::NotAllowed);
     }
     let record = if let Some(raw) = raw {
-        let id = resource.id(raw).ok_or(Error::NotFound)?;
-        let rows = admin.rows(state, &resource).await;
-        let row = resource
-            .repo
-            .find(&state.ctx.db, id, &rows)
-            .await?
-            .filter(|row| !resource.trashed(row))
-            .ok_or(Error::NotFound)?;
+        let (id, row) = admin.live_record(state, &resource, raw).await?;
         admin
             .actor(state)
             .check_record(&resource, action, &row)

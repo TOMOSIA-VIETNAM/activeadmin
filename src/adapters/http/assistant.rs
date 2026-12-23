@@ -1,6 +1,10 @@
 use std::{collections::HashMap, time::Duration};
 
-use axum::{extract::rejection::JsonRejection, http::StatusCode, Json};
+use axum::{
+    extract::{rejection::JsonRejection, DefaultBodyLimit},
+    http::StatusCode,
+    routing, Json, Router,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -9,6 +13,13 @@ use crate::adapters::http::request_context::RequestState;
 use crate::{
     Action, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole, Resource, View,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route(
+        "/assistant",
+        routing::post(reply).layer(DefaultBodyLimit::max(256 * 1024)),
+    )
+}
 
 const USER_LIMIT: usize = 2_000;
 const REPLY_LIMIT: usize = 8_000;
@@ -96,16 +107,9 @@ async fn attach(
 ) -> Result<AssistantContext, Error> {
     let name = attachment.resource;
     let resource = admin.resource(state, &name, Action::Read).await?;
-    let rows = admin.rows(state, &resource).await;
     let label = admin.lang.messages.resource_label(&resource);
     if let Some(id) = attachment.id {
-        let id = resource.id(&id).ok_or(Error::NotFound)?;
-        let row = resource
-            .repo
-            .find(&state.ctx.db, id, &rows)
-            .await?
-            .filter(|row| !resource.trashed(row))
-            .ok_or(Error::NotFound)?;
+        let (_, row) = admin.live_record(state, &resource, &id).await?;
         return Ok(AssistantContext::Record {
             resource: name,
             label,
@@ -115,6 +119,7 @@ async fn attach(
     if resource.singleton {
         return Err(Error::NotFound);
     }
+    let rows = admin.rows(state, &resource).await;
     let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), rows)?;
     query.per_page = query.per_page.min(5);
     records::prepare_query(admin, state, &resource, &mut query).await?;

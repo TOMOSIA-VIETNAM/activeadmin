@@ -1,12 +1,22 @@
 //! Changing or deleting many records at once.
 
-use axum::{extract::Path, Json};
+use axum::{extract::Path, routing, Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{actions::MAX_RECORDS, auth::Admin, error::Error};
+use super::{actions::MAX_RECORDS, auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::Write, Action, Id, Resource};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/bulk", routing::post(edit))
+        .route("/resources/{name}/bulk-delete", routing::post(delete))
+        .route(
+            "/resources/{name}/delete-impact",
+            routing::post(delete_impact),
+        )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Edit {

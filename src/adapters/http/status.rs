@@ -4,13 +4,17 @@ use crate::adapters::http::request_context::RequestState;
 use crate::StorageKind;
 use axum::{
     http::header::{self, HeaderName},
-    Json,
+    routing, Json, Router,
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error};
+use super::{auth::Admin, error::Error, AppState};
 use crate::resource::repeater::every_field;
 use crate::{Action, Rows, StaffRole};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/status", routing::get(show))
+}
 
 pub(super) async fn show(
     admin: Admin,

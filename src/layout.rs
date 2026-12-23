@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::kernel::error::{Error, Result};
 use crate::ActiveAdmin;
 
 const MIN_SIDEBAR: u16 = 160;
@@ -81,5 +82,29 @@ impl ActiveAdmin {
     pub fn back_to_top(mut self, threshold: Option<u32>) -> Self {
         self.layout.back_to_top = threshold;
         self
+    }
+
+    pub(crate) fn check_layout(&self) -> Result<()> {
+        let messages = &self.translations[&self.locales[0]];
+        let sidebar = &self.layout.sidebar;
+        if !(sidebar.min_width..=sidebar.max_width).contains(&sidebar.width) {
+            let message = messages.t(
+                "errors.sidebar_width",
+                &[
+                    ("min", &sidebar.min_width.to_string()),
+                    ("max", &sidebar.max_width.to_string()),
+                ],
+            );
+            return Err(Error::Message(format!(
+                "activeadmin: `sidebar_width`: {message}"
+            )));
+        }
+        if self.layout.back_to_top == Some(0) {
+            let message = messages.t("errors.back_to_top", &[]);
+            return Err(Error::Message(format!(
+                "activeadmin: `back_to_top`: {message}"
+            )));
+        }
+        Ok(())
     }
 }

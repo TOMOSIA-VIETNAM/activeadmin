@@ -1,12 +1,18 @@
 //! Starting and ending a sign-in as someone else.
 
 use crate::id::Segment;
-use axum::{extract::Path, http::request::Parts, Json};
+use axum::{extract::Path, http::request::Parts, routing, Json, Router};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, locale::Lang, request_context, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{impersonate, Action, Resource};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/{id}/impersonate", routing::post(start))
+        .route("/impersonate/stop", routing::post(stop))
+}
 
 fn key(state: &AppState) -> Result<&str, Error> {
     state
@@ -68,12 +74,10 @@ pub(super) async fn still_may(
         Err(Error::Forbidden | Error::NotAllowed | Error::NotFound) => return Ok(false),
         Err(error) => return Err(error),
     };
-    let Some(id) = resource.id(&token.id) else {
-        return Ok(false);
-    };
-    let reach = admin.rows(&home, &resource).await;
-    let Some(record) = resource.repo.find(&home.ctx.db, id, &reach).await? else {
-        return Ok(false);
+    let record = match admin.record(&home, &resource, &token.id).await {
+        Ok((_, record)) => record,
+        Err(Error::NotFound) => return Ok(false),
+        Err(error) => return Err(error),
     };
     Ok(
         crate::resource::impersonate::pid_of(&record) == Some(token.target.as_str())
@@ -118,13 +122,7 @@ pub(super) async fn start(
     if resource.impersonate.is_none() {
         return Err(Error::NotFound);
     }
-    let record_id = resource.id(&id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(&state, &resource).await;
-    let record = resource
-        .repo
-        .find(&state.ctx.db, record_id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (record_id, record) = admin.record(&state, &resource, &id).await?;
     if !may(&admin, &state, &resource, &record).await {
         return Err(Error::Forbidden);
     }

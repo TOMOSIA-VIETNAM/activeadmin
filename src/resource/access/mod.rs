@@ -15,8 +15,20 @@ pub use files::FileAction;
 pub(super) use files::FileRule;
 pub(crate) use permission::both;
 pub use permission::Action;
-pub(super) use permission::Rule;
-pub(super) use record::RecordRule;
+use permission::Rule;
+use record::RecordRule;
 pub(crate) use roles::{Role, Roles, TABLE as ROLE_TABLE};
-pub(super) use rows::RowRule;
+use rows::RowRule;
 pub use rows::Rows;
+
+/// The rules of one resource.
+#[derive(Clone, Default)]
+pub(super) struct Rules {
+    /// Set by [`Resource::authorize`](super::Resource::authorize); `None`
+    /// allows everything.
+    pub(super) resource: Option<Rule>,
+    /// Set by [`Resource::authorize_record`](super::Resource::authorize_record).
+    record: Option<RecordRule>,
+    /// Set by [`Resource::rows`](super::Resource::rows); empty means every row.
+    pub(super) rows: Vec<RowRule>,
+}

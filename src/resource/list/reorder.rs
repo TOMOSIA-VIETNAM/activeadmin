@@ -33,7 +33,7 @@ impl Resource {
         let Some(position) = self.position.as_deref() else {
             return Ok(());
         };
-        if self.singleton || self.save_with.is_some() {
+        if self.singleton || self.hooks.save_with.is_some() {
             return Err("reorderable requires a list and saves managed by the panel".into());
         }
         if !self.position_column(position) {
