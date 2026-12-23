@@ -34,6 +34,11 @@ impl Resource {
 
     /// The fields a copy starts with, if records can be duplicated.
     pub(crate) fn copied_fields(&self) -> Option<Vec<&str>> {
+        // A focal point goes only where its picture does.
+        let left = |of: &String| {
+            self.not_copied.contains(of)
+                || self.fields.iter().any(|f| &f.key == of && f.direct_upload)
+        };
         self.duplicable.then(|| {
             self.fields
                 .iter()
@@ -42,6 +47,7 @@ impl Resource {
                         && f.kind != Kind::Password
                         && f.constraints.unique.is_none()
                         && !self.not_copied.contains(&f.key)
+                        && !f.focal_of.as_ref().is_some_and(left)
                 })
                 .map(|f| f.key.as_str())
                 .collect()

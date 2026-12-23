@@ -52,8 +52,9 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
     <dialog
       ref={dialog}
       aria-label={title}
-      onClose={onCancel}
-      onCancel={(event) => { if (preventCancel) event.preventDefault(); }}
+      // Stopped here: a dialog opened from inside another closes by itself.
+      onClose={(event) => { event.stopPropagation(); onCancel(); }}
+      onCancel={(event) => { event.stopPropagation(); if (preventCancel) event.preventDefault(); }}
       onMouseDown={(e) => (pressedOutside.current = e.target === dialog.current && outside(e))}
       onClick={(e) => {
         if (closesOnBackdrop && pressedOutside.current && e.target === dialog.current && outside(e)) {

@@ -4,14 +4,18 @@ import FieldError from '../../components/FieldError';
 import FilesInput from '../widgets/FilesInput';
 import { t } from '../../lib/i18n';
 import Picture, { imageType } from '../../components/Picture';
-import { tooBig } from '../values/uploads';
+import { keepPicked, tooBig } from '../values/uploads';
+import { useFocusBack } from '../widgets/useFocusBack';
+import { useImageEditor } from '../widgets/useImageEditor';
 import type { InputProps, Take } from './types';
 
-function One({ field, controlId, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: InputProps) {
+function One({ field, controlId, record, value, onChange, uploadUrl, uploadRecord, savedUrl, onBusy, onError }: InputProps) {
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<{ path: string; file: File }>();
   // Said here, by the file: the top of a long form is out of sight.
   const [refused, setRefused] = useState('');
+  const { prepare, editor } = useImageEditor(field);
+  const input = useFocusBack(field.image_editor, uploading);
   const path = typeof value === 'string' ? value : '';
   // A new upload isn't on the record yet, so preview the file that was picked.
   const fresh = picked?.path === path;
@@ -20,39 +24,42 @@ function One({ field, controlId, value, onChange, uploadUrl, uploadRecord, saved
   // A file just picked isn't the record's yet, so it can be taken off again.
   const kept = !!path && !fresh && denied('delete');
 
-  const pick = (file: File) => {
+  const pick = async (chosen: File) => {
     setRefused('');
-    const big = tooBig(field, file);
-    if (big) return setRefused(big);
     setUploading(true);
     onBusy?.(true);
-    (field.direct_upload ? uploadDirect(uploadUrl, file, uploadRecord) : upload(uploadUrl, file))
-      .then((path) => {
-        setPicked({ path, file });
-        onChange(path);
-      })
-      .catch((e) => {
-        // Signed out is for the whole page to deal with.
-        if (e instanceof ApiError && e.status === 401) onError(e);
-        else setRefused(e instanceof ApiError ? Object.values(e.fields)[0] ?? e.message : (e as Error).message);
-      })
-      .finally(() => {
-        setUploading(false);
-        onBusy?.(false);
-      });
+    try {
+      const file = await prepare(chosen);
+      if (!file) return;
+      const big = tooBig(field, file);
+      if (big) return setRefused(big);
+      const path = await (field.direct_upload ? uploadDirect(uploadUrl, file, uploadRecord) : upload(uploadUrl, file));
+      // For the focal point, which is marked on it before the record holds it.
+      if (field.focal_point) keepPicked(path, file);
+      setPicked({ path, file });
+      onChange(path);
+    } catch (e) {
+      // Signed out is for the whole page to deal with.
+      if (e instanceof ApiError && e.status === 401) onError(e);
+      else setRefused(e instanceof ApiError ? Object.values(e.fields)[0] ?? e.message : (e as Error).message);
+    } finally {
+      setUploading(false);
+      onBusy?.(false);
+    }
   };
 
   return (
     <>
       <div className="relative flex flex-wrap items-center gap-3 text-sm">
-        {source && imageType(path) && <Picture source={source} path={path} />}
+        {source && imageType(path) && <Picture source={source} path={path} position={field.focal_point ? String(record?.[field.focal_point] ?? '') || undefined : undefined} />}
         {path && <span className="font-medium">{fileName(path)}</span>}
         {/* The browser's own control speaks its own language and forgets the saved file. */}
         {!denied('upload') && !kept && <>
         <input
+          ref={input}
           id={controlId ?? field.key}
           type="file"
-          accept={field.accept?.join(',')}
+          accept={field.accept?.join(',') ?? (field.aspect_ratio ? 'image/*' : undefined)}
           className="peer sr-only"
           disabled={uploading}
           onChange={(e) => {
@@ -76,6 +83,7 @@ function One({ field, controlId, value, onChange, uploadUrl, uploadRecord, saved
         )}
       </div>
       <FieldError message={refused} />
+      {editor}
     </>
   );
 }

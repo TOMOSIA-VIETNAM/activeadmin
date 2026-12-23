@@ -1,8 +1,8 @@
 import Attachment from '../widgets/Attachment';
 import type { Show } from './types';
 
-export const file: Show = ({ field, value, recordUrl, large, interactive }) => (
-  <Attachment url={`${recordUrl}/files/${field.key}`} path={String(value)} large={large} interactive={interactive} locked={field.denied_files?.includes('download')} />
+export const file: Show = ({ field, row, value, recordUrl, large, interactive }) => (
+  <Attachment position={field.focal_point ? String(row[field.focal_point] ?? '') || undefined : undefined} url={`${recordUrl}/files/${field.key}`} path={String(value)} large={large} interactive={interactive} locked={field.denied_files?.includes('download')} />
 );
 
 export const files: Show = ({ field, value, recordUrl, large, interactive }) => {

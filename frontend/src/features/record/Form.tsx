@@ -642,8 +642,9 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   uploadRecord={id}
                   savedUrl={
                     // A list's files are asked for one by one, whatever else changed.
-                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || f.kind === 'blocks' || values[f.key] === saved[f.key])
-                      ? `${endpoint(resource, source)}/files/${f.key}`
+                    // A focal point is marked on its picture's file.
+                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || f.kind === 'blocks' || values[f.focal_of ?? f.key] === saved[f.focal_of ?? f.key])
+                      ? `${endpoint(resource, source)}/files/${f.focal_of ?? f.key}`
                       : undefined
                   }
                   errors={errors}

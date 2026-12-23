@@ -142,7 +142,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
   const deleteInMenu = deletable && offered.length > 1;
   const Heading = pane ? 'h2' : 'h1';
   const visibleFields = (fields: Field[], record: Row) => fields.filter((field) =>
-    field.on_show && !field.association_table && !record._hidden?.includes(field.key) && !record._blank?.includes(field.key),
+    field.on_show && !field.focal_of && !field.association_table && !record._hidden?.includes(field.key) && !record._blank?.includes(field.key),
   );
   const renderFields = (fields: Field[], record: Row, side?: boolean) => (
     <dl>

@@ -23,5 +23,5 @@ export default function RecordPicture({ image, recordUrl, kind, className, large
   }
   if (!imageType(image.path)) return null;
   const url = `${recordUrl}/files/${encodeURIComponent(image.field)}?${new URLSearchParams({ path: image.path })}`;
-  return <Picture source={url} path={image.path} large={large} alt={alt} className={className} />;
+  return <Picture source={url} path={image.path} large={large} alt={alt} className={className} position={image.position} />;
 }

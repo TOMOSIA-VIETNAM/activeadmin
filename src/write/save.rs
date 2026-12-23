@@ -135,7 +135,7 @@ impl<'a> Actor<'a> {
             None => Cow::Borrowed(&*resource),
         };
         let mut input = self.checked(&form, sent, Write::Create, None).await?;
-        self.check_files(&form, &input, None)?;
+        self.check_files(&form, &input, None).await?;
         let links = take_links(whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
@@ -506,7 +506,7 @@ impl<'a> Actor<'a> {
         let mut input = self
             .checked(&resource, &input, write, Some(&before))
             .await?;
-        self.check_files(&resource, &input, Some(&before))?;
+        self.check_files(&resource, &input, Some(&before)).await?;
         self.unsuited_unseen(&resource, whole, &input, &before)
             .await?;
         let links = take_links(whole, &mut input);
@@ -876,7 +876,7 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
     ) -> Result<(), Failure> {
         let checked = self.checked(resource, input, Write::Create, None).await?;
-        self.check_files(resource, &checked, None)
+        self.check_files(resource, &checked, None).await
     }
 
     /// Validate a submitted record, including what its foreign keys point to.

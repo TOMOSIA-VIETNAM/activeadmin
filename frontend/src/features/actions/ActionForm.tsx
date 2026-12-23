@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ApiError, type CustomAction, type ActionParent, type NoticeContent } from '../../api/api';
+import { ApiError, type CustomAction, type Field, type ActionParent, type NoticeContent } from '../../api/api';
 import Dialog from '../../components/Dialog';
 import FieldError from '../../components/FieldError';
 import Notice from '../../components/Notice';
 import { FieldCaption, FieldHelp } from '../../fields/widgets/FieldHints';
 import { focusField } from '../../fields/values/autofocus';
 import { tooBig } from '../../fields/values/uploads';
+import { useFocusBack } from '../../fields/widgets/useFocusBack';
+import { useImageEditor } from '../../fields/widgets/useImageEditor';
 import { Input } from '../../fields';
 import { t } from '../../lib/i18n';
 import type { ActionFiles } from './useActionFlow';
@@ -78,26 +80,18 @@ export default function ActionForm({ action, actionUrl, continuation, parent, no
             <FieldCaption field={f} htmlFor={f.key} required={f.required} />
           </div>
           {f.kind === 'file' ? <div className="flex flex-wrap items-center gap-2">
-            <input id={f.key} type="file" className="peer sr-only"
-              accept={f.accept?.join(',')} required={f.required}
-              disabled={running || f.readonly || f.denied_files?.includes('upload')}
-              onChange={event => {
-                const selected = event.currentTarget.files?.[0];
-                const error = selected ? tooBig(f, selected) : undefined;
-                if (error) event.currentTarget.value = '';
+            <ActionFile field={f} disabled={running || !!f.readonly || !!f.denied_files?.includes('upload')}
+              file={files[f.key]}
+              onPick={(picked, error) => {
                 setErrors(current => ({ ...current, [f.key]: error ?? '' }));
                 setFiles(current => {
                   const next = { ...current };
-                  if (selected && !error) next[f.key] = selected;
+                  if (picked) next[f.key] = picked;
                   else delete next[f.key];
                   return next;
                 });
               }}
             />
-            <label htmlFor={f.key} className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:opacity-40">
-              {t(files[f.key] ? 'form.replace_file' : 'form.choose_file')}
-            </label>
-            {files[f.key]?.name}
           </div> : <Input
             field={f}
             record={values}
@@ -128,5 +122,46 @@ export default function ActionForm({ action, actionUrl, continuation, parent, no
         </div>
       )}
     </Dialog>
+  );
+}
+
+function ActionFile({ field, file, disabled, onPick }: {
+  field: Field;
+  file?: File;
+  disabled: boolean;
+  onPick: (file: File | undefined, error?: string) => void;
+}) {
+  const { prepare, editor } = useImageEditor(field);
+  const [busy, setBusy] = useState(false);
+  const input = useFocusBack(field.image_editor, busy);
+  const pick = async (chosen: File | undefined) => {
+    // So the same file can be picked again.
+    if (input.current) input.current.value = '';
+    setBusy(true);
+    let ready: File | undefined;
+    let error: string | undefined;
+    try {
+      ready = chosen && await prepare(chosen);
+      error = ready && tooBig(field, ready);
+    } catch (e) {
+      error = (e as Error).message;
+    }
+    setBusy(false);
+    // Backing out keeps the file chosen before.
+    if (ready || error) onPick(error ? undefined : ready, error);
+  };
+  return (
+    <>
+      <input ref={input} id={field.key} type="file" className="peer sr-only"
+        accept={field.accept?.join(',') ?? (field.aspect_ratio ? 'image/*' : undefined)}
+        required={field.required && !file} disabled={disabled}
+        onChange={(event) => void pick(event.currentTarget.files?.[0])}
+      />
+      <label htmlFor={field.key} className="btn peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500 peer-disabled:opacity-40">
+        {t(file ? 'form.replace_file' : 'form.choose_file')}
+      </label>
+      {file?.name}
+      {editor}
+    </>
   );
 }

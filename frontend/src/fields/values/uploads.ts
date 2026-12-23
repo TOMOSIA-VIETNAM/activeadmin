@@ -13,3 +13,9 @@ export function tooBig(field: Field, file: File): string | undefined {
   const size = `${Math.round((limit / 1024 / 1024) * 10) / 10} MB`;
   return t('form.too_big', { field: field.label, size });
 }
+
+const picked = new Map<string, File>();
+
+/** Keep the file just sent to `path`: it can't be fetched until the record holds it. */
+export const keepPicked = (path: string, file: File) => void picked.set(path, file);
+export const pickedFile = (path: string) => picked.get(path);

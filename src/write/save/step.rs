@@ -82,7 +82,7 @@ impl Actor<'_> {
             }
         }
         let mut clean = self.checked(&part, &input, write, before.as_ref()).await?;
-        self.check_files(&part, &clean, before.as_ref())?;
+        self.check_files(&part, &clean, before.as_ref()).await?;
         take_links(whole, &mut clean);
         take_virtual(&part, &mut clean);
         if let Some(kind) = &whole.discriminator {

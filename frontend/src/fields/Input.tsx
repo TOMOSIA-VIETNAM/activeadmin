@@ -3,6 +3,7 @@ import { t } from '../lib/i18n';
 import { componentFor } from './Custom';
 import Custom from './Custom';
 import { withParents } from './values/depends';
+import FocalPointInput from './widgets/FocalPointInput';
 import { useChoices } from './values/choices';
 import { takes, type InputProps } from './inputs';
 import { filled, translationsOf } from './values/translations';
@@ -78,5 +79,6 @@ function Offered(props: InputProps) {
   return <BuiltIn {...props} field={options ? { ...props.field, options } : props.field} />;
 }
 function BuiltIn(props: InputProps) {
+  if (props.field.focal_of) return <FocalPointInput {...props} />;
   return takes[props.field.kind](props);
 }

@@ -28,6 +28,7 @@
     "marked": "^18.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-image-crop": "12.0.1",
     "temporal-polyfill": "1.0.7",
     "trix": "^2.1.21"
   },

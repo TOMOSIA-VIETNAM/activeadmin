@@ -206,7 +206,7 @@ function ChildRow({ group, row, errors, update, remove, onBusy, onError }: {
                   choicesUrl={`${endpoint(group.resource)}/options/${encodeURIComponent(field.key)}${stored ? `?record=${encodeURIComponent(stored.id)}` : ''}`}
                   uploadUrl={`${endpoint(group.resource)}/uploads/${encodeURIComponent(field.key)}`}
                   uploadRecord={stored?.id}
-                  savedUrl={stored ? `${recordUrl}/files/${encodeURIComponent(field.key)}` : undefined}
+                  savedUrl={stored ? `${recordUrl}/files/${encodeURIComponent(field.focal_of ?? field.key)}` : undefined}
                   errors={localErrors} onBusy={onBusy} onError={onError}
                 />
               )}
