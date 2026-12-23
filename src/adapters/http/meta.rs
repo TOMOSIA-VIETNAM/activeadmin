@@ -645,6 +645,9 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
+    if let Some(route) = &state.station.embed_route {
+        body["embed"] = route.as_str().into();
+    }
     let clusters: Vec<_> = state
         .station
         .clusters

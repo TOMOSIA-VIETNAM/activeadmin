@@ -2,7 +2,7 @@ import { type ToggleEvent, useEffect, useId, useRef, useState } from 'react';
 import { request } from '../../api/api';
 import { MenuIcon } from '../../components/Icon';
 import { locale, t } from '../../lib/i18n';
-import { apiPath, panelPath } from '../../lib/panelPath';
+import { apiPath, pagePath } from '../../lib/panelPath';
 
 type Level = 'info' | 'success' | 'warning' | 'error';
 type Notice = {
@@ -161,7 +161,7 @@ function Inbox({ onClose, onRead }: { onClose: () => void; onRead: () => void })
               <div className="flex flex-wrap items-center gap-3">
                 {item.record && (
                   <a className="text-sm font-medium text-brand-800 hover:underline"
-                    href={panelPath(`${encodeURIComponent(item.record.resource)}/${encodeURIComponent(item.record.id)}`)}
+                    href={pagePath(`${encodeURIComponent(item.record.resource)}/${encodeURIComponent(item.record.id)}`)}
                     onClick={onClose}>
                     {t('notifications.open_record')}
                   </a>

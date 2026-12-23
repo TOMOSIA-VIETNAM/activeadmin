@@ -120,6 +120,7 @@ impl Station {
         self.check_mfa()?;
         self.check_impersonate()?;
         self.check_obfuscate_ids()?;
+        self.check_embed()?;
         self.check_roles()?;
         let mut names = HashSet::new();
         let mut types: Vec<&crate::Resource> = Vec::new();
@@ -653,6 +654,44 @@ impl Station {
         sqids
             .check()
             .map_err(|error| Error::Message(format!("admin station: `obfuscate_ids`: {error}")))
+    }
+
+    fn check_embed(&self) -> Result<()> {
+        if self.embed_ancestors.is_some() && self.embed_route.is_none() {
+            return Err(Error::Message(
+                "admin station: `embed_ancestors` needs `embed_route`".into(),
+            ));
+        }
+        let Some(path) = &self.embed_route else {
+            return Ok(());
+        };
+        let route = crate::embed::normalize_route(path)
+            .map_err(|error| Error::Message(format!("admin station: `embed_route`: {error}")))?;
+        if self.resources.iter().any(|resource| resource.name == route) {
+            return Err(Error::Message(format!(
+                "admin station: `embed_route`: `{path}` is already a resource"
+            )));
+        }
+        if let Some(ancestors) = &self.embed_ancestors {
+            if ancestors.is_empty() {
+                return Err(Error::Message(
+                    "admin station: `embed_ancestors`: name at least one source".into(),
+                ));
+            }
+            if ancestors.iter().any(|source| source == "'none'") && ancestors.len() > 1 {
+                return Err(Error::Message(
+                    "admin station: `embed_ancestors`: `'none'` stands alone".into(),
+                ));
+            }
+            for source in ancestors {
+                if !crate::embed::valid_ancestor(source) {
+                    return Err(Error::Message(format!(
+                        "admin station: `embed_ancestors`: `{source}` is not `'self'`, `'none'` or an origin"
+                    )));
+                }
+            }
+        }
+        Ok(())
     }
 
     fn check_impersonate(&self) -> Result<()> {

@@ -33,6 +33,7 @@ mod direct_uploads;
 mod display;
 mod edit_locks;
 mod editor;
+mod embed;
 mod extension;
 mod history;
 mod hotkeys;

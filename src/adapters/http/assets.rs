@@ -147,8 +147,15 @@ pub(super) async fn ui(
     let mut body = file.contents().to_vec();
     // For this page only, which the styles the editors add to it carry.
     let nonce = (path == "index.html" && state.station.csp.is_some()).then(csp::nonce);
+    let embedded = path == "index.html" && state.station.is_embed_path(uri.path());
     if path == "index.html" {
         let appearance = &state.station.appearance;
+        let embed = state
+            .station
+            .embed_route
+            .as_deref()
+            .map(|route| format!(" data-station-embed=\"{route}\""))
+            .unwrap_or_default();
         // Rsbuild emits relative entry URLs and infers the lazy chunk prefix
         // from the entry script. Make entry URLs absolute for deep links.
         let mut page = String::from_utf8_lossy(&body)
@@ -157,7 +164,7 @@ pub(super) async fn ui(
             .replacen(
                 "<html>",
                 &format!(
-                    "<html {} data-station-path=\"{base}\">",
+                    "<html {} data-station-path=\"{base}\"{embed}>",
                     appearance.attributes()
                 ),
                 1,
@@ -198,15 +205,32 @@ pub(super) async fn ui(
         }
         body = page.into_bytes();
     }
-    let headers = [
+    let mut response = [
         (header::CONTENT_TYPE, content_type),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ]
+    .into_response();
+    if !embedded {
         // No other page may frame the panel and trick someone into clicking.
-        (header::X_FRAME_OPTIONS, "DENY"),
-    ];
-    let mut response = headers.into_response();
+        response
+            .headers_mut()
+            .insert(header::X_FRAME_OPTIONS, "DENY".parse().expect("a header"));
+    }
     if let (Some(policy), Some(nonce)) = (&state.station.csp, &nonce) {
-        let policy = policy.header(nonce).parse().expect("a header");
+        let policy = if embedded {
+            policy.header_for(nonce, &state.station.embed_ancestors_value())
+        } else {
+            policy.header(nonce)
+        }
+        .parse()
+        .expect("a header");
+        response
+            .headers_mut()
+            .insert(header::CONTENT_SECURITY_POLICY, policy);
+    } else if embedded {
+        let policy = format!("frame-ancestors {}", state.station.embed_ancestors_value())
+            .parse()
+            .expect("a header");
         response
             .headers_mut()
             .insert(header::CONTENT_SECURITY_POLICY, policy);

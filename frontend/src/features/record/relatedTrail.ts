@@ -1,6 +1,6 @@
 import type { Id, Resource } from '../../api/api.ts';
 import type { RecordParent } from '../../app/place.ts';
-import { apiPath, panelPath } from '../../lib/panelPath.ts';
+import { apiPath, pagePath } from '../../lib/panelPath.ts';
 
 /** Add a navigation trail without losing parameters such as copy or prefilled fields. */
 export function withTrail(path: string, trail: string[]): string {
@@ -16,8 +16,8 @@ export function nestedRecord(resource: Resource, id: Id, parent: RecordParent) {
   const base = `${parent.name}/${encodeURIComponent(parent.id)}`;
   const child = `${resource.name}/${encodeURIComponent(id)}`;
   return {
-    path: panelPath(`${base}/${child}`),
-    back: panelPath(base),
+    path: pagePath(`${base}/${child}`),
+    back: pagePath(base),
     url: apiPath(`resources/${base}/children/${child}`),
     query: new URLSearchParams({ via: `${parent.name}/${parent.id}/${parent.key}` }).toString(),
   };
@@ -29,7 +29,7 @@ export function relatedRecordPath(resource: Resource, id: Id, trail: string[], e
   if (!rest.length && owner && resource.nested_in?.resource === name && resource.nested_in?.key === key) {
     return nestedRecord(resource, id, { name, id: owner, key }).path + suffix;
   }
-  return withTrail(panelPath(`${resource.name}/${id}${suffix}`), trail);
+  return withTrail(pagePath(`${resource.name}/${id}${suffix}`), trail);
 }
 
 /** A new form's trail must end at the parent that filled its foreign key. */

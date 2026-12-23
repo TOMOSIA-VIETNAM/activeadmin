@@ -13,7 +13,7 @@
 | [Hooks, trash and history](records.md) | Run code around changes, undo deleting, see who did what. |
 | [Webhooks](webhooks.md) | Signed requests to other systems when records change, retried and logged. |
 | [Permissions](permissions.md) | Who gets in, [signing in as someone else](permissions.md#signing-in-as-someone-else), [hidden record ids](permissions.md#hidden-record-ids), and which records and fields they see. |
-| [Your own UI](customization.md) | A dashboard, your own pages and field components. |
+| [Your own UI](customization.md) | A dashboard, your own pages and field components, and [embedded tables](customization.md#embedded-tables). |
 | [Languages](languages.md) | Translate labels and messages. |
 
 Working on station itself? See [CONVENTIONS.md](../CONVENTIONS.md) and

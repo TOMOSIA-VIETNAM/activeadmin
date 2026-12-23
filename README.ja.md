@@ -26,6 +26,7 @@ Loco 向けの管理フレームワークです。テーブルを Rust で記述
 - [アバターと Gravatar](docs/fields.md#avatars)、[外部画像フィールド](docs/fields.md#external-images)、[星評価](docs/fields.md#star-ratings)
 - フォーム: バリデーション、[null として保存](docs/fields.md#saving-empty-values-as-null)、[ヒントと自動入力](docs/fields.md#field-hints-and-autofill)、[リアクティブフィールド](docs/fields.md#reacting-to-another-field)、リレーション、ファイルアップロード、リッチテキスト
 - カスタムアクション、複数レコードの一括変更・削除、ゴミ箱、変更履歴
+- サイドバーとヘッダーなしの[埋め込み一覧](docs/customization.md#embedded-tables)。アプリの iframe 向け
 - リソース・レコード・行・フィールド単位の権限管理
 - レコード、関連レコード、カスタムページのパンくずリスト
 - [管理者向けの設定状況表示](docs/customization.md#configuration-status)
