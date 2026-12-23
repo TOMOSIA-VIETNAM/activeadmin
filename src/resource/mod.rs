@@ -73,7 +73,7 @@ pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
-pub use section::{FieldCard, Panel, Sidebar, Tab};
+pub use section::{FieldCard, Panel, Sidebar, Step, Tab};
 
 /// One admin page over a table or custom source. Records have an integer or
 /// UUID `id`. Several resources may share a table.
@@ -225,7 +225,7 @@ pub struct Resource {
     record_rule: Option<access::RecordRule>,
     /// Set by [`Resource::rows`]; `None` means every row.
     row_rule: Option<access::RowRule>,
-    checks: Vec<checks::Check>,
+    pub(crate) checks: Vec<checks::Check>,
     before_save: Option<hooks::BeforeSave>,
     save_with: Option<hooks::SaveWith>,
     destroy_with: Option<hooks::DeleteHook>,

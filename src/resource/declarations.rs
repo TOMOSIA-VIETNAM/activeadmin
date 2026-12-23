@@ -534,6 +534,9 @@ impl Resource {
         {
             return Err("section navigation needs a label on each panel and tab".to_string());
         }
+        if let Some(wrong) = self.bad_steps() {
+            return Err(wrong);
+        }
         let mut sections = HashSet::new();
         if let Some(section) = self
             .sections
@@ -541,7 +544,10 @@ impl Resource {
             .filter(|s| !s.side && !s.card)
             .find(|s| !sections.insert(&s.label))
         {
-            return Err(format!("panel or tab `{}` is added twice", section.label));
+            return Err(format!(
+                "panel, tab or step `{}` is added twice",
+                section.label
+            ));
         }
         let mut keys = HashSet::new();
         for (index, section) in self

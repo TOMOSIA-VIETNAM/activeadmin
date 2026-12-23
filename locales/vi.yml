@@ -455,6 +455,12 @@ related_panel:
 callout:
   dismiss: "Đóng"
 
+wizard:
+  next: "Tiếp theo"
+  progress: "Tiến trình"
+  completed: "Đã hoàn tất"
+  has_errors: "Cần sửa"
+  position: "Bước %{number}/%{total}"
 section_nav:
   title: Mục lục trang này
 record_tabs:

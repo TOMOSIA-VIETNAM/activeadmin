@@ -282,7 +282,7 @@ export type Resource = {
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
-  sections: ({ label: string; tab: boolean; side: boolean; start?: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
+  sections: ({ label: string; tab: boolean; side: boolean; step?: boolean; start?: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
   section_nav?: boolean;
   /** The titles of cards that fields sit in, inside a section. */
   field_cards?: ({ label: string; description: string | null } | null)[];

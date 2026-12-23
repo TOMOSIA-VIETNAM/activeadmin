@@ -455,6 +455,12 @@ related_panel:
 callout:
   dismiss: "Dismiss"
 
+wizard:
+  next: "Next"
+  progress: "Progress"
+  completed: "Completed"
+  has_errors: "Needs attention"
+  position: "Step %{number} of %{total}"
 section_nav:
   title: On this page
 record_tabs:
