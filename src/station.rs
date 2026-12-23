@@ -2,7 +2,6 @@ use crate::display::Display;
 use std::{
     collections::{HashMap, HashSet},
     future::Future,
-    marker::PhantomData,
     path::Path,
     pin::Pin,
     str::FromStr,
@@ -690,7 +689,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.history = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.history = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -708,7 +707,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.comments = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.comments = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -737,7 +736,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.saved_views = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.saved_views = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -763,7 +762,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.edit_locks = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.edit_locks = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -789,7 +788,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.versions = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.versions = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -821,7 +820,7 @@ impl Station {
             + Send
             + 'static,
     {
-        let repo: Arc<dyn Repo> = Arc::new(SeaRepo::<E, A>(PhantomData));
+        let repo: Arc<dyn Repo> = Arc::new(SeaRepo::<E, A>::new());
         self.roles = Some(Arc::new(crate::resource::Roles::new(repo)));
         self
     }
@@ -852,7 +851,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.mfa = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.mfa = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 
@@ -930,7 +929,7 @@ impl Station {
             + Send
             + 'static,
     {
-        self.webhook_deliveries = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self.webhook_deliveries = Some(Arc::new(SeaRepo::<E, A>::new()));
         self
     }
 

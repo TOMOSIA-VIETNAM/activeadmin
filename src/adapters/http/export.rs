@@ -155,10 +155,13 @@ async fn query_of(
     let reach = admin.rows(state, resource).await;
     let mut query = records::list_query(&admin.lang, resource, params, reach)?;
     if let Some(ids) = ids {
-        let values = ids.iter().copied().map(Into::into).collect();
-        query
-            .filters
-            .push(("id".to_string(), crate::repo::Filter::In(values)));
+        let picked = if resource.repo.key_columns().is_empty() {
+            crate::repo::Filter::In(ids.iter().copied().map(Into::into).collect())
+        } else {
+            // A composite key has no `id` column to filter.
+            crate::repo::Filter::Matches(resource.repo.ids_condition(ids))
+        };
+        query.filters.push(("id".to_string(), picked));
     }
     (query.page, query.per_page) = (1, MAX_ROWS);
     query

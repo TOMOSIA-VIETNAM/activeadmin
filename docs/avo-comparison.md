@@ -20,7 +20,7 @@ hooks closed the ones found.
 
 | Gap | Today | Avo |
 |---|---|---|
-| Primary keys | An `id` column, integer, UUID or string | Any, including slugs |
+| Primary keys | An `id` column (integer, UUID or string) or a composite key; nothing can point at a composite key | Any, including slugs |
 | Custom pages | Scripted pages and native forms with one level of subnavigation | Custom tools and form pages |
 | Display formatting | Only by writing a JavaScript component | `format_using` in Ruby |
 

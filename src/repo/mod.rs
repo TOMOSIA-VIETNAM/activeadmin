@@ -1,11 +1,11 @@
 //! CRUD over any SeaORM entity, speaking JSON, so the HTTP layer doesn't need
 //! to know the concrete types.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
 use sea_orm::{
-    sea_query::{Expr, SelectStatement, SimpleExpr, SubQueryStatement},
+    sea_query::{Alias, Expr, ExprTrait, SelectStatement, SimpleExpr, SubQueryStatement},
     ColumnType, Condition, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr,
     TransactionTrait,
 };
@@ -94,6 +94,28 @@ pub(crate) trait Repo: Send + Sync {
     }
     fn custom(&self) -> bool {
         false
+    }
+    /// The columns of a composite key; empty for a table keyed by `id`.
+    fn key_columns(&self) -> &[String] {
+        &[]
+    }
+    /// The same table with its records keyed by these columns, or `None` for a
+    /// source that has no such thing. Rows then carry a made `id`.
+    fn keyed(&self, _columns: Vec<String>) -> Option<Arc<dyn Repo>> {
+        None
+    }
+    /// The columns of the entity's own primary key.
+    fn primary_key(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// Whether `id` is written the way the id of a record here would be.
+    fn names_record(&self, _id: Id) -> bool {
+        true
+    }
+    /// The rows with any of these ids.
+    fn ids_condition(&self, ids: &[Id]) -> Condition {
+        let id = Expr::col((Alias::new(self.table()), Alias::new("id")));
+        Condition::all().add(id.is_in(ids.iter().map(|id| sea_orm::Value::from(*id))))
     }
     fn supports(&self, _action: Action) -> bool {
         true

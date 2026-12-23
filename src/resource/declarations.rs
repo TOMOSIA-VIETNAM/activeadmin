@@ -147,6 +147,14 @@ impl Resource {
         let columns = std::iter::once("id").chain(stored.map(|f| &*f.key));
         for column in columns {
             if self.repo.nullable(column).is_none() {
+                let own = self.repo.primary_key();
+                if column == "id" && own.len() > 1 {
+                    return Err(format!(
+                        "no column `id`; this table's primary key is ({}): name it with \
+                         `primary_key`",
+                        own.join(", ")
+                    ));
+                }
                 return Err(format!("no column `{column}`"));
             }
         }

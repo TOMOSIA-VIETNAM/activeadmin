@@ -1,6 +1,6 @@
 //! Application notices stored in a table of the host's choosing.
 
-use std::{future::Future, marker::PhantomData, pin::Pin, str::FromStr, sync::Arc};
+use std::{future::Future, pin::Pin, str::FromStr, sync::Arc};
 
 use chrono::{Duration, Utc};
 use sea_orm::{
@@ -113,7 +113,7 @@ impl Notifications {
             + Send
             + 'static,
     {
-        let repo: Arc<dyn Repo> = Arc::new(SeaRepo::<E, A>(PhantomData));
+        let repo: Arc<dyn Repo> = Arc::new(SeaRepo::<E, A>::new());
         let mut keys = E::PrimaryKey::iter();
         let primary_id = keys
             .next()

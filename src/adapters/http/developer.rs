@@ -332,7 +332,11 @@ fn target_of(all: &[Listed], column: &str) -> Option<(String, &'static str)> {
     tables.push(format!("{stem}es"));
     tables.iter().find_map(|table| {
         let found = all.iter().map(|listed| listed.declared).find(|resource| {
-            !resource.repo.custom() && resource.name == *table && resource.repo.table() == *table
+            // Nothing can point at a composite key with one column.
+            !resource.repo.custom()
+                && resource.repo.key_columns().is_empty()
+                && resource.name == *table
+                && resource.repo.table() == *table
         })?;
         let display = ["name", "title", "email"]
             .into_iter()

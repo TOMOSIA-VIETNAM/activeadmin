@@ -10,6 +10,8 @@ pub struct Column {
     pub ty: String,
     pub nullable: bool,
     pub long_text: bool,
+    /// Part of the table's primary key.
+    pub primary_key: bool,
 }
 
 pub fn columns(source: &str) -> Result<Vec<Column>, String> {
@@ -38,8 +40,13 @@ pub fn columns(source: &str) -> Result<Vec<Column>, String> {
                     .to_string()
                     .contains("column_type = \"Text\"")
             });
+            let primary_key = field
+                .attrs
+                .iter()
+                .any(|a| a.to_token_stream().to_string().contains("primary_key"));
             Some(Column {
                 name,
+                primary_key,
                 nullable: inner.is_some(),
                 ty: inner.unwrap_or(&ty).to_string(),
                 long_text,

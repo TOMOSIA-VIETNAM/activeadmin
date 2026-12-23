@@ -20,7 +20,8 @@ cli_scaffold:
   users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo activeadmin resource users` nếu quản trị viên cần quản lý nó"
   all_none: "Không tìm thấy model nào trong %{dir}/."
   unreadable: "bỏ qua %{table}: %{error}"
-  no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên, UUID hoặc chuỗi"
+  no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên, UUID hoặc chuỗi, hoặc khoá chính ghép gồm các cột kiểu đó"
+  join_composite: "`%{table}`: không tạo many_to_many tới `%{target}` vì một bên dùng khoá chính ghép"
   skipped: "bỏ qua %{file}: đã có (dùng --force để ghi đè)"
   join: "`%{table}` chỉ nối `%{a}` và `%{b}`: cả hai có trường many_to_many và bảng này không có resource riêng"
   join_skipped: "`%{table}`: không tạo many_to_many tới `%{target}` vì bảng đó không có cột name, title hay email để hiển thị"
@@ -963,6 +964,7 @@ errors:
   storage: Không truy cập được kho lưu file
   locked: "Không thể sửa %{field} ở bản ghi này"
   unusable_id: "%{field} quá dài hoặc có ký tự không dùng được"
+  key_taken: "Đã có bản ghi trùng %{field}"
   through_moved: "Không thể sửa %{field} cùng lúc với %{link}: hãy lưu một cái trước, rồi đến cái kia"
   through_unavailable: "Không thể sửa %{field}: không có %{link} nào để sửa"
   file_upload_not_allowed: "Bạn không được thêm file vào %{field}"

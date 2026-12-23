@@ -23,6 +23,8 @@ mod field;
 pub(crate) use field::hidden::HiddenValue;
 mod hooks;
 pub(crate) mod impersonate;
+mod key;
+pub use key::KeyColumns;
 mod list;
 pub(crate) use list::import as csv_import;
 pub(crate) use list::tree::preorder;
@@ -38,7 +40,7 @@ mod single;
 mod trash;
 mod undoable;
 
-use std::{collections::HashMap, marker::PhantomData, str::FromStr, sync::Arc};
+use std::{collections::HashMap, str::FromStr, sync::Arc};
 
 use sea_orm::{
     ActiveModelBehavior, ActiveModelTrait, Condition, EntityTrait, IntoActiveModel, TryIntoModel,
@@ -82,8 +84,9 @@ pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
 pub use section::{FieldCard, Panel, Sidebar, Step, Tab};
 
-/// One admin page over a table or custom source. Records have an integer or
-/// UUID `id`. Several resources may share a table.
+/// One admin page over a table or custom source. Records have an integer, UUID
+/// or string `id`, or a [composite key](Resource::primary_key). Several
+/// resources may share a table.
 #[derive(Clone)]
 pub struct Resource {
     pub(crate) name: String,
@@ -250,6 +253,8 @@ pub struct Resource {
     before_delete: Option<hooks::DeleteHook>,
     after_delete: Option<hooks::DeleteHook>,
     pub(crate) repo: Arc<dyn Repo>,
+    /// Set by [`Resource::primary_key`].
+    pub(crate) declared_key: Option<Vec<String>>,
     /// Set at mount when the station hides sequential ids.
     pub(crate) ids: Option<crate::obfuscate::Coder>,
 }
@@ -288,7 +293,7 @@ impl Resource {
             + Send
             + 'static,
     {
-        Self::from_repo(name, label, Arc::new(SeaRepo::<E, A>(PhantomData)))
+        Self::from_repo(name, label, Arc::new(SeaRepo::<E, A>::new()))
     }
 
     pub(crate) fn from_repo(name: &str, label: &str, repo: Arc<dyn Repo>) -> Self {
@@ -406,6 +411,7 @@ impl Resource {
             before_delete: None,
             after_delete: None,
             repo,
+            declared_key: None,
             ids: None,
         }
     }
@@ -685,6 +691,15 @@ impl Resource {
     /// A string id the user types is theirs to choose once: it's unique, and
     /// can't be changed afterwards.
     pub(crate) fn settle_typed_id(&mut self) {
+        // So are the columns of a composite key.
+        if let Some(key) = &self.declared_key {
+            for field in &mut self.fields {
+                if field.writable() && key.iter().any(|column| column == field.column_name()) {
+                    field.lock_on_edit = true;
+                }
+            }
+            return;
+        }
         if self.repo.id_kind("id") != Some(IdKind::Text) {
             return;
         }
@@ -707,12 +722,14 @@ impl Resource {
 
     /// Whether `id` is the kind this table's ids are.
     pub(crate) fn takes(&self, id: Id) -> bool {
-        self.id_kind().cast(id) == Some(id)
+        self.cast(id) == Some(id)
     }
 
     /// `id`, whoever made it, as this table holds it.
     pub(crate) fn cast(&self, id: Id) -> Option<Id> {
-        self.id_kind().cast(id)
+        self.id_kind()
+            .cast(id)
+            .filter(|id| self.repo.names_record(*id))
     }
 
     /// The `id` of one of this resource's rows.

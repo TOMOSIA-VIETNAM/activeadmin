@@ -106,6 +106,8 @@ impl Station {
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
         self.check_realtime()?;
+        // Before the checks that would blame the column pointing at one.
+        self.check_composite_keys()?;
         self.check_string_keys()?;
         self.check_webhooks()?;
         if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
@@ -825,6 +827,72 @@ impl Station {
             return Ok(());
         };
         Self::check_table(&crate::webhooks::TABLE, &**deliveries)
+    }
+
+    /// Each composite key is the table's own, and nothing keeps the id of its
+    /// records in one column.
+    fn check_composite_keys(&self) -> Result<()> {
+        let refused = |resource: &Resource, wrong: String| {
+            Err(Error::Message(format!(
+                "admin resource `{}`: {wrong}",
+                resource.name
+            )))
+        };
+        for resource in &self.resources {
+            if let Err(wrong) = resource.check_key() {
+                return refused(resource, wrong);
+            }
+        }
+        let keyed = |name: &str| {
+            relations::find(&self.resources, name).filter(|other| other.declared_key.is_some())
+        };
+        for resource in &self.resources {
+            // An edit of the children inside their parent's form sets the column
+            // that says whose they are, which a key can't have set twice.
+            for link in &resource.has_many {
+                let in_key = keyed(&link.resource).is_some_and(|child| {
+                    child
+                        .declared_key
+                        .iter()
+                        .flatten()
+                        .any(|column| column == &link.key)
+                });
+                if link.nested.is_some() && in_key {
+                    return refused(
+                        resource,
+                        format!(
+                            "`nested` can't edit `{}`, whose `{}` is part of its composite key; \
+                             leave `nested` off and edit them on their own pages",
+                            link.resource, link.key
+                        ),
+                    );
+                }
+            }
+            let actions = resource.actions.iter().flat_map(|action| &action.fields);
+            let targets = every_field(&resource.fields)
+                .into_iter()
+                .map(|(_, field)| field)
+                .chain(actions)
+                .flat_map(|field| {
+                    let any = field.reference.iter().flat_map(|r| &r.targets);
+                    let targets = field.target.iter().chain(any);
+                    targets.map(move |target| (field, target))
+                });
+            for (field, target) in targets {
+                if keyed(&target.resource).is_some() {
+                    return refused(
+                        resource,
+                        format!(
+                            "field `{}` points at `{}`, which has a composite key that no one \
+                             column can hold; show the key's columns as ordinary fields, or \
+                             give that table an `id` column",
+                            field.key, target.resource
+                        ),
+                    );
+                }
+            }
+        }
+        Ok(())
     }
 
     /// A column that points at a string id has to be able to hold it.

@@ -4,27 +4,59 @@ use std::{
     collections::{HashMap, HashSet},
     marker::PhantomData,
     str::FromStr,
+    sync::Arc,
 };
 
 use async_trait::async_trait;
 use sea_orm::{
+    prelude::Uuid,
     sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement},
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
-    FromQueryResult, IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect, QueryTrait, Select, TryIntoModel,
+    FromQueryResult, IntoActiveModel, Iterable, Order, PaginatorTrait, PrimaryKeyToColumn,
+    QueryFilter, QueryOrder, QuerySelect, QueryTrait, Select, TryIntoModel,
 };
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{id::IdKind, Id, Rows, Summary};
+use crate::{
+    id::{join_parts, split_parts, IdKind},
+    Id, Rows, Summary,
+};
 
 use super::{
     keyset::{self, Key},
     Filter, Keyset, LinkChanges, Links, Query, Repo, Written,
 };
 
-pub(crate) struct SeaRepo<E, A>(pub PhantomData<fn() -> (E, A)>);
+pub(crate) struct SeaRepo<E, A> {
+    /// The columns of a composite key; empty for a table keyed by `id`.
+    key: Vec<String>,
+    entity: PhantomData<fn() -> (E, A)>,
+}
+
+impl<E, A> SeaRepo<E, A> {
+    pub(crate) fn new() -> Self {
+        Self {
+            key: Vec::new(),
+            entity: PhantomData,
+        }
+    }
+}
+
+/// Ids of a composite key in one group of an `OR`. SQLite refuses an expression
+/// more than 1000 deep, which one long chain of them would be.
+const IDS_PER_GROUP: usize = 100;
+
+/// Ids of a composite key asked for in one statement. Each binds a value per
+/// column, and databases cap how many one statement takes.
+const IDS_PER_PICK: usize = 5_000;
+
+fn any_of(conditions: Vec<Condition>) -> Condition {
+    conditions
+        .into_iter()
+        .fold(Condition::any(), Condition::add)
+}
 
 fn to_json<M: Serialize>(model: &M) -> Result<Value, DbErr> {
     serde_json::to_value(model).map_err(|e| DbErr::Json(e.to_string()))
@@ -55,24 +87,6 @@ fn within<E: EntityTrait>(select: Select<E>, rows: &Rows) -> Select<E> {
         Rows::All => select,
         Rows::None => select.filter(Expr::val(1).eq(0)),
         Rows::Where(condition) => select.filter(condition.clone()),
-    }
-}
-
-/// The row with this id, if it's among `rows`.
-async fn one<E, C>(db: &C, id: Id, rows: &Rows) -> Result<Option<E::Model>, DbErr>
-where
-    E: EntityTrait,
-    E::Column: FromStr,
-    E::Model: Serialize + Send + Sync,
-    C: ConnectionTrait,
-{
-    let select = E::find().filter(column::<E>("id")?.eq(id));
-    match within(select, rows).one(db).await? {
-        // Only a string id can find a row it doesn't name.
-        Some(model) if id.as_str().is_some() => {
-            Ok(is_named(&to_json(&model)?, id).then_some(model))
-        }
-        found => Ok(found),
     }
 }
 
@@ -110,6 +124,7 @@ fn float_type(backend: DatabaseBackend) -> &'static str {
 /// How many rows, or `sum` added up, as one type whatever the column's.
 fn total<E: EntityTrait>(
     backend: DatabaseBackend,
+    counted: &str,
     sum: Option<&str>,
     float: bool,
 ) -> Result<Expr, DbErr>
@@ -117,7 +132,7 @@ where
     E::Column: FromStr,
 {
     let figure: Expr = match sum {
-        None => Func::count(Expr::col(column::<E>("id")?.as_column_ref())).into(),
+        None => Func::count(Expr::col(column::<E>(counted)?.as_column_ref())).into(),
         Some(name) => {
             let sum = Func::sum(Expr::col(column::<E>(name)?.as_column_ref()));
             Func::coalesce([sum.into(), Expr::val(0)]).into()
@@ -129,18 +144,6 @@ where
         integer(backend)
     };
     Ok(figure.cast_as(Alias::new(kind)))
-}
-
-/// The column that tells which rows are newest. Random UUIDs and string ids
-/// don't.
-fn age<E: EntityTrait>() -> Result<E::Column, DbErr>
-where
-    E::Column: FromStr,
-{
-    match E::Column::from_str("created_at") {
-        Ok(created) if id_kind::<E>("id") != Some(IdKind::Int) => Ok(created),
-        _ => column::<E>("id"),
-    }
 }
 
 /// `column` has `text` somewhere in it, whatever the case. SQLite only
@@ -334,6 +337,164 @@ where
     Ok(select)
 }
 
+impl<E, A> SeaRepo<E, A>
+where
+    E: EntityTrait,
+    E::Column: FromStr,
+    E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+    A: ActiveModelTrait<Entity = E> + ActiveModelBehavior + TryIntoModel<E::Model> + Send + 'static,
+{
+    /// The columns that tell one row from another.
+    fn id_columns(&self) -> Vec<&str> {
+        if self.key.is_empty() {
+            vec!["id"]
+        } else {
+            self.key.iter().map(String::as_str).collect()
+        }
+    }
+
+    /// A row as JSON. One with a composite key gets its `id` made of the key.
+    fn to_row(&self, model: &E::Model) -> Result<Value, DbErr> {
+        let mut row = to_json(model)?;
+        if !self.key.is_empty() {
+            let parts: Vec<String> = self
+                .key
+                .iter()
+                .map(|name| match &row[name.as_str()] {
+                    Value::String(text) => text.clone(),
+                    other => other.to_string(),
+                })
+                .collect();
+            row["id"] = join_parts(&parts).into();
+        }
+        Ok(row)
+    }
+
+    /// The value of each key column in `id`, or `None` if no record of this
+    /// table could be written that way: `01` isn't `1`.
+    fn key_values(&self, id: Id) -> Option<Vec<sea_orm::Value>> {
+        let text = id.as_str()?;
+        let parts = split_parts(text);
+        if parts.len() != self.key.len() {
+            return None;
+        }
+        let mut written = Vec::with_capacity(parts.len());
+        let mut values = Vec::with_capacity(parts.len());
+        for (name, part) in self.key.iter().zip(parts) {
+            let value: sea_orm::Value = match id_kind::<E>(name)? {
+                IdKind::Int => {
+                    let number: i64 = part.parse().ok()?;
+                    written.push(number.to_string());
+                    number.into()
+                }
+                IdKind::Uuid => {
+                    let uuid = Uuid::parse_str(&part).ok()?;
+                    written.push(uuid.to_string());
+                    uuid.into()
+                }
+                IdKind::Text => {
+                    written.push(part.clone());
+                    part.into()
+                }
+            };
+            values.push(value);
+        }
+        (join_parts(&written) == text).then_some(values)
+    }
+
+    /// The rows with any of `ids`.
+    fn only(&self, ids: &[Id]) -> Result<Condition, DbErr> {
+        if self.key.is_empty() {
+            let id = column::<E>("id")?;
+            return Ok(Condition::all().add(id.is_in(ids.iter().copied())));
+        }
+        let mut conditions = Vec::with_capacity(ids.len());
+        for values in ids.iter().filter_map(|id| self.key_values(*id)) {
+            let mut row = Condition::all();
+            for (name, value) in self.key.iter().zip(values) {
+                row = row.add(column::<E>(name)?.eq(value));
+            }
+            conditions.push(row);
+        }
+        if conditions.is_empty() {
+            return Ok(Condition::all().add(Expr::val(1).eq(0)));
+        }
+        while conditions.len() > IDS_PER_GROUP {
+            conditions = conditions
+                .chunks(IDS_PER_GROUP)
+                .map(|group| any_of(group.to_vec()))
+                .collect();
+        }
+        Ok(any_of(conditions))
+    }
+
+    /// The row with this id.
+    fn is(&self, id: Id) -> Result<Condition, DbErr> {
+        if self.key.is_empty() {
+            Ok(Condition::all().add(column::<E>("id")?.eq(id)))
+        } else {
+            self.only(&[id])
+        }
+    }
+
+    /// The row with this id, if it's among `rows`.
+    async fn one<C: ConnectionTrait>(
+        &self,
+        db: &C,
+        id: Id,
+        rows: &Rows,
+    ) -> Result<Option<E::Model>, DbErr> {
+        let select = E::find().filter(self.is(id)?);
+        match within(select, rows).one(db).await? {
+            // Only a string id can find a row it doesn't name.
+            Some(model) if id.as_str().is_some() => {
+                Ok(is_named(&self.to_row(&model)?, id).then_some(model))
+            }
+            found => Ok(found),
+        }
+    }
+
+    /// The columns that tell which rows are newest. Random UUIDs, string ids
+    /// and composite keys don't.
+    fn age(&self) -> Result<Vec<E::Column>, DbErr> {
+        match E::Column::from_str("created_at") {
+            Ok(created) if !self.key.is_empty() || id_kind::<E>("id") != Some(IdKind::Int) => {
+                Ok(vec![created])
+            }
+            _ => self.id_columns().into_iter().map(column::<E>).collect(),
+        }
+    }
+
+    /// The order `query` asks for: the name each column was asked by, the
+    /// column, and whether it descends. It ends with what tells equal rows
+    /// apart, or pages would overlap.
+    fn order<'a>(&'a self, query: &'a Query) -> Vec<(&'a str, &'a str, bool)> {
+        let mut order = Vec::new();
+        let mut last = true;
+        for (name, descending) in &query.sort {
+            last = *descending;
+            if name == "id" && !self.key.is_empty() {
+                order.extend(self.key.iter().map(|c| ("id", c.as_str(), last)));
+            } else {
+                order.push((name.as_str(), query.column(name), last));
+            }
+        }
+        if !query.sort.iter().any(|(name, _)| name == "id") {
+            for column in self.id_columns() {
+                // A column already ordered by its own values needs no more.
+                let ordered = !self.key.is_empty()
+                    && order.iter().any(|(name, other, _)| {
+                        *other == column && !query.order_values.contains_key(*name)
+                    });
+                if !ordered {
+                    order.push(("id", column, last));
+                }
+            }
+        }
+        order
+    }
+}
+
 #[async_trait]
 impl<E, A> Repo for SeaRepo<E, A>
 where
@@ -342,7 +503,38 @@ where
     E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
     A: ActiveModelTrait<Entity = E> + ActiveModelBehavior + TryIntoModel<E::Model> + Send + 'static,
 {
+    fn key_columns(&self) -> &[String] {
+        &self.key
+    }
+
+    fn keyed(&self, columns: Vec<String>) -> Option<Arc<dyn Repo>> {
+        Some(Arc::new(Self {
+            key: columns,
+            entity: PhantomData,
+        }))
+    }
+
+    fn primary_key(&self) -> Vec<String> {
+        E::PrimaryKey::iter()
+            .map(|key| sea_orm::Iden::to_string(&key.into_column()))
+            .collect()
+    }
+
+    fn names_record(&self, id: Id) -> bool {
+        self.key.is_empty() || self.key_values(id).is_some()
+    }
+
+    fn ids_condition(&self, ids: &[Id]) -> Condition {
+        // Only a table with neither a key nor an `id` fails here, and `mount`
+        // refuses one.
+        self.only(ids)
+            .unwrap_or_else(|_| Condition::all().add(Expr::val(1).eq(0)))
+    }
+
     fn nullable(&self, name: &str) -> Option<bool> {
+        if name == "id" && !self.key.is_empty() {
+            return Some(false);
+        }
         E::Column::from_str(name).ok().map(|c| c.def().is_null())
     }
 
@@ -358,6 +550,10 @@ where
     }
 
     fn column_type(&self, name: &str) -> Option<ColumnType> {
+        // The made id of a composite key is a string.
+        if name == "id" && !self.key.is_empty() {
+            return Some(ColumnType::Text);
+        }
         Some(
             E::Column::from_str(name)
                 .ok()?
@@ -419,7 +615,7 @@ where
         let backend = db.get_database_backend();
         let mut select = filtered::<E, A>(backend, query)?.select_only();
         if let Some(ids) = ids {
-            select = select.filter(column::<E>("id")?.is_in(ids.iter().copied()));
+            select = select.filter(self.only(ids)?);
         }
         let number = Alias::new(float_type(backend));
         for (index, &(key, measure)) in fields.iter().enumerate() {
@@ -465,7 +661,7 @@ where
     ) -> Result<Vec<(Id, Value)>, DbErr> {
         let backend = db.get_database_backend();
         let float = sum.is_some_and(|column| self.is_float(column));
-        let total = total::<E>(backend, sum, float)?;
+        let total = total::<E>(backend, self.id_columns()[0], sum, float)?;
         let pointing = column::<E>(key)?;
         let kind = id_kind::<E>(key).unwrap_or(IdKind::Int);
         // A number is read as the widest type, whatever width the column has.
@@ -513,7 +709,10 @@ where
         let pointing = column::<E>(key)?;
         Ok(within(E::find(), rows)
             .select_only()
-            .column_as(total::<E>(backend, sum, float)?, "total")
+            .column_as(
+                total::<E>(backend, self.id_columns()[0], sum, float)?,
+                "total",
+            )
             .filter(
                 Expr::col(pointing.as_column_ref()).equals((Alias::new(table), Alias::new("id"))),
             )
@@ -589,20 +788,15 @@ where
         limit: u64,
     ) -> Result<Vec<Value>, DbErr> {
         let mut select = filtered::<E, A>(db.get_database_backend(), query)?;
-        let mut last = Order::Desc;
-        for (name, descending) in &query.sort {
-            last = if *descending { Order::Desc } else { Order::Asc };
+        for (name, part, descending) in self.order(query) {
+            let order = if descending { Order::Desc } else { Order::Asc };
             select = match query.order_values.get(name) {
-                Some(value) => select.order_by(value.clone(), last.clone()),
-                None => select.order_by(column::<E>(query.column(name))?, last.clone()),
+                Some(value) => select.order_by(value.clone(), order),
+                None => select.order_by(column::<E>(part)?, order),
             };
         }
-        // Equal values need a fixed order, or pages overlap.
-        if !query.sort.iter().any(|(name, _)| name == "id") {
-            select = select.order_by(column::<E>("id")?, last);
-        }
         let models = select.offset(offset).limit(limit).all(db).await?;
-        models.iter().map(to_json).collect()
+        models.iter().map(|model| self.to_row(model)).collect()
     }
 
     async fn seek(
@@ -613,16 +807,12 @@ where
         limit: u64,
     ) -> Result<Vec<(Value, Vec<Option<String>>)>, DbErr> {
         let backend = db.get_database_backend();
-        let mut keys = Vec::new();
-        let mut last = true;
-        for (name, descending) in &query.sort {
-            last = *descending;
-            keys.push(key::<E>(query.column(name), last)?);
-        }
-        // The same tie-breaker as `rows`, so the two agree on the order.
-        if !query.sort.iter().any(|(name, _)| name == "id") {
-            keys.push(key::<E>("id", last)?);
-        }
+        // The same order as `rows`, so the two agree.
+        let keys = self
+            .order(query)
+            .into_iter()
+            .map(|(_, part, descending)| key::<E>(part, descending))
+            .collect::<Result<Vec<_>, _>>()?;
         let mut select = filtered::<E, A>(backend, query)?;
         if let Some(from) = from {
             select = select.filter(keyset::beyond(backend, &keys, from)?);
@@ -640,7 +830,7 @@ where
                 let values = (0..keys.len())
                     .map(|at| row.try_get("", &format!("station_key_{at}")))
                     .collect::<Result<_, _>>()?;
-                Ok((to_json(&E::Model::from_query_result(row, "")?)?, values))
+                Ok((self.to_row(&E::Model::from_query_result(row, "")?)?, values))
             })
             .collect()
     }
@@ -651,8 +841,8 @@ where
         id: Id,
         rows: &Rows,
     ) -> Result<Option<Value>, DbErr> {
-        let model = one::<E, _>(db, id, rows).await?;
-        model.as_ref().map(to_json).transpose()
+        let model = self.one(db, id, rows).await?;
+        model.as_ref().map(|model| self.to_row(model)).transpose()
     }
 
     async fn pick(
@@ -662,22 +852,32 @@ where
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr> {
-        let id = column::<E>("id")?;
-        let mut select = within(E::find(), rows).order_by(age::<E>()?, Order::Desc);
+        let too_many = |ids: &&Vec<Id>| !self.key.is_empty() && ids.len() > IDS_PER_PICK;
+        if let Some(many) = ids.as_ref().filter(too_many) {
+            let mut found = Vec::new();
+            for some in many.chunks(IDS_PER_PICK) {
+                found.extend(self.pick(db, Some(some.to_vec()), limit, rows).await?);
+            }
+            return Ok(found);
+        }
+        let mut select = within(E::find(), rows);
+        for newest in self.age()? {
+            select = select.order_by(newest, Order::Desc);
+        }
         // Only string ids can match a row they don't name.
         let wanted: Option<HashSet<Id>> = ids
             .as_ref()
             .filter(|ids| ids.iter().any(|id| id.as_str().is_some()))
             .map(|ids| ids.iter().copied().collect());
         select = match ids {
-            Some(ids) => select.filter(id.is_in(ids)),
+            Some(ids) => select.filter(self.only(&ids)?),
             None => select.limit(limit),
         };
         let rows: Vec<Value> = select
             .all(db)
             .await?
             .iter()
-            .map(to_json)
+            .map(|model| self.to_row(model))
             .collect::<Result<_, _>>()?;
         Ok(match wanted {
             Some(wanted) => rows
@@ -699,22 +899,24 @@ where
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr> {
-        let id = column::<E>("id")?;
         let mut select = within(E::find(), rows);
         if !text.is_empty() {
             let backend = db.get_database_backend();
             let mut any = Condition::any().add(holds(backend, column::<E>(name)?, text));
-            let typed = match id_kind::<E>("id") {
+            let typed = match self.id_kind("id") {
                 Some(IdKind::Text) => Id::text(text),
                 kind => kind.and_then(|kind| kind.parse(text.trim_start_matches('#'))),
             };
-            if let Some(typed) = typed {
-                any = any.add(id.eq(typed));
+            if let Some(typed) = typed.filter(|id| self.names_record(*id)) {
+                any = any.add(self.is(typed)?);
             }
             select = select.filter(any);
         }
-        let found = select.order_by(age::<E>()?, Order::Desc).limit(limit);
-        found.all(db).await?.iter().map(to_json).collect()
+        for newest in self.age()? {
+            select = select.order_by(newest, Order::Desc);
+        }
+        let found = select.limit(limit).all(db).await?;
+        found.iter().map(|model| self.to_row(model)).collect()
     }
 
     async fn exists(
@@ -735,7 +937,11 @@ where
             select = select.filter(Expr::col(column.as_column_ref()).eq(value));
         }
         if let Some(id) = except {
-            select = select.filter(column::<E>("id")?.ne(id));
+            select = if self.key.is_empty() {
+                select.filter(column::<E>("id")?.ne(id))
+            } else {
+                select.filter(self.is(id)?.not())
+            };
         }
         Ok(select.limit(1).one(db).await?.is_some())
     }
@@ -774,12 +980,12 @@ where
         for (column, value) in values::<E, A>(input, None)? {
             active.set(column, value);
         }
-        let row = to_json(&active.insert(transaction).await?)?;
+        let row = self.to_row(&active.insert(transaction).await?)?;
         if !matches!(rows, Rows::All) {
-            let id = id_kind::<E>("id")
-                .and_then(|kind| kind.read(&row["id"]))
+            let id = self
+                .read_id("id", &row)
                 .ok_or_else(|| DbErr::Custom("the new row has no id".into()))?;
-            if one::<E, _>(transaction, id, rows).await?.is_none() {
+            if self.one(transaction, id, rows).await?.is_none() {
                 return Ok(None);
             }
         }
@@ -794,7 +1000,7 @@ where
         rows: &Rows,
         expected: &[(String, Value)],
     ) -> Result<Written, DbErr> {
-        let mut select = within(E::find().filter(column::<E>("id")?.eq(id)), rows);
+        let mut select = within(E::find().filter(self.is(id)?), rows);
         // Hold the row, so nobody changes it between the check and the write.
         // SQLite has one writer at a time and ignores this.
         if !expected.is_empty() {
@@ -803,7 +1009,7 @@ where
         let Some(model) = select.one(transaction).await? else {
             return Ok(Written::NotFound);
         };
-        let before = to_json(&model)?;
+        let mut before = self.to_row(&model)?;
         if !is_named(&before, id) {
             return Ok(Written::NotFound);
         }
@@ -813,12 +1019,16 @@ where
         if input.is_empty() {
             return Ok(Written::Saved(before));
         }
+        // The made id is no column.
+        if let Some(columns) = before.as_object_mut().filter(|_| !self.key.is_empty()) {
+            columns.remove("id");
+        }
         let mut active: A = model.into_active_model();
         for (column, value) in values::<E, A>(input, Some(before))? {
             active.set(column, value);
         }
-        let row = to_json(&active.update(transaction).await?)?;
-        if !matches!(rows, Rows::All) && one::<E, _>(transaction, id, rows).await?.is_none() {
+        let row = self.to_row(&active.update(transaction).await?)?;
+        if !matches!(rows, Rows::All) && self.one(transaction, id, rows).await?.is_none() {
             return Ok(Written::Outside);
         }
         Ok(Written::Saved(row))
@@ -852,11 +1062,11 @@ where
     }
 
     async fn delete(&self, db: &DatabaseTransaction, id: Id, rows: &Rows) -> Result<bool, DbErr> {
-        let select = within(E::find().filter(column::<E>("id")?.eq(id)), rows).lock_exclusive();
+        let select = within(E::find().filter(self.is(id)?), rows).lock_exclusive();
         let Some(model) = select.one(db).await? else {
             return Ok(false);
         };
-        if id.as_str().is_some() && !is_named(&to_json(&model)?, id) {
+        if id.as_str().is_some() && !is_named(&self.to_row(&model)?, id) {
             return Ok(false);
         }
         let active: A = model.into_active_model();
