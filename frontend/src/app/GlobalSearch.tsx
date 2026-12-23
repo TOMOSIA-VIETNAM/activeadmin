@@ -1,7 +1,7 @@
 import { apiPath } from '../lib/panelPath';
 import Icon from '../components/Icon';
 import Tip from '../components/Tip';
-import { type KeyboardEvent, useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { type Id, request, shortId } from '../api/api';
 import { t } from '../lib/i18n';
 import { go, href } from './route';
@@ -21,11 +21,13 @@ type Group = {
 /** A button in the menu, and the box it opens to search every resource. */
 export default function GlobalSearch({ narrow, onError }: { narrow?: boolean; onError: (e: unknown) => void }) {
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <Tip text={narrow ? t('search.open') : undefined} side="right" className="flex flex-col md:mb-3">
         <button
+          ref={opener}
           type="button"
           data-hotkey="global_search"
           aria-expanded={open}
@@ -39,7 +41,7 @@ export default function GlobalSearch({ narrow, onError }: { narrow?: boolean; on
           <KeyHint action="global_search" className={`max-md:hidden pointer-coarse:hidden ${narrow ? 'md:hidden' : ''}`} />
         </button>
       </Tip>
-      {open && <Panel onClose={() => setOpen(false)} onError={onError} />}
+      {open && <Panel onClose={() => { setOpen(false); opener.current?.focus(); }} onError={onError} />}
     </>
   );
 }
@@ -48,11 +50,6 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
   const [text, setText] = useState('');
   const [found, setFound] = useState<{ for: string; groups: Group[] }>();
   const [at, setAt] = useState(0);
-  // The keyboard goes back to where it was.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    return () => { if (!document.activeElement || document.activeElement === document.body) opener?.focus(); };
-  }, []);
   const wanted = text.trim();
 
   useEffect(() => {
