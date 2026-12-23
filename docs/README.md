@@ -18,6 +18,8 @@
 | [Permissions](permissions.md) | Who gets in, [signing in as someone else](permissions.md#signing-in-as-someone-else), [hidden record ids](permissions.md#hidden-record-ids), and which records and fields they see. |
 | [Developer tools](developer-tools.md) | A Raw tab on records, the columns no field declares and a reference of the resources. |
 | [Your own UI](customization.md) | A dashboard, your own pages and field components, and [embedded tables](customization.md#embedded-tables). |
+| [Building from parts](parts.md) | Reuse settings, declare permissions or a resource as a type, and change resources declared elsewhere. |
+| [Plugins](plugins.md) | Ship fields, pages, API routes and translations in a crate. |
 | [Languages](languages.md) | Translate labels and messages. |
 
 Working on ActiveAdmin itself? See [CONVENTIONS.md](../CONVENTIONS.md) and

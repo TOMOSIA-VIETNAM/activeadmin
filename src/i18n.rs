@@ -30,15 +30,29 @@ pub(crate) fn direction(code: &str) -> &'static str {
     }
 }
 
+/// Text added in code by [`ActiveAdmin::translations`](crate::ActiveAdmin::translations).
+pub(crate) struct Translation {
+    pub locale: String,
+    pub yaml: String,
+    /// The app's own come after, so they win.
+    pub by_plugin: bool,
+}
+
 /// Flat `section.key` to text.
 #[derive(Default)]
 pub(crate) struct Messages(pub BTreeMap<String, String>, Option<PluralRules>);
 
 impl Messages {
-    /// Layers, later ones winning: English, the built-in translation for
-    /// `locale`, the app's `{locale}.yml`, then its `*.{locale}.yml` files in
-    /// name order.
+    /// [`load_with`](Messages::load_with) nothing added in code.
+    #[cfg(any(test, feature = "testing"))]
     pub fn load(locale: &str, app_dir: &Path) -> Result<Self> {
+        Self::load_with(locale, app_dir, &[])
+    }
+
+    /// Layers, later ones winning: English, the built-in translation for
+    /// `locale`, what plugins and then the app added in code, the app's
+    /// `{locale}.yml`, then its `*.{locale}.yml` files in name order.
+    pub fn load_with(locale: &str, app_dir: &Path, added: &[Translation]) -> Result<Self> {
         let parsed: Locale = locale.parse().map_err(|_| {
             let mut messages = Self::default();
             messages.merge(ENGLISH).expect("built-in English catalog");
@@ -75,7 +89,21 @@ impl Messages {
             app_files(language, app_dir)?
         };
         files.extend(app_files(locale, app_dir)?);
-        if files.is_empty() && !built_in {
+        // A region's own words come after its language's, as with files.
+        let mut added: Vec<_> = added
+            .iter()
+            .filter(|text| text.locale == language || text.locale == locale)
+            .collect();
+        added.sort_by_key(|text| (!text.by_plugin, text.locale == locale));
+        for text in &added {
+            messages.merge(&text.yaml).map_err(|e| {
+                Error::Message(format!(
+                    "activeadmin: `translations` for `{}`: {e}",
+                    text.locale
+                ))
+            })?;
+        }
+        if files.is_empty() && added.is_empty() && !built_in {
             return Err(Error::Message(format!(
                 "no translation for locale `{locale}`: create {}",
                 app_dir.join(format!("{locale}.yml")).display()

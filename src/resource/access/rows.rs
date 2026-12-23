@@ -31,6 +31,8 @@ type Decide<A> =
 pub(crate) enum RowRule {
     User(Decide<()>),
     Tenant(Decide<String>),
+    /// Every policy has one, whether or not it narrows anything.
+    Policy(Decide<()>),
 }
 
 impl Resource {
@@ -89,6 +91,12 @@ impl Resource {
         self
     }
 
+    /// Whether a rule written for this resource narrows its rows.
+    pub(in crate::resource) fn has_row_rule(&self) -> bool {
+        let written = |rule: &RowRule| !matches!(rule, RowRule::Policy(_));
+        self.access.rows.iter().any(written)
+    }
+
     pub(crate) fn needs_tenant(&self) -> bool {
         let tenants = |rule: &RowRule| matches!(rule, RowRule::Tenant(_));
         self.access.rows.iter().any(tenants)
@@ -100,6 +108,13 @@ impl Resource {
         for rule in &self.access.rows {
             let these = match (rule, tenant) {
                 (RowRule::User(rule), _) => rule(ctx.clone(), pid.to_string(), ()).await,
+                (RowRule::Policy(rule), _) => {
+                    match rule(ctx.clone(), pid.to_string(), ()).await {
+                        // Such a source can't be asked for a condition.
+                        Rows::Where(_) if self.repo.custom() => Rows::None,
+                        rows => rows,
+                    }
+                }
                 (RowRule::Tenant(rule), Some(key)) => {
                     rule(ctx.clone(), pid.to_string(), key.to_string()).await
                 }

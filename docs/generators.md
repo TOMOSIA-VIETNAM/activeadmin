@@ -19,6 +19,36 @@ the generated module and run other generators without changing the source
 you already have. Names start with a lowercase ASCII letter and can contain
 lowercase ASCII letters, digits and underscores.
 
+Add `--struct` to `resource`, with a name or with `--all`, to declare each
+resource as a type that implements `AdminResource`. The fields are listed in
+`fields()`, and everything else goes in `configure`, which is left out when
+there is nothing to put in it: add it yourself to use what the other
+generators print, such as an action or a filter. For example,
+`cargo activeadmin resource --all --struct` writes something like this:
+
+```rust
+pub struct Products;
+
+impl AdminResource for Products {
+    type Entity = Entity;
+    type ActiveModel = ActiveModel;
+    const NAME: &'static str = "products";
+    const LABEL: &'static str = "Products";
+
+    fn fields() -> Vec<Field> {
+        vec![Field::text("name").searchable().sortable()]
+    }
+
+    fn configure(resource: Resource) -> Resource {
+        resource.has_many("comments", "product_id")
+    }
+}
+
+pub fn resource() -> Resource {
+    Products::resource()
+}
+```
+
 For these examples, add the modules to `src/admin/mod.rs`:
 
 ```rust

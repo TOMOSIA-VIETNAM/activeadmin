@@ -36,6 +36,11 @@ impl Gate {
         }))
     }
 
+    /// Passed only by whoever passes `other` too, if there is one.
+    pub(super) fn and(self, other: Option<Self>) -> Self {
+        Self::after(other, move |ctx, pid| (self.0)(ctx, pid))
+    }
+
     pub(crate) async fn passes(&self, ctx: &Context, pid: &str) -> bool {
         (self.0)(ctx.clone(), pid.to_string()).await
     }

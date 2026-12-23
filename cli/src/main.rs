@@ -25,6 +25,7 @@ Run inside a Loco app:
   cargo activeadmin install           add the panel to the app
   cargo activeadmin resource <name>   manage a table, e.g. `resource product`
   cargo activeadmin resource --all    manage every table, with its relations
+      add --struct to either to declare resources as types (AdminResource)
   cargo activeadmin history           keep track of who changed what
   cargo activeadmin saved-views       let users save lists under a name
   cargo activeadmin locks             tell who is editing a record
@@ -40,7 +41,7 @@ fn main() -> ExitCode {
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     if matches!(args.as_slice(), ["--help" | "-h" | "help"]) {
-        println!("{USAGE}\n{}", scaffold::help());
+        println!("{}", usage());
         return ExitCode::SUCCESS;
     }
 
@@ -59,17 +60,22 @@ fn main() -> ExitCode {
     }
 }
 
+fn usage() -> String {
+    format!("{USAGE}\n{}", scaffold::help())
+}
+
 fn generate(args: &[&str]) -> Result<(), String> {
     project::Project::find().and_then(|project| match args {
         ["install"] => install::run(&project),
-        ["resource", "--all"] => resource::run_all(&project, false),
-        ["resource", "--all", "--force"] | ["resource", "--force", "--all"] => {
-            resource::run_all(&project, true)
-        }
-        ["resource", name, "--force"] | ["resource", "--force", name] => {
-            resource::run(&project, name, true)
-        }
-        ["resource", name] => resource::run(&project, name, false),
+        ["resource", rest @ ..] => match resource::options(rest) {
+            Some(resource::Options {
+                name: Some(name),
+                force,
+                form,
+            }) => resource::run(&project, name, force, form),
+            Some(resource::Options { force, form, .. }) => resource::run_all(&project, force, form),
+            None => Err(usage()),
+        },
         ["history"] => history::run(&project),
         ["saved-views"] => saved_views::run(&project),
         ["locks"] => locks::run(&project),
@@ -78,6 +84,6 @@ fn generate(args: &[&str]) -> Result<(), String> {
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)
         }
-        _ => Err(format!("{USAGE}\n{}", scaffold::help())),
+        _ => Err(usage()),
     })
 }

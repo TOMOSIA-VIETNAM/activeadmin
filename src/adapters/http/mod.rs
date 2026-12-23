@@ -22,6 +22,7 @@ mod direct_uploads;
 mod discreet;
 mod error;
 mod export;
+mod extended;
 mod files;
 mod hierarchy;
 mod history;
@@ -98,6 +99,8 @@ pub(crate) fn router(
     density: Density,
     editor_links: HashMap<String, String>,
 ) -> Router {
+    let first = active_admin.translations[&active_admin.locales[0]].clone();
+    let ctx = ctx.speaking(first);
     let state = AppState {
         identity: ctx.clone(),
         ctx,
@@ -158,12 +161,13 @@ pub(crate) fn router(
         .merge(mfa::routes());
     let api = match &state.active_admin.tenancy {
         Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
+            let tenant_state = state.in_tenant(tenant);
             router.nest(
                 &format!("/tenants/{}", tenant.key),
-                api.clone().with_state(state.in_tenant(tenant)),
+                extended::routes(api.clone(), &tenant_state).with_state(tenant_state),
             )
         }),
-        None => global_api.merge(api),
+        None => global_api.merge(extended::routes(api, &state)),
     };
     // The interface's own files are text, and worth compressing. Loco's
     // middleware doesn't reach routes added after the app's.

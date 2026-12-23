@@ -14,7 +14,40 @@ const ENTITIES: &str = "src/models/_entities";
 /// Columns that shouldn't appear in an admin form unless asked for.
 const SECRET: [&str; 4] = ["password", "token", "secret", "api_key"];
 
-pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
+/// How a generated file declares its resource.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Form {
+    /// A function that builds it.
+    Builder,
+    /// A type that implements `AdminResource`: `--struct`.
+    Type,
+}
+
+/// What `cargo activeadmin resource` was asked for.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Options<'a> {
+    /// The table to write, or every one of them.
+    pub name: Option<&'a str>,
+    pub force: bool,
+    pub form: Form,
+}
+
+/// The arguments after `resource`, the flags in any order: a name or `--all`.
+pub fn options<'a>(args: &[&'a str]) -> Option<Options<'a>> {
+    let (mut name, mut all, mut force, mut form) = (None, false, false, Form::Builder);
+    for &arg in args {
+        match arg {
+            "--all" => all = true,
+            "--force" => force = true,
+            "--struct" => form = Form::Type,
+            _ if arg.starts_with('-') || name.is_some() => return None,
+            _ => name = Some(arg),
+        }
+    }
+    (all != name.is_some()).then_some(Options { name, force, form })
+}
+
+pub fn run(project: &Project, name: &str, force: bool, form: Form) -> Result<(), String> {
     if !project.has("src/admin/mod.rs") {
         return Err("Run `cargo activeadmin install` first.".to_string());
     }
@@ -41,6 +74,7 @@ pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
         &columns,
         &Links::default(),
         closes_unruled(&admin),
+        form,
         |column| target_of(project, column),
     );
     let registry = register(&freed, &table);
@@ -254,7 +288,7 @@ fn in_order<'a>(tables: &[&'a Table]) -> (Vec<&'a Table>, Vec<(String, String)>)
     (done, cut)
 }
 
-pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
+pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String> {
     let words = Words::current();
     if !project.has("src/admin/mod.rs") {
         return Err(words.t("install_first", &[]));
@@ -333,7 +367,7 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
             continue;
         };
         let ruled = closes_unruled(&admin);
-        let generated = generate(&table.name, &table.columns, &links, ruled, target);
+        let generated = generate(&table.name, &table.columns, &links, ruled, form, target);
         notes.extend(
             generated
                 .notes
@@ -454,6 +488,7 @@ fn generate(
     links: &Links,
     // Whether the panel closes a resource that has no rule.
     ruled: bool,
+    form: Form,
     target: impl Fn(&str) -> Option<(String, String)>,
 ) -> Generated {
     let mut fields = Vec::new();
@@ -554,13 +589,11 @@ fn generate(
             format!("        .primary_key(({names}))\n")
         }
     });
-    let mut fields: String = fields
+    let has_many: String = links
+        .has_many
         .iter()
-        .map(|f| format!("        .field({f})\n"))
+        .map(|(child, column)| format!("        .has_many(\"{child}\", \"{column}\")\n"))
         .collect();
-    for (child, column) in &links.has_many {
-        fields.push_str(&format!("        .has_many(\"{child}\", \"{column}\")\n"));
-    }
     let label = humanize(table);
     let joins: String = links
         .many_to_many
@@ -573,17 +606,91 @@ fn generate(
     } else {
         ""
     };
-    let code = format!(
-        "use activeadmin::{{Field, Resource}};
+    let code = match form {
+        Form::Builder => {
+            let fields: String = fields
+                .iter()
+                .map(|f| format!("        .field({f})\n"))
+                .collect();
+            format!(
+                "use activeadmin::{{Field, Resource}};
 
 {joins}use crate::models::_entities::{table}::{{ActiveModel, Entity}};
 
 pub fn resource() -> Resource {{
     Resource::new::<Entity, ActiveModel>(\"{table}\", \"{label}\")
-{rule}{key}{fields}}}
+{rule}{key}{fields}{has_many}}}
 "
-    );
+            )
+        }
+        Form::Type => {
+            let name = type_name(table, &links.many_to_many);
+            let fields: String = fields
+                .iter()
+                .map(|f| format!("            {f},\n"))
+                .collect();
+            // What isn't a field, one level deeper than in a builder.
+            let rest: String = format!("{rule}{key}{has_many}")
+                .lines()
+                .map(|line| format!("    {line}\n"))
+                .collect();
+            let configure = if rest.is_empty() {
+                rest
+            } else {
+                format!(
+                    "
+    fn configure(resource: Resource) -> Resource {{
+        resource
+{rest}    }}
+"
+                )
+            };
+            format!(
+                "use activeadmin::{{AdminResource, Field, Resource}};
+
+{joins}use crate::models::_entities::{table}::{{ActiveModel, Entity}};
+
+pub struct {name};
+
+impl AdminResource for {name} {{
+    type Entity = Entity;
+    type ActiveModel = ActiveModel;
+    const NAME: &'static str = \"{table}\";
+    const LABEL: &'static str = \"{label}\";
+
+    fn fields() -> Vec<Field> {{
+        vec![
+{fields}        ]
+    }}
+{configure}}}
+
+pub fn resource() -> Resource {{
+    {name}::resource()
+}}
+"
+            )
+        }
+    };
     Generated { code, notes }
+}
+
+/// `order_items` -> `OrderItems`, with `Admin` added to a name the generated
+/// file already uses.
+fn type_name(table: &str, joins: &[ManyToMany]) -> String {
+    let name: String = table.split('_').map(humanize).collect();
+    let used = [
+        "ActiveModel",
+        "AdminResource",
+        "Entity",
+        "Field",
+        "Resource",
+        "Vec",
+    ];
+    if used.contains(&name.as_str()) || joins.iter().any(|j| j.join == name) {
+        format!("{name}Admin")
+    } else {
+        name
+    }
 }
 
 /// Whether an `id` column of this type can be a resource's.
@@ -779,9 +886,14 @@ mod tests {
     #[test]
     fn guesses_fields_from_column_types() {
         let columns = entity::columns(ENTITY).unwrap();
-        let out = generate("products", &columns, &Links::default(), false, |c| {
-            (c == "category_id").then(|| ("categories".into(), "name".into()))
-        });
+        let out = generate(
+            "products",
+            &columns,
+            &Links::default(),
+            false,
+            Form::Builder,
+            |c| (c == "category_id").then(|| ("categories".into(), "name".into())),
+        );
         for expected in [
             r#"Field::text("name").searchable().sortable()"#,
             r#"Field::number("price").sortable()"#,
@@ -834,9 +946,14 @@ mod tests {
         "#,
         )
         .unwrap();
-        let out = generate("products", &columns, &Links::default(), false, |c| {
-            (c == "category_id").then(|| ("categories".into(), "name".into()))
-        });
+        let out = generate(
+            "products",
+            &columns,
+            &Links::default(),
+            false,
+            Form::Builder,
+            |c| (c == "category_id").then(|| ("categories".into(), "name".into())),
+        );
         for line in [
             r#"Field::text("name").searchable().sortable()"#,
             r#"Field::text("sku")"#,
@@ -867,9 +984,14 @@ mod tests {
             }
         "#;
         let columns = entity::columns(entity).unwrap();
-        let out = generate("posts", &columns, &Links::default(), false, |c| {
-            (c == "author_id").then(|| ("authors".into(), "name".into()))
-        });
+        let out = generate(
+            "posts",
+            &columns,
+            &Links::default(),
+            false,
+            Form::Builder,
+            |c| (c == "author_id").then(|| ("authors".into(), "name".into())),
+        );
         let expected = r#"Field::belongs_to("author_id", "authors", "name").filterable()"#;
         assert!(out.code.contains(expected), "{}", out.code);
     }
@@ -883,14 +1005,30 @@ mod tests {
         ]);
         let columns = entity::columns(&source).unwrap();
         assert!(usable(&columns));
-        let code = generate("order_items", &columns, &Links::default(), false, |_| None).code;
+        let code = generate(
+            "order_items",
+            &columns,
+            &Links::default(),
+            false,
+            Form::Builder,
+            |_| None,
+        )
+        .code;
         assert!(
             code.contains(r#".primary_key(("order_id", "line_no"))"#),
             "{code}"
         );
         assert!(code.contains(r#"Field::number("line_no")"#), "{code}");
         let stock = entity::columns(&entity_source(&[("*sku", "String"), ("*batch", "Uuid")]));
-        let code = generate("stock", &stock.unwrap(), &Links::default(), false, |_| None).code;
+        let code = generate(
+            "stock",
+            &stock.unwrap(),
+            &Links::default(),
+            false,
+            Form::Builder,
+            |_| None,
+        )
+        .code;
         assert!(code.contains(r#".primary_key(("sku", "batch"))"#), "{code}");
         assert!(code.contains(r#"Field::text("batch")"#), "{code}");
         let table = |name: &str, columns: &[(&str, &str)]| Table {
@@ -987,7 +1125,7 @@ mod tests {
     #[test]
     fn writes_every_table_after_those_it_points_to_with_its_relations() {
         let project = app("shop", SHOP);
-        run_all(&project, false).unwrap();
+        run_all(&project, false, Form::Builder).unwrap();
         let read = |t: &str| project.read(&format!("src/admin/{t}.rs")).unwrap();
         // Each is Rust.
         for table in ["products", "categories", "tags", "comments"] {
@@ -1030,10 +1168,10 @@ mod tests {
     #[test]
     fn leaves_edited_files_alone_unless_forced_and_registers_once() {
         let project = app("force", SHOP);
-        run_all(&project, false).unwrap();
+        run_all(&project, false, Form::Builder).unwrap();
         let edited = "// mine\n";
         project.update("src/admin/tags.rs", edited).unwrap();
-        run_all(&project, false).unwrap();
+        run_all(&project, false, Form::Builder).unwrap();
         assert_eq!(project.read("src/admin/tags.rs").unwrap(), edited);
         let admin = project.read("src/admin/mod.rs").unwrap();
         assert_eq!(admin.matches("mod tags;").count(), 1, "{admin}");
@@ -1042,20 +1180,22 @@ mod tests {
             1,
             "{admin}"
         );
-        run_all(&project, true).unwrap();
+        run_all(&project, true, Form::Builder).unwrap();
         assert!(project
             .read("src/admin/tags.rs")
             .unwrap()
             .contains("Resource::new"));
-        assert!(run(&project, "tag", false).unwrap_err().contains("--force"));
+        assert!(run(&project, "tag", false, Form::Builder)
+            .unwrap_err()
+            .contains("--force"));
         let _ = std::fs::remove_dir_all(&project.root);
     }
 
     #[test]
     fn forcing_one_resource_again_registers_it_once() {
         let project = app("force-one", SHOP);
-        run(&project, "products", false).unwrap();
-        run(&project, "products", true).unwrap();
+        run(&project, "products", false, Form::Builder).unwrap();
+        run(&project, "products", true, Form::Builder).unwrap();
         let admin = project.read("src/admin/mod.rs").unwrap();
         assert_eq!(admin.matches("mod products;").count(), 1, "{admin}");
         assert_eq!(
@@ -1083,7 +1223,7 @@ mod tests {
         ];
         tables.extend_from_slice(internal);
         let project = app("own", &tables);
-        run_all(&project, false).unwrap();
+        run_all(&project, false, Form::Builder).unwrap();
         for (table, _) in internal.iter().chain(&[("admin_changes", &[][..])]) {
             assert!(!project.has(&format!("src/admin/{table}.rs")), "{table}");
         }
@@ -1136,11 +1276,11 @@ mod tests {
             ".explicit_authorization()\n        .authorize(is_admin)",
         );
         project.update("src/admin/mod.rs", &admin).unwrap();
-        run(&project, "tags", false).unwrap();
+        run(&project, "tags", false, Form::Builder).unwrap();
         let code = project.read("src/admin/tags.rs").unwrap();
         assert!(code.contains("|_, _, _| async { true })"), "{code}");
         syn::parse_file(&code).unwrap();
-        run_all(&project, true).unwrap();
+        run_all(&project, true, Form::Builder).unwrap();
         let code = project.read("src/admin/products.rs").unwrap();
         assert!(code.contains("|_, _, _| async { true })"), "{code}");
         let _ = std::fs::remove_dir_all(&project.root);
@@ -1173,7 +1313,7 @@ mod tests {
                 ),
             ],
         );
-        run_all(&project, false).unwrap();
+        run_all(&project, false, Form::Builder).unwrap();
         for table in ["authors", "favorites", "nodes"] {
             syn::parse_file(&project.read(&format!("src/admin/{table}.rs")).unwrap()).unwrap();
         }
@@ -1190,5 +1330,166 @@ mod tests {
             .unwrap()
             .contains("belongs_to"));
         let _ = std::fs::remove_dir_all(&project.root);
+    }
+
+    #[test]
+    fn writes_a_builder_unless_asked_for_a_type() {
+        let columns =
+            entity::columns(&entity_source(&[("id", "i64"), ("name", "String")])).unwrap();
+        let links = Links {
+            has_many: vec![("comments".into(), "product_id".into())],
+            ..Links::default()
+        };
+        let code = generate("products", &columns, &links, false, Form::Builder, |_| None).code;
+        assert_eq!(
+            code,
+            r#"use activeadmin::{Field, Resource};
+
+use crate::models::_entities::products::{ActiveModel, Entity};
+
+pub fn resource() -> Resource {
+    Resource::new::<Entity, ActiveModel>("products", "Products")
+        .field(Field::text("name").searchable().sortable())
+        .has_many("comments", "product_id")
+}
+"#
+        );
+    }
+
+    /// The field expressions of a generated file, in either form.
+    fn field_lines(code: &str) -> Vec<&str> {
+        code.lines()
+            .map(str::trim)
+            .filter_map(|line| {
+                line.strip_prefix(".field(")
+                    .and_then(|f| f.strip_suffix(')'))
+                    .or_else(|| line.strip_suffix(',').filter(|f| f.starts_with("Field::")))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn declares_a_type_with_the_same_fields_and_the_rest_in_configure() {
+        let columns = entity::columns(&entity_source(&[
+            ("*order_id", "i64"),
+            ("*line_no", "i32"),
+            ("created_at", "DateTime"),
+            ("name", "String"),
+        ]))
+        .unwrap();
+        let links = Links {
+            has_many: vec![("comments".into(), "item_id".into())],
+            many_to_many: vec![ManyToMany {
+                join: "item_tags".into(),
+                target: "tags".into(),
+                display: "title".into(),
+                own: "item_id".into(),
+                other: "tag_id".into(),
+            }],
+        };
+        let make = |form| generate("order_items", &columns, &links, true, form, |_| None).code;
+        let (builder, typed) = (make(Form::Builder), make(Form::Type));
+        assert_eq!(field_lines(&typed), field_lines(&builder), "{typed}");
+        assert_eq!(field_lines(&typed).len(), 5, "{typed}");
+        for expected in [
+            "use activeadmin::{AdminResource, Field, Resource};",
+            "use crate::models::_entities::item_tags;",
+            "pub struct OrderItems;\n",
+            "impl AdminResource for OrderItems {",
+            "const NAME: &'static str = \"order_items\";",
+            "const LABEL: &'static str = \"Order items\";",
+            "pub fn resource() -> Resource {\n    OrderItems::resource()\n}",
+        ] {
+            assert!(typed.contains(expected), "{expected}\n{typed}");
+        }
+        let at = |needle| typed.find(needle).unwrap();
+        assert!(at("fn configure") < at(".authorize("), "{typed}");
+        assert!(at(".authorize(") < at(".primary_key("), "{typed}");
+        assert!(at(".primary_key(") < at(".has_many("), "{typed}");
+        syn::parse_file(&typed).unwrap();
+    }
+
+    #[test]
+    fn a_type_with_only_fields_has_no_configure() {
+        let columns =
+            entity::columns(&entity_source(&[("id", "i64"), ("name", "String")])).unwrap();
+        let code = generate(
+            "products",
+            &columns,
+            &Links::default(),
+            false,
+            Form::Type,
+            |_| None,
+        )
+        .code;
+        assert!(!code.contains("configure"), "{code}");
+        assert!(
+            code.ends_with(
+                "    }\n}\n\npub fn resource() -> Resource {\n    Products::resource()\n}\n"
+            ),
+            "{code}"
+        );
+        syn::parse_file(&code).unwrap();
+    }
+
+    #[test]
+    fn names_a_type_after_its_table_but_not_after_an_import() {
+        assert_eq!(type_name("order_items", &[]), "OrderItems");
+        for (table, name) in [
+            ("entity", "EntityAdmin"),
+            ("active_model", "ActiveModelAdmin"),
+            ("field", "FieldAdmin"),
+            ("resource", "ResourceAdmin"),
+            ("admin_resource", "AdminResourceAdmin"),
+            ("vec", "VecAdmin"),
+        ] {
+            assert_eq!(type_name(table, &[]), name);
+        }
+    }
+
+    #[test]
+    fn writes_types_where_asked_and_registers_them_the_same_way() {
+        let project = app("types", SHOP);
+        run(&project, "tags", false, Form::Type).unwrap();
+        run_all(&project, false, Form::Type).unwrap();
+        let admin = project.read("src/admin/mod.rs").unwrap();
+        for table in ["products", "categories", "tags", "comments"] {
+            let code = project.read(&format!("src/admin/{table}.rs")).unwrap();
+            syn::parse_file(&code).unwrap();
+            assert!(code.contains("impl AdminResource for "), "{code}");
+            assert!(
+                admin.contains(&format!(".resource({table}::resource())")),
+                "{admin}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&project.root);
+    }
+
+    #[test]
+    fn takes_the_flags_of_resource_in_any_order() {
+        let one = Some(Options {
+            name: Some("product"),
+            force: true,
+            form: Form::Type,
+        });
+        assert_eq!(options(&["product", "--struct", "--force"]), one);
+        assert_eq!(options(&["--force", "--struct", "product"]), one);
+        assert_eq!(
+            options(&["--struct", "--all"]),
+            Some(Options {
+                name: None,
+                force: false,
+                form: Form::Type,
+            })
+        );
+        for wrong in [
+            &[][..],
+            &["--struct"],
+            &["product", "--all"],
+            &["a", "b"],
+            &["product", "--type"],
+        ] {
+            assert_eq!(options(wrong), None, "{wrong:?}");
+        }
     }
 }

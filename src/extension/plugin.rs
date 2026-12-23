@@ -1,6 +1,6 @@
 //! Crate-provided extensions for a panel.
 
-use std::collections::HashSet;
+use std::{any::Any, collections::HashSet};
 
 use crate::kernel::error::{Error, Result};
 
@@ -19,9 +19,20 @@ pub trait Plugin {
 #[derive(Default)]
 pub(crate) struct Plugins {
     names: Vec<String>,
+    /// How many plugins are being registered: one may install another.
+    registering: usize,
+    changes: Vec<Change>,
+    /// API routes, as the HTTP adapter made them.
+    pub(crate) routes: Vec<(String, Box<dyn Any + Send + Sync>)>,
     pub(crate) fields: Vec<Renderer>,
     pub(crate) views: Vec<Renderer>,
     pub(crate) styles: Vec<String>,
+}
+
+/// What a plugin or the app does to a resource declared elsewhere.
+struct Change {
+    resource: String,
+    apply: Box<dyn FnOnce(Resource) -> Resource + Send + Sync>,
 }
 
 pub(crate) struct Renderer {
@@ -39,6 +50,10 @@ impl Renderer {
 impl Plugins {
     pub(crate) fn has_renderers(&self) -> bool {
         !self.fields.is_empty() || !self.views.is_empty()
+    }
+
+    pub(crate) fn registering(&self) -> bool {
+        self.registering > 0
     }
 
     fn check(&self, messages: &Messages) -> Result<()> {
@@ -63,6 +78,14 @@ impl Plugins {
                 }
             }
         }
+        let mut names = HashSet::new();
+        for (name, _) in &self.routes {
+            if !valid_key(name) || !names.insert(name) {
+                return Err(Error::Message(
+                    messages.t("plugins.invalid_routes", &[("name", name)]),
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -78,10 +101,48 @@ impl ActiveAdmin {
     /// Install a plugin in declaration order. Duplicate or invalid names
     /// cause `ActiveAdmin::mount` to fail.
     #[must_use]
-    pub fn plugin(self, plugin: impl Plugin) -> Self {
+    pub fn plugin(mut self, plugin: impl Plugin) -> Self {
+        self.plugins.registering += 1;
         let mut active_admin = plugin.register(self);
+        active_admin.plugins.registering = active_admin.plugins.registering.saturating_sub(1);
         active_admin.plugins.names.push(plugin.name().to_string());
         active_admin
+    }
+
+    /// Change a resource declared elsewhere, before or after this call: how a
+    /// plugin adds a field or an action to one of the app's.
+    ///
+    /// ```ignore
+    /// .map_resource("products", |products| products.with(archivable))
+    /// ```
+    ///
+    /// Changes are made in order when the panel is mounted, before anything is
+    /// checked. `mount` refuses the name of a resource that isn't there. A rule
+    /// added this way can narrow what the app allows, not widen it.
+    #[must_use]
+    pub fn map_resource(
+        mut self,
+        name: &str,
+        change: impl FnOnce(Resource) -> Resource + Send + Sync + 'static,
+    ) -> Self {
+        self.plugins.changes.push(Change {
+            resource: name.to_string(),
+            apply: Box::new(change),
+        });
+        self
+    }
+
+    pub(crate) fn map_resources(&mut self) -> Result<()> {
+        for Change { resource, apply } in std::mem::take(&mut self.plugins.changes) {
+            let Some(at) = self.resources.iter().position(|r| r.name == resource) else {
+                return Err(Error::Message(format!(
+                    "activeadmin: `map_resource`: there is no resource `{resource}`"
+                )));
+            };
+            let changed = apply(self.resources.remove(at));
+            self.resources.insert(at, changed);
+        }
+        Ok(())
     }
 
     /// Register a reusable field renderer. `javascript` is a JavaScript

@@ -1,0 +1,8 @@
+menu:
+  ActiveAdmin guide: Hướng dẫn ActiveAdmin
+pages:
+  example-badge: Giới thiệu nhãn
+view_types:
+  example-compact: Danh sách thu gọn
+example_badge:
+  about: Nhãn giúp các từ ngắn nổi bật trong danh sách.

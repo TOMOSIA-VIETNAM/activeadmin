@@ -5,6 +5,7 @@ mod condition;
 mod fields;
 mod files;
 mod permission;
+mod policy;
 mod record;
 mod roles;
 mod rows;
@@ -16,6 +17,8 @@ pub(super) use files::FileRule;
 pub(crate) use permission::both;
 pub use permission::Action;
 use permission::Rule;
+use policy::FieldRule;
+pub use policy::Policy;
 use record::RecordRule;
 pub(crate) use roles::{Role, Roles, TABLE as ROLE_TABLE};
 use rows::RowRule;
@@ -31,4 +34,6 @@ pub(super) struct Rules {
     record: Option<RecordRule>,
     /// Set by [`Resource::rows`](super::Resource::rows); empty means every row.
     pub(super) rows: Vec<RowRule>,
+    /// What policies say of fields, until `mount` puts it on them.
+    fields: Vec<FieldRule>,
 }

@@ -8,3 +8,5 @@ description = "Example ActiveAdmin plugin for a text badge"
 
 [dependencies]
 activeadmin = { path = "../.." }
+axum = "0.8"
+serde_json = "1"
