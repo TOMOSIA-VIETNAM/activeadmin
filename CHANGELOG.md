@@ -21,5 +21,8 @@ your tables in Rust and get a full admin panel, without writing any frontend. Th
 - Webhooks: `Station::webhook` sends Standard Webhooks requests when records
   are created, changed or deleted, with retries through a Loco worker and a
   delivery log. See `docs/webhooks.md`.
+- Developer tools: `Station::developer_tools` gives developers a Raw tab on
+  record pages with secrets masked, the columns no field declares and a
+  resource reference. See `docs/developer-tools.md`.
 - Plugins: the `Plugin` trait, field and view renderers and styles. See
   `docs/plugins.md`.

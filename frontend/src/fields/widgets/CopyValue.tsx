@@ -4,7 +4,7 @@ import { t } from '../../lib/i18n';
 
 type Result = 'copied' | 'failed';
 
-async function copyText(text: string) {
+export async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
     return;

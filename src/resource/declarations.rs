@@ -21,6 +21,7 @@ impl Resource {
         self.check_keys()?;
         self.check_layout()?;
         self.check_discreet()?;
+        self.check_masks()?;
         self.check_list_layout()?;
         if self.singleton && self.row_tone.is_some() {
             return Err("row_tone requires a resource list".into());

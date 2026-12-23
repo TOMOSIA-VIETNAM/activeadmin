@@ -9,6 +9,7 @@ mod checks;
 mod custom_action;
 mod declarations;
 mod depends;
+pub(crate) mod developer;
 mod discriminator;
 mod drafts;
 mod versions;
@@ -101,6 +102,10 @@ pub struct Resource {
     pub(crate) color: Option<String>,
     pub(crate) hotkey: Option<String>,
     pub(crate) discreet: Vec<Discreet>,
+    /// Set by [`Resource::mask_columns`].
+    pub(crate) masked_columns: Vec<String>,
+    /// Set by [`Resource::unmask_columns`].
+    pub(crate) unmasked_columns: Vec<String>,
     pub(crate) fields: Vec<Field>,
     pub(crate) expanded_fields: Vec<String>,
     /// App-drawn content, in declaration order, placed beside the built-in page.
@@ -302,6 +307,8 @@ impl Resource {
             color: None,
             hotkey: None,
             discreet: Vec::new(),
+            masked_columns: Vec::new(),
+            unmasked_columns: Vec::new(),
             fields: Vec::new(),
             expanded_fields: Vec::new(),
             slots: Vec::new(),

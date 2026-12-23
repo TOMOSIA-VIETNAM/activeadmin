@@ -628,6 +628,56 @@ mod tests {
         syn::parse_file(&out.code).unwrap();
     }
 
+    /// The panel's developer tools suggest these same lines for a column no
+    /// field declares: `src/resource/developer.rs` has the list too.
+    #[test]
+    fn writes_the_lines_the_developer_tools_suggest() {
+        let columns = entity::columns(
+            r#"
+            pub struct Model {
+                pub id: i64,
+                pub name: String,
+                pub sku: String,
+                pub email: String,
+                #[sea_orm(column_type = "Text")]
+                pub notes: String,
+                pub born_on: Date,
+                pub at: Time,
+                pub seen_at: DateTimeWithTimeZone,
+                pub meta: Json,
+                pub active: bool,
+                pub stock: i32,
+                pub ratio: f64,
+                pub category_id: i64,
+                pub api_key: String,
+                pub price: Decimal,
+            }
+        "#,
+        )
+        .unwrap();
+        let out = generate("products", &columns, &Links::default(), |c| {
+            (c == "category_id").then(|| ("categories".into(), "name".into()))
+        });
+        for line in [
+            r#"Field::text("name").searchable().sortable()"#,
+            r#"Field::text("sku")"#,
+            r#"Field::email("email").searchable().sortable()"#,
+            r#"Field::textarea("notes")"#,
+            r#"Field::date("born_on").sortable()"#,
+            r#"Field::time("at").sortable()"#,
+            r#"Field::datetime("seen_at").sortable()"#,
+            r#"Field::json("meta")"#,
+            r#"Field::boolean("active").filterable()"#,
+            r#"Field::number("stock").sortable()"#,
+            r#"Field::number("ratio").sortable()"#,
+            r#"Field::belongs_to("category_id", "categories", "name").filterable()"#,
+        ] {
+            let line = format!(".field({line})\n");
+            assert!(out.code.contains(&line), "{line}\n{}", out.code);
+        }
+        assert!(!out.code.contains("api_key") && !out.code.contains("price"));
+    }
+
     #[test]
     fn a_uuid_can_point_to_another_table() {
         let entity = r#"

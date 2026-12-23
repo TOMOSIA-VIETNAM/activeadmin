@@ -26,6 +26,7 @@ authentication. Station::mount validates declarations before serving routes.
 
 - [Forms](docs/forms.md)
 - [History and hooks](docs/records.md)
+- [Developer tools](docs/developer-tools.md): a Raw tab with secrets masked, undeclared columns and a resource reference.
 - [Webhooks](docs/webhooks.md)
 - [Uploads and rich text](docs/files-and-rich-text.md)
 - [Dashboard cards and custom pages](docs/customization.md)

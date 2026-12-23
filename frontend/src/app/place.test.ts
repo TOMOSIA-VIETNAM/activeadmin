@@ -109,3 +109,12 @@ test('the webhook deliveries are only for those allowed to see them', () => {
   assert.deepEqual(at('_webhooks', { ...meta, webhook_log: true }), { page: 'webhooks' });
   assert.deepEqual(at('_webhooks'), { page: 'not_found' });
 });
+
+test('the developer pages are only for developers', () => {
+  const known = { ...meta, developer_tools: true };
+  assert.deepEqual(at('_developer', known), { page: 'reference' });
+  assert.deepEqual(at('_developer/columns', known), { page: 'columns' });
+  assert.deepEqual(at('_developer/other', known), { page: 'not_found' });
+  assert.deepEqual(at('_developer/columns/more', known), { page: 'not_found' });
+  assert.deepEqual(at('_developer'), { page: 'not_found' });
+});

@@ -239,7 +239,7 @@ pub(in crate::adapters::http) async fn tab(
     Ok(Json(row))
 }
 
-async fn find_record(
+pub(in crate::adapters::http) async fn find_record(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,

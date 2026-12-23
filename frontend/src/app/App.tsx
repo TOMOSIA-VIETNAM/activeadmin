@@ -41,6 +41,8 @@ import ThemeSwitcher from '../components/ThemeSwitcher';
 import { setAppearance } from '../lib/appearance';
 
 const WebhookLog = lazy(() => import('../features/record/WebhookLog'));
+const Reference = lazy(() => import('../features/developer/Reference'));
+const Columns = lazy(() => import('../features/developer/Columns'));
 
 const CONTAINER_WIDTH = {
   sm: 'max-w-[56rem]',
@@ -236,6 +238,8 @@ export default function App() {
     if (at.page === 'roles') return <Roles onError={onError} />;
     if (at.page === 'history') return <><Crumbs current={t('audit.title')} /><AuditLog resources={meta.resources} onError={onError} /></>;
     if (at.page === 'webhooks') return <><Crumbs current={t('webhooks.title')} /><Suspense fallback={<div className="card p-4"><Skeleton lines={6} /></div>}><WebhookLog resources={meta.resources} onError={onError} /></Suspense></>;
+    if (at.page === 'reference') return <Suspense fallback={<div className="card p-4"><Skeleton lines={6} /></div>}><Reference onError={onError} /></Suspense>;
+    if (at.page === 'columns') return <Suspense fallback={<div className="card p-4"><Skeleton lines={6} /></div>}><Columns onError={onError} /></Suspense>;
     if (at.page === 'custom') {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} pages={meta.pages} query={path.query} onError={onError} />;
@@ -256,7 +260,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : at.page === 'webhooks' ? href('_webhooks') : cluster ? href(clusterPath(cluster.key)) : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : at.page === 'webhooks' ? href('_webhooks') : at.page === 'reference' ? href('_developer') : at.page === 'columns' ? href('_developer/columns') : cluster ? href(clusterPath(cluster.key)) : resource ? href(resource.name) : '';
 
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>

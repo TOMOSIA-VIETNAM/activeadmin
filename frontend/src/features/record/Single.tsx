@@ -5,6 +5,7 @@ import ErrorPage, { LoadFailed } from '../../pages/ErrorPage';
 import { t } from '../../lib/i18n';
 import Form from './Form';
 import Show from './Show';
+import RecordTabs from '../developer/RecordTabs';
 
 type Props = {
   resource: Resource;
@@ -37,5 +38,9 @@ export default function Single(props: Props) {
   if (id === null && !resource.can.create) {
     return <ErrorPage title={t('errors.not_allowed')}><></></ErrorPage>;
   }
-  return <Form {...props} id={id ?? undefined} start={new URLSearchParams()} />;
+  return (
+    <RecordTabs url={resource.raw && id !== null ? endpoint(resource, id) : undefined} onError={onError}>
+      <Form {...props} id={id ?? undefined} start={new URLSearchParams()} />
+    </RecordTabs>
+  );
 }

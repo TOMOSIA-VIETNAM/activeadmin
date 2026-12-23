@@ -14,6 +14,7 @@
 | [Webhooks](webhooks.md) | Signed requests to other systems when records change, retried and logged. |
 | [Realtime updates](realtime.md) | Tell open lists, record pages and Edit forms that records changed. |
 | [Permissions](permissions.md) | Who gets in, [signing in as someone else](permissions.md#signing-in-as-someone-else), [hidden record ids](permissions.md#hidden-record-ids), and which records and fields they see. |
+| [Developer tools](developer-tools.md) | A Raw tab on records, the columns no field declares and a reference of the resources. |
 | [Your own UI](customization.md) | A dashboard, your own pages and field components, and [embedded tables](customization.md#embedded-tables). |
 | [Languages](languages.md) | Translate labels and messages. |
 
