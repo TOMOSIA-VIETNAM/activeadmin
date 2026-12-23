@@ -9,7 +9,7 @@ mod write;
 
 pub(super) use list::{
     distribution, facets, fetch_page, list, list_query, nested_rows, prepare_query, related,
-    related_distribution, related_facets, related_one, related_owner,
+    related_distribution, related_facets, related_one, related_owner, Fetched,
 };
 pub(super) use routes::destinations;
 pub(super) use show::{

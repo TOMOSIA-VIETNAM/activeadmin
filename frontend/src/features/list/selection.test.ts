@@ -55,3 +55,14 @@ test('gathering stops once there are too many to act on', async () => {
   await everyRow(paged([many, [row(9999)]], asked));
   assert.deepEqual(asked, [1]);
 });
+
+test('rows paged by cursor are gathered by following it', async () => {
+  const asked: (string | undefined)[] = [];
+  const all = await everyRow(async (number, cursor) => {
+    asked.push(cursor);
+    const next = number < 3 ? `c${number}` : null;
+    return { rows: [row(number)], total: null, total_pages: null, page: 1, more: !!next, cursors: { next, previous: null } };
+  });
+  assert.deepEqual(ids(all), [1, 2, 3]);
+  assert.deepEqual(asked, [undefined, 'c1', 'c2']);
+});

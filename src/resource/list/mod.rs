@@ -3,6 +3,7 @@
 
 mod bulk;
 pub(super) mod calendar;
+mod cursor;
 mod custom_filter;
 mod distribution;
 mod export;
@@ -30,6 +31,7 @@ mod timeline;
 pub(crate) mod tree;
 mod user_columns;
 
+pub(crate) use cursor::CursorError;
 pub use custom_filter::CustomFilter;
 pub(crate) use custom_filter::FilterWhen;
 pub use export::ExportFormat;
@@ -39,6 +41,7 @@ pub(crate) use layout::RowTone;
 pub use layout::{Breakpoint, RowControls};
 pub use map::MapLocation;
 pub(crate) use map::MapSource;
+pub use paging::Pagination;
 pub(crate) use paging::{MAX_PER_PAGE, MAX_SORT, PAGE_SIZES, PER_PAGE};
 pub(super) use scope::Scope;
 pub use summary::Summary;

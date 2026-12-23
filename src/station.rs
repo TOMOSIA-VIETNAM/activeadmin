@@ -11,7 +11,7 @@ use std::{
 };
 
 use crate::kernel::error::{Error, Result};
-use crate::resource::MAX_PER_PAGE;
+use crate::resource::{Pagination, MAX_PER_PAGE};
 use crate::Context;
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
@@ -1184,6 +1184,7 @@ impl Station {
         self.check_declarations()?;
         self.check_direct_uploads(context)?;
         self.check_authentication()?;
+        self.check_cursors()?;
         self.appearance
             .check()
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
@@ -1272,6 +1273,23 @@ impl Station {
             )?;
         }
         Ok(())
+    }
+
+    /// Cursors are sealed with the signing key, which a Loco app has.
+    fn check_cursors(&self) -> Result<()> {
+        let sealed = |r: &&Resource| r.pagination == Pagination::Cursor;
+        let keyed = self
+            .signing_key
+            .as_deref()
+            .is_some_and(|key| !key.trim().is_empty());
+        match self.resources.iter().find(sealed) {
+            Some(resource) if !keyed => Err(Error::Message(format!(
+                "admin resource `{}`: `Pagination::Cursor` needs a signing key: call \
+                 `Station::signing_key`, or set a Loco JWT signing secret",
+                resource.name
+            ))),
+            _ => Ok(()),
+        }
     }
 
     fn check_page_sizes(&self) -> Result<()> {

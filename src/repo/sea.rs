@@ -7,15 +7,18 @@ use sea_orm::{
     sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement},
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
-    IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
-    QueryTrait, Select, TryIntoModel,
+    FromQueryResult, IntoActiveModel, Iterable, Order, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, QueryTrait, Select, TryIntoModel,
 };
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{Id, Rows, Summary};
 
-use super::{Filter, LinkChanges, Links, Query, Repo, Written};
+use super::{
+    keyset::{self, Key},
+    Filter, Keyset, LinkChanges, Links, Query, Repo, Written,
+};
 
 pub(crate) struct SeaRepo<E, A>(pub PhantomData<fn() -> (E, A)>);
 
@@ -28,6 +31,18 @@ where
     E::Column: FromStr,
 {
     E::Column::from_str(name).map_err(|_| DbErr::Custom(format!("unknown column `{name}`")))
+}
+
+fn key<E: EntityTrait>(name: &str, descending: bool) -> Result<Key<E::Column>, DbErr>
+where
+    E::Column: FromStr,
+{
+    let column = column::<E>(name)?;
+    Ok(Key {
+        column,
+        descending,
+        nullable: column.def().is_null(),
+    })
 }
 
 /// Only the rows of `select` that are among `rows`.
@@ -567,6 +582,46 @@ where
         }
         let models = select.offset(offset).limit(limit).all(db).await?;
         models.iter().map(to_json).collect()
+    }
+
+    async fn seek(
+        &self,
+        db: &DatabaseConnection,
+        query: &Query,
+        from: Option<&Keyset>,
+        limit: u64,
+    ) -> Result<Vec<(Value, Vec<Option<String>>)>, DbErr> {
+        let backend = db.get_database_backend();
+        let mut keys = Vec::new();
+        let mut last = true;
+        for (name, descending) in &query.sort {
+            last = *descending;
+            keys.push(key::<E>(query.column(name), last)?);
+        }
+        // The same tie-breaker as `rows`, so the two agree on the order.
+        if !query.sort.iter().any(|(name, _)| name == "id") {
+            keys.push(key::<E>("id", last)?);
+        }
+        let mut select = filtered::<E, A>(backend, query)?;
+        if let Some(from) = from {
+            select = select.filter(keyset::beyond(backend, &keys, from)?);
+        }
+        let backward = from.is_some_and(|from| from.backward);
+        for (at, key) in keys.iter().enumerate() {
+            select = select
+                .order_by(key.column, key.order(backward))
+                .column_as(keyset::read(backend, key), format!("station_key_{at}"));
+        }
+        db.query_all(&select.limit(limit).into_query())
+            .await?
+            .iter()
+            .map(|row| {
+                let values = (0..keys.len())
+                    .map(|at| row.try_get("", &format!("station_key_{at}")))
+                    .collect::<Result<_, _>>()?;
+                Ok((to_json(&E::Model::from_query_result(row, "")?)?, values))
+            })
+            .collect()
     }
 
     async fn find(

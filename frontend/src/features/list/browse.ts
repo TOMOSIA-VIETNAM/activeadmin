@@ -1,6 +1,6 @@
 // Going through a list's records one by one. The page of the list last seen is
 // remembered, so a record's page knows what comes before and after it.
-import type { Id } from '../../api/api';
+import type { Id, List } from '../../api/api';
 
 export type Trail = {
   /** What the list asked the API for, apart from the page. */
@@ -12,6 +12,8 @@ export type Trail = {
   total: number | null;
   /** Whether there are pages after this one. */
   more: boolean;
+  /** On a list paged by cursor, which numbers no pages. */
+  cursors?: List['cursors'];
   /** The records of that page, in order. */
   ids: Id[];
 };
@@ -32,17 +34,26 @@ export const forgetTrails = () =>
     .forEach((key) => sessionStorage.removeItem(key));
 
 /** Where to go: a record, or the list's page to look on. */
-export type Step = { id: Id } | { page: number } | undefined;
+export type Step = { id: Id } | { page: number } | { cursor: string } | undefined;
 
-/** `id` as the address has it. Nothing if it isn't on the remembered page. */
-export function around(trail: Trail, id: string): { position: number; before: Step; after: Step } | undefined {
+/**
+ * `id` as the address has it. Nothing if it isn't on the remembered page. A
+ * list paged by cursor gives no position.
+ */
+export function around(trail: Trail, id: string): { position?: number; before: Step; after: Step } | undefined {
   const at = trail.ids.findIndex((other) => String(other) === id);
   if (at < 0) return undefined;
-  const position = (trail.page - 1) * trail.perPage + at + 1;
+  const { cursors } = trail;
+  const previousPage: Step = cursors
+    ? cursors.previous ? { cursor: cursors.previous } : undefined
+    : trail.page > 1 ? { page: trail.page - 1 } : undefined;
+  const nextPage: Step = cursors
+    ? cursors.next ? { cursor: cursors.next } : undefined
+    : trail.more ? { page: trail.page } : undefined;
   return {
-    position,
-    before: at > 0 ? { id: trail.ids[at - 1] } : trail.page > 1 ? { page: trail.page - 1 } : undefined,
-    after: at < trail.ids.length - 1 ? { id: trail.ids[at + 1] } : trail.more ? { page: trail.page } : undefined,
+    position: cursors ? undefined : (trail.page - 1) * trail.perPage + at + 1,
+    before: at > 0 ? { id: trail.ids[at - 1] } : previousPage,
+    after: at < trail.ids.length - 1 ? { id: trail.ids[at + 1] } : nextPage,
   };
 }
 
