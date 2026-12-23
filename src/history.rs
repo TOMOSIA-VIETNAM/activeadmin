@@ -24,6 +24,26 @@ pub(crate) const TABLE: TableSpec = TableSpec {
     ],
 };
 
+/// The default panel owns the existing unqualified history. Other mount
+/// paths qualify their subjects so the same table can serve several panels.
+pub(crate) fn subject(base: &str, table: String) -> String {
+    if base == crate::station::DEFAULT_PATH {
+        table
+    } else {
+        use std::fmt::Write as _;
+        // Routes distinguish case even when the history table's collation
+        // does not. Encode the path bytes in a single case.
+        let mut qualified = String::with_capacity(2 * base.len() + table.len() + 2);
+        qualified.push(':');
+        for byte in base.bytes() {
+            write!(qualified, "{byte:02x}").expect("writing to a String");
+        }
+        qualified.push(':');
+        qualified.push_str(&table);
+        qualified
+    }
+}
+
 /// Most entries shown for one record.
 const SHOWN: u64 = 50;
 
@@ -296,6 +316,7 @@ pub(crate) async fn find(
 #[must_use]
 pub struct Change {
     table: String,
+    panel_path: Option<String>,
     id: Id,
     action: String,
     user_pid: String,
@@ -308,11 +329,18 @@ impl Change {
     pub fn new(table: &str, id: impl Into<Id>, action: &str) -> Self {
         Self {
             table: table.to_string(),
+            panel_path: None,
             id: id.into(),
             action: action.to_string(),
             user_pid: String::new(),
             changes: Map::new(),
         }
+    }
+
+    /// Record this change for a panel mounted outside the default `/admin`.
+    pub fn panel_path(mut self, path: &str) -> Self {
+        self.panel_path = Some(path.into());
+        self
     }
 
     /// Who did it: a user's `pid`, or a name for the job that did.
@@ -357,9 +385,19 @@ impl Change {
                 self.action
             )));
         }
+        let path = self
+            .panel_path
+            .as_deref()
+            .unwrap_or(crate::station::DEFAULT_PATH);
+        let base = path.strip_suffix('/').unwrap_or(path);
+        if path.is_empty() || !crate::station::valid_base(base) {
+            return Err(DbErr::Custom(format!(
+                "invalid history panel path {path:?}"
+            )));
+        }
         let repo = crate::repo::SeaRepo::<E, A>(std::marker::PhantomData);
         let event = Event {
-            table: self.table,
+            table: subject(base, self.table),
             id: self.id,
             action: &self.action,
             user_pid: &self.user_pid,

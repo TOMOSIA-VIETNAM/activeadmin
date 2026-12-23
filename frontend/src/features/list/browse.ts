@@ -1,6 +1,7 @@
 // Going through a list's records one by one. The page of the list last seen is
 // remembered, so a record's page knows what comes before and after it.
 import type { Id, List } from '../../api/api';
+import { panelStorageKey } from '../../lib/panelPath.ts';
 
 export type Trail = {
   /** What the list asked the API for, apart from the page. */
@@ -21,16 +22,16 @@ export type Trail = {
 const KEY = 'station.trail.';
 
 export const remember = (resource: string, trail: Trail) =>
-  sessionStorage.setItem(KEY + resource, JSON.stringify(trail));
+  sessionStorage.setItem(panelStorageKey(KEY + resource), JSON.stringify(trail));
 
 export function recall(resource: string): Trail | undefined {
-  const kept = sessionStorage.getItem(KEY + resource);
+  const kept = sessionStorage.getItem(panelStorageKey(KEY + resource));
   return kept ? (JSON.parse(kept) as Trail) : undefined;
 }
 
 export const forgetTrails = () =>
   Object.keys(sessionStorage)
-    .filter((key) => key.startsWith(KEY))
+    .filter((key) => key.startsWith(panelStorageKey(KEY)))
     .forEach((key) => sessionStorage.removeItem(key));
 
 /** Where to go: a record, or the list's page to look on. */

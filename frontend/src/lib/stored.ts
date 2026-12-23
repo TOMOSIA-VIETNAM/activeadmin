@@ -1,3 +1,5 @@
+import { panelStorageKey } from './panelPath.ts';
+
 // What the user chose about how the panel looks, kept in the browser for next
 // time. If the browser won't keep it (private mode, no room), it is only
 // forgotten.
@@ -17,7 +19,7 @@ const browser = (): Place | undefined => {
 
 export function recall(key: string, place: Place | undefined = browser()): string | null {
   try {
-    return place?.getItem(PREFIX + key) ?? null;
+    return place?.getItem(panelStorageKey(PREFIX + key)) ?? null;
   } catch {
     return null;
   }
@@ -25,7 +27,7 @@ export function recall(key: string, place: Place | undefined = browser()): strin
 
 export function remember(key: string, value: string, place: Place | undefined = browser()) {
   try {
-    place?.setItem(PREFIX + key, value);
+    place?.setItem(panelStorageKey(PREFIX + key), value);
   } catch {
     // Not kept; the panel works the same.
   }

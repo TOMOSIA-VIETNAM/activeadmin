@@ -28,6 +28,12 @@ export const inEmbed = () => {
 };
 
 const mountPath = (path = '') => path ? `${panelBase()}/${path}` : panelBase() || '/';
+/** Scope browser state by mount path, preserving the original /admin keys. */
+export function panelStorageKey(key: string) {
+  const base = panelBase();
+  return base === '/admin' ? key : `station_panel:${base}:${key}`;
+}
+
 export const clusterPath = (key: string) => `_clusters/${encodeURIComponent(key)}`;
 
 let clustered = new Map<string, string>();

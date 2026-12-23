@@ -142,7 +142,10 @@ pub(super) async fn show(
         }
         if let Some(readable) = Readable::of(&admin, &state, resource).await {
             tables
-                .entry(readable.resource.repo.table())
+                .entry(history::subject(
+                    state.station.base(),
+                    readable.resource.repo.table(),
+                ))
                 .or_default()
                 .push(readable);
         }

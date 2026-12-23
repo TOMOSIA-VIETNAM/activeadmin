@@ -132,7 +132,11 @@ impl FromRequestParts<StationState> for Signed {
                     .as_deref()
                     .filter(|key| !key.trim().is_empty())
                     .ok_or(Error::Unauthorized)?;
-                Some(crate::impersonate::valid(key, token).ok_or(Error::Unauthorized)?)
+                Some(
+                    crate::impersonate::valid(key, token)
+                        .filter(|credential| credential.panel == state.station.base())
+                        .ok_or(Error::Unauthorized)?,
+                )
             }
             _ => None,
         };

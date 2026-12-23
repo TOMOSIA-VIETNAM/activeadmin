@@ -450,11 +450,36 @@ impl Station {
         context: Context,
     ) -> crate::kernel::error::Result<Router> {
         let prepared = self.prepare(&context)?;
-        Ok(router.merge(self::router(
+        let base = prepared.station.base().to_string();
+        let conflict = prepared.station.translations[&prepared.station.locales[0]].t(
+            "errors.panel_path_conflict",
+            &[("path", if base.is_empty() { "/" } else { &base })],
+        );
+        let panel = self::router(
             context,
             prepared.station,
             prepared.density,
             prepared.editor_links,
-        )))
+        );
+        // Axum reports duplicate routes by panicking while merging the two
+        // routers. Convert only registration conflicts to a mount error.
+        use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+        match catch_unwind(AssertUnwindSafe(move || router.merge(panel))) {
+            Ok(router) => Ok(router),
+            Err(error) => {
+                let message = error
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| error.downcast_ref::<&str>().copied())
+                    .unwrap_or_default();
+                if message.contains("Overlapping method route")
+                    || message.contains("conflict with previously registered route")
+                {
+                    Err(crate::kernel::error::Error::Message(conflict))
+                } else {
+                    resume_unwind(error)
+                }
+            }
+        }
     }
 }

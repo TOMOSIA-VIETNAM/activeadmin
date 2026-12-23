@@ -205,7 +205,8 @@ pub(super) async fn show(
             .check_record(resource, Action::Read, &subject)
             .await?;
     }
-    let rows = history::of(&**repo, &state.ctx.db, resource.repo.table(), id).await?;
+    let table = history::subject(state.station.base(), resource.repo.table());
+    let rows = history::of(&**repo, &state.ctx.db, table, id).await?;
     let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;
 
     let may_edit = admin.may(&state, resource, Action::Update).await;

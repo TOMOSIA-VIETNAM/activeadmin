@@ -844,6 +844,7 @@ errors:
   sidebar_width: "Độ rộng thanh bên phải từ %{min} đến %{max} pixel."
   back_to_top: "Ngưỡng hiển thị nút lên đầu trang phải lớn hơn 0."
   panel_path: "Đường dẫn panel %{path} không hợp lệ. Hãy dùng đường dẫn nội bộ như /staff/tools."
+  panel_path_conflict: "Đường dẫn panel %{path} trùng với route đã đăng ký"
   session_origin: Yêu cầu này phải đến từ trang quản trị.
   field_action_value: Nút trả về giá trị mà ô này không nhận được.
   link_refused: Không thể gắn liên kết cho bản ghi.

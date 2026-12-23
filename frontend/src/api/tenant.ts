@@ -1,4 +1,4 @@
-import { apiPath } from '../lib/panelPath.ts';
+import { apiPath, panelStorageKey } from '../lib/panelPath.ts';
 const KEY = 'station_tenant';
 
 export type TenantChoice = { key: string; label: string };
@@ -6,7 +6,7 @@ export type TenantChoice = { key: string; label: string };
 let active: string | undefined;
 
 export function bindTenant(tenants: TenantChoice[]) {
-  const preferred = sessionStorage.getItem(KEY);
+  const preferred = sessionStorage.getItem(panelStorageKey(KEY));
   const selected = tenants.find(({ key }) => key === preferred) ?? tenants[0];
   active = selected?.key;
   if (active) rememberTenant(active);
@@ -14,11 +14,11 @@ export function bindTenant(tenants: TenantChoice[]) {
 }
 
 export function rememberTenant(key: string) {
-  sessionStorage.setItem(KEY, key);
+  sessionStorage.setItem(panelStorageKey(KEY), key);
 }
 
 export function clearTenant() {
-  sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(panelStorageKey(KEY));
   active = undefined;
 }
 

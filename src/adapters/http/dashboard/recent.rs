@@ -23,7 +23,10 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
             let rows = resource.live(&admin.rows(state, &resource).await);
             if !matches!(rows, Rows::None) {
                 resources
-                    .entry(resource.repo.table())
+                    .entry(history::subject(
+                        state.station.base(),
+                        resource.repo.table(),
+                    ))
                     .or_default()
                     .push((resource, rows));
             }

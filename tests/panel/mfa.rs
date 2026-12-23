@@ -166,6 +166,41 @@ async fn turn_on(panel: &Panel, who: &mut SignIn) -> (String, Vec<String>) {
 }
 
 #[tokio::test]
+async fn two_step_proof_is_specific_to_the_panel() {
+    let mut panel = panel(true).await;
+    panel.router = Station::new("Seller")
+        .path("/seller")
+        .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
+        .require_mfa()
+        .authorize(|_, _| async { true })
+        .mount(panel.router, &panel.ctx)
+        .unwrap();
+    let mut user = SignIn::of("admin", 3600);
+    let (_, recovery) = turn_on(&panel, &mut user).await;
+    assert_eq!(panel.call(&user, "GET", META, None).await.0, StatusCode::OK);
+    let (status, reject) = panel.call(&user, "GET", "/seller/api/meta", None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{reject}");
+    let (status, proof) = panel
+        .call(
+            &user,
+            "POST",
+            "/seller/api/mfa/verify",
+            Some(json!({"code": recovery[0]})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{proof}");
+    user.proof = Some(proof["token"].as_str().unwrap().to_string());
+    assert_eq!(
+        panel.call(&user, "GET", "/seller/api/meta", None).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        panel.call(&user, "GET", META, None).await.0,
+        StatusCode::FORBIDDEN
+    );
+}
+
+#[tokio::test]
 async fn it_is_off_until_a_user_turns_it_on_and_then_asks_for_a_code_each_sign_in() {
     let panel = panel(false).await;
     let mut ann = SignIn::of("ann", 3600);

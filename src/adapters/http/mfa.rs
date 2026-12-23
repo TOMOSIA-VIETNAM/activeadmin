@@ -1,5 +1,7 @@
 //! The second step of signing in.
 
+use std::borrow::Cow;
+
 use axum::{http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -19,6 +21,17 @@ use crate::{
 /// What the app's JWT secret signs the proof with.
 fn key(state: &StationState) -> String {
     state.station.signing_key.clone().unwrap_or_default()
+}
+
+/// Keep each panel's proof tied to its own sign-in while accepting existing
+/// proof for the default panel.
+fn panel_session<'a>(state: &StationState, session: &'a str) -> Cow<'a, str> {
+    let base = state.station.base();
+    if base == crate::station::DEFAULT_PATH {
+        Cow::Borrowed(session)
+    } else {
+        Cow::Owned(format!("{base}:{session}"))
+    }
 }
 
 /// The user's row in the table, if they have one.
@@ -62,7 +75,7 @@ pub(super) async fn gate(
         return Ok(());
     }
     if is_on(&row(state, pid).await?) {
-        if mfa::valid(&key(state), pid, session, token) {
+        if mfa::valid(&key(state), pid, &panel_session(state, session), token) {
             Ok(())
         } else {
             Err(Error::Mfa("verify"))
@@ -227,7 +240,11 @@ pub(super) async fn enable(
         map(json!({ "enabled": true, "recovery_codes": hashes })),
     )
     .await?;
-    let token = mfa::issue(&key(&state), &signed.pid, &signed.session);
+    let token = mfa::issue(
+        &key(&state),
+        &signed.pid,
+        &panel_session(&state, &signed.session),
+    );
     Ok(Json(json!({ "recovery_codes": codes, "token": token })))
 }
 
@@ -249,7 +266,11 @@ pub(super) async fn verify(
         return Err(wrong(&signed.lang));
     }
     state.attempts.passed(&signed.pid);
-    let token = mfa::issue(&key(&state), &signed.pid, &signed.session);
+    let token = mfa::issue(
+        &key(&state),
+        &signed.pid,
+        &panel_session(&state, &signed.session),
+    );
     Ok(Json(json!({ "token": token })))
 }
 

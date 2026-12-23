@@ -59,7 +59,8 @@ impl Actor<'_> {
             .ok_or(Failure::NotFound)?;
         self.check_record(&resource, Action::Read, &row).await?;
         self.check_record(&resource, Action::Update, &row).await?;
-        let event = history::find(&**repo, db, resource.repo.table(), key, event)
+        let table = history::subject(self.station.base(), resource.repo.table());
+        let event = history::find(&**repo, db, table, key, event)
             .await?
             .ok_or(Failure::NotFound)?;
         let action = event["action"].as_str().unwrap_or_default();

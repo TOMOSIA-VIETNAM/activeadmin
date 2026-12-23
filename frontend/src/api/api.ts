@@ -3,7 +3,10 @@ import type { Job } from '../lib/jobProgress';
 import type { Display } from '../lib/display';
 import { chosenLocale, t } from '../lib/i18n';
 import type { HotkeyConfig } from '../lib/hotkeys';
-import { clearTenant, tenantApi } from './tenant';
+import { tenantApi } from './tenant';
+import { hostSession, session } from './session';
+
+export { session } from './session';
 
 export type Step = { at: number; label: string };
 /** A slider's ends and how far it moves at a time. */
@@ -509,45 +512,6 @@ export type List = {
   /** Rows per tab, by scope; "All" is under ''. */
   scope_counts?: Record<string, number>;
   cards?: Card[];
-};
-
-const TOKEN = 'station_token';
-const PROOF = 'station_mfa';
-const ORIGINAL = 'station_impersonator_token';
-const ORIGINAL_PROOF = 'station_impersonator_mfa';
-let hostSession = false;
-export const session = {
-  useHost: () => { hostSession = true; },
-  get: () => localStorage.getItem(TOKEN),
-  set: (token: string) => localStorage.setItem(TOKEN, token),
-  /** What the server gave for the second step of this sign-in. */
-  proof: () => localStorage.getItem(PROOF),
-  setProof: (proof: string) => localStorage.setItem(PROOF, proof),
-  beginImpersonation: (token: string) => {
-    const current = localStorage.getItem(TOKEN);
-    if (current) localStorage.setItem(ORIGINAL, current);
-    const proof = localStorage.getItem(PROOF);
-    if (proof) localStorage.setItem(ORIGINAL_PROOF, proof);
-    localStorage.removeItem(PROOF);
-    localStorage.setItem(TOKEN, token);
-  },
-  endImpersonation: () => {
-    const original = localStorage.getItem(ORIGINAL);
-    const proof = localStorage.getItem(ORIGINAL_PROOF);
-    localStorage.removeItem(ORIGINAL);
-    localStorage.removeItem(ORIGINAL_PROOF);
-    if (original) localStorage.setItem(TOKEN, original);
-    else localStorage.removeItem(TOKEN);
-    if (proof) localStorage.setItem(PROOF, proof);
-    else localStorage.removeItem(PROOF);
-  },
-  clear: () => {
-    localStorage.removeItem(TOKEN);
-    localStorage.removeItem(PROOF);
-    localStorage.removeItem(ORIGINAL);
-    localStorage.removeItem(ORIGINAL_PROOF);
-    clearTenant();
-  },
 };
 
 export class ApiError extends Error {

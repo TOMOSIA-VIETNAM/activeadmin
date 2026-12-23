@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { panelStorageKey } from './panelPath.ts';
 
 export type Scheme = 'auto' | 'light' | 'dark';
 
@@ -19,7 +20,7 @@ export function setAppearance(config?: Appearance) {
   appearance = config;
   let chosen = config.scheme;
   try {
-    const stored = localStorage.getItem(KEY);
+    const stored = localStorage.getItem(panelStorageKey(KEY));
     if (!config.locked && (stored === 'light' || stored === 'dark' || stored === 'auto')) chosen = stored;
   } catch {
     // The configured scheme works without storage.
@@ -33,7 +34,7 @@ export function chooseScheme(scheme: Scheme) {
   if (appearance.locked) return;
   document.documentElement.dataset.theme = scheme;
   try {
-    localStorage.setItem(KEY, scheme);
+    localStorage.setItem(panelStorageKey(KEY), scheme);
   } catch {
     // Keep the selection for this document when storage is blocked.
   }

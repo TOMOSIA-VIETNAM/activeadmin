@@ -5,13 +5,16 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../../public/static/theme.js', import.meta.url), 'utf8');
 
-function start(saved: string | null, locked = false, inaccessible = false) {
-  const dataset = { theme: 'auto' };
+function start(saved: string | null, locked = false, inaccessible = false, stationPath?: string, scriptPath?: string) {
+  const dataset = { theme: 'auto', stationPath };
   runInNewContext(script, {
-    document: { documentElement: { dataset, hasAttribute: () => locked } },
+    document: { documentElement: { dataset, hasAttribute: () => locked }, currentScript: scriptPath ? { src: scriptPath } : undefined },
+    URL,
     localStorage: {
-      getItem: () => {
+      getItem: (key: string) => {
         if (inaccessible) throw new Error('Storage blocked');
+        const wanted = (stationPath === '/seller' || scriptPath?.includes('/seller/')) ? 'station_panel:/seller:station_theme' : 'station_theme';
+        assert.equal(key, wanted);
         return saved;
       },
     },
@@ -29,4 +32,9 @@ test('the head script keeps the default when the scheme is locked or storage is 
   assert.equal(start('unknown'), 'auto');
   assert.equal(start(null), 'auto');
   assert.equal(start('dark', false, true), 'auto');
+});
+
+test('the head script uses the current panel’s saved scheme', () => {
+  assert.equal(start('dark', false, false, '/seller'), 'dark');
+  assert.equal(start('dark', false, false, undefined, 'http://localhost:3000/seller/static/theme.js'), 'dark');
 });
