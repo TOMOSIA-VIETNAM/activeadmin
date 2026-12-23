@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
@@ -50,7 +50,7 @@ async fn location_saves_pairs_atomically_and_reads_text_in_csv_and_history() {
         ctx.db.execute(&table).await.unwrap();
     }
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(places())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -158,7 +158,7 @@ async fn invalid_location_declarations_fail_at_mount() {
     ] {
         let resource =
             Resource::new::<places::Entity, places::ActiveModel>("places", "Places").field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

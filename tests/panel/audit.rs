@@ -1,6 +1,6 @@
 //! The audit log, and taking back an edit from it.
 
-use activeadmin::{Action, Change, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Change, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -12,7 +12,7 @@ use crate::support::{
 
 const LOG: &str = "/admin/api/history";
 
-async fn app(resource: Resource, configure: impl FnOnce(Station) -> Station) -> App {
+async fn app(resource: Resource, configure: impl FnOnce(ActiveAdmin) -> ActiveAdmin) -> App {
     let ctx = context().await;
     for table in [
         Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity),
@@ -20,18 +20,18 @@ async fn app(resource: Resource, configure: impl FnOnce(Station) -> Station) -> 
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .authorize(|_, _| async { true });
     App {
-        router: configure(station).mount(Router::new(), &ctx).unwrap(),
+        router: configure(active_admin).mount(Router::new(), &ctx).unwrap(),
     }
 }
 
-fn open(station: Station) -> Station {
-    station.audit_log(|_, _| async { true })
+fn open(active_admin: ActiveAdmin) -> ActiveAdmin {
+    active_admin.audit_log(|_, _| async { true })
 }
 
 async fn log(app: &App, query: &str) -> Value {
@@ -61,12 +61,12 @@ async fn edited(app: &App) -> (String, String) {
 
 #[tokio::test]
 async fn is_closed_until_the_app_opens_it() {
-    let closed = app(products_resource(), |station| station).await;
+    let closed = app(products_resource(), |active_admin| active_admin).await;
     assert_eq!(closed.get(LOG).await.0, StatusCode::NOT_FOUND);
     assert_eq!(closed.get("/admin/api/meta").await.1["audit_log"], false);
 
-    let some = app(products_resource(), |station| {
-        station.audit_log(|_, pid| async move { pid == "admin" })
+    let some = app(products_resource(), |active_admin| {
+        active_admin.audit_log(|_, pid| async move { pid == "admin" })
     })
     .await;
     assert_eq!(some.get(LOG).await.0, StatusCode::OK);
@@ -150,12 +150,12 @@ async fn a_record_rule_hides_the_events_of_records_it_refuses_and_of_deleted_one
 #[tokio::test]
 async fn what_a_deleted_record_held_is_kept_only_when_asked_for() {
     for keep in [false, true] {
-        let app = app(products_resource(), |station| {
-            let station = open(station);
+        let app = app(products_resource(), |active_admin| {
+            let active_admin = open(active_admin);
             if keep {
-                station.keep_deleted_values()
+                active_admin.keep_deleted_values()
             } else {
-                station
+                active_admin
             }
         })
         .await;
@@ -180,7 +180,10 @@ async fn a_deleted_password_is_not_kept() {
         .field(Field::password("attachment", |plain| {
             Ok(format!("hashed {plain}"))
         }));
-    let app = app(resource, |station| open(station).keep_deleted_values()).await;
+    let app = app(resource, |active_admin| {
+        open(active_admin).keep_deleted_values()
+    })
+    .await;
     let (_, row) = app
         .post(DOCUMENTS, json!({ "name": "A", "attachment": "first" }))
         .await;
@@ -278,7 +281,7 @@ async fn an_app_records_what_it_changed_itself() {
         .await
         .unwrap();
     let router = open(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(products_resource())
             .resource(categories_resource())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -306,14 +309,14 @@ async fn an_app_records_what_it_changed_itself() {
 #[tokio::test]
 async fn needs_a_history_at_mount() {
     let ctx = context().await;
-    for (station, reason) in [
-        (open(Station::new("Test")), "audit_log"),
+    for (active_admin, reason) in [
+        (open(ActiveAdmin::new("Test")), "audit_log"),
         (
-            Station::new("Test").keep_deleted_values(),
+            ActiveAdmin::new("Test").keep_deleted_values(),
             "keep_deleted_values",
         ),
     ] {
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"

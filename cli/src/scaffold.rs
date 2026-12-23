@@ -2,7 +2,10 @@
 
 use std::{collections::HashMap, fs::OpenOptions, io::Write};
 
-use crate::{project::Project, resource::humanize};
+use crate::{
+    project::{named_as_in, Project},
+    resource::humanize,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -79,23 +82,23 @@ pub fn card() -> Card {{
 "#
             ),
             Self::Dashboard => format!(
-                r#"use activeadmin::{{Card, Station}};
+                r#"use activeadmin::{{ActiveAdmin, Card}};
 
-pub fn register(station: Station) -> Station {{
-    station.card(Card::value("{key}_overview", "{label}", |_ctx| async {{
-        // Load the metric with _ctx.db, then add more cards to the station.
+pub fn register(active_admin: ActiveAdmin) -> ActiveAdmin {{
+    active_admin.card(Card::value("{key}_overview", "{label}", |_ctx| async {{
+        // Load the metric with _ctx.db, then add more cards to the panel.
         Ok(0)
     }}))
 }}
 "#
             ),
             Self::Page => format!(
-                r##"use activeadmin::{{Page, Station}};
+                r##"use activeadmin::{{ActiveAdmin, Page}};
 
-pub fn register(station: Station) -> Station {{
-    station
+pub fn register(active_admin: ActiveAdmin) -> ActiveAdmin {{
+    active_admin
         .page(Page::new("{key}", "{label}"))
-        .script(r#"station.page('{key}', {{
+        .script(r#"activeadmin.page('{key}', {{
     render(element, data) {{
         // Render the data returned by Page::load.
         element.textContent = data == null ? '' : JSON.stringify(data);
@@ -113,7 +116,7 @@ pub fn register(station: Station) -> Station {{
             Self::Filter => format!(".filter(super::{module}::filter())"),
             Self::Card => format!(".card({module}::card())"),
             Self::Scope => format!("super::{module}::register(resource)"),
-            Self::Dashboard | Self::Page => format!("{module}::register(station)"),
+            Self::Dashboard | Self::Page => format!("{module}::register(active_admin)"),
         }
     }
 }
@@ -154,7 +157,7 @@ impl Words {
 }
 
 fn current_messages() -> HashMap<String, String> {
-    let locale = std::env::var("STATION_LOCALE")
+    let locale = crate::api::setting("LOCALE")
         .or_else(|_| std::env::var("LANG"))
         .unwrap_or_default();
     messages(&locale)
@@ -192,6 +195,7 @@ fn generate(
     if !project.has("src/admin/mod.rs") {
         return Err(words["install_first"].clone());
     }
+    let admin = project.read("src/admin/mod.rs")?;
     if let Some(resource) = resource {
         let file = format!("src/admin/{resource}.rs");
         if !project.root.join(&file).is_file() {
@@ -214,7 +218,7 @@ fn generate(
                 format!("{path}: {error}")
             }
         })?;
-    if let Err(error) = file.write_all(kind.code(name).as_bytes()) {
+    if let Err(error) = file.write_all(named_as_in(&admin, &kind.code(name)).as_bytes()) {
         drop(file);
         let _ = std::fs::remove_file(project.root.join(&path));
         return Err(format!("{path}: {error}"));
@@ -229,11 +233,14 @@ fn generate(
     );
     let instruction = match kind {
         Kind::Scope => "register_resource",
-        Kind::Dashboard | Kind::Page => "register_station",
+        Kind::Dashboard | Kind::Page => "register_active_admin",
         _ => "register_builder",
     };
-    println!("{}", words[instruction].replace("%{file}", &target));
-    println!("  {}", kind.registration(&module));
+    let instruction = words[instruction]
+        .replace("%{file}", &target)
+        .replace("%{variable}", &named_as_in(&admin, "active_admin"));
+    println!("{instruction}");
+    println!("  {}", named_as_in(&admin, &kind.registration(&module)));
     Ok(())
 }
 
@@ -263,7 +270,8 @@ mod tests {
 
     #[test]
     fn generator_checks_inputs_and_preserves_existing_files() {
-        let root = std::env::temp_dir().join(format!("station-scaffold-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("activeadmin-scaffold-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let project = Project { root: root.clone() };
         let words = messages("en");
@@ -285,6 +293,15 @@ mod tests {
         )
         .unwrap_err()
         .contains("missing.rs"));
+        generate(&project, "page", &["reports"], &words).unwrap();
+        let page = fs::read_to_string(root.join("src/admin/page_reports.rs")).unwrap();
+        assert!(page.contains("-> ActiveAdmin") && page.contains("activeadmin.page("));
+        fs::write(root.join("src/admin/mod.rs"), "fn station() -> Station {}").unwrap();
+        generate(&project, "page", &["sales"], &words).unwrap();
+        let page = fs::read_to_string(root.join("src/admin/page_sales.rs")).unwrap();
+        assert!(page.contains("-> Station") && page.contains("station.page("));
+        assert!(!page.contains("ActiveAdmin"), "{page}");
+        fs::write(root.join("src/admin/mod.rs"), "// Keep this").unwrap();
         fs::write(root.join("src/admin/products.rs"), "// products").unwrap();
         generate(
             &project,

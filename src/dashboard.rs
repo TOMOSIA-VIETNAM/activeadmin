@@ -13,11 +13,11 @@ pub use controls::DashboardControls;
 
 /// A dashboard of its own: a route, a menu entry and the cards on it.
 ///
-/// The cards added with [`Station::card`](crate::Station::card) stay on the
+/// The cards added with [`ActiveAdmin::card`](crate::ActiveAdmin::card) stay on the
 /// front page. This is another page.
 ///
 /// ```ignore
-/// Station::new("Shop").dashboard(
+/// ActiveAdmin::new("Shop").dashboard(
 ///     Dashboard::new("sales", "Sales")
 ///         .description("What sold this week.")
 ///         .card(Card::value("orders", "Orders", |_| async { Ok(12) })),

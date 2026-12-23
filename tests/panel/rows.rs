@@ -1,6 +1,6 @@
 //! Row rules: each user reaches only some rows.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -245,7 +245,7 @@ async fn a_file_on_a_row_out_of_reach_cannot_be_downloaded() {
                 activeadmin::Rows::None
             }
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

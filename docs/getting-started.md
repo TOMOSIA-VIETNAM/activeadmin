@@ -67,7 +67,7 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 
 ```rust
 async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-    Station::new("My App")
+    ActiveAdmin::new("My App")
         .resource(products::resource())
         .authorize(is_admin) // async fn(Context, user_pid: String) -> bool
         .mount(router, ctx)
@@ -79,9 +79,9 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 
 ## What callbacks receive
 
-Every callback you give Station (`authorize`, `user_name`, actions, hooks, card
-loaders) receives a `activeadmin::Context`, not Loco's `AppContext`. It carries what
-the panel itself needs:
+Every callback you give ActiveAdmin (`authorize`, `user_name`, actions, hooks,
+card loaders) receives an `activeadmin::Context`, not Loco's `AppContext`. It
+carries what the panel itself needs:
 
 - `ctx.db`: the app's database connection.
 - `ctx.storage`: the app's file storage (`upload`, `download`, `delete`, `list`).
@@ -98,14 +98,14 @@ async fn welcome(ctx: Context, user_pid: String) -> bool {
 }
 ```
 
-`Station::mount` and `Tenant::new` still take the `AppContext` you already
+`ActiveAdmin::mount` and `Tenant::new` still take the `AppContext` you already
 have, and a closure whose argument types are left to be inferred
 (`|ctx, pid| async move { ... }`) needs no change.
 
 ### Share data within a request
 
-Use `Station::context` for an async computation that always returns a value
-or `Station::try_context` for a lookup that can fail. For example, load the
+Use `ActiveAdmin::context` for an async computation that always returns a value
+or `ActiveAdmin::try_context` for a lookup that can fail. For example, load the
 viewer's permissions once and use them in both the panel and resource rules:
 
 ```rust,ignore
@@ -114,7 +114,7 @@ struct Viewer {
     can_read_products: bool,
 }
 
-let panel = Station::new("Shop")
+let panel = ActiveAdmin::new("Shop")
     .try_context(|identity, pid| async move {
         lookup_viewer(&identity.db, &pid).await.map_err(|error| error.to_string())
     })
@@ -139,12 +139,12 @@ selected tenant, locale, HTTP method and path. Context clones share the same
 value. A queued action carries the snapshot from the request that queued it.
 
 Unauthenticated assets and the locale catalog skip the builder. A failed
-lookup returns a localized 503 response. Configure one builder per station.
+lookup returns a localized 503 response. Configure one builder per panel.
 
 ## Mount without Loco
 
-`Station::mount` is the Loco entry point: it reads the app's JWT to sign users
-in. An app on plain axum leaves Loco out of the build, builds a
+`ActiveAdmin::mount` is the Loco entry point: it reads the app's JWT to sign
+users in. An app on plain axum leaves Loco out of the build, builds a
 `activeadmin::Context` itself and uses `mount_with`:
 
 ```toml
@@ -153,7 +153,7 @@ activeadmin = { version = "0.1", default-features = false }
 
 ```rust
 let ctx = Context::new(db, storage, Environment::Production, ());
-let router = Station::new("My App")
+let router = ActiveAdmin::new("My App")
     .resource(products::resource())
     .authenticate(session_user) // async fn(Context, HeaderMap) -> Option<Identity>
     .auth_paths("/sign-in", "/sign-out")
@@ -162,21 +162,22 @@ let router = Station::new("My App")
     .mount_with(router, ctx)?;
 ```
 
-- `storage` is a `activeadmin::Storage` over your own `StorageDriver` (`upload`,
+- `storage` is an `activeadmin::Storage` over your own `StorageDriver` (`upload`,
   `download`, `delete`, `list`).
 - The last argument of `Context::new` is whatever state of your app callbacks
   should be able to reach with `ctx.host::<T>()`; `()` if there is none.
-- The `loco` feature (on by default) is what brings `loco-rs`, `Station::mount`
-  and the `testing` helpers; turn it off and none of them is built.
+- The `loco` feature (on by default) is what brings `loco-rs`,
+  `ActiveAdmin::mount` and the `testing` helpers; turn it off and none of them
+  is built.
 - `mount_with` fails when nothing signs users in, so `authenticate` and
-  `auth_paths` are not optional here. The error is a `activeadmin::Error`.
+  `auth_paths` are not optional here. The error is an `activeadmin::Error`.
 
 ## Mount at a custom path
 
 Set the path before calling `mount` in `Hooks::after_routes`:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .path("/staff/backoffice")
     .resource(products::resource())
     .authorize(is_admin)
@@ -196,21 +197,21 @@ that owns the root path can use `/`. The mount step rejects invalid paths such
 as URLs with a host, query or fragment, or route parameters.
 
 When running the frontend development server separately, set its matching path
-with `STATION_PATH=/staff/backoffice npm run dev` in `frontend/`.
+with `ACTIVEADMIN_PATH=/staff/backoffice npm run dev` in `frontend/`.
 
 ## Mount several panels
 
-Mount each Station on the router returned by the previous mount:
+Mount each panel on the router returned by the previous mount:
 
 ```rust,ignore
 async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-    let router = Station::new("Admin")
+    let router = ActiveAdmin::new("Admin")
         .path("/admin")
         .resource(products::resource())
         .authorize(is_admin)
         .mount(router, ctx)?;
 
-    Station::new("Seller")
+    ActiveAdmin::new("Seller")
         .path("/seller")
         .locale("vi")
         .resource(orders::resource())
@@ -237,15 +238,15 @@ table, determine each row's panel before migrating it.
 
 ## Use the app's own sign-in
 
-Station uses the Loco JWT login by default. When your app already uses
+ActiveAdmin uses the Loco JWT login by default. When your app already uses
 cookie sessions or an OAuth/OIDC provider, configure the panel with the app's
 identity lookup and sign-in and sign-out routes.
 
 ```rust,ignore
 use axum_extra::extract::cookie::CookieJar;
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 
-let panel = Station::new("Shop")
+let panel = ActiveAdmin::new("Shop")
     .authenticate(|app, headers| async move {
         let cookies = CookieJar::from_headers(&headers);
         let token = cookies.get("shop_session")?.value();
@@ -270,19 +271,19 @@ page may initiate an SSO redirect and return to `/admin` after it establishes
 the app session. Sign-out sends a same-origin POST to the configured path.
 Handle it by revoking the session, clearing its cookie, and returning a
 successful response such as `204 No Content`. The panel sends the
-`X-Station-Request: 1` header on sign-out and authenticated writes.
+`X-ActiveAdmin-Request: 1` header on sign-out and authenticated writes.
 The same header is required on writes when a Loco app keeps its JWT in a cookie
 (`auth.jwt.location`). A client that sends the token in `Authorization` doesn't
 need it. Apply your app's CSRF checks to its sign-out endpoint. Keep credentialed CORS
 for the panel and the sign-out route restricted to the panel's origin. When
 the browser sends Fetch Metadata, the panel checks the request site as well.
 
-With Station MFA enabled, return
+With ActiveAdmin MFA enabled, return
 `Some(activeadmin::Identity::session(session.user_pid, session.id))`
 instead of the PID alone. Use an identifier from the verified session that
 changes at every new sign-in. The panel uses it to bind MFA proof to that
 session. Its proof signing uses the Loco JWT secret from the mount context,
-unless you set `Station::signing_key`. Set a strong secret either way, even
+unless you set `ActiveAdmin::signing_key`. Set a strong secret either way, even
 when the app uses cookies for sign-in.
 
 Mount requires both local auth paths when a custom authenticator is declared,

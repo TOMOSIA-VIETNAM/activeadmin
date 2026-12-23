@@ -1,6 +1,6 @@
 //! Amounts of money.
 
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -45,7 +45,7 @@ async fn app(total: Field) -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(orders::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(orders_resource(total))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -116,14 +116,14 @@ async fn money_that_cannot_work_is_refused_at_boot() {
         (Field::money("name").currency("USD"), "integer column"),
         (Field::number("total").currency("USD"), "only `money`"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(orders_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
         assert!(error.to_string().contains(wrong), "{error}");
     }
     let bulk = orders_resource(total().currency_in("currency")).bulk_editable(&["total"]);
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(bulk)
         .mount(Router::new(), &ctx)
         .expect_err("mounted");
@@ -141,13 +141,13 @@ async fn an_actions_amount_is_set_up_like_a_records() {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(orders::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let station = |resource| {
-        Station::new("Test")
+    let active_admin = |resource| {
+        ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
     };
     let amount = || Field::money("amount").currency_in("currency");
-    let router = station(refund([amount(), currencies()]))
+    let router = active_admin(refund([amount(), currencies()]))
         .mount(Router::new(), &ctx)
         .unwrap();
     let meta = App { router }.get("/admin/api/meta").await.1;
@@ -158,7 +158,7 @@ async fn an_actions_amount_is_set_up_like_a_records() {
         "{meta}"
     );
 
-    let error = station(refund([amount(), Field::text("currency")]))
+    let error = active_admin(refund([amount(), Field::text("currency")]))
         .mount(Router::new(), &ctx)
         .expect_err("mounted");
     assert!(error.to_string().contains("`select`"), "{error}");

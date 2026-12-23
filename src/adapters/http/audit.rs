@@ -12,7 +12,7 @@ use super::{
     error::Error,
     history::{action_label, conceal_changes, event_id, event_json, hide_unseen_links, readable},
 };
-use crate::adapters::http::{request_context::RequestState, StationState};
+use crate::adapters::http::{request_context::RequestState, AppState};
 use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
 
 const SHOWN: usize = 25;
@@ -41,11 +41,7 @@ pub(super) struct Readable {
 impl Readable {
     /// `resource` as the viewer may read it, unless they may not at all or no
     /// record of it is within their reach.
-    pub(super) async fn of(
-        admin: &Admin,
-        state: &StationState,
-        resource: &Resource,
-    ) -> Option<Self> {
+    pub(super) async fn of(admin: &Admin, state: &AppState, resource: &Resource) -> Option<Self> {
         if !admin.may(state, resource, Action::Read).await {
             return None;
         }
@@ -64,7 +60,7 @@ impl Readable {
 /// `candidates` that lets them, and whether it is still there.
 pub(super) async fn visible_records<'r>(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     candidates: &'r [Readable],
     mut ids: Vec<Id>,
 ) -> Result<HashMap<Id, (&'r Readable, bool)>, Error> {
@@ -126,8 +122,12 @@ pub(super) async fn show(
     RequestState(state): RequestState,
     Query(asking): Query<Asking>,
 ) -> Result<Json<Value>, Error> {
-    let repo = state.station.history.as_ref().ok_or(Error::NotFound)?;
-    if !state.station.shows_audit_log(&state.ctx, &admin.pid).await {
+    let repo = state.active_admin.history.as_ref().ok_or(Error::NotFound)?;
+    if !state
+        .active_admin
+        .shows_audit_log(&state.ctx, &admin.pid)
+        .await
+    {
         return Err(Error::NotFound);
     }
     let db = &state.ctx.db;
@@ -135,7 +135,7 @@ pub(super) async fn show(
     let mut offered = Vec::new();
     // History names a table, which several resources may show.
     let mut tables: HashMap<String, Vec<Readable>> = HashMap::new();
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         if !admin.may(&state, resource, Action::Read).await {
             continue;
         }
@@ -149,7 +149,7 @@ pub(super) async fn show(
         if let Some(readable) = Readable::of(&admin, &state, resource).await {
             tables
                 .entry(history::subject(
-                    state.station.base(),
+                    state.active_admin.base(),
                     readable.resource.repo.table(),
                 ))
                 .or_default()
@@ -190,7 +190,8 @@ pub(super) async fn show(
                 found.insert((table.to_string(), id), seen);
             }
         }
-        let names = history::names(&state.ctx, state.station.user_name.as_ref(), &events).await;
+        let names =
+            history::names(&state.ctx, state.active_admin.user_name.as_ref(), &events).await;
         for event in &events {
             let event_id = event["id"].as_i64().unwrap_or_default();
             asked.before = Some(event_id);

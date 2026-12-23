@@ -1,7 +1,7 @@
 //! Filling the form for a new record from a link. The interface does the
 //! filling, so here it's which fields a link may fill.
 
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::Router;
 use serde_json::{json, Value};
 
@@ -39,7 +39,7 @@ async fn offers_nothing_to_those_who_may_not_create() {
 async fn leaves_out_links_to_what_the_user_may_not_read() {
     let ctx = context().await;
     let categories = categories_resource().authorize(|_, pid, _| async move { pid == "admin" });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().prefillable(&["name", "category_id"]))
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -58,7 +58,7 @@ async fn refuses_what_a_link_must_not_or_cannot_fill() {
     let ctx = context().await;
     let refused = |field: Field, key: &str| {
         let resource = product().field(field).prefillable(&[key]);
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

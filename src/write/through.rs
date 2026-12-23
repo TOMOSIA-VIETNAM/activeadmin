@@ -40,7 +40,7 @@ impl Actor<'_> {
             .find(|f| f.key == through.key)?
             .target
             .as_ref()?;
-        relations::find(&self.station.resources, &target.resource)
+        relations::find(&self.active_admin.resources, &target.resource)
     }
 
     /// `resource` without the `through` fields this user may not have: those of
@@ -91,7 +91,7 @@ impl Actor<'_> {
 
     async fn display_target(&self, field: &Field) -> Option<&Resource> {
         let target = field.target.as_ref()?;
-        let linked = relations::find(&self.station.resources, &target.resource)?;
+        let linked = relations::find(&self.active_admin.resources, &target.resource)?;
         if !self.may(linked, Action::Read).await {
             return None;
         }

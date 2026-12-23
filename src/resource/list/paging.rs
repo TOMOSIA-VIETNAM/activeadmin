@@ -21,7 +21,7 @@ pub enum Pagination {
     /// [`search_ids`](Resource::search_ids), in order of relevance, is paged
     /// as [`Countless`](Pagination::Countless). Not with `count_scopes`,
     /// `reorderable` or a custom source. Needs a
-    /// [`Station::signing_key`](crate::Station::signing_key) outside a Loco
+    /// [`ActiveAdmin::signing_key`](crate::ActiveAdmin::signing_key) outside a Loco
     /// app.
     Cursor,
 }
@@ -29,7 +29,7 @@ pub enum Pagination {
 /// Rows on a page unless the resource says otherwise.
 pub(crate) const PER_PAGE: u64 = 20;
 /// Sizes a user can switch between, besides the resource's own, unless the
-/// station says otherwise.
+/// panel says otherwise.
 pub(crate) const PAGE_SIZES: [u64; 3] = [PER_PAGE, 50, 100];
 /// Most columns a list is sorted by at once.
 pub(crate) const MAX_SORT: usize = 3;
@@ -80,8 +80,8 @@ impl Resource {
     }
 
     /// Rows on a page of the list, from 1 to 100. Otherwise it's the
-    /// station's [`per_page`](crate::Station::per_page), or 20. Users can still
-    /// switch to the [`per_page_steps`](crate::Station::per_page_steps).
+    /// panel's [`per_page`](crate::ActiveAdmin::per_page), or 20. Users can still
+    /// switch to the [`per_page_steps`](crate::ActiveAdmin::per_page_steps).
     #[must_use]
     pub fn per_page(mut self, rows: u64) -> Self {
         self.per_page = Some(rows);

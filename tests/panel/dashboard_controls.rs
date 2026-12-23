@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use activeadmin::{Action, Card, CustomAction, Dashboard, DashboardControls, Station};
+use activeadmin::{Action, ActiveAdmin, Card, CustomAction, Dashboard, DashboardControls};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -20,7 +20,7 @@ fn board() -> Dashboard {
     Dashboard::new("sales", "Sales").card(Card::value("orders", "Orders", |_| async { Ok(1) }))
 }
 
-fn station(board: Dashboard) -> Station {
+fn active_admin(board: Dashboard) -> ActiveAdmin {
     let sync = CustomAction::with_context("sync", "Sync", |_| async { Ok("done".to_string()) })
         .standalone()
         .requires(Action::Update);
@@ -32,7 +32,7 @@ fn station(board: Dashboard) -> Station {
         .authorize(|_, pid, action| async move {
             pid == "admin" || (pid == "staff" && action == Action::Read)
         });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .dashboard(board)
@@ -41,7 +41,7 @@ fn station(board: Dashboard) -> Station {
 
 async fn app(board: Dashboard) -> App {
     App {
-        router: station(board)
+        router: active_admin(board)
             .mount(Router::new(), &context().await)
             .unwrap(),
     }
@@ -165,7 +165,7 @@ async fn mount_refuses_controls_that_could_not_work() {
         (|c| c.link("Away", "//example.com"), "site path"),
     ];
     for (build, said) in cases {
-        let error = station(board().controls(build))
+        let error = active_admin(board().controls(build))
             .mount(Router::new(), &ctx)
             .unwrap_err()
             .to_string();
@@ -174,7 +174,7 @@ async fn mount_refuses_controls_that_could_not_work() {
     let unaddressable = Dashboard::new("sales", "Sales")
         .card(Card::value("all orders", "Orders", |_| async { Ok(1) }))
         .controls(|c| c.refresh());
-    let error = station(unaddressable)
+    let error = active_admin(unaddressable)
         .mount(Router::new(), &ctx)
         .unwrap_err()
         .to_string();

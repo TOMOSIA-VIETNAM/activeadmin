@@ -1,4 +1,4 @@
-use activeadmin::{ActionResult, AssocAction, CustomAction, Station};
+use activeadmin::{ActionResult, ActiveAdmin, AssocAction, CustomAction};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -6,7 +6,7 @@ use crate::support::{
     categories_with_products, category, context, products_resource, App, PRODUCTS,
 };
 
-pub fn station() -> Station {
+pub fn active_admin() -> ActiveAdmin {
     let run = CustomAction::with_context("report", "Report", |action| async move {
         Ok(action.parent.map_or_else(
             || "No owner".into(),
@@ -24,7 +24,7 @@ pub fn station() -> Station {
     })
     .in_association("categories", "category_id")
     .follow_up();
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             categories_with_products().authorize_association(|_, pid, action| async move {
@@ -45,7 +45,7 @@ pub fn station() -> Station {
 async fn related_actions_check_parent_access_and_every_selected_membership() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let owner = category(&app, "Owner").await;
     let outside = category(&app, "Outside").await;
@@ -111,7 +111,7 @@ async fn unknown_action_association_fails_at_mount() {
     let ctx = context().await;
     let action = CustomAction::new("report", "Report", |_, _| async { Ok(String::new()) })
         .in_association("categories", "missing");
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(categories_with_products())
         .resource(products_resource().action(action))
         .mount(Router::new(), &ctx)

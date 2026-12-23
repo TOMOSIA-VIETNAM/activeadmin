@@ -3,7 +3,7 @@
 Open pages hear of changes made elsewhere, without reloading:
 
 ```rust
-Station::new("Admin").realtime()
+ActiveAdmin::new("Admin").realtime()
 ```
 
 - A list says **Updates available**, with a **Refresh** button. Rows don't move
@@ -42,7 +42,7 @@ sent:
 ```rust
 use activeadmin::Realtime;
 
-Station::new("Admin").realtime_with(
+ActiveAdmin::new("Admin").realtime_with(
     Realtime::new()
         .recheck_every(Duration::from_secs(10))
         .streams_per_user(8),
@@ -59,7 +59,7 @@ pass through them. Keep a `Realtime` and say so:
 ```rust
 static REALTIME: LazyLock<Realtime> = LazyLock::new(Realtime::new);
 
-Station::new("Admin").realtime_with(REALTIME.clone())
+ActiveAdmin::new("Admin").realtime_with(REALTIME.clone())
 
 // After writing the row:
 REALTIME.changed("orders", order.id);
@@ -107,7 +107,7 @@ server-sent events, signed in like any other request.
   and `X-Accel-Buffering: no` asks nginx not to hold it back. Turn response
   buffering off for this path in other proxies, and give their read timeout
   more than 15 seconds.
-- Open streams would keep a graceful shutdown waiting. `Station::mount`, in a
-  Loco app, ends them when the server is told to stop. With
-  `Station::mount_with`, keep a `Realtime` and call `close` on it from your
+- Open streams would keep a graceful shutdown waiting. `ActiveAdmin::mount`, in
+  a Loco app, ends them when the server is told to stop. With
+  `ActiveAdmin::mount_with`, keep a `Realtime` and call `close` on it from your
   shutdown signal.

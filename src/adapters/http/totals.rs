@@ -5,7 +5,7 @@ use std::{borrow::Cow, collections::HashMap};
 use sea_orm::{sea_query::SimpleExpr, DbErr};
 use serde_json::Value;
 
-use super::{auth::Admin, StationState};
+use super::{auth::Admin, AppState};
 use crate::{
     resource::{relations, Tally},
     Action, Id, Resource, Rows,
@@ -15,7 +15,7 @@ use crate::{
 /// they may not read, or over a column of theirs they may not see.
 pub(super) async fn visible<'a>(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: Cow<'a, Resource>,
 ) -> Cow<'a, Resource> {
     let mut denied = Vec::new();
@@ -36,8 +36,8 @@ pub(super) async fn visible<'a>(
     Cow::Owned(theirs)
 }
 
-async fn may(admin: &Admin, state: &StationState, tally: &Tally) -> bool {
-    let Some(child) = relations::find(&state.station.resources, &tally.resource) else {
+async fn may(admin: &Admin, state: &AppState, tally: &Tally) -> bool {
+    let Some(child) = relations::find(&state.active_admin.resources, &tally.resource) else {
         return false;
     };
     if !admin.may(state, child, Action::Read).await {
@@ -53,10 +53,10 @@ async fn may(admin: &Admin, state: &StationState, tally: &Tally) -> bool {
 /// The records of `tally`'s resource that count for this user.
 async fn counted<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     tally: &Tally,
 ) -> Option<(&'a Resource, Rows)> {
-    let child = relations::find(&state.station.resources, &tally.resource)?;
+    let child = relations::find(&state.active_admin.resources, &tally.resource)?;
     let reach = admin.rows(state, child).await;
     Some((child, child.listed(child.live(&reach))))
 }
@@ -64,7 +64,7 @@ async fn counted<'a>(
 /// Put each row's figures in it.
 pub(super) async fn add(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
@@ -97,7 +97,7 @@ pub(super) async fn add(
 /// What to order by for the figures named in `sort`.
 pub(super) async fn orders(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     sort: &[(String, bool)],
 ) -> Result<Vec<(String, SimpleExpr)>, DbErr> {

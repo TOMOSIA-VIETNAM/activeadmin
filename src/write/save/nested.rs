@@ -330,7 +330,7 @@ impl<'a> Actor<'a> {
                 Written::NotFound | Written::Stale => Err(Failure::Stale),
             };
         }
-        relations::unlink(transaction, &self.station.resources, resource, plan.id).await?;
+        relations::unlink(transaction, &self.active_admin.resources, resource, plan.id).await?;
         if resource
             .repo
             .delete(transaction, plan.id, &plan.reach)

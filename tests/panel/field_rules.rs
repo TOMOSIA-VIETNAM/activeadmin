@@ -1,6 +1,6 @@
 //! Fields hidden or locked for some users.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
@@ -33,7 +33,7 @@ async fn guarded_app() -> App {
             }
             Ok(product)
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -101,7 +101,7 @@ async fn deleting_takes_along_links_the_user_cannot_see() {
         .unwrap();
     let tags =
         tags_field(("product_id", "category_id")).visible_if(|_, pid| async move { pid == "boss" });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().field(tags))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

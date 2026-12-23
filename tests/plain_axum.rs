@@ -1,5 +1,5 @@
 //! The panel in a host that is not on Loco: its own sign-in, its own storage,
-//! a `Context` built by hand and `Station::mount_with`.
+//! a `Context` built by hand and `ActiveAdmin::mount_with`.
 //!
 //! Nothing here names `loco_rs`, so these tests run with the `loco` feature
 //! off (`cargo test --no-default-features`), which the `panel` tests cannot.
@@ -12,7 +12,7 @@ use std::{
 };
 
 use activeadmin::{
-    Action, Context, Environment, Field, Resource, StaffRole, Station, Storage, StorageDriver,
+    Action, ActiveAdmin, Context, Environment, Field, Resource, StaffRole, Storage, StorageDriver,
     StorageError, StorageKind, StoredFile,
 };
 use async_trait::async_trait;
@@ -158,10 +158,10 @@ async fn session_user(_: Context, headers: HeaderMap) -> Option<String> {
 }
 
 /// The panel. `staff` may read but not write.
-fn panel() -> Station {
+fn panel() -> ActiveAdmin {
     let read_only_for_staff =
         |_, pid: String, action: Action| async move { pid == "admin" || action == Action::Read };
-    Station::new("Plain axum")
+    ActiveAdmin::new("Plain axum")
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name").searchable().sortable())
@@ -275,7 +275,7 @@ impl Host {
                     .method(Method::POST)
                     .uri(uri)
                     .header(header::COOKIE, format!("host={user}"))
-                    .header("x-station-request", "1")
+                    .header("x-activeadmin-request", "1")
                     .header(header::CONTENT_TYPE, "application/octet-stream")
                     .body(Body::from(content))
                     .unwrap(),
@@ -303,7 +303,7 @@ impl Host {
             .uri(uri)
             .header(header::CONTENT_TYPE, "application/json")
             .header(header::COOKIE, format!("host={user}"))
-            .header("x-station-request", "1");
+            .header("x-activeadmin-request", "1");
         if body.is_none() {
             request = request.header(header::CONTENT_LENGTH, "0");
         }
@@ -491,7 +491,7 @@ async fn the_status_page_reports_the_environment_and_storage_the_host_gave() {
 #[tokio::test]
 async fn mount_with_leaves_out_what_only_a_loco_app_has() {
     // No bearer reader is installed, so without `authenticate` nobody gets in.
-    let result = Station::new("No sign-in")
+    let result = ActiveAdmin::new("No sign-in")
         .authorize(|_, _| async { true })
         .mount_with(Router::new(), host().await.context);
 

@@ -1,4 +1,4 @@
-use activeadmin::{ExportFormat, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, ExportFormat, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -101,13 +101,13 @@ async fn permissions_can_remove_every_column_from_a_scope() {
     .scope("details", "Details", Condition::all)
     .scope_columns("details", &["description"])
     .exportable();
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(products)
         .resource(support::categories_resource())
         .authorize(|_, _| async { true });
     let app = App {
-        router: station.mount(Router::new(), &context().await).unwrap(),
+        router: active_admin.mount(Router::new(), &context().await).unwrap(),
     };
     let (_, admin) = app.get("/admin/api/meta").await;
     let (_, staff) = app.staff("GET", "/admin/api/meta", None).await;
@@ -152,14 +152,14 @@ async fn mount_refuses_incorrect_scope_columns() {
         ("priced", &["missing"][..], "not an index field"),
         ("priced", &["description"][..], "not an index field"),
     ] {
-        let station = Station::new("Test")
+        let active_admin = ActiveAdmin::new("Test")
             .resource(
                 products_resource()
                     .scope("priced", "Priced", Condition::all)
                     .scope_columns(scope, columns),
             )
             .resource(support::categories_resource());
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"

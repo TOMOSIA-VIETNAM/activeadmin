@@ -55,7 +55,7 @@ impl Field {
     }
 
     /// Keep the label beside the field, in a panel that puts labels above with
-    /// [`Station::stacked_fields`](crate::Station::stacked_fields). The field
+    /// [`ActiveAdmin::stacked_fields`](crate::ActiveAdmin::stacked_fields). The field
     /// needs a whole row, outside the sidebar.
     #[must_use]
     pub fn label_beside(mut self) -> Self {

@@ -82,7 +82,7 @@ impl Resource {
     ///
     /// Saving through the API is refused, too, while someone else holds a live
     /// lock; the one who took it over is the one who can save. It needs
-    /// [`Station::locks`](crate::Station::locks). The time is from ten seconds
+    /// [`ActiveAdmin::locks`](crate::ActiveAdmin::locks). The time is from ten seconds
     /// to a day.
     ///
     /// ```ignore

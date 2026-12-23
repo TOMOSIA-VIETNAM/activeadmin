@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -20,7 +20,7 @@ async fn hidden_input_saves_a_typed_value_and_keeps_it_on_an_unrelated_edit() {
     let changes = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&changes).await.unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -92,7 +92,7 @@ async fn hidden_inputs_require_a_writable_scalar_column_and_valid_default() {
         Field::hidden("category_id").show_on_preview(),
         Field::hidden("category_id").default("bad"),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(result.is_err(), "{result:?}");

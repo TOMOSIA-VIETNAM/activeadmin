@@ -1,6 +1,6 @@
 //! Dashboard tables and lists through the mounted panel.
 
-use activeadmin::{Card, CardDensity, CardRow, Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Card, CardRow, Density, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -44,16 +44,16 @@ fn card<'a>(body: &'a Value, key: &str) -> &'a Value {
 
 async fn app(cards: impl IntoIterator<Item = Card>) -> App {
     let ctx = context().await;
-    let mut station = Station::new("Test")
+    let mut active_admin = ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(resource())
         .resource(categories_resource())
         .authorize(|_, _| async { true });
     for card in cards {
-        station = station.card(card);
+        active_admin = active_admin.card(card);
     }
     App {
-        router: station.mount(Router::new(), &ctx).unwrap(),
+        router: active_admin.mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -131,7 +131,7 @@ async fn table_checks_links_and_keeps_failed_cards_independent() {
             },
         )
         .row_links("products")
-        .density(CardDensity::Tight),
+        .density(Density::Tight),
         Card::table("empty", "Empty", &[("name", "Name")], |_| async {
             Ok(vec![])
         }),
@@ -194,7 +194,7 @@ async fn dashboard_layout_starts_groups_at_the_first_visible_card() {
     let ctx = context().await;
     let value = |key| Card::value(key, key, |_| async { Ok(5) });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .card(value("overview"))
             .card_divider("Sales")
             .card(value("gross").authorize(|_, pid| async move { pid == "admin" }))
@@ -227,27 +227,30 @@ async fn dashboard_layout_starts_groups_at_the_first_visible_card() {
 #[tokio::test]
 async fn refuses_empty_dividers_and_out_of_range_card_sizes_at_mount() {
     let ctx = context().await;
-    let station = || Station::new("Test");
+    let active_admin = || ActiveAdmin::new("Test");
     let card = || Card::value("sales", "Sales", |_| async { Ok(5) });
-    for (station, reason) in [
-        (station().card(card().size(0, 1)), "`size`"),
-        (station().card(card().size(5, 1)), "`size`"),
-        (station().card(card().size(1, 0)), "`size`"),
-        (station().card(card().size(1, 13)), "`size`"),
-        (station().card_divider(" ").card(card()), "needs a label"),
+    for (active_admin, reason) in [
+        (active_admin().card(card().size(0, 1)), "`size`"),
+        (active_admin().card(card().size(5, 1)), "`size`"),
+        (active_admin().card(card().size(1, 0)), "`size`"),
+        (active_admin().card(card().size(1, 13)), "`size`"),
         (
-            station().card(card()).card_divider("Sales"),
+            active_admin().card_divider(" ").card(card()),
+            "needs a label",
+        ),
+        (
+            active_admin().card(card()).card_divider("Sales"),
             "needs at least one card",
         ),
         (
-            station()
+            active_admin()
                 .card_divider("Sales")
                 .card_divider("Returns")
                 .card(card()),
             "needs at least one card",
         ),
     ] {
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
             .to_string();
@@ -293,7 +296,7 @@ async fn refuses_invalid_table_and_list_declarations_at_mount() {
             "only a table card uses `row_links`",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource())
             .resource(categories_resource())
             .card(card)

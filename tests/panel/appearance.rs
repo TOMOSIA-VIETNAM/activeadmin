@@ -1,4 +1,4 @@
-use activeadmin::{Appearance, Csp, Station};
+use activeadmin::{ActiveAdmin, Appearance, Csp};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -22,7 +22,7 @@ pub(super) fn appearance() -> Appearance {
 #[tokio::test]
 async fn appearance_is_served_with_the_panel_and_combines_with_custom_styles() {
     let app = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .appearance(appearance())
             .style("main { font-size: 14px; }")
             .csp(Csp::strict())
@@ -64,7 +64,7 @@ async fn appearance_is_served_with_the_panel_and_combines_with_custom_styles() {
 #[tokio::test]
 async fn a_locked_theme_is_available_before_the_panel_loads() {
     let app = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .appearance(Appearance::dark().lock())
             .mount(Router::new(), &context().await)
             .unwrap(),
@@ -96,7 +96,7 @@ async fn invalid_theme_declarations_fail_at_mount() {
         ),
         (Appearance::auto().favicon("/icon\".png"), "favicon"),
     ] {
-        let result = Station::new("Shop")
+        let result = ActiveAdmin::new("Shop")
             .appearance(appearance)
             .mount(Router::new(), &ctx);
         assert!(

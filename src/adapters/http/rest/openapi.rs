@@ -18,7 +18,7 @@ pub(super) async fn document(
 ) -> Result<Json<Value>, Error> {
     let messages = &client.admin.lang.messages;
     let mut paths = Map::new();
-    for declared in &state.station.resources {
+    for declared in &state.active_admin.resources {
         let name = &declared.name;
         if !client.allows(&state, name, Action::Read) {
             continue;
@@ -106,14 +106,14 @@ pub(super) async fn document(
         paths.insert(format!("/resources/{name}/{{id}}"), item);
     }
 
-    let base = state.station.base();
+    let base = state.active_admin.base();
     let server = match &state.tenant {
         Some(tenant) => format!("{base}{PREFIX}/tenants/{tenant}"),
         None => format!("{base}{PREFIX}"),
     };
     Ok(Json(json!({
         "openapi": "3.1.1",
-        "info": { "title": state.station.title, "version": "1" },
+        "info": { "title": state.active_admin.title, "version": "1" },
         "servers": [{ "url": server }],
         "security": [{ "bearerAuth": [] }],
         "paths": paths,

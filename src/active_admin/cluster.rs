@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::Station;
+use super::ActiveAdmin;
 use crate::kernel::error::{Error, Result};
 use crate::Resource;
 
@@ -10,7 +10,7 @@ pub(crate) struct Cluster {
     pub(crate) resources: Vec<String>,
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Register resources under one sidebar entry and a shared navigation bar.
     ///
     /// The label becomes the URL prefix after `/_clusters/`. For example,

@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use super::list::allowed;
 use crate::adapters::http::request_context::RequestState;
-use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, StationState};
+use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, AppState};
 use crate::{
     resource::{relations, repeater::split_address},
     Action, Id, Kind, Resource, ResourceCardContext, View,
@@ -81,7 +81,7 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
 /// Name what the rows' foreign keys point to, as far as this user may see.
 pub(in crate::adapters::http) async fn add_labels(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     rows: &mut [Value],
 ) -> Result<(), Error> {
@@ -89,7 +89,7 @@ pub(in crate::adapters::http) async fn add_labels(
     let targets = admin.target_rows(state, resource).await;
     let actor = admin.actor(state);
     let unnamed = actor.unnamed_fields(resource).await;
-    let all = &state.station.resources;
+    let all = &state.active_admin.resources;
     let db = &state.ctx.db;
     relations::add_labels(db, all, resource, &hidden, &unnamed, &targets, rows).await?;
     actor.label_references(resource, rows).await?;
@@ -128,7 +128,7 @@ pub(in crate::adapters::http) async fn show(
 
 pub(super) async fn render(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     id: Id,
     mut row: Value,
@@ -169,8 +169,8 @@ pub(super) async fn render(
         .iter()
         .any(|item| matches!(item, crate::Discreet::Timestamps))
     {
-        let declared =
-            relations::find(&state.station.resources, &resource.name).ok_or(Error::NotFound)?;
+        let declared = relations::find(&state.active_admin.resources, &resource.name)
+            .ok_or(Error::NotFound)?;
         crate::adapters::http::discreet::timestamps(declared, resource, &row)
     } else {
         Vec::new()
@@ -243,7 +243,7 @@ pub(in crate::adapters::http) async fn tab(
 
 pub(in crate::adapters::http) async fn find_record(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     id: Id,
 ) -> Result<Value, Error> {
@@ -257,7 +257,7 @@ pub(in crate::adapters::http) async fn find_record(
 
 async fn load_record_fields(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     row: &mut Value,
 ) -> Result<(), Error> {
@@ -342,7 +342,7 @@ pub(in crate::adapters::http) async fn expansion(
 
 async fn preview_payload(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     preview: Resource,
     mut row: Value,

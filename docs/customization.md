@@ -8,7 +8,7 @@ you supply:
 ```rust
 use activeadmin::Card;
 
-Station::new("My App")
+ActiveAdmin::new("My App")
     .card(Card::value("users", "Users", |ctx| async move {
         users::Entity::find().count(&ctx.db).await.map_err(|e| e.to_string())
     }))
@@ -26,9 +26,9 @@ The cards above stay on the front page. Add a named dashboard when a set of
 cards needs its own page, menu entry and permission:
 
 ```rust
-use activeadmin::{Card, Dashboard, Station};
+use activeadmin::{ActiveAdmin, Card, Dashboard};
 
-Station::new("Shop").dashboard(
+ActiveAdmin::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
         .description("What sold this week.")
         .group("Shop")
@@ -87,9 +87,9 @@ series. Use the same category labels across series to compare values.
 `Card::pie` and `Card::donut` take a single list of (label, value) pairs.
 
 ```rust
-use activeadmin::{Card, ChartSeries, Station};
+use activeadmin::{ActiveAdmin, Card, ChartSeries};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .card(Card::line("activity", "Sales and returns", |_| async {
         Ok(vec![
             ChartSeries::new("Sales", vec![("Jan".into(), 12.0), ("Feb".into(), 17.0)]),
@@ -130,9 +130,9 @@ Use `MetricFormat::Decimal { digits }` for fixed precision (0–20 places) or
 `trend` takes a separate query for the previous period.
 
 ```rust
-use activeadmin::{Card, MetricFormat, Station};
+use activeadmin::{ActiveAdmin, Card, MetricFormat};
 
-Station::new("Shop").card(
+ActiveAdmin::new("Shop").card(
     Card::value("sales", "Weekly sales", |_| async { Ok(1250.5) })
         .prefix("$")
         .suffix(" USD")
@@ -157,7 +157,7 @@ to name a resource and `.record(id)` to link individual rows to it:
 ```rust
 use sea_orm::{EntityTrait, QueryOrder, QuerySelect};
 use serde_json::json;
-use activeadmin::{Card, CardDensity, CardRow};
+use activeadmin::{Card, CardRow, Density};
 
 let latest = Card::table(
     "latest_products",
@@ -176,9 +176,9 @@ let latest = Card::table(
     },
 )
 .row_links("products")
-.density(CardDensity::Tight);
+.density(Density::Tight);
 
-Station::new("My App")
+ActiveAdmin::new("My App")
     .resource(products::resource())
     .card(latest)
     .card(Card::list("product_list", "Products", "products", &["name", "status"], 5)
@@ -194,10 +194,10 @@ linked rows the viewer cannot read or that are in the trash. Table cells
 are supplied by your query, so use the card's authorization rule and return
 only values its viewers may see.
 
-Both layouts take `CardDensity::{Tight, Normal, Relaxed}` and a custom
+Both layouts take `Density::{Tight, Normal, Relaxed}` and a custom
 `.empty_message(...)`. Translate a header under
 `card_headers.latest_products.name` and an empty message under
-`card_empty.product_list` in the app's locale files. Station checks
+`card_empty.product_list` in the app's locale files. ActiveAdmin checks
 header keys, resource names, list fields and limits when mounting. A malformed
 row returned by a query shows an error on its card.
 
@@ -209,9 +209,9 @@ one column and size to their content. Cards without an explicit size use
 one column for a value or two for a chart, table or list when space allows.
 
 ```rust
-use activeadmin::{Card, Station};
+use activeadmin::{ActiveAdmin, Card};
 
-let station = Station::new("Shop")
+let active_admin = ActiveAdmin::new("Shop")
     .card_divider("Sales")
     .card(Card::value("orders", "Orders", |_| async { Ok(42) }).size(2, 2))
     .card(Card::value("returns", "Returns", |_| async { Ok(3) }).display_header(false));
@@ -231,7 +231,7 @@ returns JSON for your app's script to render. The loader receives a
 range. Custom cards support the usual visibility, layout and refresh options.
 
 ```rust,ignore
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .card(
         Card::custom("map", "Store map", |_selection| async {
             Ok(serde_json::json!({ "address": "18 Market Street" }))
@@ -242,7 +242,7 @@ Station::new("Shop")
 ```
 
 ```js
-station.card("map-card", {
+activeadmin.card("map-card", {
   render(el, data, { locale }) {
     const address = document.createElement("p");
     address.lang = locale;
@@ -271,9 +271,9 @@ refresh control. `.refresh_every(duration)` polls while the dashboard is open.
 
 ```rust
 use std::time::Duration;
-use activeadmin::{Card, Station};
+use activeadmin::{ActiveAdmin, Card};
 
-Station::new("Shop").card(
+ActiveAdmin::new("Shop").card(
     Card::dashboard_value("orders", "Orders", |selection| async move {
         let range = selection.range.as_deref().unwrap_or("week");
         count_orders(&selection.app.db, &selection.user_pid, range).await
@@ -310,9 +310,9 @@ picked there: `Card::dashboard_value`, `dashboard_bars`, `dashboard_line`,
 `dashboard_donut`.
 
 ```rust
-use activeadmin::{Card, Dashboard, Station};
+use activeadmin::{ActiveAdmin, Card, Dashboard};
 
-Station::new("Shop").dashboard(
+ActiveAdmin::new("Shop").dashboard(
     Dashboard::new("sales", "Sales")
         .ranges(&[("week", "Last 7 days"), ("month", "Last 30 days")])
         .initial_range("month")
@@ -327,9 +327,9 @@ Station::new("Shop").dashboard(
 );
 ```
 
-On the front page the same two are `Station::card_ranges` and
-`Station::initial_card_range`. A card with its own `.ranges(...)` keeps its own
-picker, and cards that don't read a range are left alone.
+On the front page the same two are `ActiveAdmin::card_ranges` and
+`ActiveAdmin::initial_card_range`. A card with its own `.ranges(...)` keeps its
+own picker, and cards that don't read a range are left alone.
 
 The picked range is kept in the address (`?range=week`), so the page can be
 reloaded or sent to someone. A range in the address that is no longer offered
@@ -340,8 +340,8 @@ card reads them.
 
 ### My recent actions
 
-Add `Card::recent_actions()` to a station that already configures
-[`Station::history`](records.md#history). The card shows up to ten of the
+Add `Card::recent_actions()` to a panel that already configures
+[`ActiveAdmin::history`](records.md#history). The card shows up to ten of the
 signed-in user's most recent recorded actions on records they can still open.
 It links only to live records allowed by the resource's read and row rules.
 If several resources share a table, the link uses the first declared resource
@@ -350,7 +350,7 @@ resource, and time. Field changes remain on the record's History panel. The card
 again each time it loads. It supports manual refresh, polling, and lazy loading.
 
 ```rust
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .history::<admin_changes::Entity, admin_changes::ActiveModel>()
     .card(Card::recent_actions())
 ```
@@ -449,9 +449,9 @@ A modal takes priority over the page underneath. Existing menu sequences such
 as `g p` remain available from the page.
 
 ```rust,ignore
-use activeadmin::{Hotkeys, Station};
+use activeadmin::{ActiveAdmin, Hotkeys};
 
-Station::new("Shop").hotkeys(
+ActiveAdmin::new("Shop").hotkeys(
     Hotkeys::new()
         .bind("create", Some("Shift+n"))
         .bind("theme", None)
@@ -467,7 +467,7 @@ other bindings or menu sequence prefixes.
 
 ## Appearance
 
-Use `Station::appearance` to set the scheme and brand. `Appearance::auto()`
+Use `ActiveAdmin::appearance` to set the scheme and brand. `Appearance::auto()`
 follows the operating system and reacts when it changes. Use
 `Appearance::light()` or `Appearance::dark()` to start in a fixed scheme.
 Without a declaration, the panel starts in light mode. The theme selector
@@ -475,9 +475,9 @@ stores the visitor's choice in the browser. Use `.lock()` to enforce the
 configured scheme and hide the selector.
 
 ```rust,ignore
-use activeadmin::{Appearance, Station};
+use activeadmin::{ActiveAdmin, Appearance};
 
-Station::new("Shop").appearance(
+ActiveAdmin::new("Shop").appearance(
     Appearance::auto()
         .accent("#4f46e5")
         .neutral("#64748b")
@@ -501,9 +501,9 @@ The header's account menu shows the signed-in person's name and avatar.
 Supply a profile lookup and use the existing profile menu for app links.
 
 ```rust,ignore
-use activeadmin::{MenuBar, MenuTarget, Profile, StaffRole, Station};
+use activeadmin::{ActiveAdmin, MenuBar, MenuTarget, Profile, StaffRole};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .user_profile(|app, pid| async move {
         let person = users::find_by_pid(&app.db, &pid).await?;
         Some(Profile { name: person.name, avatar: person.avatar_url })
@@ -535,16 +535,16 @@ permissions continue to come from their usual rules.
 
 Turn on the optional status page for staff or give it a rule that checks
 the signed-in user's PID. The viewer must also be allowed into the panel by
-`Station::authorize`.
+`ActiveAdmin::authorize`.
 
 ```rust
-Station::new("Shop").status_page(|ctx, pid| async move {
+ActiveAdmin::new("Shop").status_page(|ctx, pid| async move {
     is_developer(&ctx, &pid).await
 })
 ```
 
 Allowed viewers can open **Configuration status** from the menu or visit
-`/admin/status`. It lists the Station crate version, the Loco storage
+`/admin/status`. It lists the ActiveAdmin crate version, the Loco storage
 configuration category, history setup, and configuration warnings. Resource
 links follow resource read rules and omit resources whose row rule returns
 `Rows::None`. The page reads configuration metadata only. Its response includes the storage
@@ -552,11 +552,12 @@ category without configuration values. The storage category reflects
 Loco configuration. Apps that replace the storage driver at runtime should
 verify that override in their host app.
 
-The **Security overview** section shows whether `Station::explicit_authorization`
-and `Station::csp` are configured, and whether any rich-text field visible to
-the viewer enables public pictures. [Database-backed resource roles](permissions.md#roles-in-the-database)
-deny access unless granted and use their own configuration. Review permissions
-and row rules, storage isolation and HTTPS in the deployed host using the
+The **Security overview** section shows whether
+`ActiveAdmin::explicit_authorization` and `ActiveAdmin::csp` are configured, and
+whether any rich-text field visible to the viewer enables public pictures.
+[Database-backed resource roles](permissions.md#roles-in-the-database) deny
+access unless granted and use their own configuration. Review permissions and
+row rules, storage isolation and HTTPS in the deployed host using the
 [production checklist](../README.md#before-deploying-to-production).
 
 When `status_page` or `staff_role` is configured, the page owns the
@@ -571,7 +572,7 @@ the data:
 use serde_json::json;
 use activeadmin::Page;
 
-Station::new("My App")
+ActiveAdmin::new("My App")
     .page(
         Page::new("sales", "Sales report")
             .icon("chart")
@@ -587,7 +588,7 @@ and your JavaScript draws it, under the same key:
 
 ```js
 // admin.js
-station.page('sales', {
+activeadmin.page('sales', {
   render(el, data, { reload }) {
     const total = document.createElement('p');
     total.textContent = `Total: ${data.total}`;
@@ -626,7 +627,7 @@ Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
 ```
 
 ```js
-station.slot('product-chart', {
+activeadmin.slot('product-chart', {
   render(el, subject, info) {
     // On a list, subject is { rows, page, total, total_pages, more }.
     // On a record page or a form, subject is the record.
@@ -647,7 +648,7 @@ is drawn again when that data changes.
 The key is letters, digits, `-` and `_`. The same key may be used on more than
 one place or resource, since it names one script. Adding it twice at the same
 place, or on a list when the resource is a singleton, is refused at `mount`,
-as is a slot with no [`Station::script`](customization.md#your-own-pages).
+as is a slot with no [`ActiveAdmin::script`](customization.md#your-own-pages).
 When the script is missing or throws, the panel shows the `errors.slot_failed`
 message.
 
@@ -659,13 +660,13 @@ parent record in the trail. The parent links still work after reloading the
 page. If a relationship changes or an ancestor becomes unreadable, the panel
 shows the part of the trail it can still verify.
 
-Use `Station::breadcrumbs` to replace the starting links and
+Use `ActiveAdmin::breadcrumbs` to replace the starting links and
 `Page::breadcrumb` to insert a link before a custom page's title:
 
 ```rust
-use activeadmin::{Breadcrumb, Page, Station};
+use activeadmin::{ActiveAdmin, Breadcrumb, Page};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .breadcrumbs([Breadcrumb::new("shop", "Shop admin", "/admin")])
     .page(
         Page::new("sales", "Sales")
@@ -688,12 +689,12 @@ JavaScript. No build step, and nothing to fork:
 // In the resource. The default matches what the slider starts at.
 Field::number("rating").component("stars").default(3)
 
-Station::new("My App").script(include_str!("admin.js"))
+ActiveAdmin::new("My App").script(include_str!("admin.js"))
 ```
 
 ```js
 // admin.js
-station.field('stars', {
+activeadmin.field('stars', {
   // In the list and on the record's page.
   show(el, value) {
     el.textContent = '★'.repeat(value);
@@ -725,9 +726,9 @@ secrets out of it.
 Load a stylesheet on every panel page, including sign-in:
 
 ```rust
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 
-let station = Station::new("Shop").style(include_str!("admin.css"));
+let active_admin = ActiveAdmin::new("Shop").style(include_str!("admin.css"));
 ```
 
 The panel links `/admin/custom.css` after its own stylesheet. Normal CSS
@@ -736,24 +737,24 @@ against `/admin/custom.css`. The stylesheet is public.
 
 Pass compiled CSS if you use a preprocessor. An empty stylesheet or a syntax
 error reported by the CSS parser stops `mount` and reports the issue in the
-station's default language.
+panel's default language.
 
 ## A strict Content Security Policy
 
 Have the browser run nothing but the panel's own files and yours:
 
 ```rust
-use activeadmin::{Csp, Station};
+use activeadmin::{ActiveAdmin, Csp};
 
-let station = Station::new("Shop").csp(Csp::strict());
+let active_admin = ActiveAdmin::new("Shop").csp(Csp::strict());
 ```
 
 The panel's page then carries a `Content-Security-Policy` with no
 `unsafe-inline` and no `unsafe-eval`: scripts and stylesheets only from the
-panel's own origin (its files, `Station::script`, `Station::style`), images
-also from `data:` and `blob:` (a picture chosen but not yet saved), no plugins,
-no `<base>`, no framing. The styles the editors (rich text, code, Markdown) add
-to the page carry a nonce, new for every page and sent in
+panel's own origin (its files, `ActiveAdmin::script`, `ActiveAdmin::style`),
+images also from `data:` and `blob:` (a picture chosen but not yet saved), no
+plugins, no `<base>`, no framing. The styles the editors (rich text, code,
+Markdown) add to the page carry a nonce, new for every page and sent in
 `<meta name="csp-nonce">`.
 
 If your app keeps uploads or fonts on another host, name it:
@@ -777,7 +778,7 @@ the nonce (`document.querySelector('meta[name="csp-nonce"]').content`).
 Put a resource list in a page of the host app:
 
 ```rust
-Station::new("App")
+ActiveAdmin::new("App")
     .embed_route("/embed")
     .embed_ancestors(&["'self'", "https://shop.example"])
 ```
@@ -812,9 +813,9 @@ removing its pages.
 To choose the order, add outside links, or start a heading folded:
 
 ```rust
-use activeadmin::{Menu, MenuBar, MenuTarget, Station};
+use activeadmin::{ActiveAdmin, Menu, MenuBar, MenuTarget};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .menu(
         Menu::new()
             .section("Shop", |section| {
@@ -857,7 +858,7 @@ same shortcut cannot be used twice.
 
 `.action` runs a resource's standalone action in the same dialog the list
 uses. `.slot` is a place the app's script draws, registered like a
-[slot](#slots) under `window.station.slots`.
+[slot](#slots) under `window.activeadmin.slots`.
 `.visible` after an item hides that item. After a section or a top-level
 link, it hides the whole thing. A heading with nothing left that this person
 may see is left out.
@@ -879,7 +880,7 @@ links only.
 Give several resources a shared sidebar entry and a navigation bar:
 
 ```rust
-Station::new("App")
+ActiveAdmin::new("App")
     .cluster("Settings", [taxes::resource(), currencies::resource()])
 ```
 
@@ -900,9 +901,9 @@ the cluster.
 ## Panel layout
 
 ```rust
-use activeadmin::{ContainerWidth, Station};
+use activeadmin::{ActiveAdmin, ContainerWidth};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .sidebar_width(280)
     .container_width(ContainerWidth::Full)
     .back_to_top(Some(600))
@@ -938,7 +939,8 @@ A notice that an action leaves ("Repriced 1") stays until the user leaves the
 page. To have it go by itself:
 
 ```rust
-Station::new("Shop").notice_timeout(Duration::from_secs(5))
+ActiveAdmin::new("Shop")
+    .notice_timeout(Duration::from_secs(5))
 ```
 
 `mount` refuses a timeout of zero.
@@ -950,7 +952,7 @@ in the browser's time zone, and the CSV keeps what is stored. Name a time zone
 and formats and the screen, the forms and the CSV all agree:
 
 ```rust
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .timezone("Asia/Ho_Chi_Minh")
     .date_format("%d/%m/%Y")
     .date_time_format("%d/%m/%Y %H:%M")
@@ -978,7 +980,7 @@ A `Callout` boxes some words above a page: an `info`, `success`, `warning` or
 the list and, if bound to records, above the pages of those records:
 
 ```rust
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .callout(Callout::info("Maintenance on Sunday 02:00").dismissible())
     .resource(
         orders::resource()

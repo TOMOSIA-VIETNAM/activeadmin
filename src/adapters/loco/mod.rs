@@ -29,7 +29,7 @@ use crate::kernel::{
         StorageStream, StoredFile, UploadObject,
     },
 };
-use crate::Station;
+use crate::ActiveAdmin;
 
 /// Loco's storage, as the panel's [`StorageDriver`].
 struct LocoStorage {
@@ -186,17 +186,17 @@ impl From<AppContext> for Context {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Add the panel's routes at its configured path, in a Loco app.
     ///
-    /// Users sign in with the app's JWT unless [`Station::authenticate`] is
+    /// Users sign in with the app's JWT unless [`ActiveAdmin::authenticate`] is
     /// set, and the JWT secret signs two-step verification proof unless
-    /// [`Station::signing_key`] is. Fails in the same cases as
-    /// [`Station::mount_with`], which does the rest.
+    /// [`ActiveAdmin::signing_key`] is. Fails in the same cases as
+    /// [`ActiveAdmin::mount_with`], which does the rest.
     ///
     /// ```ignore
     /// async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-    ///     crate::admin::station().mount(router, ctx)
+    ///     crate::admin::active_admin().mount(router, ctx)
     /// }
     /// ```
     pub fn mount(
@@ -235,7 +235,7 @@ pub(crate) fn bearer(app: &AppContext) -> crate::authentication::Bearer {
 }
 
 /// The app's JWT secret, which signs two-step verification proof unless the
-/// app sets `Station::signing_key`.
+/// app sets `ActiveAdmin::signing_key`.
 pub(crate) fn signing_key(app: &AppContext) -> Option<String> {
     app.config
         .get_jwt_config()
@@ -258,9 +258,9 @@ mod tests {
 
     #[test]
     fn a_message_becomes_a_loco_message_with_the_same_text() {
-        let error = loco_rs::Error::from(Error::Message("admin station: wrong".into()));
-        assert!(matches!(&error, loco_rs::Error::Message(text) if text == "admin station: wrong"));
-        assert_eq!(error.to_string(), "admin station: wrong");
+        let error = loco_rs::Error::from(Error::Message("activeadmin: wrong".into()));
+        assert!(matches!(&error, loco_rs::Error::Message(text) if text == "activeadmin: wrong"));
+        assert_eq!(error.to_string(), "activeadmin: wrong");
     }
 
     #[test]

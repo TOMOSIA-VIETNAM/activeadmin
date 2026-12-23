@@ -14,7 +14,7 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     notifications,
@@ -99,13 +99,17 @@ pub(super) async fn mark_read(
     }
 }
 
-fn inbox(state: &StationState) -> Result<&Notifications, Error> {
-    state.station.notifications.as_ref().ok_or(Error::NotFound)
+fn inbox(state: &AppState) -> Result<&Notifications, Error> {
+    state
+        .active_admin
+        .notifications
+        .as_ref()
+        .ok_or(Error::NotFound)
 }
 
 async fn visible_page(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     unread: bool,
     mut skip: u64,
     limit: usize,
@@ -135,17 +139,13 @@ async fn visible_page(
     Ok(found)
 }
 
-fn target<'a>(state: &StationState, row: &'a Value) -> Option<(&'a str, Id)> {
+fn target<'a>(state: &AppState, row: &'a Value) -> Option<(&'a str, Id)> {
     let name = row["resource"].as_str()?;
-    let resource = crate::resource::relations::find(&state.station.resources, name)?;
+    let resource = crate::resource::relations::find(&state.active_admin.resources, name)?;
     Some((name, resource.stored_id(row["record_id"].as_str()?)?))
 }
 
-async fn visible(
-    admin: &Admin,
-    state: &StationState,
-    notices: &[Value],
-) -> Result<Vec<Value>, Error> {
+async fn visible(admin: &Admin, state: &AppState, notices: &[Value]) -> Result<Vec<Value>, Error> {
     let mut by_resource: HashMap<&str, HashSet<Id>> = HashMap::new();
     for (resource, id) in notices.iter().filter_map(|row| target(state, row)) {
         by_resource.entry(resource).or_default().insert(id);
@@ -181,9 +181,9 @@ async fn visible(
         .collect())
 }
 
-fn present(state: &StationState, inbox: &dyn Repo, row: Value) -> Value {
+fn present(state: &AppState, inbox: &dyn Repo, row: Value) -> Value {
     let record = target(state, &row).and_then(|(name, id)| {
-        let resource = crate::resource::relations::find(&state.station.resources, name)?;
+        let resource = crate::resource::relations::find(&state.active_admin.resources, name)?;
         Some(json!({ "resource": name, "id": resource.address(id) }))
     });
     json!({

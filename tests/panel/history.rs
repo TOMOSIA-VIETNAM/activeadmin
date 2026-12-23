@@ -1,6 +1,6 @@
 //! Who changed what.
 
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -19,7 +19,7 @@ async fn app_with_history(resource: Resource) -> App {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -98,7 +98,7 @@ async fn the_history_never_quotes_a_password() {
         .field(Field::password("attachment", |plain| {
             Ok(format!("hashed {plain}"))
         }));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -150,8 +150,9 @@ async fn without_a_history_there_is_none_to_show() {
 #[tokio::test]
 async fn refuses_a_history_table_without_its_columns() {
     let ctx = context().await;
-    let station = Station::new("Test").history::<categories::Entity, categories::ActiveModel>();
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    let active_admin =
+        ActiveAdmin::new("Test").history::<categories::Entity, categories::ActiveModel>();
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
 #[tokio::test]

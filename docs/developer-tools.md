@@ -12,7 +12,7 @@ doesn't mean opening a database console:
 They are off unless you declare who gets them:
 
 ```rust
-Station::new("App").developer_tools(|ctx, user_pid| async move {
+ActiveAdmin::new("App").developer_tools(|ctx, user_pid| async move {
     is_developer(&ctx, &user_pid).await
 })
 ```
@@ -26,7 +26,7 @@ the rule if that is what says who your developers are.
 ## What access they give
 
 None to records. A developer reads what their account could read before:
-`Station::authorize`, `Resource::authorize`, row rules, discriminators and
+`ActiveAdmin::authorize`, `Resource::authorize`, row rules, discriminators and
 tenants all apply, and the pages list only the resources they may read.
 While [acting as someone else](permissions.md#signing-in-as-someone-else), the
 rule has to say yes both to the developer and to that user, and records are

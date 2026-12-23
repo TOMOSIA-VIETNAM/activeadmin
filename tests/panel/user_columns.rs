@@ -1,6 +1,6 @@
 //! Columns each user may hide, and put in their own order.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::Router;
 use serde_json::{json, Value};
 
@@ -69,7 +69,7 @@ async fn refuses_a_column_that_isnt_in_the_list() {
         Field::textarea("description").hide_on_index().toggleable(),
         Field::text("status").hide_on_index().hidden_by_default(),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "P")
                     .field(Field::text("name"))

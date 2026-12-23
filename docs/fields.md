@@ -163,7 +163,7 @@ Field::country("shipping_country").display_code().include_blank(false)
 ```
 
 The form searches countries and territories by localized name or their two-letter
-code. Station stores assigned ISO 3166-1 alpha-2 codes in uppercase in a
+code. ActiveAdmin stores assigned ISO 3166-1 alpha-2 codes in uppercase in a
 text column. Defaults are uppercase codes. Lists and record pages use
 localized names unless you call `.display_code()`. CSV and history use names.
 
@@ -231,7 +231,7 @@ Field::textarea("description").null_values(&["", "—", "none"])
 ```
 
 Use `.nullable()` to explicitly let an optional field clear its stored value.
-Blank text and JSON `null` save as SQL `NULL`. Station already handles
+Blank text and JSON `null` save as SQL `NULL`. ActiveAdmin already handles
 blank input on compatible nullable columns. This builder also documents
 the behavior in the form and checks at mount that the column accepts `NULL`.
 
@@ -303,7 +303,7 @@ Field::select_enum::<OrderStage>("stage").display_value()
 Boolean mappings use two distinct text or integer values in the matching
 column. The form still uses a checkbox or toggle. The indicator distinguishes
 a missing value from an unchecked one. Dates use the field format on lists,
-Show, CSV, and history, with the station format as their fallback. Calendar
+Show, CSV, and history, with the panel format as their fallback. Calendar
 limits apply to server writes as well as to dates chosen from the calendar.
 The first weekday starts at zero for Sunday. Relative `today` uses UTC.
 
@@ -422,7 +422,7 @@ let resource = resource
 ```
 
 A heading uses its label as text by default. Use `heading_html` for formatted
-content. Station cleans configured and translated HTML before rendering.
+content. ActiveAdmin cleans configured and translated HTML before rendering.
 For the example, the translation keys are
 `resources.<resource>.fields.heading_contact_information` and, with HTML,
 `resources.<resource>.heading_html.heading_contact_information`.
@@ -1002,10 +1002,10 @@ See [CONVENTIONS.md](../CONVENTIONS.md).
 
 ## Defaults for every field of a kind
 
-Say it once on the station instead of on each field:
+Say it once on the panel instead of on each field:
 
 ```rust
-Station::new("App").field_defaults(|kind, field| match kind {
+ActiveAdmin::new("App").field_defaults(|kind, field| match kind {
     Kind::Datetime => field.sortable(),
     Kind::BelongsTo => field.searchable(),
     _ => field,

@@ -1,4 +1,4 @@
-use activeadmin::{Discover, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Discover, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -58,7 +58,7 @@ async fn discovery_applies_only_and_keeps_credential_columns_private() {
     let resource = Resource::new::<accounts::Entity, accounts::ActiveModel>("accounts", "Accounts")
         .discover(Discover::all().only(&["email", "password", "settings"]));
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -85,7 +85,7 @@ async fn mount_rejects_invalid_discovery_lists() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .discover(discovery);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

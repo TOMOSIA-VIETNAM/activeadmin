@@ -1,6 +1,6 @@
 //! Responsive lists use the same permissions and write path as the table.
 
-use activeadmin::{Action, Breakpoint, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Breakpoint, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -29,7 +29,7 @@ async fn sends_card_fields_in_order_and_only_if_visible() {
         .field(Field::datetime("created_at").visible_if(|_, pid| async move { pid == "admin" }))
         .mobile_card(&["price", "name", "created_at"]);
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -67,7 +67,7 @@ async fn card_lists_share_row_access_and_inline_edits_keep_history() {
             }
         });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -123,7 +123,7 @@ async fn refuses_invalid_card_fields_and_breakpoints_at_mount() {
             "field `created_at` needs to be a list column to use `visible_from`",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

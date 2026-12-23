@@ -19,7 +19,7 @@ use tokio::sync::Semaphore;
 use crate::{
     repo::Repo,
     webhooks::{self, Attempt, Delivery, Retries, Sender},
-    Station,
+    ActiveAdmin,
 };
 
 /// How long a receiver has to answer.
@@ -51,12 +51,12 @@ struct Deliveries {
 }
 
 impl Deliveries {
-    fn of(station: &Station, app: &AppContext) -> loco_rs::Result<Option<Arc<Self>>> {
-        // A missing log table is refused when the station is checked.
-        let Some(log) = &station.webhook_deliveries else {
+    fn of(active_admin: &ActiveAdmin, app: &AppContext) -> loco_rs::Result<Option<Arc<Self>>> {
+        // A missing log table is refused when the panel is checked.
+        let Some(log) = &active_admin.webhook_deliveries else {
             return Ok(None);
         };
-        if station.webhooks.is_empty() {
+        if active_admin.webhooks.is_empty() {
             return Ok(None);
         }
         let client = reqwest::Client::builder()
@@ -65,7 +65,7 @@ impl Deliveries {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|error| loco_rs::Error::Message(format!("admin webhooks: {error}")))?;
-        let endpoints = station
+        let endpoints = active_admin
             .webhooks
             .iter()
             .map(|webhook| {
@@ -78,7 +78,7 @@ impl Deliveries {
                 (webhook.key(), endpoint)
             })
             .collect();
-        let tenants = station
+        let tenants = active_admin
             .tenancy
             .iter()
             .flat_map(|tenancy| &tenancy.tenants)
@@ -89,7 +89,7 @@ impl Deliveries {
             endpoints,
             log: log.clone(),
             tenants,
-            retries: station.webhook_retries,
+            retries: active_admin.webhook_retries,
             client,
         })))
     }
@@ -199,7 +199,7 @@ impl Deliveries {
 }
 
 /// The Loco worker that delivers webhooks. It is registered with what it
-/// sends, by [`Station::connect_webhooks`].
+/// sends, by [`ActiveAdmin::connect_webhooks`].
 struct WebhookWorker(Option<Arc<Deliveries>>);
 
 #[async_trait]
@@ -215,7 +215,7 @@ impl BackgroundWorker<Delivery> for WebhookWorker {
 
     async fn perform(&self, delivery: Delivery) -> loco_rs::Result<()> {
         let deliveries = self.0.as_ref().ok_or_else(|| {
-            loco_rs::Error::string("register webhooks with `Station::connect_webhooks`")
+            loco_rs::Error::string("register webhooks with `ActiveAdmin::connect_webhooks`")
         })?;
         if !deliveries.queue_retries() {
             // The retries wait outside the job: a receiver that is down must
@@ -269,24 +269,24 @@ impl Sender for LocoSender {
     }
 }
 
-/// What a mounted station sends with, if it declares webhooks.
+/// What a mounted panel sends with, if it declares webhooks.
 pub(super) fn sender(
-    station: &Station,
+    active_admin: &ActiveAdmin,
     app: &AppContext,
 ) -> loco_rs::Result<Option<Arc<dyn Sender>>> {
-    Ok(Deliveries::of(station, app)?
+    Ok(Deliveries::of(active_admin, app)?
         .map(|deliveries| Arc::new(LocoSender(deliveries)) as Arc<dyn Sender>))
 }
 
-impl Station {
-    /// Register the worker that delivers [`webhooks`](Station::webhook), with
-    /// the retries of [`webhook_retries`](Station::webhook_retries). Needed
+impl ActiveAdmin {
+    /// Register the worker that delivers [`webhooks`](ActiveAdmin::webhook), with
+    /// the retries of [`webhook_retries`](ActiveAdmin::webhook_retries). Needed
     /// when the app's workers run in `BackgroundQueue` mode; does nothing
     /// without webhooks.
     ///
     /// ```ignore
     /// async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
-    ///     crate::admin::station().connect_webhooks(ctx, queue).await
+    ///     crate::admin::active_admin().connect_webhooks(ctx, queue).await
     /// }
     /// ```
     pub async fn connect_webhooks(&self, ctx: &AppContext, queue: &Queue) -> loco_rs::Result<()> {

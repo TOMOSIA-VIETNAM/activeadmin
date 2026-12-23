@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -11,7 +11,7 @@ fn products() -> Resource {
 #[tokio::test]
 async fn validates_iso_codes_and_localizes_country_labels() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -77,7 +77,7 @@ async fn mount_checks_country_columns_and_options() {
         ),
         (Field::text("name").display_code(), "country options"),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

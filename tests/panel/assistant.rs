@@ -1,4 +1,4 @@
-use activeadmin::{Assistant, Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Assistant, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, Set};
 use serde_json::{json, Value};
@@ -7,8 +7,8 @@ use crate::support::{categories_resource, context, products, App};
 
 const CHAT: &str = "/admin/api/assistant";
 
-fn station() -> Station {
-    Station::new("Assistant tests")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Assistant tests")
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { pid == "admin" || pid == "reader" })
         .resource(categories_resource().authorize(|_, pid, _| async move { pid == "admin" }))
@@ -94,7 +94,7 @@ async fn seed(db: &DatabaseConnection, name: &str, status: &str) -> i64 {
 async fn contextual_answers_use_panel_access_and_an_explicit_field_list() {
     let ctx = context().await;
     let app = App {
-        router: station()
+        router: active_admin()
             .assistant(assistant())
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -187,7 +187,7 @@ async fn contextual_answers_use_panel_access_and_an_explicit_field_list() {
 async fn validates_transcripts_and_reports_provider_errors_in_both_locales() {
     let ctx = context().await;
     let app = App {
-        router: station()
+        router: active_admin()
             .assistant(assistant())
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -226,7 +226,7 @@ async fn assistant_requires_membership_of_the_selected_tenant() {
 
     let ctx = crate::tenancy::identity().await;
     let app = App {
-        router: crate::tenancy::station(Arc::new(AtomicBool::new(false)))
+        router: crate::tenancy::active_admin(Arc::new(AtomicBool::new(false)))
             .await
             .assistant(assistant())
             .mount(Router::new(), &ctx)
@@ -252,7 +252,7 @@ async fn assistant_requires_membership_of_the_selected_tenant() {
 async fn assistant_scope_is_opt_in_and_checked_at_mount() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, meta) = app.get("/admin/api/meta").await;
     assert!(meta.get("assistant").is_none());
@@ -280,14 +280,14 @@ async fn assistant_scope_is_opt_in_and_checked_at_mount() {
             "unique, visible",
         ),
     ] {
-        let error = station()
+        let error = active_admin()
             .locale(locale)
             .assistant(declaration)
             .mount(Router::new(), &ctx)
             .unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
     }
-    let error = station()
+    let error = active_admin()
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("secrets", "Secrets")
                 .field(Field::hidden("name")),

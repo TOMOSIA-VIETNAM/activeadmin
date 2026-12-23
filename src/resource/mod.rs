@@ -213,7 +213,7 @@ pub struct Resource {
     pub(crate) sort: Vec<(String, bool)>,
     pub(crate) position: Option<String>,
     per_page: Option<u64>,
-    /// The station's page size and choices, set at `mount`.
+    /// The panel's page size and choices, set at `mount`.
     pub(crate) usual_page_size: u64,
     pub(crate) page_steps: Vec<u64>,
     /// Set by [`Resource::pagination`].
@@ -257,7 +257,7 @@ pub struct Resource {
     pub(crate) repo: Arc<dyn Repo>,
     /// Set by [`Resource::primary_key`].
     pub(crate) declared_key: Option<Vec<String>>,
-    /// Set at mount when the station hides sequential ids.
+    /// Set at mount when the panel hides sequential ids.
     pub(crate) ids: Option<crate::obfuscate::Coder>,
 }
 
@@ -559,14 +559,14 @@ impl Resource {
     /// `key`:
     ///
     /// ```js
-    /// station.slot('product-chart', {
+    /// activeadmin.slot('product-chart', {
     ///   render(el, subject) { el.textContent = subject.name ?? ''; },
     /// });
     /// ```
     ///
     /// On a list, `subject` is `{ rows, page, total, total_pages, more }`.
     /// On a record page or a form, it is the record. Register the script with
-    /// [`Station::script`](crate::Station::script).
+    /// [`ActiveAdmin::script`](crate::ActiveAdmin::script).
     #[must_use]
     pub fn slot(mut self, place: crate::Slot, key: &str) -> Self {
         self.slots.push((place, key.to_string()));

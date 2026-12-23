@@ -1,6 +1,6 @@
 //! Timestamps that can be typed.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -40,7 +40,7 @@ async fn app(starts_at: Field) -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(events_resource(starts_at))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -136,7 +136,7 @@ async fn editable_that_cannot_work_is_refused_at_boot() {
         (Field::datetime("name").editable(), "timestamp"),
         (Field::text("starts_at").editable(), "only a `datetime`"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(events_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

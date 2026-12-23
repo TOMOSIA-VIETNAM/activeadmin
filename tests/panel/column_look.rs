@@ -1,4 +1,4 @@
-use activeadmin::{Align, CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Align, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -64,7 +64,7 @@ async fn mount_rejects_invalid_or_unused_column_customization() {
             "`index_data`",
         ),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(
@@ -75,7 +75,7 @@ async fn mount_rejects_invalid_or_unused_column_customization() {
 
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("example").align(Align::Center));
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

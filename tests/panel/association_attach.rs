@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -10,7 +10,7 @@ use crate::support::{
     CATEGORIES, PRODUCTS,
 };
 
-pub fn station() -> Station {
+pub fn active_admin() -> ActiveAdmin {
     let child = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
         .field(Field::text("name"))
         .field(Field::number("price"))
@@ -27,7 +27,7 @@ pub fn station() -> Station {
         .authorize_record(|_, _, action, row| async move {
             action != Action::Update || row["name"] != "Protected"
         });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(categories_resource().has_many_attachable("products", "category_id"))
         .resource(child)
@@ -41,7 +41,7 @@ async fn attachment_moves_rows_and_detachment_clears_the_key() {
     let history = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&history).await.unwrap();
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, parent) = app.post(CATEGORIES, json!({"name": "This"})).await;
     let (_, former) = app.post(CATEGORIES, json!({"name": "Other"})).await;
@@ -141,7 +141,7 @@ async fn mount_refuses_attachments_with_a_nonnullable_or_read_only_key() {
         Field::belongs_to("category_id", "categories", "name").readonly(),
         Field::belongs_to("category_id", "categories", "name").required(),
     ] {
-        let app = Station::new("Test")
+        let app = ActiveAdmin::new("Test")
             .resource(categories_resource().has_many_attachable("products", &field.key))
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
@@ -171,7 +171,7 @@ async fn detaching_a_record_does_not_clear_a_concurrent_move() {
     });
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(categories_resource().has_many_attachable("products", "category_id"))
             .resource(child)
             .authorize(|_, _| async { true })
@@ -222,7 +222,7 @@ async fn several_records_attach_together_or_not_at_all() {
     let history = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&history).await.unwrap();
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, parent) = app.post(CATEGORIES, json!({"name": "This"})).await;
     let mut ids = Vec::new();

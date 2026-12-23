@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use activeadmin::{CustomAction, Field, Id, Resource, Sqids, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Id, Resource, Sqids};
 use axum::{
     body::{to_bytes, Body},
     http::{Request, StatusCode},
@@ -230,7 +230,7 @@ async fn app() -> (App, Arc<Mutex<Vec<Id>>>) {
             Ok(format!("Checked {}", found.len()))
         }
     });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().action(check))
         .resource(items_resource())
         .authorize(|_, _| async { true })
@@ -375,7 +375,7 @@ async fn an_export_takes_the_ids_picked_and_has_one_id_column() {
 #[tokio::test]
 async fn obfuscated_numbers_leave_string_ids_alone() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .obfuscate_ids(Sqids::default())
         .resource(products_resource())
         .resource(items_resource())
@@ -413,7 +413,7 @@ async fn another_case_is_another_record() {
     ] {
         ctx.db.execute_unprepared(sql).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(items_resource())
         .authorize(|_, _| async { true })
@@ -431,7 +431,7 @@ async fn another_case_is_another_record() {
 #[tokio::test]
 async fn a_history_made_for_numbers_is_refused_at_boot() {
     let ctx = context().await;
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(items_resource())
         .history::<old_changes::Entity, old_changes::ActiveModel>()

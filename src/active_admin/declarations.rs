@@ -1,4 +1,4 @@
-//! What `Station::mount` refuses before serving anything: a wrong declaration
+//! What `ActiveAdmin::mount` refuses before serving anything: a wrong declaration
 //! stops the app at boot rather than failing on some later request.
 //!
 //! Each check says what is wrong, in words that name the field or action; the
@@ -9,14 +9,14 @@ use std::collections::{HashMap, HashSet};
 use crate::kernel::error::{Error, Result};
 use crate::resource::repeater::every_field;
 
-use super::{Station, RESERVED};
+use super::{ActiveAdmin, RESERVED};
 use crate::history;
 use crate::icon;
 use crate::id::IdKind;
 use crate::menu::{Face, Item, MenuEntry, Section};
 use crate::resource::{relations, Kind, Resource};
 
-impl Station {
+impl ActiveAdmin {
     pub(super) fn check_direct_uploads(&self, context: &crate::Context) -> Result<()> {
         let messages = &self.translations[&self.locales[0]];
         let unavailable = self.tenancy.as_ref().map_or_else(
@@ -78,20 +78,18 @@ impl Station {
         } else {
             return Ok(());
         };
-        Err(Error::Message(format!(
-            "admin station: `realtime`: {wrong}"
-        )))
+        Err(Error::Message(format!("activeadmin: `realtime`: {wrong}")))
     }
 
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
         self.context_factory
             .as_ref()
-            .map_err(|message| Error::Message(format!("admin station: {message}")))?;
+            .map_err(|message| Error::Message(format!("activeadmin: {message}")))?;
         if let Some(tenancy) = &self.tenancy {
             tenancy
                 .check()
-                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         }
         self.check_notice_timeout()?;
         self.check_display()?;
@@ -103,7 +101,7 @@ impl Station {
         self.check_menu()?;
         self.check_clusters()?;
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
-            .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+            .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         self.check_history()?;
         self.check_realtime()?;
         // Before the checks that would blame the column pointing at one.
@@ -112,7 +110,7 @@ impl Station {
         self.check_webhooks()?;
         if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
             return Err(Error::Message(
-                "admin `webhook` needs `Station::mount`, in a Loco app".into(),
+                "admin `webhook` needs `ActiveAdmin::mount`, in a Loco app".into(),
             ));
         }
         if let Some(repo) = &self.comments {
@@ -155,7 +153,7 @@ impl Station {
                 };
                 if let Some(declaration) = declaration {
                     return Err(Error::Message(format!(
-                        "admin resource `status` conflicts with `Station::{declaration}`"
+                        "admin resource `status` conflicts with `ActiveAdmin::{declaration}`"
                     )));
                 }
             }
@@ -180,7 +178,9 @@ impl Station {
                 ));
             }
             if resource.needs_tenant() && self.tenancy.is_none() {
-                return Err(found_in("`tenant_rows` needs `Station::tenants`".into()));
+                return Err(found_in(
+                    "`tenant_rows` needs `ActiveAdmin::tenants`".into(),
+                ));
             }
             resource.check().map_err(found_in)?;
             if let Some(kind) = &resource.discriminator {
@@ -314,13 +314,13 @@ impl Station {
                 ],
             );
             return Err(Error::Message(format!(
-                "admin station: `sidebar_width`: {message}"
+                "activeadmin: `sidebar_width`: {message}"
             )));
         }
         if self.layout.back_to_top == Some(0) {
             let message = messages.t("errors.back_to_top", &[]);
             return Err(Error::Message(format!(
-                "admin station: `back_to_top`: {message}"
+                "activeadmin: `back_to_top`: {message}"
             )));
         }
         Ok(())
@@ -329,7 +329,7 @@ impl Station {
     fn check_callouts(&self) -> Result<()> {
         for callout in &self.callouts {
             if let Some(wrong) = callout.wrong(true) {
-                return Err(Error::Message(format!("admin station: {wrong}")));
+                return Err(Error::Message(format!("activeadmin: {wrong}")));
             }
         }
         Ok(())
@@ -339,7 +339,7 @@ impl Station {
         if let Some(name) = &self.timezone {
             if name.parse::<chrono_tz::Tz>().is_err() {
                 return Err(Error::Message(format!(
-                    "admin station: `timezone` `{name}` isn't a time zone name such as `Asia/Ho_Chi_Minh`"
+                    "activeadmin: `timezone` `{name}` isn't a time zone name such as `Asia/Ho_Chi_Minh`"
                 )));
             }
         }
@@ -348,7 +348,7 @@ impl Station {
             ("date_time_format", &self.date_time_format),
         ] {
             if let Some(wrong) = format.as_deref().and_then(crate::display::bad_format) {
-                return Err(Error::Message(format!("admin station: `{what}`: {wrong}")));
+                return Err(Error::Message(format!("activeadmin: `{what}`: {wrong}")));
             }
         }
         Ok(())
@@ -357,7 +357,7 @@ impl Station {
     fn check_home(&self) -> Result<()> {
         match &self.home {
             Some(name) if !self.resources.iter().any(|r| &r.name == name) => Err(Error::Message(
-                format!("admin station: `home` names `{name}`, which is not a resource"),
+                format!("activeadmin: `home` names `{name}`, which is not a resource"),
             )),
             _ => Ok(()),
         }
@@ -366,7 +366,7 @@ impl Station {
     fn check_notice_timeout(&self) -> Result<()> {
         match self.notice_timeout {
             Some(timeout) if timeout.is_zero() => Err(Error::Message(
-                "admin station: `notice_timeout` must be more than zero".to_string(),
+                "activeadmin: `notice_timeout` must be more than zero".to_string(),
             )),
             _ => Ok(()),
         }
@@ -519,7 +519,7 @@ impl Station {
                 && self.scripts.iter().all(|script| script.trim().is_empty())
             {
                 return Err(format!(
-                    "card `{}` has nothing to draw it: add a script with `Station::script`",
+                    "card `{}` has nothing to draw it: add a script with `ActiveAdmin::script`",
                     card.key
                 ));
             }
@@ -549,7 +549,7 @@ impl Station {
             }
             if self.scripts.is_empty() {
                 return Err(format!(
-                    "slot `{key}` has nothing to draw it: add a script with `Station::script`"
+                    "slot `{key}` has nothing to draw it: add a script with `ActiveAdmin::script`"
                 ));
             }
         }
@@ -591,7 +591,7 @@ impl Station {
                 && (page.load.is_some() || !page.has_subpages(&self.pages))
             {
                 return Err(wrong(
-                    "has nothing to draw it: add a script with `Station::script`".into(),
+                    "has nothing to draw it: add a script with `ActiveAdmin::script`".into(),
                 ));
             }
         }
@@ -646,19 +646,19 @@ impl Station {
         }
         if let Some(menu) = self.menu.as_ref().or(self.menu_extension.as_ref()) {
             menu.check(&resources, &pages, &dashboards, &actions, &mut hotkeys)
-                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         }
         if let Some(menu) = &self.profile_menu {
             menu.check("profile", &mut hotkeys)
-                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         }
         if let Some(menu) = &self.header_menu {
             menu.check("header", &mut hotkeys)
-                .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         }
         self.hotkeys
             .check(&hotkeys)
-            .map_err(|error| Error::Message(format!("admin station: {error}")))
+            .map_err(|error| Error::Message(format!("activeadmin: {error}")))
     }
 
     fn check_roles(&self) -> Result<()> {
@@ -674,40 +674,40 @@ impl Station {
         };
         sqids
             .check()
-            .map_err(|error| Error::Message(format!("admin station: `obfuscate_ids`: {error}")))
+            .map_err(|error| Error::Message(format!("activeadmin: `obfuscate_ids`: {error}")))
     }
 
     fn check_embed(&self) -> Result<()> {
         if self.embed_ancestors.is_some() && self.embed_route.is_none() {
             return Err(Error::Message(
-                "admin station: `embed_ancestors` needs `embed_route`".into(),
+                "activeadmin: `embed_ancestors` needs `embed_route`".into(),
             ));
         }
         let Some(path) = &self.embed_route else {
             return Ok(());
         };
         let route = crate::embed::normalize_route(path)
-            .map_err(|error| Error::Message(format!("admin station: `embed_route`: {error}")))?;
+            .map_err(|error| Error::Message(format!("activeadmin: `embed_route`: {error}")))?;
         if self.resources.iter().any(|resource| resource.name == route) {
             return Err(Error::Message(format!(
-                "admin station: `embed_route`: `{path}` is already a resource"
+                "activeadmin: `embed_route`: `{path}` is already a resource"
             )));
         }
         if let Some(ancestors) = &self.embed_ancestors {
             if ancestors.is_empty() {
                 return Err(Error::Message(
-                    "admin station: `embed_ancestors`: name at least one source".into(),
+                    "activeadmin: `embed_ancestors`: name at least one source".into(),
                 ));
             }
             if ancestors.iter().any(|source| source == "'none'") && ancestors.len() > 1 {
                 return Err(Error::Message(
-                    "admin station: `embed_ancestors`: `'none'` stands alone".into(),
+                    "activeadmin: `embed_ancestors`: `'none'` stands alone".into(),
                 ));
             }
             for source in ancestors {
                 if !crate::embed::valid_ancestor(source) {
                     return Err(Error::Message(format!(
-                        "admin station: `embed_ancestors`: `{source}` is not `'self'`, `'none'` or an origin"
+                        "activeadmin: `embed_ancestors`: `{source}` is not `'self'`, `'none'` or an origin"
                     )));
                 }
             }
@@ -731,8 +731,8 @@ impl Station {
             Ok(())
         } else {
             Err(Error::Message(
-                "admin station: `impersonate` needs a signing key: call \
-                 `Station::signing_key`, or set a Loco JWT signing secret"
+                "activeadmin: `impersonate` needs a signing key: call \
+                 `ActiveAdmin::signing_key`, or set a Loco JWT signing secret"
                     .into(),
             ))
         }
@@ -742,7 +742,7 @@ impl Station {
         match &self.mfa {
             Some(mfa) => Self::check_table(&crate::mfa::TABLE, &**mfa),
             None if self.mfa_required => Err(Error::Message(
-                "admin station: `require_mfa` needs `mfa`, the table to keep the secrets in"
+                "activeadmin: `require_mfa` needs `mfa`, the table to keep the secrets in"
                     .to_string(),
             )),
             None => Ok(()),
@@ -758,7 +758,7 @@ impl Station {
             };
             if self.edit_locks.is_none() {
                 return Err(Error::Message(format!(
-                    "admin resource `{}`: `lockable` needs `Station::locks`",
+                    "admin resource `{}`: `lockable` needs `ActiveAdmin::locks`",
                     resource.name
                 )));
             }
@@ -783,7 +783,7 @@ impl Station {
             };
             if self.versions.is_none() {
                 return Err(Error::Message(format!(
-                    "admin resource `{}`: `versions` needs `Station::versions`",
+                    "admin resource `{}`: `versions` needs `ActiveAdmin::versions`",
                     resource.name
                 )));
             }
@@ -810,7 +810,7 @@ impl Station {
 
     pub(crate) fn check_webhooks(&self) -> Result<()> {
         if let Some(wrong) = crate::webhooks::wrong(&self.webhooks, self.webhook_retries) {
-            return Err(Error::Message(format!("admin station: {wrong}")));
+            return Err(Error::Message(format!("activeadmin: {wrong}")));
         }
         let Some(deliveries) = &self.webhook_deliveries else {
             for (set, what) in [
@@ -819,7 +819,7 @@ impl Station {
             ] {
                 if set {
                     return Err(Error::Message(format!(
-                        "admin `{what}` needs `Station::webhook_deliveries`"
+                        "admin `{what}` needs `ActiveAdmin::webhook_deliveries`"
                     )));
                 }
             }
@@ -932,7 +932,7 @@ impl Station {
             ] {
                 if set {
                     return Err(Error::Message(format!(
-                        "admin `{what}` needs `Station::history`"
+                        "admin `{what}` needs `ActiveAdmin::history`"
                     )));
                 }
             }
@@ -944,7 +944,7 @@ impl Station {
                 .any(|card| matches!(card.source, crate::card::Source::RecentActions))
             {
                 return Err(Error::Message(
-                    "admin card `recent_actions` needs `Station::history`".into(),
+                    "admin card `recent_actions` needs `ActiveAdmin::history`".into(),
                 ));
             }
             return Ok(());
@@ -978,7 +978,7 @@ impl Station {
             }
             if key != "split" && !self.view_types.iter().any(|(name, _)| name == key) {
                 return Err(format!(
-                    "view type `{key}` is not registered with Station::view_type"
+                    "view type `{key}` is not registered with ActiveAdmin::view_type"
                 ));
             }
             if resource.singleton {
@@ -1013,7 +1013,7 @@ impl Station {
             if !registered && self.scripts.is_empty() {
                 return Err(format!(
                     "field `{}` names a component, but no script is \
-                     added with `Station::script`",
+                     added with `ActiveAdmin::script`",
                     field.key
                 ));
             }

@@ -1,7 +1,7 @@
 //! Changing one value right in the list. Saving is a `PATCH`, which other tests
 //! cover; here it's what may be marked and what the interface is told.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::Router;
 
 use crate::support::{app_with, context, products, tags_field};
@@ -36,7 +36,7 @@ async fn a_field_the_user_may_not_change_is_read_only_to_them() {
 async fn refuses_fields_that_cant_be_edited_in_a_cell() {
     let ctx = context().await;
     let mounts = |field: Field| {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(with(field))
             .mount(Router::new(), &ctx)
             .is_ok()

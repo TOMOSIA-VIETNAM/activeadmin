@@ -1,6 +1,6 @@
 //! Code and configuration typed into an editor.
 
-use activeadmin::{Field, Language, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Language, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -36,8 +36,8 @@ fn resource(fields: Vec<Field>) -> Resource {
     fields.into_iter().fold(resource, Resource::field)
 }
 
-fn station(fields: Vec<Field>) -> Station {
-    Station::new("Test")
+fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(resource(fields))
         .authorize(|_, _| async { true })
 }
@@ -53,7 +53,7 @@ async fn app() -> App {
         Field::code("notes"),
     ];
     App {
-        router: station(fields).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(fields).mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -110,6 +110,6 @@ async fn code_is_filtered_and_exported_as_text() {
 async fn refuses_a_language_on_anything_but_code() {
     let ctx = context().await;
     let fields = vec![Field::text("name").language(Language::Json)];
-    let error = station(fields).mount(Router::new(), &ctx).unwrap_err();
+    let error = active_admin(fields).mount(Router::new(), &ctx).unwrap_err();
     assert!(error.to_string().contains("language"), "{error}");
 }

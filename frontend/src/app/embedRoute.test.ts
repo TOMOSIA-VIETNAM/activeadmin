@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 test('embed pages keep panel links under the embed prefix', async () => {
-  const { window } = new JSDOM('<html data-station-path="/admin" data-station-embed="embed"><body></body></html>', {
+  const { window } = new JSDOM('<html data-activeadmin-path="/admin" data-activeadmin-embed="embed"><body></body></html>', {
     url: 'https://panel.test/admin/embed/products?f.status=draft',
   });
   Object.assign(globalThis, {
@@ -29,7 +29,7 @@ test('embed pages keep panel links under the embed prefix', async () => {
 });
 
 test('embed pages keep clustered resource links under the embed prefix', async () => {
-  const { window } = new JSDOM('<html data-station-path="/admin" data-station-embed="embed"></html>', {
+  const { window } = new JSDOM('<html data-activeadmin-path="/admin" data-activeadmin-embed="embed"></html>', {
     url: 'https://panel.test/admin/embed/products/7?from=catalog',
   });
   Object.assign(globalThis, {

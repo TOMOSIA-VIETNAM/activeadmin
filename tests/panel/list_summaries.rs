@@ -1,4 +1,4 @@
-use activeadmin::{Action, CustomAction, Field, Resource, Rows, Station, Summary};
+use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource, Rows, Summary};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -123,7 +123,7 @@ async fn summary_uses_the_filtered_authorized_set_and_exact_page() {
 #[tokio::test]
 async fn related_summaries_stay_inside_the_parent() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(crate::support::categories_with_products())
             .resource(products())
             .authorize(|_, _| async { true })
@@ -179,7 +179,7 @@ async fn invalid_summaries_fail_at_mount() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        let found = Station::new("Test")
+        let found = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -189,7 +189,7 @@ async fn invalid_summaries_fail_at_mount() {
     }
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").summary(Summary::Count));
-    let found = Station::new("Test")
+    let found = ActiveAdmin::new("Test")
         .resource(products().action(action))
         .resource(categories_resource())
         .mount(Router::new(), &ctx);

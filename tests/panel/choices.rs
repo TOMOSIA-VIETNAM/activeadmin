@@ -1,6 +1,6 @@
 //! Narrowing which records a relation may point to.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -41,7 +41,7 @@ async fn app() -> App {
                 Condition::all().add(categories::Column::Name.ne("Off"))
             }),
         );
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

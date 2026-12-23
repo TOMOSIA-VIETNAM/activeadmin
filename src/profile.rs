@@ -5,7 +5,7 @@ use std::{future::Future, pin::Pin};
 use crate::Context;
 use serde::Serialize;
 
-use crate::{Field, Station};
+use crate::{ActiveAdmin, Field};
 
 /// The name and optional picture of the person signed in.
 pub struct Profile {
@@ -53,9 +53,9 @@ type Lookup<T> =
 pub(crate) type ProfileLookup = Lookup<Profile>;
 pub(crate) type StaffLookup = Lookup<StaffRole>;
 
-impl Station {
+impl ActiveAdmin {
     /// Load the signed-in person's profile using the mount context and PID.
-    /// A missing name falls back to [`Station::user_name`].
+    /// A missing name falls back to [`ActiveAdmin::user_name`].
     #[must_use]
     pub fn user_profile<F, Fut>(mut self, lookup: F) -> Self
     where
@@ -68,7 +68,7 @@ impl Station {
 
     /// Look up the signed-in person's staff role using the mount context.
     /// Staff can see the configuration status page. An explicit
-    /// [`Station::status_page`] rule decides access when configured.
+    /// [`ActiveAdmin::status_page`] rule decides access when configured.
     #[must_use]
     pub fn staff_role<F, Fut>(mut self, lookup: F) -> Self
     where

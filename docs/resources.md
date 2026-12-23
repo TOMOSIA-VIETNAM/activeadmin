@@ -12,7 +12,7 @@ let vehicles = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("vehicle
 let cars = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("cars", "Cars")
     .discriminator("kind", "car")
     .field(Field::text("name"));
-let station = Station::new("Fleet").resource(vehicles).resource(cars);
+let active_admin = ActiveAdmin::new("Fleet").resource(vehicles).resource(cars);
 ```
 
 The car resource only reaches rows with `kind = "car"`. Its own user and
@@ -108,7 +108,7 @@ let directory = Resource::custom(
 .title("name");
 ```
 
-Register either resource with `Station::resource`. Its schema describes the
+Register either resource with `ActiveAdmin::resource`. Its schema describes the
 returned values. Each record needs a stable, unique integer, UUID or string `id`.
 The panel exposes only the declared fields and applies resource and field
 permissions. Mount checks the schema and incompatible declarations. A
@@ -128,9 +128,10 @@ database transaction across records are unavailable for a custom source.
 
 ## Open the resource in your editor
 
-Use `Station::editor(Editor::VsCode)` or `Station::editor(Editor::Cursor)`
-to add an **Open in editor** link to resource lists and record pages. The
-app must use a debug build and run in Loco's `development` environment.
+Use `ActiveAdmin::editor(Editor::VsCode)` or
+`ActiveAdmin::editor(Editor::Cursor)` to add an **Open in editor** link to
+resource lists and record pages. The app must use a debug build and run in
+Loco's `development` environment.
 
 The link looks for `src/admin/<resource>.rs` relative to the app's working
 directory. For a different layout, use `.editor_source("src/admin/shop/orders.rs")`
@@ -339,10 +340,10 @@ posts::resource()
 ```
 
 To put every label above its field across the panel, use `stacked_fields` on
-the station. `label_beside` leaves a field out:
+the panel. `label_beside` leaves a field out:
 
 ```rust,ignore
-Station::new("Shop").stacked_fields()
+ActiveAdmin::new("Shop").stacked_fields()
 
 Field::text("sku").label_beside()
 ```

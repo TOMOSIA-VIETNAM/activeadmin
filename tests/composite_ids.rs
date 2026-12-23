@@ -6,7 +6,7 @@ use std::{
 };
 
 use activeadmin::{
-    Action, CustomAction, Field, Id, Nested, Pagination, Resource, SourceColumn, Sqids, Station,
+    Action, ActiveAdmin, CustomAction, Field, Id, Nested, Pagination, Resource, SourceColumn, Sqids,
 };
 use axum::{
     body::{to_bytes, Body},
@@ -229,8 +229,8 @@ impl App {
     }
 }
 
-fn mounted(ctx: &AppContext, station: Station) -> App {
-    let router = station
+fn mounted(ctx: &AppContext, active_admin: ActiveAdmin) -> App {
+    let router = active_admin
         .authorize(|_, _| async { true })
         .mount(Router::new(), ctx)
         .unwrap();
@@ -239,11 +239,11 @@ fn mounted(ctx: &AppContext, station: Station) -> App {
 
 async fn app_with(items: Resource) -> (App, AppContext) {
     let ctx = context().await;
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .resource(items)
         .resource(orders_resource())
         .resource(stock_resource());
-    (mounted(&ctx, station), ctx)
+    (mounted(&ctx, active_admin), ctx)
 }
 
 async fn app() -> App {
@@ -629,11 +629,11 @@ async fn a_search_engine_may_name_many_records() {
 #[tokio::test]
 async fn history_keeps_the_whole_id() {
     let ctx = context().await;
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .resource(items_resource())
         .resource(orders_resource())
         .history::<changes::Entity, changes::ActiveModel>();
-    let app = mounted(&ctx, station);
+    let app = mounted(&ctx, active_admin);
     app.item(1, 1, "a").await;
     app.item(1, 2, "b").await;
     let (status, body) = app
@@ -686,11 +686,11 @@ async fn rules_apply_as_they_do_elsewhere() {
 #[tokio::test]
 async fn obfuscation_leaves_a_composite_id_as_it_is() {
     let ctx = context().await;
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .obfuscate_ids(Sqids::default())
         .resource(keyed_items().field(Field::number("order_id")))
         .resource(stock_resource());
-    let app = mounted(&ctx, station);
+    let app = mounted(&ctx, active_admin);
     ctx.db
         .execute_unprepared("INSERT INTO order_items VALUES (1, 1, 'a', NULL, 0)")
         .await
@@ -698,8 +698,8 @@ async fn obfuscation_leaves_a_composite_id_as_it_is() {
     assert_eq!(app.get(&at(ITEMS, "1_1")).await["id"], "1_1");
 }
 
-fn refusal(station: Station, ctx: &AppContext) -> String {
-    station
+fn refusal(active_admin: ActiveAdmin, ctx: &AppContext) -> String {
+    active_admin
         .authorize(|_, _| async { true })
         .mount(Router::new(), ctx)
         .expect_err("mounted")
@@ -784,12 +784,12 @@ async fn a_key_that_cannot_work_is_refused_at_boot() {
         ),
     ];
     for (items, says) in keys {
-        let station = Station::new("Test")
+        let active_admin = ActiveAdmin::new("Test")
             .resource(items)
             .resource(Resource::new::<orders::Entity, orders::ActiveModel>(
                 "orders", "Orders",
             ));
-        let error = refusal(station, &ctx);
+        let error = refusal(active_admin, &ctx);
         assert!(error.contains(says), "{says}: {error}");
     }
 }
@@ -800,7 +800,7 @@ async fn nothing_points_at_a_composite_key_with_one_column() {
     let pointing = Resource::new::<orders::Entity, orders::ActiveModel>("orders", "Orders")
         .field(Field::belongs_to("id", "items", "note"));
     let error = refusal(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(items_resource())
             .resource(pointing),
         &ctx,
@@ -812,7 +812,7 @@ async fn nothing_points_at_a_composite_key_with_one_column() {
         .has_many("items", "order_id")
         .nested(Nested::on_form());
     let error = refusal(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(items_resource())
             .resource(nested),
         &ctx,

@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use activeadmin::{Card, Field, Resource, Rows, Station, Tenant};
+use activeadmin::{ActiveAdmin, Card, Field, Resource, Rows, Tenant};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryOrder};
@@ -16,8 +16,8 @@ use crate::support::{categories, categories_resource, context, item, products, A
 
 const TENANTS: &str = "/admin/api/tenants";
 
-pub(super) async fn station(south_member: Arc<AtomicBool>) -> Station {
-    Station::new("Shops")
+pub(super) async fn active_admin(south_member: Arc<AtomicBool>) -> ActiveAdmin {
+    ActiveAdmin::new("Shops")
         .locales(&["en", "vi"])
         .tenants(
             [
@@ -105,7 +105,7 @@ async fn tenant_routes_keep_data_and_caches_separate_and_recheck_membership() {
     let ctx = identity().await;
     let south_member = Arc::new(AtomicBool::new(true));
     let app = App {
-        router: station(south_member.clone())
+        router: active_admin(south_member.clone())
             .await
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -199,7 +199,7 @@ async fn tenant_routes_keep_data_and_caches_separate_and_recheck_membership() {
 async fn public_rich_text_pictures_keep_their_tenant_storage() {
     let ctx = identity().await;
     let app = App {
-        router: station(Arc::new(AtomicBool::new(true)))
+        router: active_admin(Arc::new(AtomicBool::new(true)))
             .await
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -243,7 +243,7 @@ async fn rejects_invalid_tenant_declarations_when_mounted() {
             "declared twice",
         ),
     ] {
-        let result = Station::new("Shops")
+        let result = ActiveAdmin::new("Shops")
             .tenants(tenants, |_, _| async { vec![] })
             .mount(Router::new(), &ctx);
         assert!(
@@ -251,8 +251,8 @@ async fn rejects_invalid_tenant_declarations_when_mounted() {
             "{result:?}"
         );
     }
-    let result = Station::new("Shops")
+    let result = ActiveAdmin::new("Shops")
         .resource(categories_resource().tenant_rows(|_, _, _| async { Rows::All }))
         .mount(Router::new(), &ctx);
-    assert!(matches!(&result, Err(error) if error.to_string().contains("Station::tenants")));
+    assert!(matches!(&result, Err(error) if error.to_string().contains("ActiveAdmin::tenants")));
 }

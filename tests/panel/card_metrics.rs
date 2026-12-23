@@ -1,4 +1,4 @@
-use activeadmin::{Card, MetricFormat, Station};
+use activeadmin::{ActiveAdmin, Card, MetricFormat};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -12,7 +12,7 @@ async fn shows_current_metrics_and_previous_period_comparisons() {
     }
 
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .card(
                 compared("up", 1250.5, 1000.4)
@@ -131,7 +131,9 @@ async fn rejects_metric_options_on_other_cards_and_invalid_precision_at_mount() 
             "0 to 20 fractional digits",
         ),
     ] {
-        let result = Station::new("Test").card(card).mount(Router::new(), &ctx);
+        let result = ActiveAdmin::new("Test")
+            .card(card)
+            .mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"

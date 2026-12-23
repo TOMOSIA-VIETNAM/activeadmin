@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use activeadmin::{Field, Resource, Sqids, Station};
+use activeadmin::{ActiveAdmin, Field, Resource, Sqids};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -24,7 +24,7 @@ async fn albums_app(shots: Field) -> App {
     let resource = Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
         .field(Field::text("name"))
         .field(shots);
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -81,7 +81,7 @@ async fn a_hidden_column_is_not_told_as_a_label() {
         crate::support::categories::ActiveModel,
     >("categories", "Categories")
     .field(Field::text("name").visible_if(|_, pid| async move { pid == "admin" }));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -127,7 +127,7 @@ async fn secret_shelf() -> (App, i64, String) {
             row["category_id"].clone()
         }))
         .exportable();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -205,7 +205,7 @@ async fn an_item_doesnt_tell_a_hidden_name_either() {
     let categories =
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "Categories")
             .field(Field::text("name").visible_if(|_, pid| async move { pid == "admin" }));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -241,7 +241,7 @@ async fn the_order_of_a_tree_doesnt_tell_hidden_names() {
         .field(Field::belongs_to("category_id", "products", "name"))
         .default_sort("name")
         .tree("category_id");
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -281,7 +281,7 @@ async fn a_title_left_off_a_record_isnt_told_by_search_or_breadcrumbs() {
             )
             .title("name")
             .has_many("products", "category_id");
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -318,7 +318,7 @@ async fn a_singletons_id_is_concealed_too() {
         crate::support::categories::ActiveModel,
     >("categories", "Settings")
     .field(Field::text("name"));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(one)
         .obfuscate_ids(Sqids::default())
         .authorize(|_, _| async { true })

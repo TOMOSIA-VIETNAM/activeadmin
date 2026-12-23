@@ -1,6 +1,6 @@
 //! How the interface's files are sent: kept by the browser, and compressed.
 
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
@@ -93,7 +93,7 @@ async fn a_custom_stylesheet_follows_the_built_styles_on_every_panel_page() {
     let ctx = context().await;
     let styles = r#"main { color: rebeccapurple; &::before { content: "</head>"; } }"#;
     let app = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .script("window.shopReady = true")
             .style(styles)
             .mount(Router::new(), &ctx)
@@ -142,7 +142,7 @@ async fn mount_reports_invalid_styles_in_the_default_language() {
         ("en", "main { color tomato; }", "Invalid stylesheet"),
         ("vi", "main { color tomato; }", "CSS không hợp lệ"),
     ] {
-        let error = Station::new("Shop")
+        let error = ActiveAdmin::new("Shop")
             .locale(locale)
             .style(styles)
             .mount(Router::new(), &ctx)

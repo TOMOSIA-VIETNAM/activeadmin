@@ -1,6 +1,6 @@
 //! The ready-made rules: lengths, ranges, patterns and uniqueness.
 
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::{json, Value};
@@ -157,7 +157,7 @@ async fn a_unique_index_refusal_shows_under_its_field() {
         .await
         .unwrap();
     // The resource doesn't say `unique`: only the database knows.
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -214,7 +214,7 @@ async fn refuses_rules_that_make_no_sense() {
         categories_resource().action(ask(name().unique())),
         categories_resource().action(ask(name().pattern("["))),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

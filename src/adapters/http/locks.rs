@@ -12,7 +12,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     edit_locks::{self, Taken},
@@ -30,7 +30,7 @@ pub(super) struct Taking {
 /// it and it can be locked at all. The record comes as it is stored.
 async fn lockable(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     name: &str,
     id: &str,
 ) -> Result<(Resource, std::time::Duration, Id, Value), Error> {
@@ -39,7 +39,7 @@ async fn lockable(
         .await?
         .into_owned();
     let time = resource.lockable.ok_or(Error::NotFound)?;
-    if state.station.edit_locks.is_none() {
+    if state.active_admin.edit_locks.is_none() {
         return Err(Error::NotFound);
     }
     let id = resource.id(id).ok_or(Error::NotFound)?;
@@ -65,7 +65,11 @@ pub(super) async fn take(
         .actor(&state)
         .check_record(&resource, Action::Update, &record)
         .await?;
-    let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
+    let locks = state
+        .active_admin
+        .edit_locks
+        .as_deref()
+        .ok_or(Error::NotFound)?;
     let before = if take {
         edit_locks::holder(locks, &state.ctx.db, &resource.name, id).await?
     } else {
@@ -93,8 +97,8 @@ pub(super) async fn take(
             Json(json!({ "mine": true, "expires_in": time.as_secs() })).into_response()
         }
         Taken::Held(owner) => {
-            let by =
-                edit_locks::name_of(&state.ctx, state.station.user_name.as_ref(), &owner).await;
+            let by = edit_locks::name_of(&state.ctx, state.active_admin.user_name.as_ref(), &owner)
+                .await;
             (
                 StatusCode::CONFLICT,
                 Json(json!({ "mine": false, "by": by })),
@@ -110,7 +114,11 @@ pub(super) async fn release(
     Path((name, id)): Path<(String, Segment)>,
 ) -> Result<StatusCode, Error> {
     let (resource, _, id, _) = lockable(&admin, &state, &name, &id).await?;
-    let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
+    let locks = state
+        .active_admin
+        .edit_locks
+        .as_deref()
+        .ok_or(Error::NotFound)?;
     edit_locks::release(locks, &state.ctx.db, &resource.name, id, &admin.pid).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -118,11 +126,12 @@ pub(super) async fn release(
 /// Mark the rows of a list that someone else is editing, with who, as `_held_by`.
 pub(super) async fn mark(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     rows: &mut [Value],
 ) -> Result<(), Error> {
-    let (Some(_), Some(locks)) = (resource.lockable, state.station.edit_locks.as_deref()) else {
+    let (Some(_), Some(locks)) = (resource.lockable, state.active_admin.edit_locks.as_deref())
+    else {
         return Ok(());
     };
     let ids: Vec<Id> = rows.iter().filter_map(|r| row_id(resource, r)).collect();
@@ -138,7 +147,7 @@ pub(super) async fn mark(
         };
         if !names.contains_key(owner) {
             let name =
-                edit_locks::name_of(&state.ctx, state.station.user_name.as_ref(), owner).await;
+                edit_locks::name_of(&state.ctx, state.active_admin.user_name.as_ref(), owner).await;
             names.insert(owner.clone(), name);
         }
         row["_held_by"] = names[owner].clone().into();

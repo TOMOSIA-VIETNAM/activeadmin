@@ -1,13 +1,13 @@
 //! A library of reusable assets built on the panel's resource and file APIs.
 
-use crate::{i18n::Messages, Kind, Station};
+use crate::{i18n::Messages, ActiveAdmin, Kind};
 
 use super::Resource;
 
-impl Station {
+impl ActiveAdmin {
     /// Register an app-owned resource as a media library. Declare one visible,
     /// single-file field as its asset. Set the resource's read and write rules
-    /// through `Resource::authorize` or station roles.
+    /// through `Resource::authorize` or panel roles.
     ///
     /// Pass an empty resource label or asset-field label to use the library's
     /// localized title or file label.

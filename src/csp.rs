@@ -18,15 +18,15 @@ const DIRECTIVES: &[&str] = &[
 ];
 
 /// What the panel's pages are allowed to load and run: its own files and
-/// nothing else. Pass it to [`Station::csp`](crate::Station::csp).
+/// nothing else. Pass it to [`ActiveAdmin::csp`](crate::ActiveAdmin::csp).
 ///
 /// ```ignore
-/// Station::new("App").csp(Csp::strict().allow("img-src", "https://cdn.example.com"))
+/// ActiveAdmin::new("App").csp(Csp::strict().allow("img-src", "https://cdn.example.com"))
 /// ```
 ///
 /// There is no `unsafe-inline` and no `unsafe-eval`. Scripts and stylesheets
-/// are the panel's own files and yours ([`Station::script`](crate::Station::script),
-/// [`Station::style`](crate::Station::style)); the styles the editors add to
+/// are the panel's own files and yours ([`ActiveAdmin::script`](crate::ActiveAdmin::script),
+/// [`ActiveAdmin::style`](crate::ActiveAdmin::style)); the styles the editors add to
 /// the page carry a nonce, new for every page.
 #[derive(Clone, Debug, Default)]
 pub struct Csp {
@@ -46,7 +46,7 @@ impl Csp {
     /// `directive` (`img-src`, `connect-src`, `font-src`, `frame-src`,
     /// `media-src`, `script-src`, `style-src` or `worker-src`), for what your
     /// app needs, such as uploads kept on another host. `unsafe-inline`,
-    /// `unsafe-eval` and the like are refused by `Station::mount`.
+    /// `unsafe-eval` and the like are refused by `ActiveAdmin::mount`.
     #[must_use]
     pub fn allow(mut self, directive: &str, source: &str) -> Self {
         self.extra

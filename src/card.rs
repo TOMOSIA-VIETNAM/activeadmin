@@ -48,7 +48,7 @@ pub(crate) struct Bar {
 /// One box on a dashboard or resource page.
 ///
 /// ```ignore
-/// Station::new("My App").card(Card::value("users", "Users", |ctx| async move {
+/// ActiveAdmin::new("My App").card(Card::value("users", "Users", |ctx| async move {
 ///     users::Entity::find().count(&ctx.db).await.map_err(|e| e.to_string())
 /// }))
 /// ```
@@ -138,7 +138,7 @@ impl Card {
     }
 
     /// Show the signed-in user's latest actions on records they may still open.
-    /// Register this dashboard card on a station that keeps history.
+    /// Register this dashboard card on a panel that keeps history.
     pub fn recent_actions() -> Self {
         Self::new("recent_actions", "", Source::RecentActions)
     }

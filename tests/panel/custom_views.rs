@@ -1,10 +1,10 @@
-use activeadmin::{Resource, Station};
+use activeadmin::{ActiveAdmin, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
 use crate::support::{categories, categories_resource, context, products_resource, App, PRODUCTS};
 
-const SCRIPT: &str = r#"station.view('timeline', {
+const SCRIPT: &str = r#"activeadmin.view('timeline', {
   render(el, rows, info) {
     el.dataset.timelinePage = String(info.page);
     for (const row of rows) {
@@ -19,8 +19,8 @@ const SCRIPT: &str = r#"station.view('timeline', {
   },
 });"#;
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .view_type("timeline", "Timeline")
         .view_type("missing", "Missing view")
@@ -40,7 +40,7 @@ pub fn station() -> Station {
 async fn custom_views_are_exposed_only_on_enabled_resources() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, meta) = app.get("/admin/api/meta").await;
     assert!(meta["resources"][0]["custom_views"].is_null());
@@ -68,19 +68,21 @@ async fn custom_views_are_exposed_only_on_enabled_resources() {
 async fn mount_rejects_invalid_custom_view_declarations() {
     let ctx = context().await;
     let register = || {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .script(SCRIPT)
             .view_type("timeline", "Timeline")
     };
-    for station in [
-        Station::new("Test").view_type("timeline", "Timeline"),
-        Station::new("Test")
+    for active_admin in [
+        ActiveAdmin::new("Test").view_type("timeline", "Timeline"),
+        ActiveAdmin::new("Test")
             .script(SCRIPT)
             .view_type("table", "Table"),
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .script(SCRIPT)
             .view_type("bad/key", "Invalid"),
-        Station::new("Test").script(SCRIPT).view_type("paid", " "),
+        ActiveAdmin::new("Test")
+            .script(SCRIPT)
+            .view_type("paid", " "),
         register().view_type("timeline", "Duplicate"),
         register().resource(products_resource().view_type("unknown")),
         register().resource(
@@ -90,7 +92,7 @@ async fn mount_rejects_invalid_custom_view_declarations() {
         ),
         register().resource(products_resource().default_view_type("timeline")),
     ] {
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(result.unwrap_err().to_string().contains("view type"));
     }
 }
@@ -99,7 +101,7 @@ async fn mount_rejects_invalid_custom_view_declarations() {
 async fn split_view_is_opt_in_and_needs_no_custom_renderer() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(categories_resource())
             .resource(
                 products_resource()
@@ -119,7 +121,7 @@ async fn split_view_is_opt_in_and_needs_no_custom_renderer() {
     );
 
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .script(SCRIPT)
             .view_type("split", "Custom split")
             .resource(products_resource().view_type("split"))
@@ -156,7 +158,7 @@ async fn mount_refuses_split_without_a_list_or_an_enabled_default() {
             "enabled twice",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

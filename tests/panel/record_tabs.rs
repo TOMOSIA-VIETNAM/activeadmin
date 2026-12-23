@@ -3,7 +3,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Field, Panel, Resource, Rows, Station, Tab};
+use activeadmin::{ActiveAdmin, Field, Panel, Resource, Rows, Tab};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -60,7 +60,7 @@ fn resource(calls: Arc<AtomicUsize>) -> Resource {
 async fn detail_tabs_fetch_their_own_fields_and_recheck_visibility() {
     let ctx = context().await;
     let calls = Arc::new(AtomicUsize::new(0));
-    let router = Station::new("Shop")
+    let router = ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(resource(calls.clone()))
@@ -165,7 +165,7 @@ async fn bad_configured_sections_fail_at_mount() {
             "is used twice",
         ),
     ] {
-        let result = Station::new("Shop")
+        let result = ActiveAdmin::new("Shop")
             .resource(configured)
             .mount(Router::new(), &ctx);
         assert!(

@@ -1,6 +1,6 @@
 //! What an empty list says.
 
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 use axum::Router;
 
 use crate::support::{categories_resource, context, products_resource, App};
@@ -8,7 +8,7 @@ use crate::support::{categories_resource, context, products_resource, App};
 async fn meta_of(products: activeadmin::Resource) -> serde_json::Value {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(products)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -42,7 +42,7 @@ async fn the_interface_gets_the_title_and_the_description() {
 #[tokio::test]
 async fn refuses_an_empty_state_without_a_title() {
     let ctx = context().await;
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(products_resource().empty_state("  ", "Create one"))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

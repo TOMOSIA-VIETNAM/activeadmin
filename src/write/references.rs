@@ -18,7 +18,7 @@ const BATCH: usize = 10_000;
 
 impl Actor<'_> {
     pub(crate) async fn reference_target(&self, target: &Target) -> Option<&Resource> {
-        let resource = relations::find(&self.station.resources, &target.resource)?;
+        let resource = relations::find(&self.active_admin.resources, &target.resource)?;
         if !self.may(resource, Action::Read).await {
             return None;
         }
@@ -159,7 +159,8 @@ impl Actor<'_> {
             let Some(value) = input.get(column) else {
                 continue;
             };
-            let Some(other) = relations::find(&self.station.resources, &target.resource) else {
+            let Some(other) = relations::find(&self.active_admin.resources, &target.resource)
+            else {
                 continue;
             };
             let kind = other.id_kind();

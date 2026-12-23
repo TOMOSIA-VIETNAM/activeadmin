@@ -1,6 +1,6 @@
 //! Actions that run on no record.
 
-use activeadmin::{CustomAction, Field, Station, View};
+use activeadmin::{ActiveAdmin, CustomAction, Field, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -53,7 +53,7 @@ async fn refuses_what_needs_a_record() {
         (report().only_when(|_| true), "only_when"),
         (report().visible_on(View::Show), "visible_on"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

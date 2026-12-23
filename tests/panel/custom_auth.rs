@@ -1,5 +1,5 @@
 use activeadmin::Context;
-use activeadmin::{Identity, Station};
+use activeadmin::{ActiveAdmin, Identity};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Method, Request, StatusCode},
@@ -31,8 +31,8 @@ async fn resolve(_: Context, headers: HeaderMap) -> Option<Identity> {
     }
 }
 
-pub(super) fn station() -> Station {
-    Station::new("Host panel")
+pub(super) fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Host panel")
         .locales(&["en", "vi"])
         .authenticate(resolve)
         .auth_paths("/sign-in", "/sign-out")
@@ -74,7 +74,7 @@ async fn call(
 async fn custom_sessions_authenticate_and_apply_the_same_access_rules() {
     let mut ctx = context().await;
     ctx.config.auth = None;
-    let panel = station().mount(Router::new(), &ctx).unwrap();
+    let panel = active_admin().mount(Router::new(), &ctx).unwrap();
     for (cookie, expected) in [
         ("host_session=session-one", StatusCode::OK),
         ("host_session=expired", StatusCode::UNAUTHORIZED),
@@ -109,10 +109,10 @@ async fn custom_sessions_authenticate_and_apply_the_same_access_rules() {
 
     // A custom authenticator returning None never falls back to the Loco JWT.
     let jwt_ctx = context().await;
-    let default = crate::support::station()
+    let default = crate::support::active_admin()
         .mount(Router::new(), &jwt_ctx)
         .unwrap();
-    let custom = station().mount(Router::new(), &jwt_ctx).unwrap();
+    let custom = active_admin().mount(Router::new(), &jwt_ctx).unwrap();
     let token = JWT::new(SECRET)
         .generate_token(3600, "admin".into(), Default::default())
         .unwrap();
@@ -138,9 +138,11 @@ async fn custom_sessions_authenticate_and_apply_the_same_access_rules() {
 
 #[tokio::test]
 async fn custom_session_writes_require_the_panel_request_header_and_origin() {
-    let panel = station().mount(Router::new(), &context().await).unwrap();
+    let panel = active_admin()
+        .mount(Router::new(), &context().await)
+        .unwrap();
     let cookie = ("cookie", "host_session=session-one");
-    let marker = ("x-station-request", "1");
+    let marker = ("x-activeadmin-request", "1");
     let post = || Some(json!({"name": "Supplies"}));
     for headers in [
         &[cookie][..],
@@ -161,6 +163,19 @@ async fn custom_session_writes_require_the_panel_request_header_and_origin() {
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
+    // Scripts written before may send the name it had.
+    let old = ("x-station-request", "1");
+    for (headers, expected) in [
+        (&[cookie, old][..], StatusCode::CREATED),
+        (
+            &[cookie, old, ("sec-fetch-site", "cross-site")],
+            StatusCode::FORBIDDEN,
+        ),
+    ] {
+        let body = Some(json!({"name": "Paper"}));
+        let (status, _, _) = call(&panel, Method::POST, CATEGORIES, headers, body).await;
+        assert_eq!(status, expected);
+    }
 }
 
 #[tokio::test]
@@ -172,14 +187,14 @@ async fn mfa_proof_is_bound_to_the_verified_host_session() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_mfa::Entity))
         .await
         .unwrap();
-    let panel = station()
+    let panel = active_admin()
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .require_mfa()
         .mount(Router::new(), &ctx)
         .unwrap();
     let signed = [
         ("cookie", "host_session=session-one"),
-        ("x-station-request", "1"),
+        ("x-activeadmin-request", "1"),
     ];
     let (status, _, setup) =
         call(&panel, Method::POST, "/admin/api/mfa/setup", &signed, None).await;
@@ -228,30 +243,30 @@ async fn malformed_custom_auth_configuration_fails_at_mount() {
 
     let mut ctx = context().await;
     ctx.config.auth = None;
-    for (station, reason) in [
+    for (active_admin, reason) in [
         (
-            Station::new("Test").authenticate(resolve),
+            ActiveAdmin::new("Test").authenticate(resolve),
             "needs sign-in and sign-out",
         ),
         (
-            Station::new("Test").auth_paths("/sign-in", "/sign-out"),
-            "needs `Station::authenticate`",
+            ActiveAdmin::new("Test").auth_paths("/sign-in", "/sign-out"),
+            "needs `ActiveAdmin::authenticate`",
         ),
         (
-            station().auth_paths("//other.example/sign-in", "/sign-out"),
+            active_admin().auth_paths("//other.example/sign-in", "/sign-out"),
             "same-origin",
         ),
         (
-            station().auth_paths("/sign-in", "/\\other.example"),
+            active_admin().auth_paths("/sign-in", "/\\other.example"),
             "same-origin",
         ),
-        (station().auth_paths("/sign-in", ""), "same-origin"),
+        (active_admin().auth_paths("/sign-in", ""), "same-origin"),
         (
-            station().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>(),
+            active_admin().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>(),
             "needs a signing key",
         ),
     ] {
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"
@@ -265,7 +280,7 @@ async fn an_explicit_signing_key_lets_custom_auth_use_mfa_without_a_jwt_secret()
 
     let mut ctx = context().await;
     ctx.config.auth = None;
-    let with_mfa = || station().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>();
+    let with_mfa = || active_admin().mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>();
 
     assert!(with_mfa()
         .signing_key("a signing key of the host's own")
@@ -294,7 +309,7 @@ async fn bare_context() -> Context {
 
 #[tokio::test]
 async fn mount_with_serves_a_panel_for_a_host_that_has_no_loco_app_context() {
-    let panel = station()
+    let panel = active_admin()
         .mount_with(Router::new(), bare_context().await)
         .unwrap();
     let session = [("cookie", "host_session=session-one")];
@@ -317,7 +332,7 @@ async fn mount_with_serves_a_panel_for_a_host_that_has_no_loco_app_context() {
 
 #[tokio::test]
 async fn mount_with_needs_something_that_signs_users_in() {
-    let result: Result<Router, activeadmin::Error> = Station::new("Test")
+    let result: Result<Router, activeadmin::Error> = ActiveAdmin::new("Test")
         .authorize(|_, _| async { true })
         .mount_with(Router::new(), bare_context().await);
 

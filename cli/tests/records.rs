@@ -13,18 +13,22 @@ const BASE: &str = "/backoffice/api/v1/tenants/north";
 const AUTH: &str = "Bearer fixture-token";
 
 fn cli(url: &str, locale: &str) -> Command {
-    let mut cli = station(url, locale);
+    let mut cli = active_admin(url, locale);
     cli.arg("records");
     cli
 }
 
-fn station(url: &str, locale: &str) -> Command {
+fn active_admin(url: &str, locale: &str) -> Command {
     let mut cli = Command::new(env!("CARGO_BIN_EXE_cargo-activeadmin"));
     cli.arg("activeadmin")
         .current_dir(std::env::temp_dir())
-        .env("STATION_URL", url)
-        .env("STATION_API_TOKEN", "fixture-token")
-        .env("STATION_LOCALE", locale)
+        .env("ACTIVEADMIN_URL", url)
+        .env("ACTIVEADMIN_API_TOKEN", "fixture-token")
+        .env("ACTIVEADMIN_LOCALE", locale)
+        .env_remove("ACTIVEADMIN_MFA_TOKEN")
+        .env_remove("STATION_URL")
+        .env_remove("STATION_API_TOKEN")
+        .env_remove("STATION_LOCALE")
         .env_remove("STATION_MFA_TOKEN")
         .env("NO_PROXY", "*");
     cli
@@ -107,7 +111,7 @@ fn exchange(
     listener.set_nonblocking(true).unwrap();
     let addr = listener.local_addr().unwrap();
     let mut command = cli(&format!("http://{addr}{BASE}/"), locale);
-    command.env("STATION_MFA_TOKEN", "fixture-proof");
+    command.env("ACTIVEADMIN_MFA_TOKEN", "fixture-proof");
     thread::scope(|scope| {
         let running = scope.spawn(move || invoke(command, args, input));
         let until = std::time::Instant::now() + Duration::from_secs(8);
@@ -210,7 +214,7 @@ fn failures_keep_stdout_empty_and_report_the_localized_error() {
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
     let error = String::from_utf8(output.stderr).unwrap();
-    assert!(error.contains("Station đã từ chối yêu cầu. (HTTP 403)"));
+    assert!(error.contains("ActiveAdmin đã từ chối yêu cầu. (HTTP 403)"));
     assert!(error.contains(body));
     assert!(!error.contains("fixture-token"));
 
@@ -224,14 +228,17 @@ fn failures_keep_stdout_empty_and_report_the_localized_error() {
     );
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
-    assert_eq!(output.stderr, b"Station rejected the request. (HTTP 302)\n");
+    assert_eq!(
+        output.stderr,
+        b"ActiveAdmin rejected the request. (HTTP 302)\n"
+    );
 }
 
 #[test]
 fn credentials_and_input_are_validated_locally() {
     let url = "http://127.0.0.1:1/admin/api/v1";
     let mut command = cli(url, "vi");
-    command.env_remove("STATION_API_TOKEN");
+    command.env_remove("ACTIVEADMIN_API_TOKEN");
     let output = invoke(command, &["openapi"], None);
     assert!(!output.status.success());
     assert!(String::from_utf8(output.stderr)
@@ -258,7 +265,7 @@ fn credentials_and_input_are_validated_locally() {
     assert!(!output.status.success());
     assert_eq!(
         output.stderr,
-        b"Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1.\n"
+        b"Set ACTIVEADMIN_URL to the full HTTP or HTTPS base URL of REST API v1.\n"
     );
 
     // The token doesn't cross a network unencrypted.
@@ -270,7 +277,37 @@ fn credentials_and_input_are_validated_locally() {
     assert!(!output.status.success());
     assert!(String::from_utf8(output.stderr)
         .unwrap()
-        .starts_with("Use HTTPS for STATION_URL."));
+        .starts_with("Use HTTPS for ACTIVEADMIN_URL."));
+}
+
+#[test]
+fn settings_go_by_their_old_names_when_the_new_are_absent() {
+    let refusal = |command| {
+        let output = invoke(command, &["openapi"], None);
+        assert!(!output.status.success());
+        String::from_utf8(output.stderr).unwrap()
+    };
+    // An address that is refused before anything is sent.
+    let far = "http://example.com/admin/api/v1";
+    let old = |url: &str| {
+        let mut command = cli(url, "en");
+        for (name, value) in [
+            ("URL", far),
+            ("API_TOKEN", "fixture-token"),
+            ("LOCALE", "vi"),
+        ] {
+            command.env(format!("STATION_{name}"), value);
+        }
+        command
+    };
+    let mut command = old("unused");
+    for name in ["URL", "API_TOKEN", "LOCALE"] {
+        command.env_remove(format!("ACTIVEADMIN_{name}"));
+    }
+    assert!(refusal(command).starts_with("Hãy dùng HTTPS cho ACTIVEADMIN_URL."));
+
+    // A new one that is wrong is refused, not passed over.
+    assert!(refusal(old("file:///tmp/admin")).starts_with("Set ACTIVEADMIN_URL"));
 }
 
 struct Mcp {
@@ -282,7 +319,7 @@ struct Mcp {
 
 impl Mcp {
     fn start(url: &str, options: &[&str]) -> Self {
-        let mut child = station(url, "vi")
+        let mut child = active_admin(url, "vi")
             .arg("mcp")
             .args(options)
             .stdin(Stdio::piped())
@@ -310,7 +347,7 @@ impl Mcp {
             json!({
                 "protocolVersion": "2025-11-25",
                 "capabilities": {},
-                "clientInfo": {"name": "Station tests", "version": "1"},
+                "clientInfo": {"name": "ActiveAdmin tests", "version": "1"},
             }),
         );
         assert_eq!(info["result"]["protocolVersion"], "2025-11-25", "{info}");
@@ -430,12 +467,16 @@ fn mcp_only_reads_unless_writes_are_allowed() {
         assert_eq!(
             names,
             [
-                "station_openapi",
-                "station_list_records",
-                "station_get_record"
+                "activeadmin_openapi",
+                "activeadmin_list_records",
+                "activeadmin_get_record"
             ]
         );
         for name in [
+            "activeadmin_create_record",
+            "activeadmin_update_record",
+            "activeadmin_delete_record",
+            // The names they had before are no way around it.
             "station_create_record",
             "station_update_record",
             "station_delete_record",
@@ -533,44 +574,48 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
         let tool = |name: &str| tools.iter().find(|tool| tool["name"] == name).unwrap();
         let resources = |name| &tool(name)["inputSchema"]["properties"]["resource"]["enum"];
         assert_eq!(
-            resources("station_list_records"),
+            resources("activeadmin_list_records"),
             &json!(["categories", "products"])
         );
-        assert_eq!(resources("station_delete_record"), &json!(["categories"]));
         assert_eq!(
-            tool("station_delete_record")["annotations"]["destructiveHint"],
+            resources("activeadmin_delete_record"),
+            &json!(["categories"])
+        );
+        assert_eq!(
+            tool("activeadmin_delete_record")["annotations"]["destructiveHint"],
             true
         );
         assert_eq!(
-            tool("station_list_records")["annotations"]["readOnlyHint"],
+            tool("activeadmin_list_records")["annotations"]["readOnlyHint"],
             true
         );
-        assert!(tool("station_list_records")["description"]
+        assert!(tool("activeadmin_list_records")["description"]
             .as_str()
             .unwrap()
             .contains("Đọc một trang"));
 
         let invalid = mcp.request(
             "tools/call",
-            json!({"name":"station_list_records","arguments":{"resource":"products","page":0}}),
+            json!({"name":"activeadmin_list_records","arguments":{"resource":"products","page":0}}),
         );
         assert_eq!(invalid["error"]["code"], -32602);
         let invalid_id = mcp.request(
             "tools/call",
-            json!({"name":"station_get_record","arguments":{"resource":"products","id":"../openapi.json"}}),
+            json!({"name":"activeadmin_get_record","arguments":{"resource":"products","id":"../openapi.json"}}),
         );
         assert_eq!(invalid_id["error"]["code"], -32602);
-        let openapi = mcp.call("station_openapi", json!({}), true);
+        let openapi = mcp.call("activeadmin_openapi", json!({}), true);
         assert_eq!(serde_json::from_str::<Value>(&openapi).unwrap(), fixture);
         assert!(mcp
             .call(
-                "station_list_records",
+                "activeadmin_list_records",
                 json!({"resource":"products","page":2}),
                 true
             )
             .contains("rows"));
         assert_eq!(
             mcp.call(
+                // By the name it had before.
                 "station_get_record",
                 json!({"resource":"categories","id":42}),
                 true
@@ -579,7 +624,7 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
         );
         assert_eq!(
             mcp.call(
-                "station_create_record",
+                "activeadmin_create_record",
                 json!({"resource":"categories","data":{"name":"Pens"}}),
                 true
             ),
@@ -587,7 +632,7 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
         );
         assert_eq!(
             mcp.call(
-                "station_update_record",
+                "activeadmin_update_record",
                 json!({"resource":"categories","id":"42","data":{"name":"Pens","_version":3}}),
                 true
             ),
@@ -595,14 +640,14 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
         );
         assert_eq!(
             mcp.call(
-                "station_delete_record",
+                "activeadmin_delete_record",
                 json!({"resource":"categories","id":42}),
                 true
             ),
             "null"
         );
         let denied = mcp.call(
-            "station_delete_record",
+            "activeadmin_delete_record",
             json!({"resource":"products","id":42}),
             false,
         );
@@ -612,7 +657,7 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
         );
         assert!(mcp
             .call(
-                "station_list_records",
+                "activeadmin_list_records",
                 json!({"resource":"products"}),
                 false
             )

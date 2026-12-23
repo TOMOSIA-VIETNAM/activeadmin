@@ -135,7 +135,7 @@ impl<'a> Actor<'a> {
         };
         let mut input = self.checked(&form, sent, Write::Create, None).await?;
         self.check_files(&form, &input, None).await?;
-        let links = take_links(&self.station.resources, whole, &mut input);
+        let links = take_links(&self.active_admin.resources, whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
         drop_through(&resource, &mut input);
@@ -329,7 +329,7 @@ impl<'a> Actor<'a> {
             let linked = Box::pin(
                 self.plan_update(
                     &edit.resource,
-                    &relations::find(&self.station.resources, &edit.resource)
+                    &relations::find(&self.active_admin.resources, &edit.resource)
                         .map(|resource| resource.address(edit.id))
                         .unwrap_or_else(|| edit.id.to_string()),
                     &edit.values,
@@ -528,7 +528,7 @@ impl<'a> Actor<'a> {
         self.check_files(&resource, &input, Some(&before)).await?;
         self.unsuited_unseen(&resource, whole, &input, &before)
             .await?;
-        let links = take_links(&self.station.resources, whole, &mut input);
+        let links = take_links(&self.active_admin.resources, whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         let edits = self.take_through(&resource, sent, &mut input, &before)?;
         let mut input = resource
@@ -788,7 +788,7 @@ impl<'a> Actor<'a> {
         before: Option<&Value>,
     ) -> Result<Map<String, Value>, Failure> {
         let targets = self.target_rows(resource).await;
-        let all = &self.station.resources;
+        let all = &self.active_admin.resources;
         // A choice that depends on a field being changed is checked again,
         // whether or not it was sent.
         let moved = before.map_or_else(Vec::new, |row| resource.moved(input, row));
@@ -921,7 +921,7 @@ impl<'a> Actor<'a> {
         }
         if let Some(before) = before {
             let targets = self.target_rows(resource).await;
-            let all = &self.station.resources;
+            let all = &self.active_admin.resources;
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
         }
@@ -943,7 +943,7 @@ impl<'a> Actor<'a> {
             let Some(kind) = field
                 .target
                 .as_ref()
-                .and_then(|target| relations::find(&self.station.resources, &target.resource))
+                .and_then(|target| relations::find(&self.active_admin.resources, &target.resource))
                 .map(Resource::id_kind)
             else {
                 continue;

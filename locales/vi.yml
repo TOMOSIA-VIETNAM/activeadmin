@@ -16,7 +16,7 @@ cli_scaffold:
   module: "Thêm khai báo mô-đun vào src/admin/mod.rs:"
   register_builder: "Thêm đoạn sau vào chuỗi cấu hình trong %{file}:"
   register_resource: "Gán cấu hình vào biến `resource` trong %{file}, rồi trả về:"
-  register_station: "Gán cấu hình vào biến `station` trong %{file}, rồi trả về:"
+  register_active_admin: "Gán cấu hình vào biến `%{variable}` trong %{file}, rồi trả về:"
   users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo activeadmin resource users` nếu quản trị viên cần quản lý nó"
   all_none: "Không tìm thấy model nào trong %{dir}/."
   unreadable: "bỏ qua %{table}: %{error}"
@@ -248,7 +248,7 @@ configuration:
   database_backend: Hệ quản trị cơ sở dữ liệu
   title: "Trạng thái cấu hình"
   runtime: "Cấu hình hệ thống"
-  version: "Phiên bản Station"
+  version: "Phiên bản ActiveAdmin"
   storage: "Cấu hình lưu trữ"
   storage_default: "Mặc định của Loco"
   storage_local: "Hệ thống tệp cục bộ"
@@ -265,7 +265,7 @@ configuration:
   security:
     title: "Tổng quan bảo mật"
     explicit_authorization: "Chế độ bắt buộc khai báo quyền cho resource"
-    panel_csp: "Chính sách bảo mật nội dung của Station"
+    panel_csp: "Chính sách bảo mật nội dung của ActiveAdmin"
     public_pictures: "Ảnh công khai trong trường văn bản định dạng được hiển thị"
     pictures_public: "Bất kỳ ai có URL ảnh đều có thể xem ảnh."
     no_visible_picture_fields: "Các trường văn bản định dạng bạn thấy đều tắt ảnh công khai."
@@ -719,7 +719,7 @@ comments:
   invalid_body: "Nhập bình luận văn bản tối đa 4.000 ký tự."
   invalid_cursor: "Chọn bình luận hợp lệ để tải mục cũ hơn."
   invalid_id: "Bình luận bản ghi cần cột id kiểu số nguyên."
-  invalid_resource: "Bình luận cần trang chi tiết bản ghi và Station::comments."
+  invalid_resource: "Bình luận cần trang chi tiết bản ghi và ActiveAdmin::comments."
 
 history:
   title: Lịch sử
@@ -1299,7 +1299,7 @@ rest_api:
 
 record_cli:
   usage: |-
-    Đọc và ghi bản ghi qua REST API của Station.
+    Đọc và ghi bản ghi qua REST API của ActiveAdmin.
 
     cargo activeadmin records list <resource> [--page <number>] [--per-page <number>]
     cargo activeadmin records show <resource> <id>
@@ -1308,37 +1308,37 @@ record_cli:
     cargo activeadmin records delete <resource> <id>
     cargo activeadmin records openapi
 
-    Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
-    Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
+    Đặt ACTIVEADMIN_URL và ACTIVEADMIN_API_TOKEN trước khi gửi yêu cầu.
+    Dùng ACTIVEADMIN_LOCALE để chọn ngôn ngữ và ACTIVEADMIN_MFA_TOKEN cho MFA.
   resource: "Tên resource chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
   id: "Hãy nhập ID bản ghi dài từ 1 đến 254 byte, không chứa `./` hoặc `../`."
   pagination: "Dùng số nguyên dương cho --page và --per-page."
-  url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
-  insecure: "Hãy dùng HTTPS cho STATION_URL. HTTP thường chỉ được dùng với localhost, 127.0.0.1 và ::1, vì yêu cầu có kèm token API."
-  token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."
-  locale: "Hãy đặt STATION_LOCALE thành mã ngôn ngữ hợp lệ."
-  mfa: "STATION_MFA_TOKEN chứa mã xác minh phiên không hợp lệ."
+  url: "Hãy đặt ACTIVEADMIN_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
+  insecure: "Hãy dùng HTTPS cho ACTIVEADMIN_URL. HTTP thường chỉ được dùng với localhost, 127.0.0.1 và ::1, vì yêu cầu có kèm token API."
+  token: "Hãy đặt ACTIVEADMIN_API_TOKEN thành bearer token hợp lệ."
+  locale: "Hãy đặt ACTIVEADMIN_LOCALE thành mã ngôn ngữ hợp lệ."
+  mfa: "ACTIVEADMIN_MFA_TOKEN chứa mã xác minh phiên không hợp lệ."
   input_read: "Không thể đọc dữ liệu đầu vào."
   input_json: "Hãy cung cấp một đối tượng JSON làm dữ liệu đầu vào."
-  connection: "Không thể hoàn tất yêu cầu đến Station."
-  status: "Station đã từ chối yêu cầu."
-  response_json: "Station không trả về JSON."
+  connection: "Không thể hoàn tất yêu cầu đến ActiveAdmin."
+  status: "ActiveAdmin đã từ chối yêu cầu."
+  response_json: "ActiveAdmin không trả về JSON."
   output: "Không thể ghi phản hồi API ra đầu ra chuẩn."
 
 mcp:
-  usage: "Chạy cargo activeadmin mcp để dùng REST API của Station qua MCP stdio. Máy chủ chỉ đọc, trừ khi được khởi động với --allow-writes để thêm các công cụ tạo, cập nhật và xoá bản ghi. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  usage: "Chạy cargo activeadmin mcp để dùng REST API của ActiveAdmin qua MCP stdio. Máy chủ chỉ đọc, trừ khi được khởi động với --allow-writes để thêm các công cụ tạo, cập nhật và xoá bản ghi. Đặt ACTIVEADMIN_URL và ACTIVEADMIN_API_TOKEN trong môi trường của ứng dụng khách."
   read_only: "Máy chủ MCP này chỉ cho phép đọc. Hãy khởi động lại với --allow-writes để tạo, cập nhật hoặc xoá bản ghi."
-  stream: "Không thể chạy phiên MCP của Station."
-  instructions: "Dùng station_openapi để xem resource, trường và yêu cầu ghi. Station áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
-  contract: "Station không trả về tài liệu OpenAPI có đường dẫn resource."
-  tool: "Không tìm thấy công cụ MCP của Station."
-  arguments: "Hãy cung cấp tham số phù hợp với schema của công cụ Station."
-  station_openapi: "Xem các thao tác REST và trường mà thông tin xác thực này có quyền truy cập."
-  station_list_records: "Đọc một trang bản ghi trong resource của Station."
-  station_get_record: "Đọc một bản ghi Station theo ID."
-  station_create_record: "Tạo bản ghi Station với các trường có quyền ghi đã cung cấp."
-  station_update_record: "Cập nhật bản ghi Station. Hãy gửi _version từ lần đọc gần nhất trong data khi bật khoá lạc quan."
-  station_delete_record: "Xoá bản ghi Station theo cấu hình thùng rác."
+  stream: "Không thể chạy phiên MCP của ActiveAdmin."
+  instructions: "Dùng activeadmin_openapi để xem resource, trường và yêu cầu ghi. ActiveAdmin áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
+  contract: "ActiveAdmin không trả về tài liệu OpenAPI có đường dẫn resource."
+  tool: "Không tìm thấy công cụ MCP của ActiveAdmin."
+  arguments: "Hãy cung cấp tham số phù hợp với schema của công cụ ActiveAdmin."
+  activeadmin_openapi: "Xem các thao tác REST và trường mà thông tin xác thực này có quyền truy cập."
+  activeadmin_list_records: "Đọc một trang bản ghi trong resource của ActiveAdmin."
+  activeadmin_get_record: "Đọc một bản ghi ActiveAdmin theo ID."
+  activeadmin_create_record: "Tạo bản ghi ActiveAdmin với các trường có quyền ghi đã cung cấp."
+  activeadmin_update_record: "Cập nhật bản ghi ActiveAdmin. Hãy gửi _version từ lần đọc gần nhất trong data khi bật khoá lạc quan."
+  activeadmin_delete_record: "Xoá bản ghi ActiveAdmin theo cấu hình thùng rác."
 
 assistant:
   title: "Trợ lý"

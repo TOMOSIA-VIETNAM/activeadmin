@@ -1,6 +1,6 @@
 //! Resources nobody wrote a rule for, when the panel wants one for each.
 
-use activeadmin::{Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -9,21 +9,21 @@ use crate::roles::admin_roles;
 use crate::support::{categories_resource, context, products_resource, App, CATEGORIES, PRODUCTS};
 
 /// Products as given, and categories that everyone may use.
-async fn app(products: Resource, configure: impl FnOnce(Station) -> Station) -> App {
-    let station = Station::new("Test")
+async fn app(products: Resource, configure: impl FnOnce(ActiveAdmin) -> ActiveAdmin) -> App {
+    let active_admin = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource().authorize(|_, _, _| async { true }))
         .authorize(|_, _| async { true })
         .status_page(|_, _| async { true });
     App {
-        router: configure(station)
+        router: configure(active_admin)
             .mount(Router::new(), &context().await)
             .unwrap(),
     }
 }
 
-fn explicit(station: Station) -> Station {
-    station.explicit_authorization()
+fn explicit(active_admin: ActiveAdmin) -> ActiveAdmin {
+    active_admin.explicit_authorization()
 }
 
 async fn menu(app: &App) -> Vec<String> {
@@ -38,7 +38,7 @@ async fn menu(app: &App) -> Vec<String> {
 
 #[tokio::test]
 async fn without_it_a_resource_without_a_rule_is_open() {
-    let app = app(products_resource(), |station| station).await;
+    let app = app(products_resource(), |active_admin| active_admin).await;
     assert_eq!(menu(&app).await, ["products", "categories"]);
     assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
 }
@@ -93,7 +93,7 @@ async fn the_status_page_says_what_is_open_or_closed() {
         assert_eq!(status, StatusCode::OK, "{page}");
         page["warnings"].to_string()
     };
-    let open = warnings(app(products_resource(), |station| station).await).await;
+    let open = warnings(app(products_resource(), |active_admin| active_admin).await).await;
     assert!(
         open.contains("for lack of an authorize rule: Products"),
         "{open}"
@@ -112,7 +112,7 @@ async fn refused_at_mount_together_with_roles() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_roles::Entity))
         .await
         .unwrap();
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
         .explicit_authorization()
         .mount(Router::new(), &ctx);

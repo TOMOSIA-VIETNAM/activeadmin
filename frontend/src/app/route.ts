@@ -6,9 +6,9 @@ import { clusteredPath, embedPrefix, inEmbed, pagePath as href, panelBase } from
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
-export const NAVIGATED = 'station:navigated';
+export const NAVIGATED = 'activeadmin:navigated';
 /** A panel page is about to be replaced by another history entry. */
-export const LEAVING = 'station:leaving';
+export const LEAVING = 'activeadmin:leaving';
 
 /** What the server serves itself, so a link there is left to the browser. */
 const SERVED = /^(api|static|pictures)(\/|$)|^custom\.(css|js)$/;
@@ -169,4 +169,4 @@ export function watchLinks() {
 }
 
 /** Heard on the window once the same user has signed in again over the page. */
-export const SIGNED_IN_AGAIN = 'station:signed-in-again';
+export const SIGNED_IN_AGAIN = 'activeadmin:signed-in-again';

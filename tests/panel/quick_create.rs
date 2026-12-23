@@ -1,4 +1,4 @@
-use activeadmin::{Action, AssocAction, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, AssocAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -23,7 +23,7 @@ pub fn owner() -> Resource {
 #[tokio::test]
 async fn related_creation_uses_the_normal_writer_and_reloads_the_parent_list() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(owner())
             .resource(
@@ -97,7 +97,7 @@ pub fn target() -> Resource {
 async fn quick_create_requires_permissions_and_returns_only_offered_new_records() {
     let ctx = support::context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(owner())
             .resource(target())
@@ -168,7 +168,7 @@ async fn mount_refuses_quick_create_outside_an_editable_belongs_to_form() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        assert!(Station::new("Test")
+        assert!(ActiveAdmin::new("Test")
             .resource(resource)
             .resource(target())
             .mount(Router::new(), &ctx)

@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use activeadmin::{Card, CardRow, ChartSeries, Dashboard, Rows, Station};
+use activeadmin::{ActiveAdmin, Card, CardRow, ChartSeries, Dashboard, Rows};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -14,9 +14,9 @@ use crate::support::{self, context, products_resource, App};
 
 const DASHBOARD: &str = "/admin/api/dashboard";
 
-async fn mount(station: Station) -> App {
+async fn mount(active_admin: ActiveAdmin) -> App {
     App {
-        router: station
+        router: active_admin
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
             .unwrap(),
@@ -45,7 +45,7 @@ async fn lazy_loads_cache_per_viewer_locale_and_range_and_refresh_replaces_one_e
     .cache_for(Duration::from_secs(60))
     .lazy();
 
-    let app = mount(Station::new("Test").locales(&["en", "vi"]).card(card)).await;
+    let app = mount(ActiveAdmin::new("Test").locales(&["en", "vi"]).card(card)).await;
     let (_, dashboard) = app.get(DASHBOARD).await;
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     let pending = &dashboard["cards"][0];
@@ -89,7 +89,7 @@ async fn loads_for_the_same_cache_key_share_a_query_and_expire() {
     let calls = Arc::new(AtomicUsize::new(0));
     let counter = calls.clone();
     let app = mount(
-        Station::new("Test").card(
+        ActiveAdmin::new("Test").card(
             Card::value("metric", "Metric", move |_| {
                 let n = counter.fetch_add(1, Ordering::SeqCst) + 1;
                 async move {
@@ -130,7 +130,7 @@ async fn cached_tables_and_lists_recheck_record_and_card_access() {
     });
     let ttl = Duration::from_secs(60);
     let app = mount(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(resource)
             .resource(support::categories_resource())
             .card(Card::list("list", "Product list", "products", &["name"], 3).cache_for(ttl))
@@ -182,7 +182,7 @@ async fn cache_failures_can_retry_and_invalid_loading_is_refused_at_mount() {
     })
     .lazy()
     .cache_for(Duration::from_secs(5));
-    let app = mount(Station::new("Test").locales(&["en", "vi"]).card(card)).await;
+    let app = mount(ActiveAdmin::new("Test").locales(&["en", "vi"]).card(card)).await;
     let url = format!("{DASHBOARD}/retry");
     let (_, locale) = app
         .send("GET", "/admin/api/locale", None, None, Some("vi"))
@@ -217,7 +217,9 @@ async fn cache_failures_can_retry_and_invalid_loading_is_refused_at_mount() {
             "dashboard_value",
         ),
     ] {
-        let result = Station::new("Test").card(card).mount(Router::new(), &ctx);
+        let result = ActiveAdmin::new("Test")
+            .card(card)
+            .mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"
@@ -225,7 +227,7 @@ async fn cache_failures_can_retry_and_invalid_loading_is_refused_at_mount() {
     }
     let resource = products_resource()
         .card(Card::resource_value("rows", "Rows", |ctx| async move { ctx.count().await }).lazy());
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(support::categories_resource())
         .mount(Router::new(), &ctx);
@@ -260,7 +262,7 @@ async fn cards_without_ranges_of_their_own_follow_the_dashboard() {
                 vec![(ctx.range.unwrap(), 1.0)],
             )])
         }));
-    let app = mount(Station::new("Test").dashboard(board)).await;
+    let app = mount(ActiveAdmin::new("Test").dashboard(board)).await;
     let url = "/admin/api/dashboards/sales";
 
     for (query, range) in [
@@ -298,7 +300,7 @@ async fn cards_without_ranges_of_their_own_follow_the_dashboard() {
 #[tokio::test]
 async fn the_front_page_has_ranges_too() {
     let app = mount(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .card_ranges(PERIODS)
             .initial_card_range("month")
             .card(echo("orders").lazy()),
@@ -315,7 +317,7 @@ async fn the_front_page_has_ranges_too() {
 #[tokio::test]
 async fn the_picker_is_left_out_when_no_visible_card_follows_it() {
     let app = mount(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .card_ranges(PERIODS)
             .card(echo("hidden").authorize(|_, _| async { false }))
             .card(Card::value("plain", "Plain", |_| async { Ok(7) })),
@@ -329,17 +331,17 @@ async fn the_picker_is_left_out_when_no_visible_card_follows_it() {
 async fn wrong_dashboard_ranges_are_refused_at_mount() {
     let ctx = context().await;
     let board = || Dashboard::new("sales", "Sales");
-    for (station, reason) in [
+    for (active_admin, reason) in [
         (
-            Station::new("Test").dashboard(board().ranges(&[]).card(echo("a"))),
+            ActiveAdmin::new("Test").dashboard(board().ranges(&[]).card(echo("a"))),
             "unique keys",
         ),
         (
-            Station::new("Test").dashboard(board().initial_range("week").card(echo("a"))),
+            ActiveAdmin::new("Test").dashboard(board().initial_range("week").card(echo("a"))),
             "initial_range",
         ),
         (
-            Station::new("Test").dashboard(board().ranges(PERIODS).card(Card::value(
+            ActiveAdmin::new("Test").dashboard(board().ranges(PERIODS).card(Card::value(
                 "a",
                 "A",
                 |_| async { Ok(1) },
@@ -347,13 +349,13 @@ async fn wrong_dashboard_ranges_are_refused_at_mount() {
             "a card that reads them",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .card_ranges(PERIODS)
                 .card(echo("two words")),
             "needs a key",
         ),
     ] {
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{reason}: {result:?}"

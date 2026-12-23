@@ -3,10 +3,10 @@
 use std::time::Duration;
 
 use activeadmin::{
-    ActionResult, Align, Block, Breadcrumb, Breakpoint, Callout, Card, CardRow, ChartSeries,
-    CheckboxOption, CustomAction, CustomFilter, Dashboard, DatePickerOptions, Discreet,
-    DiscreetLink, Field, FieldCard, GridCard, Language, Menu, MenuBar, MenuTarget, MetricFormat,
-    Page, PageForm, Profile, Protocol, Resource, SaveDestination, Station, Summary, Tab, Tone,
+    ActionResult, ActiveAdmin, Align, Block, Breadcrumb, Breakpoint, Callout, Card, CardRow,
+    ChartSeries, CheckboxOption, CustomAction, CustomFilter, Dashboard, DatePickerOptions,
+    Discreet, DiscreetLink, Field, FieldCard, GridCard, Language, Menu, MenuBar, MenuTarget,
+    MetricFormat, Page, PageForm, Profile, Protocol, Resource, SaveDestination, Summary, Tab, Tone,
     View, Width,
 };
 use sea_orm::{ColumnTrait, Condition};
@@ -329,9 +329,9 @@ fn gadgets() -> Resource {
         .after_update_go_to(SaveDestination::path("/done"))
 }
 
-fn charts(station: Station) -> Station {
+fn charts(active_admin: ActiveAdmin) -> ActiveAdmin {
     let series = || vec![ChartSeries::new("Paid", vec![("Jan".into(), 3.0)])];
-    station
+    active_admin
         .card(
             Card::value("orders", "Orders", |_| async { Ok(12) })
                 .trend(|_| async { Ok(10.0) })
@@ -389,7 +389,7 @@ fn charts(station: Station) -> Station {
         .card_ranges(&[("7", "7 days"), ("30", "30 days")])
 }
 
-fn navigation(station: Station) -> Station {
+fn navigation(active_admin: ActiveAdmin) -> ActiveAdmin {
     let board = Dashboard::new("sales", "Sales")
         .description("What was sold")
         .group("Shop")
@@ -423,7 +423,7 @@ fn navigation(station: Station) -> Station {
                 .collapsed()
         })
         .link("Docs", "https://example.com", MenuTarget::External);
-    station
+    active_admin
         .dashboard(board)
         .page(reports)
         .page(invite)
@@ -437,10 +437,10 @@ fn navigation(station: Station) -> Station {
         .breadcrumbs([Breadcrumb::new("home", "Home", "/admin")])
 }
 
-pub(super) fn station() -> Station {
-    let station = Station::new("Samples")
+pub(super) fn active_admin() -> ActiveAdmin {
+    let active_admin = ActiveAdmin::new("Samples")
         .locales(&["en", "vi"])
-        .script("station.page('reports', { render() {} });")
+        .script("activeadmin.page('reports', { render() {} });")
         .resource(products())
         .resource(gadgets())
         .cluster("Catalog", [categories()])
@@ -462,5 +462,5 @@ pub(super) fn station() -> Station {
         .audit_log(|_, _| async { true })
         .status_page(|_, _| async { true })
         .authorize(|_, _| async { true });
-    navigation(charts(station))
+    navigation(charts(active_admin))
 }

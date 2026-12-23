@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::http::StatusCode;
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -33,7 +33,7 @@ async fn individual_search_combines_with_shared_search_filters_and_row_access() 
         }
     });
     let app = App {
-        router: Station::new("Column search")
+        router: ActiveAdmin::new("Column search")
             .resource(resource)
             .resource(categories_with_products())
             .authorize(|_, _| async { true })
@@ -90,7 +90,7 @@ async fn rejects_individual_search_with_no_searchable_list_column() {
             .searchable_individually(),
         Field::computed("price", |_| json!(1)).searchable_individually(),
     ] {
-        let Err(error) = Station::new("Column search")
+        let Err(error) = ActiveAdmin::new("Column search")
             .resource(resource(field))
             .resource(categories_with_products())
             .mount(axum::Router::new(), &ctx)

@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -15,7 +15,7 @@ async fn exposes_descriptions_and_builds_links_from_visible_record_fields() {
                 _ => Some("//example.org".to_string()),
             });
     let app = App {
-        router: Station::new("Public pages")
+        router: ActiveAdmin::new("Public pages")
             .resource(category)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
@@ -59,7 +59,7 @@ async fn checks_static_declarations_at_mount() {
         categories_resource().public_path("https://"),
         categories_resource().public_path("javascript:alert(1)"),
     ] {
-        let Err(error) = Station::new("Public pages")
+        let Err(error) = ActiveAdmin::new("Public pages")
             .resource(resource)
             .mount(Router::new(), &ctx)
         else {
@@ -72,7 +72,7 @@ async fn checks_static_declarations_at_mount() {
         );
     }
     let app = App {
-        router: Station::new("Public pages")
+        router: ActiveAdmin::new("Public pages")
             .resource(categories_resource().public_path("https://example.org/catalog"))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

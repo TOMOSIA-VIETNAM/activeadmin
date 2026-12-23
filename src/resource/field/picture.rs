@@ -80,7 +80,7 @@ impl<'a> Picture<'a> {
         };
         // A configured prefix or tenant key may itself be named "pictures".
         // Prefer the current mount and the original default to guessing a split.
-        for known in [base, crate::station::DEFAULT_PATH] {
+        for known in [base, crate::active_admin::DEFAULT_PATH] {
             if let Some(picture) = url
                 .strip_prefix(known)
                 .and_then(|path| path.strip_prefix(PICTURES))
@@ -91,7 +91,7 @@ impl<'a> Picture<'a> {
         }
         let mut candidates = url.char_indices().filter_map(|(at, _)| {
             let tail = url[at..].strip_prefix(PICTURES)?;
-            if !crate::station::valid_base(&url[..at]) {
+            if !crate::active_admin::valid_base(&url[..at]) {
                 return None;
             }
             parse(tail)

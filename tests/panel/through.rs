@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -104,7 +104,7 @@ async fn mounted_with(shelves: Resource, books: Resource, sql: &[&str]) -> App {
     for statement in sql {
         ctx.db.execute_unprepared(statement).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(shelves)
         .resource(books)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -318,7 +318,7 @@ async fn refuses_what_cannot_be_followed() {
             "belongs to another record",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(shelves())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -599,7 +599,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
             .field(Field::belongs_to("shelf_id", "shelves", "name"))
             .field(field)
     };
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(shelves.clone())
         .resource(books(Field::boolean("x").through("shelf_id", "tall")))
         .mount(Router::new(), &ctx)
@@ -610,7 +610,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
         Field::boolean("x").through("shelf_id", "tall").sortable(),
         Field::boolean("x").through("shelf_id", "tall").filterable(),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(shelves.clone())
             .resource(books(ask.readonly()))
             .mount(Router::new(), &ctx)
@@ -622,7 +622,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
         );
     }
     // To look at, it may be anything the other resource shows.
-    let _mounted = Station::new("Test")
+    let _mounted = ActiveAdmin::new("Test")
         .resource(shelves)
         .resource(books(
             Field::boolean("x").through("shelf_id", "tall").readonly(),

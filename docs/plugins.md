@@ -1,16 +1,16 @@
 # Plugins
 
 A plugin is an ordinary Rust dependency. Implement `Plugin` in its crate and
-install it explicitly on the host's `Station` before mounting.
+install it explicitly on the host's `ActiveAdmin` before mounting.
 
 The [badge example crate](../examples/badge-plugin) adds a text field renderer,
 a compact list view, a documentation link, and CSS. In the host app:
 
 ```rust
-use activeadmin::{Resource, Station};
+use activeadmin::{ActiveAdmin, Resource};
 use activeadmin_badge_plugin::{badge, BadgePlugin};
 
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .plugin(BadgePlugin)
     .resource(
         Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
@@ -28,7 +28,7 @@ dependency to install it in a different app.
 
 - Give each plugin a unique `name()`. Start with a lowercase ASCII letter,
   followed by lowercase letters, digits, hyphens, or underscores. The host
-  calls `register(&self, station)` in the order it installs plugins.
+  calls `register(&self, active_admin)` in the order it installs plugins.
 - Use `register_field(key, javascript)` to install a component and
   `Field::registered_component(key)` in your field builder. The JavaScript is
   an object expression with `show`, `edit`, or both, using the
@@ -53,7 +53,7 @@ For example, in `config/locales/vi.yml`:
 
 ```yaml
 menu:
-  Station guide: Hướng dẫn Station
+  ActiveAdmin guide: Hướng dẫn ActiveAdmin
 view_types:
   example-compact: Danh sách thu gọn
 ```

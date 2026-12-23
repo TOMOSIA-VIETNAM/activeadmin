@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use activeadmin::{Action, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{
@@ -45,7 +45,7 @@ async fn app_with(resource: Resource) -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
@@ -239,22 +239,22 @@ async fn does_nothing_for_a_resource_that_is_not_lockable() {
 #[tokio::test]
 async fn refuses_what_would_not_work() {
     let ctx = context().await;
-    let mount = |station: Station| {
-        station
+    let mount = |active_admin: ActiveAdmin| {
+        active_admin
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
             .err()
             .map(|e| e.to_string())
             .unwrap_or_default()
     };
-    let refused = mount(Station::new("T").resource(lockable()));
-    assert!(refused.contains("needs `Station::locks`"), "{refused}");
+    let refused = mount(ActiveAdmin::new("T").resource(lockable()));
+    assert!(refused.contains("needs `ActiveAdmin::locks`"), "{refused}");
 
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_locks::Entity);
     ctx.db.execute(&table).await.unwrap();
     let short = products_resource().lockable(Duration::from_secs(5));
     let refused = mount(
-        Station::new("T")
+        ActiveAdmin::new("T")
             .resource(short)
             .locks::<admin_locks::Entity, admin_locks::ActiveModel>(),
     );
@@ -264,7 +264,7 @@ async fn refuses_what_would_not_work() {
     let other = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&other).await.unwrap();
     let refused = mount(
-        Station::new("T")
+        ActiveAdmin::new("T")
             .resource(lockable())
             .locks::<admin_changes::Entity, admin_changes::ActiveModel>(),
     );

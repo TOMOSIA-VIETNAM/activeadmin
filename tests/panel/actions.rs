@@ -1,6 +1,6 @@
 //! Custom actions.
 
-use activeadmin::{Action, CustomAction, Field, Resource, RowControls, Station, View};
+use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource, RowControls, View};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::{json, Value};
@@ -79,7 +79,7 @@ async fn mount_rejects_action_dividers_without_groups_and_blank_icons() {
             "icon",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -169,7 +169,7 @@ async fn actions_follow_permissions() {
 async fn row_controls_use_resource_and_record_permissions() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .row_controls(RowControls::left().on_hover())
             .resource(categories_with_products())
             .resource(
@@ -255,7 +255,7 @@ async fn mount_rejects_invalid_row_actions() {
             .row_action("go")
             .row_action("go"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -278,8 +278,8 @@ async fn refuses_wrong_actions_and_computed_fields() {
         categories_resource().field(Field::computed("x", |_| Value::Null).searchable()),
         categories_resource().field(Field::computed("x", |_| Value::Null).filterable()),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 
@@ -331,8 +331,8 @@ async fn refuses_a_wrong_title_or_action_input() {
         categories_resource().action(ask(Field::belongs_to("x", "missing", "name"))),
         categories_resource().action(ask(Field::computed("x", |_| Value::Null))),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 
@@ -349,7 +349,7 @@ async fn an_action_knows_who_runs_it() {
             action.headers["content-type"],
         ))
     });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().action(approve))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -371,7 +371,7 @@ async fn an_action_is_not_handed_the_second_step() {
         names.sort();
         Ok(names.join(","))
     });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().action(seen))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

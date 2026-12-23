@@ -7,29 +7,25 @@ use axum::{
     http::request::Parts,
 };
 
-use super::{error::Error, locale::Lang, StationState};
-use crate::{kernel::context::Shared, Context, RequestContext, Station};
+use super::{error::Error, locale::Lang, AppState};
+use crate::{kernel::context::Shared, ActiveAdmin, Context, RequestContext};
 
 #[derive(Clone)]
 struct Binding {
-    station: Arc<Station>,
+    active_admin: Arc<ActiveAdmin>,
     request: Arc<RequestContext>,
     shared: Option<Shared>,
 }
 
 impl Binding {
-    fn get<'a>(parts: &'a Parts, state: &StationState) -> Option<&'a Self> {
+    fn get<'a>(parts: &'a Parts, state: &AppState) -> Option<&'a Self> {
         parts.extensions.get::<Self>().filter(|bound| {
-            Arc::ptr_eq(&bound.station, &state.station) && bound.request.tenant == state.tenant
+            Arc::ptr_eq(&bound.active_admin, &state.active_admin)
+                && bound.request.tenant == state.tenant
         })
     }
 
-    async fn new(
-        parts: &Parts,
-        state: &StationState,
-        pid: &str,
-        lang: &Lang,
-    ) -> Result<Self, Error> {
+    async fn new(parts: &Parts, state: &AppState, pid: &str, lang: &Lang) -> Result<Self, Error> {
         let path = parts
             .extensions
             .get::<OriginalUri>()
@@ -42,7 +38,7 @@ impl Binding {
             path: path.to_owned(),
         });
         let shared = match state
-            .station
+            .active_admin
             .context_factory
             .as_ref()
             .expect("validated at mount")
@@ -58,14 +54,14 @@ impl Binding {
             None => None,
         };
         Ok(Self {
-            station: state.station.clone(),
+            active_admin: state.active_admin.clone(),
             request,
             shared,
         })
     }
 
-    fn state(&self, state: &StationState) -> StationState {
-        StationState {
+    fn state(&self, state: &AppState) -> AppState {
+        AppState {
             ctx: self.bind(&state.ctx),
             identity: self.bind(&state.identity),
             ..state.clone()
@@ -79,12 +75,12 @@ impl Binding {
 
 /// The route's state with the authenticated request data attached to both
 /// contexts. Extract after Admin, Signed, or the REST client.
-pub(super) struct RequestState(pub StationState);
+pub(super) struct RequestState(pub AppState);
 
-impl FromRequestParts<StationState> for RequestState {
+impl FromRequestParts<AppState> for RequestState {
     type Rejection = Error;
 
-    async fn from_request_parts(parts: &mut Parts, state: &StationState) -> Result<Self, Error> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Error> {
         let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
         Ok(Self(bound.state(state)))
     }
@@ -93,7 +89,7 @@ impl FromRequestParts<StationState> for RequestState {
 /// Called after identifying the caller, before the panel's authorization rule.
 pub(super) async fn authorize(
     parts: &mut Parts,
-    state: &StationState,
+    state: &AppState,
     pid: &str,
 ) -> Result<Lang, Error> {
     authorize_as(parts, state, pid, None).await
@@ -103,7 +99,7 @@ pub(super) async fn authorize(
 /// when someone is signed in as another user.
 pub(super) async fn authorize_as(
     parts: &mut Parts,
-    state: &StationState,
+    state: &AppState,
     pid: &str,
     impersonator: Option<&str>,
 ) -> Result<Lang, Error> {
@@ -114,7 +110,7 @@ pub(super) async fn authorize_as(
     }
     let ctx = identity(parts, state)?;
     let who = impersonator.unwrap_or(pid);
-    if !(state.station.authorize)(ctx, who.to_owned()).await {
+    if !(state.active_admin.authorize)(ctx, who.to_owned()).await {
         return Err(Error::Forbidden);
     }
     Ok(lang)
@@ -123,14 +119,14 @@ pub(super) async fn authorize_as(
 /// The state as a request of `pid`'s would have it, whoever sent this one.
 pub(super) async fn acting_as(
     parts: &Parts,
-    state: &StationState,
+    state: &AppState,
     pid: &str,
-) -> Result<StationState, Error> {
+) -> Result<AppState, Error> {
     let lang = Lang::of(state, &parts.headers);
     Ok(Binding::new(parts, state, pid, &lang).await?.state(state))
 }
 
-pub(super) fn identity(parts: &Parts, state: &StationState) -> Result<Context, Error> {
+pub(super) fn identity(parts: &Parts, state: &AppState) -> Result<Context, Error> {
     let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
     Ok(bound.bind(&state.identity))
 }

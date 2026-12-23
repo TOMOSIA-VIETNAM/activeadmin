@@ -114,7 +114,7 @@ impl Resource {
         self
     }
 
-    /// Override the station's row control layout for this resource.
+    /// Override the panel's row control layout for this resource.
     #[must_use]
     pub fn row_controls(mut self, controls: RowControls) -> Self {
         self.row_controls = Some(controls);

@@ -1,6 +1,6 @@
 //! Who is offered an action, for which records, and where.
 
-use activeadmin::{CustomAction, Resource, Station, View};
+use activeadmin::{ActiveAdmin, CustomAction, Resource, View};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -69,7 +69,7 @@ async fn is_kept_from_users_it_does_not_allow() {
 #[tokio::test]
 async fn refuses_a_button_on_an_export() {
     let ctx = context().await;
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(products_resource().action(publish().visible_on(View::Export)))
         .resource(crate::support::categories_resource())
         .mount(Router::new(), &ctx)

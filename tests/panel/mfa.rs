@@ -1,6 +1,6 @@
 //! Signing in in two steps.
 
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use hmac::{Hmac, Mac};
 use loco_rs::auth::jwt::JWT;
@@ -45,15 +45,15 @@ async fn panel(required: bool) -> Panel {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_mfa::Entity))
         .await
         .unwrap();
-    let mut station = Station::new("Test")
+    let mut active_admin = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories_resource())
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .authorize(|_, _| async { true });
     if required {
-        station = station.require_mfa();
+        active_admin = active_admin.require_mfa();
     }
-    let router = station.mount(Router::new(), &ctx).unwrap();
+    let router = active_admin.mount(Router::new(), &ctx).unwrap();
     Panel { router, ctx }
 }
 
@@ -168,7 +168,7 @@ async fn turn_on(panel: &Panel, who: &mut SignIn) -> (String, Vec<String>) {
 #[tokio::test]
 async fn two_step_proof_is_specific_to_the_panel() {
     let mut panel = panel(true).await;
-    panel.router = Station::new("Seller")
+    panel.router = ActiveAdmin::new("Seller")
         .path("/seller")
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .require_mfa()
@@ -429,7 +429,7 @@ async fn a_user_may_turn_it_off_with_a_code() {
 #[tokio::test]
 async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
     let ctx = context().await;
-    let wrong = Station::new("Test")
+    let wrong = ActiveAdmin::new("Test")
         .resource(products_resource())
         .mfa::<crate::support::categories::Entity, crate::support::categories::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -437,7 +437,7 @@ async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
         .expect_err("mounted")
         .to_string();
     assert!(wrong.contains("mfa") && wrong.contains("column"), "{wrong}");
-    let alone = Station::new("Test")
+    let alone = ActiveAdmin::new("Test")
         .resource(products_resource())
         .require_mfa()
         .authorize(|_, _| async { true })

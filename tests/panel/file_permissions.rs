@@ -3,7 +3,7 @@
 //! `admin` may do everything. `reader` may not download, `keeper` may not
 //! delete, `viewer` may not upload.
 
-use activeadmin::{Field, FileAction, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, FileAction, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -33,7 +33,7 @@ async fn app() -> (App, String, String) {
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(Field::text("name"))
         .field(rule(Field::file("attachment")));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -166,7 +166,7 @@ async fn a_file_rule_on_another_kind_of_field_is_refused_at_mount() {
     let ctx = context().await;
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(rule(Field::text("name")));
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(resource)
         .mount(Router::new(), &ctx);
     assert!(

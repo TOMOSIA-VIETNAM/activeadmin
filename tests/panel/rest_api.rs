@@ -2,7 +2,7 @@
 
 use std::sync::{atomic::AtomicBool, Arc};
 
-use activeadmin::{Action, Field, Resource, RestApi, RestToken, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, RestApi, RestToken, Rows};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
@@ -39,8 +39,8 @@ fn credentials() -> RestApi {
     .resource("products", ALL)
 }
 
-pub(super) fn station() -> Station {
-    Station::new("REST tests")
+pub(super) fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("REST tests")
         .path("/backoffice")
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })
@@ -117,7 +117,7 @@ async fn rest_crud_reuses_rows_access_projection_and_write_hooks() {
         .execute(&schema.create_table_from_entity(crate::support::admin_changes::Entity))
         .await
         .unwrap();
-    let app = station().rest_api(credentials())
+    let app = active_admin().rest_api(credentials())
         .history::<crate::support::admin_changes::Entity, crate::support::admin_changes::ActiveModel>()
         .mount(Router::new(), &ctx).unwrap();
     let root = Some("root-token");
@@ -264,7 +264,7 @@ async fn rest_crud_reuses_rows_access_projection_and_write_hooks() {
 #[tokio::test]
 async fn patch_requires_the_version_advertised_in_openapi() {
     let ctx = context().await;
-    let app = Station::new("Versioned products")
+    let app = ActiveAdmin::new("Versioned products")
         .path("/backoffice")
         .authorize(|_, _| async { true })
         .resource(
@@ -344,7 +344,7 @@ async fn patch_requires_the_version_advertised_in_openapi() {
 #[tokio::test]
 async fn contracts_and_credentials_are_scoped_and_uncached() {
     let ctx = context().await;
-    let off = station().mount(Router::new(), &ctx).unwrap();
+    let off = active_admin().mount(Router::new(), &ctx).unwrap();
     let schema = format!("{BASE}/openapi.json");
     assert_eq!(
         call(&off, "GET", &schema, Some("root-token"), None, None)
@@ -353,7 +353,7 @@ async fn contracts_and_credentials_are_scoped_and_uncached() {
         StatusCode::NOT_FOUND
     );
 
-    let app = station()
+    let app = active_admin()
         .rest_api(credentials())
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -465,7 +465,7 @@ async fn tenant_binding_and_membership_are_both_required() {
         }
     })
     .resource("products", READ);
-    let app = tenancy::station(Arc::new(AtomicBool::new(true)))
+    let app = tenancy::active_admin(Arc::new(AtomicBool::new(true)))
         .await
         .rest_api(api)
         .mount(Router::new(), &ctx)
@@ -512,7 +512,7 @@ async fn a_token_does_not_replace_the_panels_mfa_gate() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_mfa::Entity))
         .await
         .unwrap();
-    let app = station()
+    let app = active_admin()
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .require_mfa()
         .rest_api(credentials())
@@ -551,7 +551,7 @@ async fn mount_rejects_invalid_rest_declarations() {
             "unique, supported operations",
         ),
     ] {
-        let error = station()
+        let error = active_admin()
             .locale(locale)
             .rest_api(api)
             .mount(Router::new(), &ctx)
@@ -563,7 +563,7 @@ async fn mount_rejects_invalid_rest_declarations() {
 #[tokio::test]
 async fn open_panels_are_told_of_what_the_api_writes() {
     let (realtime, announced) = crate::support::announcements();
-    let app = station()
+    let app = active_admin()
         .rest_api(credentials())
         .realtime_with(realtime)
         .mount(Router::new(), &context().await)

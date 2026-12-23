@@ -1,6 +1,6 @@
 # CLI generators
 
-Run these in a Loco app with Station installed. For commands that take
+Run these in a Loco app with ActiveAdmin installed. For commands that take
 `--resource`, give the module name in `src/admin/`, such as `products`.
 
 ```sh
@@ -41,22 +41,22 @@ let resource = Resource::new::<Entity, ActiveModel>("products", "Products")
 super::products_scope_featured::register(resource)
 ```
 
-In `station()` in `src/admin/mod.rs`, add the card, then pass the configured
-station through the two registration functions:
+In `active_admin()` in `src/admin/mod.rs`, add the card, then pass the
+configured panel through the two registration functions:
 
 ```rust
-let station = Station::new("Shop")
+let active_admin = ActiveAdmin::new("Shop")
     .resource(products::resource())
     .card(card_order_count::card())
     .authorize(is_admin);
-let station = dashboard_sales::register(station);
-page_annual_report::register(station)
+let active_admin = dashboard_sales::register(active_admin);
+page_annual_report::register(active_admin)
 ```
 
-The dashboard scaffold adds starter cards to the station's existing dashboard.
+The dashboard scaffold adds starter cards to the panel's existing dashboard.
 The page scaffold registers its JavaScript and `Page` together. Replace the
 example conditions, metric values, action body and page renderer with your
-app's logic. Station checks the resulting configuration at `mount`.
+app's logic. ActiveAdmin checks the resulting configuration at `mount`.
 
-Set `STATION_LOCALE=vi` to get scaffold messages in Vietnamese. The
+Set `ACTIVEADMIN_LOCALE=vi` to get scaffold messages in Vietnamese. The
 generators use `LANG` when that setting is absent.

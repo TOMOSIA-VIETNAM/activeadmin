@@ -1,6 +1,6 @@
 //! A list of blocks of several types, each with fields of its own.
 
-use activeadmin::{Block, Field, FileAction, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Block, Field, FileAction, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{
@@ -55,7 +55,7 @@ async fn app_of(field: Field) -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource(field))
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -362,7 +362,7 @@ async fn refuses_blocks_that_cannot_work() {
     ] {
         let resource =
             Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums").field(field);
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -372,8 +372,8 @@ async fn refuses_blocks_that_cannot_work() {
     }
 }
 
-fn station(field: Field, categories: Resource) -> Station {
-    Station::new("Test")
+fn active_admin(field: Field, categories: Resource) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(resource(field))
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -412,7 +412,7 @@ async fn a_block_is_held_to_rows_and_file_rules() {
                 .into()
         }
     });
-    let router = station(field, categories)
+    let router = active_admin(field, categories)
         .mount(Router::new(), &ctx)
         .unwrap();
     let app = App { router };
@@ -481,7 +481,7 @@ async fn a_type_declared_again_does_not_empty_a_block_shown_as_unavailable() {
     let shown = row["shots"].clone();
 
     let field = content().block("video", [Field::text("url")]);
-    let router = station(field, categories_resource())
+    let router = active_admin(field, categories_resource())
         .mount(Router::new(), &ctx)
         .unwrap();
     let later = App { router };

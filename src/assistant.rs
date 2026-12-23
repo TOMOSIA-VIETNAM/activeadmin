@@ -5,7 +5,7 @@ use std::{collections::HashSet, future::Future, pin::Pin};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Field, Kind, Station};
+use crate::{ActiveAdmin, Field, Kind};
 
 type Reply =
     dyn Fn(AssistantRequest) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync;
@@ -91,14 +91,14 @@ impl Assistant {
             .map(|(_, fields)| fields.as_slice())
     }
 
-    pub(crate) fn check(&self, station: &Station) -> Result<(), String> {
-        let messages = &station.translations[&station.locales[0]];
+    pub(crate) fn check(&self, active_admin: &ActiveAdmin) -> Result<(), String> {
+        let messages = &active_admin.translations[&active_admin.locales[0]];
         if self.resources.is_empty() {
             return Err(messages.t("assistant.no_resources", &[]));
         }
         let mut names = HashSet::new();
         for (name, fields) in &self.resources {
-            let resource = station
+            let resource = active_admin
                 .resources
                 .iter()
                 .find(|resource| &resource.name == name && names.insert(name))
@@ -148,7 +148,7 @@ fn shareable(field: &Field) -> bool {
         )
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Enable the assistant on authenticated panel pages.
     #[must_use]
     pub fn assistant(mut self, assistant: Assistant) -> Self {

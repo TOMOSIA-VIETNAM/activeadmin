@@ -1,20 +1,20 @@
 //! Boxes of words above pages.
 
-use activeadmin::{Callout, Resource, Station};
+use activeadmin::{ActiveAdmin, Callout, Resource};
 use axum::Router;
 use serde_json::{json, Value};
 
 use crate::support::{categories_resource, context, products_resource, App, PRODUCTS};
 
 /// A panel where `admin` and `guest` may both enter, with `products` as given.
-async fn app(products: Resource, station: impl FnOnce(Station) -> Station) -> App {
+async fn app(products: Resource, active_admin: impl FnOnce(ActiveAdmin) -> ActiveAdmin) -> App {
     let ctx = context().await;
-    let base = Station::new("Test")
+    let base = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, pid| async move { pid == "admin" || pid == "guest" });
     App {
-        router: station(base).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(base).mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -128,18 +128,21 @@ async fn refuses_a_callout_it_cannot_show() {
         (Callout::info("Hi").link("", "/admin"), "label"),
     ] {
         let ctx = context().await;
-        let mounted = |resource: Resource, station: Station| {
-            station
+        let mounted = |resource: Resource, active_admin: ActiveAdmin| {
+            active_admin
                 .resource(resource)
                 .authorize(|_, _| async { true })
                 .mount(Router::new(), &ctx)
         };
         let on_panel = mounted(
             categories_resource(),
-            Station::new("T").callout(callout.clone()),
+            ActiveAdmin::new("T").callout(callout.clone()),
         );
         assert!(on_panel.unwrap_err().to_string().contains(word));
-        let on_resource = mounted(categories_resource().callout(callout), Station::new("T"));
+        let on_resource = mounted(
+            categories_resource().callout(callout),
+            ActiveAdmin::new("T"),
+        );
         assert!(on_resource.unwrap_err().to_string().contains(word));
     }
 }
@@ -147,7 +150,7 @@ async fn refuses_a_callout_it_cannot_show() {
 #[tokio::test]
 async fn the_panel_has_no_records_to_bind_a_callout_to() {
     let ctx = context().await;
-    let error = Station::new("T")
+    let error = ActiveAdmin::new("T")
         .callout(Callout::info("Hi").only_when(|_| true))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

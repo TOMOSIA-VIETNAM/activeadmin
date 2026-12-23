@@ -1,6 +1,6 @@
 //! Pages of the app's own.
 
-use activeadmin::{Page, Station};
+use activeadmin::{ActiveAdmin, Page};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -21,16 +21,16 @@ fn reports() -> Page {
 
 async fn app_with_pages(pages: Vec<Page>) -> App {
     let ctx = context().await;
-    let station = pages.into_iter().fold(
-        Station::new("Test")
+    let active_admin = pages.into_iter().fold(
+        ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(categories_resource())
-            .script("station.page('reports', { render() {} });")
+            .script("activeadmin.page('reports', { render() {} });")
             .authorize(|_, _| async { true }),
-        Station::page,
+        ActiveAdmin::page,
     );
     App {
-        router: station.mount(Router::new(), &ctx).unwrap(),
+        router: active_admin.mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -116,15 +116,15 @@ async fn the_script_can_register_pages() {
 #[tokio::test]
 async fn refuses_pages_that_cant_work() {
     let ctx = context().await;
-    let scripted = || Station::new("Test").script("");
-    for station in [
+    let scripted = || ActiveAdmin::new("Test").script("");
+    for active_admin in [
         scripted().page(reports()).page(reports()),
         scripted().page(Page::new("", "Empty")),
         scripted().page(Page::new("a/b", "Slash")),
         // Nothing would draw it.
-        Station::new("Test").page(reports()),
+        ActiveAdmin::new("Test").page(reports()),
     ] {
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 
@@ -211,7 +211,7 @@ mod forms {
             unreachable!()
         };
         let app = App {
-            router: Station::new("Test")
+            router: ActiveAdmin::new("Test")
                 .locales(&["en", "vi"])
                 .authorize(|_, _| async { true })
                 .resource(products())
@@ -325,7 +325,7 @@ mod forms {
         })
         .field(Field::text("text"));
         let app = App {
-            router: Station::new("Test")
+            router: ActiveAdmin::new("Test")
                 .authorize(|_, _| async { true })
                 .page(
                     Page::new("contact", "Contact")
@@ -351,34 +351,37 @@ mod forms {
         let form = || PageForm::new(|_| async { Ok(()) });
         let root = || Page::new("settings", "Settings");
         let plain = || form().field(Field::text("subject"));
-        let station = || Station::new("Test").locale("vi").resource(products());
+        let active_admin = || ActiveAdmin::new("Test").locale("vi").resource(products());
         for (broken, expected) in [
-            (station().page(root().form(plain())), "quy tắc phân quyền"),
             (
-                station().page(root().authorize(|_, _| async { true }).form(form())),
+                active_admin().page(root().form(plain())),
+                "quy tắc phân quyền",
+            ),
+            (
+                active_admin().page(root().authorize(|_, _| async { true }).form(form())),
                 "trường có thể chỉnh sửa",
             ),
             (
-                station()
+                active_admin()
                     .page(root())
                     .page(contact(form().field(Field::file("upload")))),
                 "upload",
             ),
             (
-                station()
+                active_admin()
                     .page(root())
                     .page(contact(plain().field(Field::text("subject")))),
                 "subject",
             ),
             (
-                station().page(root()).page(contact(
+                active_admin().page(root()).page(contact(
                     plain().prefill_from("products", &[("price", "subject")]),
                 )),
                 "ánh xạ",
             ),
-            (station().page(contact(plain())), "trang gốc"),
+            (active_admin().page(contact(plain())), "trang gốc"),
             (
-                station()
+                active_admin()
                     .page(root().subpage("contact"))
                     .page(contact(plain())),
                 "trang gốc",

@@ -1,4 +1,4 @@
-use activeadmin::{Discreet, DiscreetLink, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Discreet, DiscreetLink, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -120,7 +120,7 @@ async fn refuses_invalid_heading_declarations_at_mount() {
             "needs a site path",
         ),
     ] {
-        let Err(error) = Station::new("Heading")
+        let Err(error) = ActiveAdmin::new("Heading")
             .resource(categories_resource().discreet(&items))
             .mount(Router::new(), &ctx)
         else {

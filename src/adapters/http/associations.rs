@@ -15,7 +15,7 @@ use sea_orm::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::relations::{label_of, typed_ids, AssocAction, HasMany},
@@ -34,7 +34,7 @@ impl Association {
     async fn editable<'a>(
         &self,
         admin: &'a Admin,
-        state: &'a StationState,
+        state: &'a AppState,
         action: AssocAction,
     ) -> Result<(Id, Cow<'a, Resource>, HasMany), Error> {
         let parent = admin.resource(state, &self.name, Action::Read).await?;

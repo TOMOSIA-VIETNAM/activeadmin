@@ -1,7 +1,7 @@
 //! Read-only fields of the items of a list: whatever is sent, an item keeps
 //! what it was stored with, and a new one has the default.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, EntityTrait, Schema, Set};
@@ -13,11 +13,11 @@ use crate::support::{context, App};
 const ALBUMS: &str = "/admin/api/resources/albums";
 const RECORD: &str = "/admin/api/resources/albums/1";
 
-fn station(shots: Field) -> Station {
+fn active_admin(shots: Field) -> ActiveAdmin {
     let resource = Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
         .field(Field::text("name"))
         .field(shots);
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
 }
@@ -33,7 +33,7 @@ async fn app(shots: Field, held: Value) -> (App, AppContext) {
         ..Default::default()
     };
     assert_eq!(row.insert(&ctx.db).await.unwrap().id, 1);
-    let router = station(shots).mount(Router::new(), &ctx).unwrap();
+    let router = active_admin(shots).mount(Router::new(), &ctx).unwrap();
     (App { router }, ctx)
 }
 
@@ -273,7 +273,7 @@ async fn a_block_sent_back_whole_is_not_taken_again() {
     let shown = before.get(RECORD).await.1["shots"][0].clone();
     assert!(shown["ref"].is_string(), "{shown}");
 
-    let router = station(quote()).mount(Router::new(), &ctx).unwrap();
+    let router = active_admin(quote()).mount(Router::new(), &ctx).unwrap();
     let app = App { router };
     let sent = json!([shown, { "type": "quote", "data": { "by": "" } }, held[0]]);
     let (status, body) = app.patch(RECORD, json!({ "shots": sent })).await;
@@ -298,7 +298,7 @@ async fn refuses_locks_an_item_would_not_be_held_to() {
             Field::repeater("shots", [part.clone()]),
             Field::blocks("shots").block("b", [part.clone()]),
         ] {
-            let error = station(field).mount(Router::new(), &ctx).unwrap_err();
+            let error = active_admin(field).mount(Router::new(), &ctx).unwrap_err();
             assert!(error.to_string().contains(why), "{why}: {error}");
         }
     }

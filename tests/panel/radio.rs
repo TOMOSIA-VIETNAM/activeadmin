@@ -1,7 +1,7 @@
 //! A `select` shown as radio buttons, its colors, and the choices either may
 //! offer.
 
-use activeadmin::{Field, Resource, Station, Tone};
+use activeadmin::{ActiveAdmin, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -58,7 +58,7 @@ async fn choices_that_make_no_sense_are_refused_at_boot() {
         ),
         (Field::text("status").color("a", Tone::Info), "take colors"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(products_with(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

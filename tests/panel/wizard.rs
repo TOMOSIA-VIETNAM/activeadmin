@@ -6,7 +6,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Action, Field, FieldCard, Resource, Rows, Station, Step};
+use activeadmin::{Action, ActiveAdmin, Field, FieldCard, Resource, Rows, Step};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -208,7 +208,7 @@ async fn keeps_to_the_rows_the_user_reaches() {
         }
     });
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource().rows(|_, pid| async move {
             if pid == "admin" {
@@ -297,7 +297,7 @@ async fn saving_writes_once_and_is_in_the_history() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(wizard())
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -386,7 +386,7 @@ async fn refuses_steps_that_leave_the_form_in_pieces() {
             "depends on `status`, which is in a later step",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -399,7 +399,7 @@ async fn refuses_steps_that_leave_the_form_in_pieces() {
     let resource = steps()
         .field(Field::datetime("created_at").readonly())
         .field(Field::textarea("description").hide_on_form());
-    let mounted = Station::new("Test")
+    let mounted = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

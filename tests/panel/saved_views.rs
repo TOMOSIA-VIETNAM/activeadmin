@@ -1,6 +1,6 @@
 //! Lists saved under a name.
 
-use activeadmin::{Action, Station};
+use activeadmin::{Action, ActiveAdmin};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -38,7 +38,7 @@ async fn app() -> (App, AppContext) {
     // Viewers may look, and nothing else.
     let products = products_resource()
         .authorize(|_, pid, action| async move { pid != "viewer" || action == Action::Read });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .saved_views::<admin_views::Entity, admin_views::ActiveModel>()
@@ -198,7 +198,7 @@ async fn belongs_to_the_resource_it_was_saved_on() {
 async fn is_off_without_a_table_and_told_to_the_interface() {
     let ctx = context().await;
     let plain = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(products_resource())
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -228,7 +228,7 @@ async fn refuses_a_table_without_what_it_needs() {
     let table = Schema::new(DbBackend::Sqlite)
         .create_table_from_entity(crate::support::admin_changes::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories_resource())
         .saved_views::<crate::support::admin_changes::Entity, crate::support::admin_changes::ActiveModel>()

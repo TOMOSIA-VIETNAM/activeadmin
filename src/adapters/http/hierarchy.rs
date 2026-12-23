@@ -8,7 +8,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records, StationState};
+use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     repo::{Filter, Query as Rows},
@@ -31,7 +31,7 @@ fn within(resource: &Resource, key: &str, query: &Rows, span: Span) -> Option<Ro
 /// The year of the oldest or newest record that has a date.
 async fn edge(
     resource: &Resource,
-    state: &StationState,
+    state: &AppState,
     key: &str,
     query: &Rows,
     newest: bool,

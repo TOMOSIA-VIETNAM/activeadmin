@@ -1,12 +1,12 @@
 //! Content the app draws beside a resource's own pages.
 
-use activeadmin::{Resource, Slot, Station};
+use activeadmin::{ActiveAdmin, Resource, Slot};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
 use crate::support::{categories, categories_resource, context, page, products_resource, App};
 
-const SCRIPT: &str = "station.slot('chart', { render() {} });";
+const SCRIPT: &str = "activeadmin.slot('chart', { render() {} });";
 
 fn charted() -> Resource {
     categories_resource()
@@ -19,7 +19,7 @@ fn charted() -> Resource {
 async fn a_slot_is_named_in_the_resource_and_the_script_can_register_it() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(charted())
             .script(SCRIPT)
@@ -64,24 +64,24 @@ async fn refuses_slots_that_cant_work() {
     let ctx = context().await;
     let cases = [
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .resource(categories_resource().slot(Slot::ShowAfterFields, "chart")),
             "has nothing to draw it",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .script(SCRIPT)
                 .resource(categories_resource().slot(Slot::ShowAfterFields, "a chart")),
             "needs a key of letters, digits, `-` and `_`",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .script(SCRIPT)
                 .resource(categories_resource().slot(Slot::IndexBefore, "")),
             "needs a key of letters, digits, `-` and `_`",
         ),
         (
-            Station::new("Test").script(SCRIPT).resource(
+            ActiveAdmin::new("Test").script(SCRIPT).resource(
                 categories_resource()
                     .slot(Slot::ShowAfterFields, "chart")
                     .slot(Slot::ShowAfterFields, "chart"),
@@ -89,7 +89,7 @@ async fn refuses_slots_that_cant_work() {
             "slot `chart` is added twice",
         ),
         (
-            Station::new("Test").script(SCRIPT).resource(
+            ActiveAdmin::new("Test").script(SCRIPT).resource(
                 Resource::singleton::<categories::Entity, categories::ActiveModel>(
                     "settings", "Settings",
                 )
@@ -99,14 +99,17 @@ async fn refuses_slots_that_cant_work() {
             "is for a list, and this resource is a singleton",
         ),
     ];
-    for (station, expected) in cases {
-        let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
+    for (active_admin, expected) in cases {
+        let error = active_admin
+            .mount(Router::new(), &ctx)
+            .unwrap_err()
+            .to_string();
         assert!(error.contains(expected), "expected {expected:?} in {error}");
     }
 
     // The same script may draw on two resources, and twice on one resource
     // when the places differ.
-    let shared = Station::new("Test")
+    let shared = ActiveAdmin::new("Test")
         .script(SCRIPT)
         .resource(categories_resource().slot(Slot::ShowBeforeFields, "chart"))
         .resource(products_resource().slot(Slot::IndexAfter, "chart"))

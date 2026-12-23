@@ -1,13 +1,13 @@
 use std::time::Duration;
 
-use activeadmin::{Card, Dashboard, Station};
+use activeadmin::{ActiveAdmin, Card, Dashboard};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
 use crate::support::{categories_resource, context, page, App};
 
 const SCRIPT: &str = r#"
-station.card("map-card", {
+activeadmin.card("map-card", {
   render(el, data, { locale, range }) {
     const address = document.createElement("p");
     address.textContent = locale === "vi" ? "Địa chỉ" : "Address";
@@ -18,7 +18,7 @@ station.card("map-card", {
     };
   },
 });
-station.card("broken", {
+activeadmin.card("broken", {
   render(el) {
     el.textContent = "Partial output";
     throw new Error("Renderer failed");
@@ -40,8 +40,8 @@ fn custom(key: &str, label: &str) -> Card {
     })
 }
 
-pub(super) fn station() -> Station {
-    Station::new("Shop")
+pub(super) fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .script(SCRIPT)
         .card_ranges(PERIODS)
@@ -70,7 +70,9 @@ pub(super) fn station() -> Station {
 #[tokio::test]
 async fn custom_cards_use_the_script_and_dashboard_loader() {
     let app = App {
-        router: station().mount(Router::new(), &context().await).unwrap(),
+        router: active_admin()
+            .mount(Router::new(), &context().await)
+            .unwrap(),
     };
     let (status, script) = page(&app, "/admin/custom.js").await;
     assert_eq!(status, StatusCode::OK);
@@ -154,49 +156,49 @@ async fn custom_cards_use_the_script_and_dashboard_loader() {
 #[tokio::test]
 async fn invalid_custom_card_declarations_fail_at_mount() {
     let ctx = context().await;
-    for (station, reason) in [
+    for (active_admin, reason) in [
         (
-            Station::new("Shop").card(custom("map", "Map")),
+            ActiveAdmin::new("Shop").card(custom("map", "Map")),
             "`component` key",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script(SCRIPT)
                 .card(custom("map", "Map").component("maps/one")),
             "`component` key",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script(SCRIPT)
                 .card(custom("maps/one", "Map").component("map-card")),
             "a custom card needs a key",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script(SCRIPT)
                 .card(custom("map", " ").component("map-card")),
             "and a label",
         ),
         (
-            Station::new("Shop").script(" ").dashboard(
+            ActiveAdmin::new("Shop").script(" ").dashboard(
                 Dashboard::new("stores", "Stores").card(custom("map", "Map").component("map-card")),
             ),
-            "Station::script",
+            "ActiveAdmin::script",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script(SCRIPT)
                 .card(Card::value("map", "Map", |_| async { Ok(1) }).component("map-card")),
             "only a custom card uses",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script(SCRIPT)
                 .resource(categories_resource().card(custom("map", "Map").component("map-card"))),
             "a resource card needs",
         ),
     ] {
-        let result = station.mount(Router::new(), &ctx);
+        let result = active_admin.mount(Router::new(), &ctx);
         assert!(
             matches!(&result, Err(error) if error.to_string().contains(reason)),
             "{result:?}"

@@ -205,7 +205,7 @@ impl Resource {
 impl Resource {
     /// Offer record comments to readers. The rule separately grants posting
     /// and deleting one's own comments. Configure the storage table with
-    /// [`Station::comments`](crate::Station::comments).
+    /// [`ActiveAdmin::comments`](crate::ActiveAdmin::comments).
     #[must_use]
     pub fn comments<F, Fut>(mut self, may_write: F) -> Self
     where

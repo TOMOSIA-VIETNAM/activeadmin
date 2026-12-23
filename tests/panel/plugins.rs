@@ -1,6 +1,6 @@
 //! Crate-provided declarations use the panel's normal APIs.
 
-use activeadmin::{Csp, Field, Menu, MenuTarget, Plugin, Resource, Station};
+use activeadmin::{ActiveAdmin, Csp, Field, Menu, MenuTarget, Plugin, Resource};
 use axum::{
     body::{to_bytes, Body},
     http::{header, Request, StatusCode},
@@ -18,8 +18,8 @@ impl Plugin for Catalog {
         "catalog"
     }
 
-    fn register(&self, station: Station) -> Station {
-        station
+    fn register(&self, active_admin: ActiveAdmin) -> ActiveAdmin {
+        active_admin
             .register_field(
                 "catalog-badge",
                 include_str!("../../examples/badge-plugin/src/badge.js"),
@@ -38,8 +38,8 @@ impl Plugin for Catalog {
     }
 }
 
-pub(super) fn with_catalog() -> Station {
-    Station::new("Shop")
+pub(super) fn with_catalog() -> ActiveAdmin {
+    ActiveAdmin::new("Shop")
         .plugin(Catalog)
         .csp(Csp::strict())
         .locales(&["en", "vi"])
@@ -113,8 +113,8 @@ async fn plugin_supplies_renderers_menu_and_assets_without_replacing_the_hosts()
     let (status, mime, script) = get(&app, "/backoffice/custom.js").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(mime, "text/javascript; charset=utf-8");
-    assert!(script.contains("station.field(\"catalog-badge\""));
-    assert!(script.contains("station.view(\"catalog-list\""));
+    assert!(script.contains("activeadmin.field(\"catalog-badge\""));
+    assert!(script.contains("activeadmin.view(\"catalog-list\""));
     let (status, mime, css) = get(&app, "/backoffice/custom.css").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(mime, "text/css; charset=utf-8");
@@ -152,14 +152,14 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
         fn name(&self) -> &str {
             "Invalid Name"
         }
-        fn register(&self, station: Station) -> Station {
-            station
+        fn register(&self, active_admin: ActiveAdmin) -> ActiveAdmin {
+            active_admin
         }
     }
     let ctx = context().await;
-    for (station, expected) in [
+    for (active_admin, expected) in [
         (
-            Station::new("Shop").plugin(Invalid),
+            ActiveAdmin::new("Shop").plugin(Invalid),
             "Plugin name Invalid Name",
         ),
         (
@@ -171,25 +171,25 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
             "Registered field catalog-badge",
         ),
         (
-            Station::new("Shop").register_field("blank", " "),
+            ActiveAdmin::new("Shop").register_field("blank", " "),
             "Registered field blank",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .register_view_type("empty", "Empty", "")
                 .locale("vi"),
             "Kiểu hiển thị đăng ký empty",
         ),
         (
-            Station::new("Shop").register_view_type("table", "Table", "{}"),
+            ActiveAdmin::new("Shop").register_view_type("table", "Table", "{}"),
             "admin view type `table`",
         ),
         (
-            Station::new("Shop").extend_style("div { color blue; }"),
+            ActiveAdmin::new("Shop").extend_style("div { color blue; }"),
             "Invalid stylesheet",
         ),
         (
-            Station::new("Shop").extend_menu(Menu::new().link(
+            ActiveAdmin::new("Shop").extend_menu(Menu::new().link(
                 "Bad",
                 "//outside.test",
                 MenuTarget::Here,
@@ -197,7 +197,7 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
             "menu",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .script("window.someOtherScript = true;")
                 .resource(
                     Resource::new::<categories::Entity, categories::ActiveModel>(
@@ -209,7 +209,7 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
             "needs the registered component missing",
         ),
     ] {
-        let error = station.mount(Router::new(), &ctx).unwrap_err();
+        let error = active_admin.mount(Router::new(), &ctx).unwrap_err();
         assert!(error.to_string().contains(expected), "{error}");
     }
 }

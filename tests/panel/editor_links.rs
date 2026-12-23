@@ -1,4 +1,4 @@
-use activeadmin::{Action, Editor, Station};
+use activeadmin::{Action, ActiveAdmin, Editor};
 use axum::{http::StatusCode, Router};
 use loco_rs::environment::Environment;
 
@@ -10,8 +10,8 @@ const SOURCE: &str = "tests/panel/editor_links.rs";
 #[tokio::test]
 async fn editor_links_require_opt_in_development_and_resource_access() {
     let mut ctx = context().await;
-    let station = || {
-        Station::new("Test")
+    let active_admin = || {
+        ActiveAdmin::new("Test")
             .authorize(|_, _| async { true })
             .resource(
                 categories_resource().authorize(|_, pid, action| async move {
@@ -28,7 +28,7 @@ async fn editor_links_require_opt_in_development_and_resource_access() {
             let local = environment == Environment::Development && cfg!(debug_assertions);
             ctx.environment = environment;
             let app = App {
-                router: Station::new("Test")
+                router: ActiveAdmin::new("Test")
                     .editor(editor)
                     .authorize(|_, _| async { true })
                     .resource(categories_resource().editor_source(SOURCE).authorize(
@@ -61,7 +61,7 @@ async fn editor_links_require_opt_in_development_and_resource_access() {
         }
     }
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     assert!(app.get(META).await.1["resources"][0]["editor_url"].is_null());
 }
@@ -71,7 +71,7 @@ async fn mount_rejects_malformed_editor_source_declarations() {
     let mut ctx = context().await;
     ctx.environment = Environment::Development;
     for source in ["../outside.rs", "src/lib.toml", ""] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .editor(Editor::Cursor)
             .resource(categories_resource().editor_source(source))
             .mount(Router::new(), &ctx)
@@ -82,14 +82,14 @@ async fn mount_rejects_malformed_editor_source_declarations() {
             "{error}"
         );
     }
-    assert!(Station::new("Test")
+    assert!(ActiveAdmin::new("Test")
         .resource(categories_resource().editor_source(SOURCE))
         .mount(Router::new(), &ctx)
         .expect_err("mounted")
         .to_string()
-        .contains("Station::editor"));
+        .contains("ActiveAdmin::editor"));
     if cfg!(debug_assertions) {
-        assert!(Station::new("Test")
+        assert!(ActiveAdmin::new("Test")
             .editor(Editor::Cursor)
             .resource(categories_resource().editor_source("src/admin/does_not_exist.rs"))
             .mount(Router::new(), &ctx)

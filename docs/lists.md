@@ -2,7 +2,7 @@
 
 ## List loading and association queries
 
-Station loads relation names in batches for the current page. Ordinary
+ActiveAdmin loads relation names in batches for the current page. Ordinary
 belongs-to and many-to-many fields that point to the same resource share
 the fetched target rows. Many-to-many links themselves are fetched in one
 query per join declaration. Very large target sets are split into batches
@@ -17,14 +17,14 @@ it refreshes.
 ## Row controls
 
 Tables put record controls on the right and keep them visible while scrolling
-horizontally by default. Set the layout for every resource on the station,
+horizontally by default. Set the layout for every resource on the panel,
 or override it on one resource. Related tables use the child resource's
 settings.
 
 ```rust
-use activeadmin::{RowControls, Station};
+use activeadmin::{ActiveAdmin, RowControls};
 
-let station = Station::new("Shop")
+let active_admin = ActiveAdmin::new("Shop")
     .row_controls(RowControls::left().on_hover());
 ```
 
@@ -145,13 +145,13 @@ users may read it.
 
 ## Row density
 
-`Station::density` sets the vertical spacing of rows in resource tables,
+`ActiveAdmin::density` sets the vertical spacing of rows in resource tables,
 including `has_many` tables.
 
 ```rust
-use activeadmin::{Density, Station};
+use activeadmin::{ActiveAdmin, Density};
 
-let station = Station::new("Shop").density(Density::Tight);
+let active_admin = ActiveAdmin::new("Shop").density(Density::Tight);
 ```
 
 Use `Density::Tight` for less space, `Density::Normal` for the default
@@ -409,7 +409,7 @@ Mount rejects `link_to_record()` on fields without a list column, fields
 with inline editing, or fields with a custom component.
 
 ```rust
-Station::new("Shop").click_row_to_view(true)
+ActiveAdmin::new("Shop").click_row_to_view(true)
 ```
 
 Enable row clicks to open records by clicking a noninteractive part of a
@@ -828,7 +828,7 @@ cargo activeadmin saved-views   # with your database running
 That creates an `admin_views` table and adds it to your panel:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .saved_views::<admin_views::Entity, admin_views::ActiveModel>()
 ```
 
@@ -873,7 +873,7 @@ A list shows 20 rows, and the user can switch to 20, 50 or 100. Change either
 for the whole panel, or the size for one resource:
 
 ```rust
-Station::new("Shop")
+ActiveAdmin::new("Shop")
     .per_page(25)
     .per_page_steps(&[10, 25, 50, 100])
     .resource(orders::resource().per_page(50))
@@ -935,7 +935,7 @@ were removed in between. When nothing is left after a cursor, the panel returns
 to the first page.
 
 A Loco app signs with its JWT secret. Any other app must call
-[`Station::signing_key`](getting-started.md), or `mount` fails.
+[`ActiveAdmin::signing_key`](getting-started.md), or `mount` fails.
 
 ### What can't be paged by cursor
 
@@ -1214,11 +1214,11 @@ to the reader produce markers. The map uses OpenStreetMap tiles.
 
 ## Custom view types
 
-Register a key and a label with the station. Enable that key on each resource
+Register a key and a label with the panel. Enable that key on each resource
 that offers it in the list layout switcher:
 
 ```rust
-Station::new("Admin")
+ActiveAdmin::new("Admin")
     .script(include_str!("admin.js"))
     .view_type("timeline", "Timeline")
     .resource(products::resource().view_type("timeline"))
@@ -1228,7 +1228,7 @@ The application's `admin.js` registers the renderer. This example links to
 each visible record on the current page:
 
 ```js
-station.view("timeline", {
+activeadmin.view("timeline", {
   render(el, rows, info) {
     const list = document.createElement("ol");
     for (const row of rows) {
@@ -1300,10 +1300,10 @@ that page. Blank, unknown, and conditionally hidden values appear under
 views.
 
 Drag a card to another column or choose a destination from its **Move to…**
-control. Station saves the new field value as a normal edit, applying resource
-and record permissions, row rules, field validation, locks, hooks, and history.
-Card order follows the current list sort. The board is available on the main
-resource list and leaves its table view available.
+control. ActiveAdmin saves the new field value as a normal edit, applying
+resource and record permissions, row rules, field validation, locks, hooks, and
+history. Card order follows the current list sort. The board is available on the
+main resource list and leaves its table view available.
 
 ## Calendar view
 

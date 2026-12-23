@@ -1,4 +1,4 @@
-use activeadmin::{CustomAction, Field, Resource, Station, View};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource, View};
 use axum::{http::StatusCode, Router};
 
 use crate::support::{self, products, PRODUCTS};
@@ -62,7 +62,7 @@ async fn boot_rejects_copying_fields_without_a_text_value_in_a_display_view() {
         Field::markdown("description").copyable(),
         Field::text("input").virtual_input().copyable(),
     ] {
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(
@@ -73,7 +73,7 @@ async fn boot_rejects_copying_fields_without_a_text_value_in_a_display_view() {
 
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").copyable());
-    let mounted = Station::new("Test")
+    let mounted = ActiveAdmin::new("Test")
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

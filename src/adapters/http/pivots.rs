@@ -114,7 +114,7 @@ pub(super) async fn options(
     };
     let mut choices = relations::choices(
         &state.ctx.db,
-        &state.station.resources,
+        &state.active_admin.resources,
         &pivot.target,
         pivot.named,
         &reach,

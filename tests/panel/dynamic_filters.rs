@@ -1,6 +1,6 @@
 //! Conditions a person adds on the filterable fields.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -136,7 +136,7 @@ async fn a_condition_that_cannot_apply_is_an_error() {
 #[tokio::test]
 async fn refuses_dynamic_filters_without_a_list_to_narrow() {
     let ctx = context().await;
-    let missing = Station::new("Test")
+    let missing = ActiveAdmin::new("Test")
         .resource(categories_resource().dynamic_filters())
         .resource(products_resource())
         .authorize(|_, _| async { true })
@@ -148,7 +148,7 @@ async fn refuses_dynamic_filters_without_a_list_to_narrow() {
         "{missing}"
     );
 
-    let once = Station::new("Test")
+    let once = ActiveAdmin::new("Test")
         .resource(
             Resource::singleton::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::select("status", &[("draft", "Draft")]).filterable())

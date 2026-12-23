@@ -4,7 +4,7 @@ use axum::{extract::rejection::JsonRejection, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records, StationState};
+use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     Action, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole, Resource, View,
@@ -32,7 +32,11 @@ pub(super) async fn reply(
     RequestState(state): RequestState,
     prompt: Result<Json<Prompt>, JsonRejection>,
 ) -> Result<Json<Value>, Error> {
-    let assistant = state.station.assistant.as_ref().ok_or(Error::NotFound)?;
+    let assistant = state
+        .active_admin
+        .assistant
+        .as_ref()
+        .ok_or(Error::NotFound)?;
     let Json(prompt) =
         prompt.map_err(|error| Error::Request(error.status(), "assistant.invalid_body"))?;
     if !valid_messages(&prompt.messages) {
@@ -86,7 +90,7 @@ fn valid_messages(messages: &[AssistantMessage]) -> bool {
 
 async fn attach(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     attachment: Attachment,
     fields: &[String],
 ) -> Result<AssistantContext, Error> {

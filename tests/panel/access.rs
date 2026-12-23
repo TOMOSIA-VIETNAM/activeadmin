@@ -1,7 +1,7 @@
 //! Who gets into the panel, and what each resource lets them do.
 
 use activeadmin::Context;
-use activeadmin::{Action, Station};
+use activeadmin::{Action, ActiveAdmin};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -35,7 +35,7 @@ async fn only_admins_get_in() {
 #[tokio::test]
 async fn nobody_gets_in_without_an_authorize_rule() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(categories_resource())
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -53,7 +53,7 @@ async fn app_with_rules(products: &'static [Action], categories: &'static [Actio
         }
     };
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().authorize(rule(products)))
         .resource(categories_with_products().authorize(rule(categories)))
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })

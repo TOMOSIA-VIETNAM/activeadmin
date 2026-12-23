@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Map, Value};
 
@@ -84,7 +84,7 @@ async fn is_only_on_the_forms() {
 async fn refuses_what_needs_a_column_and_what_has_one() {
     let ctx = context().await;
     let refused = |resource: Resource| {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

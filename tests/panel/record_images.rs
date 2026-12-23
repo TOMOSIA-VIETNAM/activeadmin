@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use activeadmin::{Field, FileAction, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, FileAction, Resource};
 use axum::{http::StatusCode, Router};
 use image::{DynamicImage, ImageFormat};
 use loco_rs::app::AppContext;
@@ -13,7 +13,7 @@ fn documents() -> Resource {
     Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Documents")
 }
 
-pub fn station(index: bool) -> Station {
+pub fn active_admin(index: bool) -> ActiveAdmin {
     let resource = documents()
         .field(Field::text("name").visible_if(|_, pid| async move { pid != "restricted" }))
         .field(
@@ -28,7 +28,7 @@ pub fn station(index: bool) -> Station {
         .mobile_card(&["name"])
         .avatar("name")
         .cover("attachment");
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(if index {
             resource.record_images_on_index()
@@ -61,7 +61,7 @@ async fn images_follow_view_field_and_file_permissions() {
     for index in [false, true] {
         let ctx = fixture().await;
         let app = App {
-            router: station(index).mount(Router::new(), &ctx).unwrap(),
+            router: active_admin(index).mount(Router::new(), &ctx).unwrap(),
         };
         let original = photo();
         let path = app.upload("cover.png", &original).await;
@@ -119,7 +119,7 @@ async fn invalid_image_declarations_fail_at_mount() {
             "record_images_on_index",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

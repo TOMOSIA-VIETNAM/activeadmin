@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
@@ -36,8 +36,8 @@ fn product(name: &str, label: &str) -> Resource {
         .title("name")
 }
 
-fn setup() -> Station {
-    Station::new("Fleet")
+fn setup() -> ActiveAdmin {
+    ActiveAdmin::new("Fleet")
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(product("products", "Products").field(Field::text("status")))
@@ -226,15 +226,17 @@ async fn bad_discriminator_declarations_fail_at_mount() {
     let ctx = fixture().await;
     for (panel, message) in [
         (
-            Station::new("Fleet").resource(product("cars", "Cars").discriminator("price", "car")),
+            ActiveAdmin::new("Fleet")
+                .resource(product("cars", "Cars").discriminator("price", "car")),
             "needs a text column",
         ),
         (
-            Station::new("Fleet").resource(product("cars", "Cars").discriminator("status", " ")),
+            ActiveAdmin::new("Fleet")
+                .resource(product("cars", "Cars").discriminator("status", " ")),
             "invalid discriminator value",
         ),
         (
-            Station::new("Fleet").resource(
+            ActiveAdmin::new("Fleet").resource(
                 product("cars", "Cars")
                     .field(Field::text("status"))
                     .discriminator("status", "car"),
@@ -242,13 +244,13 @@ async fn bad_discriminator_declarations_fail_at_mount() {
             "is assigned by the resource",
         ),
         (
-            Station::new("Fleet")
+            ActiveAdmin::new("Fleet")
                 .resource(product("cars", "Cars").discriminator("status", "car"))
                 .resource(product("other_cars", "Other cars").discriminator("status", "car")),
             "already used",
         ),
         (
-            Station::new("Fleet")
+            ActiveAdmin::new("Fleet")
                 .resource(product("cars", "Cars").discriminator("status", "car"))
                 .resource(product("other", "Other").discriminator("description", "other")),
             "same discriminator column",

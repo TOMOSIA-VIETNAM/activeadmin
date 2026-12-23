@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use activeadmin::{Event, Field, Panel, Resource, Station, Tenant, Webhook};
+use activeadmin::{ActiveAdmin, Event, Field, Panel, Resource, Tenant, Webhook};
 use axum::{
     body::Bytes,
     http::{HeaderMap, StatusCode},
@@ -141,8 +141,8 @@ async fn database() -> AppContext {
     ctx
 }
 
-fn station(resource: Resource) -> Station {
-    Station::new("Test")
+fn active_admin(resource: Resource) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .webhook_deliveries::<deliveries::Entity, deliveries::ActiveModel>()
@@ -152,7 +152,7 @@ fn station(resource: Resource) -> Station {
 
 async fn app(resource: Resource, webhook: Webhook) -> (App, AppContext) {
     let ctx = database().await;
-    let router = station(resource)
+    let router = active_admin(resource)
         .webhook(webhook)
         .webhook_log(|_, pid| async move { pid == "admin" })
         .mount(Router::new(), &ctx)
@@ -391,7 +391,7 @@ async fn it_gives_up_after_the_retries_and_at_once_on_gone() {
 async fn a_slow_or_dead_receiver_does_not_hold_up_the_write() {
     let slow = Receiver::slow(&[], Duration::from_secs(8)).await;
     let ctx = database().await;
-    let router = station(products_resource())
+    let router = active_admin(products_resource())
         .webhook(slow.hook())
         // Nothing listens here.
         .webhook(
@@ -440,7 +440,7 @@ async fn the_log_is_for_those_the_app_names() {
 #[tokio::test]
 async fn the_log_is_closed_without_a_rule() {
     let ctx = database().await;
-    let router = station(products_resource())
+    let router = active_admin(products_resource())
         .mount(Router::new(), &ctx)
         .unwrap();
     let app = App { router };
@@ -461,7 +461,7 @@ async fn the_log_shows_only_records_the_viewer_may_read() {
             )
         }
     });
-    let router = station(resource)
+    let router = active_admin(resource)
         .webhook(receiver.hook())
         .webhook_log(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -496,11 +496,11 @@ async fn mount_refuses_webhooks_that_cannot_work() {
         (vec![hook(good).secret("whsec_c2hvcnQ=")], "secret"),
         (vec![hook(good), hook(good)], "same URL"),
     ] {
-        let mut station = station(products_resource());
+        let mut active_admin = active_admin(products_resource());
         for webhook in webhooks {
-            station = station.webhook(webhook);
+            active_admin = active_admin.webhook(webhook);
         }
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .expect_err(said)
             .to_string();
@@ -512,12 +512,12 @@ async fn mount_refuses_webhooks_that_cannot_work() {
     }
 
     let without_log = || {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(products_resource())
             .resource(categories_resource())
             .authorize(|_, _| async { true })
     };
-    for (station, said) in [
+    for (active_admin, said) in [
         (without_log().webhook(hook(good)), "webhook_deliveries"),
         (
             without_log().webhook_log(|_, _| async { true }),
@@ -528,11 +528,11 @@ async fn mount_refuses_webhooks_that_cannot_work() {
             "delivery_id",
         ),
         (
-            station(products_resource()).webhook_retries(99, Duration::from_secs(1)),
+            active_admin(products_resource()).webhook_retries(99, Duration::from_secs(1)),
             "webhook_retries",
         ),
     ] {
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .expect_err(said)
             .to_string();
@@ -567,7 +567,7 @@ async fn queued(redis: bool) -> Vec<deliveries::Model> {
         QueueConfig::Sqlite(config)
     });
     ctx.queue_provider = Some(queue.clone());
-    let declared = || station(products_resource()).webhook(receiver.hook());
+    let declared = || active_admin(products_resource()).webhook(receiver.hook());
     declared().connect_webhooks(&ctx, &queue).await.unwrap();
     let router = declared().mount(Router::new(), &ctx).unwrap();
     let app = App { router };
@@ -632,7 +632,7 @@ async fn the_trash_says_deleted_and_restoring_says_updated() {
     let shelves = Resource::new::<shelves::Entity, shelves::ActiveModel>("shelves", "Shelves")
         .field(Field::text("name"))
         .soft_delete("deleted_at");
-    let router = station(shelves)
+    let router = active_admin(shelves)
         .webhook(receiver.hook())
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -666,7 +666,7 @@ async fn the_trash_says_deleted_and_restoring_says_updated() {
 async fn a_tenants_deliveries_are_logged_in_its_own_database() {
     let receiver = Receiver::new(&[]).await;
     let (identity, north) = (database().await, database().await);
-    let router = station(products_resource())
+    let router = active_admin(products_resource())
         .tenants(
             [Tenant::new("north", "North", north.clone())],
             |_, _| async { vec!["north".to_string()] },
@@ -697,7 +697,7 @@ async fn links_made_from_the_record_say_updated() {
     let ctx = database().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(memberships::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = crate::pivots::station()
+    let router = crate::pivots::active_admin()
         .webhook_deliveries::<deliveries::Entity, deliveries::ActiveModel>()
         .webhook(receiver.hook().on([Event::Updated]))
         .mount(Router::new(), &ctx)

@@ -3,7 +3,7 @@
 use std::io::Cursor;
 
 use activeadmin::{
-    Action, ActionResult, CustomAction, Field, Resource, RestApi, RestToken, Station,
+    Action, ActionResult, ActiveAdmin, CustomAction, Field, Resource, RestApi, RestToken,
 };
 use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -87,11 +87,11 @@ async fn app_with(api: Option<RestApi>) -> App {
     let loose = resource("loose")
         .field(Field::file("photo"))
         .field(Field::files("shots"));
-    let mut station = Station::new("Test");
+    let mut active_admin = ActiveAdmin::new("Test");
     if let Some(api) = api {
-        station = station.rest_api(api);
+        active_admin = active_admin.rest_api(api);
     }
-    let router = station
+    let router = active_admin
         .resource(declared())
         .resource(loose)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -288,7 +288,7 @@ async fn a_copy_takes_the_focal_point_only_with_its_picture() {
         (&["photo"][..], json!(["name", "title"])),
     ] {
         let photo = Field::file("photo").focal_point("focus");
-        let router = Station::new("Test")
+        let router = ActiveAdmin::new("Test")
             .resource(
                 resource("photos")
                     .field(photo)
@@ -335,7 +335,7 @@ async fn picture_settings_that_cannot_work_are_refused_at_boot() {
             "need a file field",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(
                 Resource::new::<photos::Entity, photos::ActiveModel>("photos", "Photos")
                     .field(field),
@@ -355,7 +355,7 @@ async fn picture_settings_that_cannot_work_are_refused_at_boot() {
         .field(photo().focal_point("focus")),
     );
     for (resource, wrong) in [(twice, "text column of its own"), (action, "has no record")] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

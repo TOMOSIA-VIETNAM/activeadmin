@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Field, Id, List, Row } from '../api/api';
 
-/** What an app registers with `station.field(name, ...)`. */
+/** What an app registers with `activeadmin.field(name, ...)`. */
 export type Component = {
   show?: (el: HTMLElement, value: unknown, info: { field: Field; record: Row }) => void;
   edit?: (el: HTMLElement, value: unknown, onChange: (value: unknown) => void, info: { field: Field; id: string }) => void;
 };
 
-/** What an app registers with `station.page(key, ...)`. */
+/** What an app registers with `activeadmin.page(key, ...)`. */
 export type PageComponent = {
   /** May return a function to call when the page is left or drawn again. */
   render: (
@@ -17,7 +17,7 @@ export type PageComponent = {
   ) => void | (() => void);
 };
 
-/** What an app registers with `station.view(key, ...)`. */
+/** What an app registers with `activeadmin.view(key, ...)`. */
 export type ListViewComponent = {
   render: (el: HTMLElement, rows: Row[], info: Pick<List, 'page' | 'total' | 'total_pages' | 'more'> & {
     resource: string;
@@ -26,14 +26,14 @@ export type ListViewComponent = {
   }) => void | (() => void);
 };
 
-/** What an app registers with `station.card(key, ...)`. */
+/** What an app registers with `activeadmin.card(key, ...)`. */
 export type CardComponent = {
   render: (el: HTMLElement, value: unknown, info: { label: string; locale: string; range?: string }) => void | (() => void);
 };
 
 declare global {
   interface Window {
-    station?: {
+    activeadmin?: {
       fields: Record<string, Component>;
       pages: Record<string, PageComponent>;
       slots?: Record<string, { render: (el: HTMLElement, subject: unknown, info: { resource: string; place: string }) => void | (() => void) }>;
@@ -44,7 +44,7 @@ declare global {
 }
 
 export const componentFor = (field: Field): Component | undefined =>
-  field.component ? window.station?.fields[field.component] : undefined;
+  field.component ? window.activeadmin?.fields[field.component] : undefined;
 
 type Props = {
   /** Fill the element. Runs again only when `redraw` changes. */

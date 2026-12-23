@@ -550,7 +550,7 @@ async function send(url: string, init: RequestInit, type: string): Promise<Respo
       'Content-Type': type,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       // Tells the server a page of the panel asked, if a cookie signs in.
-      'X-Station-Request': '1',
+      'X-ActiveAdmin-Request': '1',
       ...(session.proof() ? { 'X-Mfa-Token': session.proof()! } : {}),
       ...(chosen ? { 'X-Locale': chosen } : {}),
     },
@@ -570,7 +570,7 @@ export async function endHostSession(path: string): Promise<void> {
   await checked(await fetch(path, {
     method: 'POST',
     mode: 'same-origin',
-    headers: { 'X-Station-Request': '1' },
+    headers: { 'X-ActiveAdmin-Request': '1' },
   }));
 }
 

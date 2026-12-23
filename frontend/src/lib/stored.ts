@@ -7,7 +7,7 @@ import { panelStorageKey } from './panelPath.ts';
 /** The part of `Storage` that is used, so a test can give its own. */
 export type Place = Pick<Storage, 'getItem' | 'setItem'>;
 
-const PREFIX = 'station_';
+const PREFIX = 'activeadmin_';
 
 const browser = (): Place | undefined => {
   try {

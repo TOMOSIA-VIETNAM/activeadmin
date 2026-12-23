@@ -1,6 +1,6 @@
 //! Sliders: a number, and a range with two handles.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -41,7 +41,7 @@ async fn app_with(resource: Resource) -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(offers::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -165,7 +165,7 @@ async fn refuses_what_would_not_work() {
         let ctx = context().await;
         let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(offers::Entity);
         ctx.db.execute(&table).await.unwrap();
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(
                 Resource::new::<offers::Entity, offers::ActiveModel>("offers", "Offers")
                     .field(field),

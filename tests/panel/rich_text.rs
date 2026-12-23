@@ -1,6 +1,6 @@
 //! Formatted text and the pictures in it.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
@@ -97,7 +97,7 @@ async fn formatted_text_is_plain_in_the_export_and_the_history() {
 
 /// Documents whose `attachment` column holds formatted text with pictures, on
 /// storage that can list its files.
-async fn illustrated_documents() -> (App, AppContext, Station) {
+async fn illustrated_documents() -> (App, AppContext, ActiveAdmin) {
     let mut ctx = context().await;
     let dir = std::env::temp_dir().join(format!("station-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -111,11 +111,11 @@ async fn illustrated_documents() -> (App, AppContext, Station) {
     (App { router }, ctx, illustrated_station())
 }
 
-fn illustrated_station() -> Station {
+fn illustrated_station() -> ActiveAdmin {
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(Field::text("name"))
         .field(Field::rich_text("attachment").pictures().required());
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, pid| async move { pid == "admin" })
 }
@@ -173,7 +173,7 @@ async fn a_picture_can_be_uploaded_and_seen_by_anyone_with_its_address() {
 
 #[tokio::test]
 async fn a_new_mount_path_keeps_saved_pictures_and_accepts_new_uploads() {
-    let (original, ctx, station) = illustrated_documents().await;
+    let (original, ctx, active_admin) = illustrated_documents().await;
     let old_path = original.upload("old.png", PNG).await;
     let html = |url: &str| format!("<img src=\"{url}\">");
     let (_, row) = original
@@ -185,7 +185,7 @@ async fn a_new_mount_path_keeps_saved_pictures_and_accepts_new_uploads() {
     let id = row["id"].as_i64().unwrap();
 
     let mounted = App {
-        router: station
+        router: active_admin
             .path("/staff/office")
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -261,7 +261,7 @@ async fn only_pictures_are_taken_and_only_pictures_are_served() {
 
 #[tokio::test]
 async fn pictures_no_text_shows_are_cleared_out() {
-    let (app, ctx, station) = illustrated_documents().await;
+    let (app, ctx, active_admin) = illustrated_documents().await;
     let shown = app.upload("a.png", PNG).await;
     let abandoned = app.upload("b.png", PNG).await;
     app.post(
@@ -272,11 +272,20 @@ async fn pictures_no_text_shows_are_cleared_out() {
 
     // Too new to touch: it may be waiting in an open form.
     let hour = std::time::Duration::from_secs(3600);
-    assert_eq!(station.delete_unused_uploads(&ctx, hour).await.unwrap(), 0);
+    assert_eq!(
+        active_admin
+            .delete_unused_uploads(&ctx, hour)
+            .await
+            .unwrap(),
+        0
+    );
 
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     let now = std::time::Duration::ZERO;
-    assert_eq!(station.delete_unused_uploads(&ctx, now).await.unwrap(), 1);
+    assert_eq!(
+        active_admin.delete_unused_uploads(&ctx, now).await.unwrap(),
+        1
+    );
     assert_eq!(visit(&app, &shown).await.0, StatusCode::OK);
     assert_eq!(visit(&app, &abandoned).await.0, StatusCode::NOT_FOUND);
 }
@@ -286,7 +295,7 @@ async fn refuses_pictures_in_anything_but_rich_text() {
     let ctx = context().await;
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(Field::text("name").pictures());
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(resource)
         .mount(Router::new(), &ctx)
         .unwrap_err();

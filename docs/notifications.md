@@ -39,16 +39,16 @@ impl ActiveModelBehavior for ActiveModel {}
 
 Store the title and body as text columns sized for your app's messages.
 Use an auto-incrementing integer or a UUID for the sole primary key, named
-`id`. Station generates UUIDs on delivery and validates the model's key,
+`id`. ActiveAdmin generates UUIDs on delivery and validates the model's key,
 required columns and types at mount.
 
 ## Enable the bell and send notices
 
 ```rust
-use activeadmin::{Notification, NotificationLevel, Notifications, Station};
+use activeadmin::{ActiveAdmin, Notification, NotificationLevel, Notifications};
 
 let inbox = Notifications::new::<admin_notifications::Entity, admin_notifications::ActiveModel>();
-let station = Station::new("Back office")
+let active_admin = ActiveAdmin::new("Back office")
     .authorize(authorize_staff)
     .resource(products_resource())
     .notifications(inbox.clone());
@@ -66,7 +66,7 @@ inbox
     .await?;
 ```
 
-Pass the panel user's PID and a `activeadmin::Context`. In a tenant station, use
+Pass the panel user's PID and an `activeadmin::Context`. In a tenant panel, use
 the recipient's tenant context. Actions and hooks already receive the context
 for their tenant. The browser reads the inbox belonging to the signed-in user
 and selected tenant. A linked notice appears only while the user can read that
@@ -81,4 +81,4 @@ seconds while the browser tab is visible and shows `99+` above 99.
 Notices expire 30 days after delivery by default. Set `.expires_at(time)` to
 override the deadline. Expired notices disappear from the inbox and unread
 count. Schedule `inbox.purge_expired(&ctx).await?` in an app job to remove
-expired rows, using each tenant's context in a tenant station.
+expired rows, using each tenant's context in a tenant panel.

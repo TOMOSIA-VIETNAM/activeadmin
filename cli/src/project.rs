@@ -5,6 +5,26 @@ use std::{
     process::Command,
 };
 
+/// What the app calls the function that builds its panel, `station` before.
+pub fn builder(admin: &str) -> &'static str {
+    if admin.contains("fn station(") {
+        "station"
+    } else {
+        "active_admin"
+    }
+}
+
+/// `code` with the names this app's admin module uses. One that has only the
+/// old ones keeps them: its version of the library may not know the new.
+pub fn named_as_in(admin: &str, code: &str) -> String {
+    if !admin.contains("Station") || admin.contains("ActiveAdmin") {
+        return code.to_string();
+    }
+    code.replace("ActiveAdmin", "Station")
+        .replace("active_admin", "station")
+        .replace("activeadmin.", "station.")
+}
+
 pub struct Project {
     pub root: PathBuf,
 }
@@ -52,5 +72,27 @@ impl Project {
             .arg(Path::new(path))
             .current_dir(&self.root)
             .output();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_app_keeps_the_names_it_has() {
+        let code = "use activeadmin::{ActiveAdmin, Page};\nfn register(active_admin: ActiveAdmin) {}\nactiveadmin.page('a');\n";
+        let old = "use activeadmin::Station;\npub fn station() -> Station {}\n";
+        assert_eq!(
+            named_as_in(old, code),
+            "use activeadmin::{Station, Page};\nfn register(station: Station) {}\nstation.page('a');\n"
+        );
+        assert_eq!(builder(old), "station");
+
+        let new = "use activeadmin::ActiveAdmin;\npub fn active_admin() -> ActiveAdmin {}\n";
+        assert_eq!(named_as_in(new, code), code);
+        assert_eq!(builder(new), "active_admin");
+        // The type renamed by hand, the function not yet.
+        assert_eq!(builder("pub fn station() -> ActiveAdmin {}"), "station");
     }
 }

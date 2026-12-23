@@ -1,6 +1,6 @@
 //! Filters and scopes.
 
-use activeadmin::{CustomFilter, Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, CustomFilter, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -70,7 +70,7 @@ async fn filters_a_boolean_column() {
         .field(Field::text("name"))
         .field(Field::boolean("active").filterable());
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -90,11 +90,11 @@ async fn filters_a_boolean_column() {
 #[tokio::test]
 async fn refuses_to_filter_a_kind_that_cannot_be() {
     let ctx = context().await;
-    let station = Station::new("Test").resource(
+    let active_admin = ActiveAdmin::new("Test").resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
             .field(Field::json("name").filterable()),
     );
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
 #[tokio::test]
@@ -277,7 +277,7 @@ async fn refuses_filters_that_cannot_work() {
             "can hold a `,`",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
@@ -295,7 +295,7 @@ async fn refuses_tabs_that_cannot_work() {
         (scoped_products().without_all(), "needs a `default_scope`"),
         (products_resource().count_scopes(), "no scope to count"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
@@ -362,8 +362,8 @@ async fn refuses_two_scopes_with_one_key() {
         categories_resource()
             .scope("a", "A", Condition::all)
             .scope("a", "Again", Condition::all);
-    let station = Station::new("Test").resource(resource);
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    let active_admin = ActiveAdmin::new("Test").resource(resource);
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
 fn ranged_products() -> Resource {
@@ -416,7 +416,7 @@ async fn filters_numbers_by_range() {
 #[tokio::test]
 async fn filters_times_by_range_however_sqlite_wrote_them() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(ranged_products())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -506,8 +506,8 @@ async fn refuses_a_filter_without_a_key_of_its_own() {
             .filter(filter("a"))
             .filter(filter("a")),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 
@@ -553,7 +553,7 @@ async fn a_belongs_to_filter_may_take_several_records() {
 #[tokio::test]
 async fn a_several_record_filter_offers_and_names_only_reachable_records() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name"))
@@ -600,9 +600,9 @@ async fn a_several_record_filter_offers_and_names_only_reachable_records() {
 #[tokio::test]
 async fn several_choices_need_a_select_or_a_belongs_to() {
     let ctx = context().await;
-    let station = Station::new("Test").resource(
+    let active_admin = ActiveAdmin::new("Test").resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
             .field(Field::text("name").filterable_many()),
     );
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }

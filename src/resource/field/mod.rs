@@ -751,7 +751,7 @@ impl Field {
         self
     }
 
-    /// Skip what [`Station::field_defaults`](crate::Station::field_defaults) sets, keeping only what is
+    /// Skip what [`ActiveAdmin::field_defaults`](crate::ActiveAdmin::field_defaults) sets, keeping only what is
     /// declared on this field.
     #[must_use]
     pub fn no_defaults(mut self) -> Self {
@@ -931,14 +931,14 @@ impl Field {
     }
 
     /// Draw it with your own JavaScript, registered under this name with
-    /// `station.field(name, { show, edit })` in a [`Station::script`].
+    /// `activeadmin.field(name, { show, edit })` in a [`ActiveAdmin::script`].
     /// The field's kind still decides what may be saved.
     ///
     /// ```ignore
     /// Field::number("rating").component("stars")
     /// ```
     ///
-    /// [`Station::script`]: crate::Station::script
+    /// [`ActiveAdmin::script`]: crate::ActiveAdmin::script
     #[must_use]
     pub fn component(mut self, name: &str) -> Self {
         self.component = Some(name.to_string());
@@ -947,7 +947,7 @@ impl Field {
     }
 
     /// Draw this field with a renderer installed by
-    /// [`Station::register_field`](crate::Station::register_field).
+    /// [`ActiveAdmin::register_field`](crate::ActiveAdmin::register_field).
     /// Mounting fails if that renderer hasn't been registered.
     #[must_use]
     pub fn registered_component(mut self, name: &str) -> Self {

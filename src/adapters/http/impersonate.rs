@@ -4,13 +4,13 @@ use crate::id::Segment;
 use axum::{extract::Path, http::request::Parts, Json};
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, locale::Lang, request_context, StationState};
+use super::{auth::Admin, error::Error, locale::Lang, request_context, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{impersonate, Action, Resource};
 
-fn key(state: &StationState) -> Result<&str, Error> {
+fn key(state: &AppState) -> Result<&str, Error> {
     state
-        .station
+        .active_admin
         .signing_key
         .as_deref()
         .filter(|key| !key.trim().is_empty())
@@ -20,7 +20,7 @@ fn key(state: &StationState) -> Result<&str, Error> {
 /// Whether this admin may sign in as the person `record` is about.
 pub(super) async fn may(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     record: &Value,
 ) -> bool {
@@ -30,7 +30,7 @@ pub(super) async fn may(
     let Some(pid) = crate::resource::impersonate::pid_of(record) else {
         return false;
     };
-    if (state.station.authorize)(state.ctx.clone(), pid.to_string()).await {
+    if (state.active_admin.authorize)(state.ctx.clone(), pid.to_string()).await {
         return false;
     }
     resource
@@ -42,11 +42,11 @@ pub(super) async fn may(
 /// open the record, and may act as the person it is about.
 pub(super) async fn still_may(
     parts: &Parts,
-    state: &StationState,
+    state: &AppState,
     token: &impersonate::Token,
 ) -> Result<bool, Error> {
     // The routes outside any tenant are reached with the token too.
-    let home = match (&token.tenant, &state.station.tenancy) {
+    let home = match (&token.tenant, &state.active_admin.tenancy) {
         (None, None) => state.clone(),
         (Some(key), Some(tenancy)) => match tenancy.get(key) {
             _ if state.tenant.as_ref().is_some_and(|here| here != key) => return Ok(false),
@@ -56,7 +56,7 @@ pub(super) async fn still_may(
         _ => return Ok(false),
     };
     let home = request_context::acting_as(parts, &home, &token.admin).await?;
-    if let (Some(key), Some(tenancy)) = (&token.tenant, &home.station.tenancy) {
+    if let (Some(key), Some(tenancy)) = (&token.tenant, &home.active_admin.tenancy) {
         let keys = (tenancy.memberships)(home.identity.clone(), token.admin.clone()).await;
         if !keys.contains(key) {
             return Ok(false);
@@ -82,20 +82,20 @@ pub(super) async fn still_may(
 }
 
 async fn note(
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     id: crate::Id,
     action: &str,
     admin: &str,
     target: &str,
 ) {
-    let Some(repo) = &state.station.history else {
+    let Some(repo) = &state.active_admin.history else {
         return;
     };
     let mut changes = serde_json::Map::new();
     changes.insert("target_pid".into(), json!([Value::Null, target]));
     let event = crate::history::Event {
-        table: crate::history::subject(state.station.base(), resource.repo.table()),
+        table: crate::history::subject(state.active_admin.base(), resource.repo.table()),
         id,
         action,
         user_pid: admin,
@@ -132,7 +132,7 @@ pub(super) async fn start(
     let token = impersonate::issue(
         key(&state)?,
         &impersonate::Start {
-            panel: state.station.base(),
+            panel: state.active_admin.base(),
             tenant: state.tenant.as_deref(),
             admin: &admin.pid,
             target,
@@ -161,7 +161,7 @@ pub(super) async fn stop(
     };
     state.ended.add(session);
     if let Some(resource) = state
-        .station
+        .active_admin
         .resources
         .iter()
         .find(|resource| resource.name == session.resource)

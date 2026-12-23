@@ -2,7 +2,7 @@
 
 use std::{io::Cursor, path::Path};
 
-use activeadmin::{Field, FileAction, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, FileAction, Resource};
 use axum::{http::StatusCode, Router};
 use image::{DynamicImage, ImageFormat};
 use loco_rs::app::AppContext;
@@ -34,7 +34,7 @@ async fn holding(name: &str, content: &[u8]) -> (App, AppContext, String, String
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(Field::text("name"))
         .field(file);
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

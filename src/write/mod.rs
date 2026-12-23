@@ -38,13 +38,13 @@ use crate::{
         relations::{self, Targets},
         Refused, Searched,
     },
-    Action, Kind, Resource, Rows, Station,
+    Action, ActiveAdmin, Kind, Resource, Rows,
 };
 
 /// Someone the panel has let in, and what they may do.
 pub(crate) struct Actor<'a> {
     pub ctx: &'a Context,
-    pub station: &'a Station,
+    pub active_admin: &'a ActiveAdmin,
     pub pid: &'a str,
     /// Who is really acting, while signed in as `pid`.
     pub impersonator: Option<&'a str>,
@@ -103,7 +103,8 @@ impl<'a> Actor<'a> {
         name: &str,
         action: Action,
     ) -> Result<Cow<'a, Resource>, Failure> {
-        let resource = relations::find(&self.station.resources, name).ok_or(Failure::NotFound)?;
+        let resource =
+            relations::find(&self.active_admin.resources, name).ok_or(Failure::NotFound)?;
         if self.may(resource, action).await {
             let theirs = resource.for_user(self.ctx, self.pid).await;
             Ok(self.with_through(theirs).await)
@@ -143,7 +144,7 @@ impl<'a> Actor<'a> {
 
     /// The resource with all its fields, whoever is asking.
     fn whole(&self, resource: &Resource) -> Result<&'a Resource, Failure> {
-        relations::find(&self.station.resources, &resource.name).ok_or(Failure::NotFound)
+        relations::find(&self.active_admin.resources, &resource.name).ok_or(Failure::NotFound)
     }
 
     /// The rows of `resource` they may reach.
@@ -158,7 +159,7 @@ impl<'a> Actor<'a> {
             let Some(target) = &field.target else {
                 continue;
             };
-            if let Some(other) = relations::find(&self.station.resources, &target.resource) {
+            if let Some(other) = relations::find(&self.active_admin.resources, &target.resource) {
                 targets.insert(target.resource.as_str(), self.rows(other).await);
             }
         }
@@ -172,7 +173,7 @@ impl<'a> Actor<'a> {
             let Some(target) = &field.target else {
                 continue;
             };
-            if let Some(other) = relations::find(&self.station.resources, &target.resource) {
+            if let Some(other) = relations::find(&self.active_admin.resources, &target.resource) {
                 if !self.may(other, Action::Read).await {
                     hidden.insert(target.resource.as_str());
                 }
@@ -207,7 +208,8 @@ impl<'a> Actor<'a> {
             let Some(target) = &field.target else {
                 continue;
             };
-            let Some(other) = relations::find(&self.station.resources, &target.resource) else {
+            let Some(other) = relations::find(&self.active_admin.resources, &target.resource)
+            else {
                 continue;
             };
             // A record link is worded by the title.

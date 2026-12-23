@@ -15,7 +15,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records, totals, StationState};
+use super::{auth::Admin, error::Error, records, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     card::{ListCard, Ranges, Source, TableCard},
@@ -39,12 +39,12 @@ pub(super) async fn show(
     RequestState(state): RequestState,
     Query(request): Query<CardRequest>,
 ) -> DashboardReply {
-    let station = &state.station;
+    let active_admin = &state.active_admin;
     let page = Page {
         key: None,
-        cards: &station.cards,
-        dividers: &station.card_dividers,
-        ranges: &station.card_ranges,
+        cards: &active_admin.cards,
+        dividers: &active_admin.card_dividers,
+        ranges: &active_admin.card_ranges,
     };
     reply(listed(&admin, &state, page, request).await)
 }
@@ -83,7 +83,7 @@ pub(super) async fn named(
 /// the same terms as on its resource, and checked again when it's run.
 async fn controls(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     board: &crate::Dashboard,
     declared: &crate::DashboardControls,
 ) -> Value {
@@ -97,7 +97,7 @@ async fn controls(
                 "href": to,
             })),
             Control::Action { resource, key } => {
-                let Some(owner) = relations::find(&state.station.resources, resource) else {
+                let Some(owner) = relations::find(&state.active_admin.resources, resource) else {
                     continue;
                 };
                 let Some(action) = owner.actions.iter().find(|a| &a.key == key) else {
@@ -117,12 +117,7 @@ async fn controls(
 
 /// A range in the address that isn't offered any more falls back to the
 /// initial one, so an old bookmark still opens.
-async fn listed(
-    admin: &Admin,
-    state: &StationState,
-    page: Page<'_>,
-    request: CardRequest,
-) -> Value {
+async fn listed(admin: &Admin, state: &AppState, page: Page<'_>, request: CardRequest) -> Value {
     let asked = request.range.as_deref();
     let mut shown = Vec::new();
     let mut followed = false;
@@ -165,11 +160,11 @@ async fn listed(
 
 async fn open<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     key: &str,
 ) -> Result<&'a crate::Dashboard, Error> {
     let board = state
-        .station
+        .active_admin
         .dashboards
         .iter()
         .find(|board| board.key == key)
@@ -191,11 +186,11 @@ pub(super) async fn card(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    let station = &state.station;
+    let active_admin = &state.active_admin;
     one(
         &admin,
         &state,
-        (None, &station.cards, &station.card_ranges),
+        (None, &active_admin.cards, &active_admin.card_ranges),
         &key,
         request,
         None,
@@ -209,11 +204,11 @@ pub(super) async fn refresh(
     Path(key): Path<String>,
     Query(request): Query<CardRequest>,
 ) -> Result<DashboardReply, Error> {
-    let station = &state.station;
+    let active_admin = &state.active_admin;
     one(
         &admin,
         &state,
-        (None, &station.cards, &station.card_ranges),
+        (None, &active_admin.cards, &active_admin.card_ranges),
         &key,
         request,
         Some(false),
@@ -259,7 +254,7 @@ pub(super) async fn named_refresh(
 
 async fn one(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     (dashboard, cards, page): (Option<&str>, &[Card], &Ranges),
     key: &str,
     request: CardRequest,
@@ -290,7 +285,7 @@ async fn one(
 
 async fn visible<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     card: &Card,
 ) -> Option<Option<&'a Resource>> {
     if !card.visible_to(&state.ctx, &admin.pid).await {
@@ -298,7 +293,7 @@ async fn visible<'a>(
     }
     let resource = match card.resource() {
         Some(name) => {
-            let resource = relations::find(&state.station.resources, name)?;
+            let resource = relations::find(&state.active_admin.resources, name)?;
             if !admin.may(state, resource, Action::Read).await {
                 return None;
             }
@@ -349,7 +344,7 @@ fn dashboard_card(
 /// The card rules are evaluated after the resource and record have been authorized.
 pub(super) async fn on_resource(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     view: View,
     context: ResourceCardContext,
@@ -396,7 +391,7 @@ fn present(admin: &Admin, card: &Card, data: Option<Result<Value, String>>) -> V
 }
 
 async fn metric(
-    state: &StationState,
+    state: &AppState,
     card: &Card,
     value: Result<Value, String>,
 ) -> Result<Value, String> {
@@ -409,7 +404,7 @@ async fn metric(
 
 async fn load(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     (dashboard, card): (Option<&str>, &Card),
     resource: Option<&Resource>,
     range: Option<&str>,
@@ -503,7 +498,7 @@ async fn load(
 
 async fn table_rows(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     table: &TableCard,
     resource: Option<&Resource>,
     policy: &LoadPolicy<'_>,
@@ -564,7 +559,7 @@ async fn table_rows(
 
 async fn list_rows(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     list: &ListCard,
     resource: &Resource,
     policy: &LoadPolicy<'_>,

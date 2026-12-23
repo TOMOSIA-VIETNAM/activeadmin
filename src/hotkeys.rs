@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, HashSet};
 
 use serde::Serialize;
 
-use crate::Station;
+use crate::ActiveAdmin;
 
-/// Built-in shortcuts and their badges. Configure with [`Station::hotkeys`].
+/// Built-in shortcuts and their badges. Configure with [`ActiveAdmin::hotkeys`].
 #[derive(Serialize)]
 pub struct Hotkeys {
     enabled: bool,
@@ -107,7 +107,7 @@ fn valid(chord: &str) -> bool {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Configure panel shortcuts and badges.
     #[must_use]
     pub fn hotkeys(mut self, hotkeys: Hotkeys) -> Self {

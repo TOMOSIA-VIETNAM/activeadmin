@@ -1,4 +1,4 @@
-use activeadmin::{Action, CustomAction, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -163,7 +163,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
             "belongs_to",
         ),
     ] {
-        let station = Station::new("T")
+        let active_admin = ActiveAdmin::new("T")
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                     .field(Field::text("name"))
@@ -171,7 +171,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
             )
             .resource(categories_resource())
             .authorize(|_, _| async { true });
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .err()
             .unwrap_or_else(|| panic!("mount accepted {why}"))
@@ -179,7 +179,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
         assert!(error.contains("`facets` needs"), "{why}: {error}");
     }
 
-    let hidden = Station::new("T")
+    let hidden = ActiveAdmin::new("T")
         .resource(
             Resource::singleton::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::select("status", &[("a", "A")]).filterable().facets()),
@@ -189,7 +189,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
     let error = hidden.mount(Router::new(), &ctx).unwrap_err().to_string();
     assert!(error.contains("`facets` needs"), "{error}");
 
-    let action = Station::new("T")
+    let action = ActiveAdmin::new("T")
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name"))
@@ -210,7 +210,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
 #[tokio::test]
 async fn a_related_list_counts_only_the_rows_that_point_here() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(categories_with_products())
             .resource(products_resource().field(Field::belongs_to(
                 "category_id",

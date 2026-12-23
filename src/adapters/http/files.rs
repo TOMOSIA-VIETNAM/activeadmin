@@ -13,7 +13,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{
@@ -71,7 +71,7 @@ pub(super) async fn upload(
         let picture = Picture::parse(&tail).ok_or(Error::NotFound)?;
         (
             picture.path(),
-            picture.url(state.station.base(), state.tenant.as_deref()),
+            picture.url(state.active_admin.base(), state.tenant.as_deref()),
         )
     } else if is_file_field(resource, &field) {
         let path = format!(
@@ -154,19 +154,19 @@ pub(super) fn misshapen(admin: &Admin, resource: &Resource, address: &str, field
 /// A picture shown in formatted text. Asks for no sign-in: see
 /// [`Field::pictures`](crate::Field::pictures).
 pub(super) async fn picture(
-    State(state): State<StationState>,
+    State(state): State<AppState>,
     Path(tail): Path<String>,
 ) -> Result<impl IntoResponse, Error> {
     let (tail, tenant) = Picture::split(&tail).ok_or(Error::NotFound)?;
     let picture = Picture::parse(tail).ok_or(Error::NotFound)?;
-    let storage = match (&state.station.tenancy, tenant) {
+    let storage = match (&state.active_admin.tenancy, tenant) {
         (Some(tenancy), Some(key)) => &tenancy.get(key).ok_or(Error::NotFound)?.app.storage,
         (None, None) => &state.ctx.storage,
         _ => return Err(Error::NotFound),
     };
     // Only for a column that still takes pictures.
     let offered = state
-        .station
+        .active_admin
         .resources
         .iter()
         .any(|r| r.repo.table() == picture.table && takes_pictures(r, picture.field));

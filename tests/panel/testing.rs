@@ -3,7 +3,7 @@
 
 use activeadmin::{
     testing::{ActionRequest, Client},
-    CustomAction, Field, Id, Rows, Station,
+    ActiveAdmin, CustomAction, Field, Id, Rows,
 };
 use axum::{http::StatusCode, Router};
 use loco_rs::config::{JWTLocation, JWTLocationConfig};
@@ -12,7 +12,7 @@ use serde_json::{json, Map, Value};
 
 use crate::support::{categories_resource, context, products, products_resource};
 
-fn station() -> Station {
+fn active_admin() -> ActiveAdmin {
     let action = CustomAction::with_context("publish", "Publish", |action| async move {
         Ok(format!(
             "{} published {} with {}",
@@ -23,7 +23,7 @@ fn station() -> Station {
     .confirm_text("PUBLISH")
     .allowed_if(|_, pid| async move { pid == "admin" });
 
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .resource(
@@ -43,7 +43,7 @@ fn station() -> Station {
 #[tokio::test]
 async fn client_mount_uses_the_configured_base() {
     let ctx = context().await;
-    let client = Client::mount(station().path("/staff/office/"), &ctx)
+    let client = Client::mount(active_admin().path("/staff/office/"), &ctx)
         .unwrap()
         .as_user("admin");
     let (status, _) = client.list("categories", &[]).await.unwrap();
@@ -53,7 +53,7 @@ async fn client_mount_uses_the_configured_base() {
 #[tokio::test]
 async fn client_uses_mounted_list_create_and_action_routes() {
     let ctx = context().await;
-    let client = Client::mount(station(), &ctx).unwrap();
+    let client = Client::mount(active_admin(), &ctx).unwrap();
     let admin = client.clone().as_user("admin");
     let staff = client.clone().as_user("staff");
     let create = |name, price| json!({ "name": name, "price": price, "status": "draft" });
@@ -150,7 +150,7 @@ async fn client_respects_loco_token_locations_and_requested_language() {
             .as_mut()
             .unwrap()
             .location = Some(location);
-        let router = station().mount(Router::new(), &ctx).unwrap();
+        let router = active_admin().mount(Router::new(), &ctx).unwrap();
         let client = Client::new(router, &ctx).as_user("admin");
         let (status, list) = client.list("products", &[("q", "a+b & c")]).await.unwrap();
         assert_eq!(status, StatusCode::OK);
@@ -174,14 +174,14 @@ async fn client_respects_loco_token_locations_and_requested_language() {
 #[tokio::test]
 async fn setup_returns_mount_errors_and_localizes_client_errors() {
     let mut ctx = context().await;
-    let wrong = Station::new("Test").per_page(0);
+    let wrong = ActiveAdmin::new("Test").per_page(0);
     let error = Client::mount(wrong, &ctx)
         .err()
         .expect("unexpectedly mounted");
     assert!(error.to_string().contains("per_page"), "{error}");
 
     ctx.config.auth = None;
-    let client = Client::mount(station(), &ctx).unwrap();
+    let client = Client::mount(active_admin(), &ctx).unwrap();
     let (status, _) = client.list("products", &[]).await.unwrap();
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     for (locale, expected) in [

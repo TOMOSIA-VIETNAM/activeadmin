@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use activeadmin::{ActionResult, CustomAction, Station};
+use activeadmin::{ActionResult, ActiveAdmin, CustomAction};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -251,7 +251,7 @@ async fn refuses_batches_that_make_no_sense() {
         (touch().chunk(10_001), "chunk"),
         (touch().standalone().chunk(10), "standalone"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -266,7 +266,7 @@ async fn refuses_batches_that_make_no_sense() {
 async fn open_panels_are_told_of_a_background_batch() {
     let action = CustomAction::new("touch", "Touch", |_, _| async { Ok("ok".to_string()) });
     let (realtime, announced) = crate::support::announcements();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().action(action.in_background()))
         .resource(categories_resource())
         .realtime_with(realtime)

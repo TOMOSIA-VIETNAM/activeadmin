@@ -1,4 +1,4 @@
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -20,7 +20,7 @@ async fn headings_are_metadata_and_reject_create_or_update_values() {
     let changes = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&changes).await.unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -110,7 +110,7 @@ async fn invalid_headings_fail_to_mount() {
                 .field(Field::heading("Action heading")),
         ),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(result.is_err(), "{result:?}");

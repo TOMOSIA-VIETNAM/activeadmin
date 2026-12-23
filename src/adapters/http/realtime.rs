@@ -26,7 +26,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::time::{sleep, timeout_at, Instant};
 
-use super::{auth::Admin, error::Error, request_context::RequestState, StationState};
+use super::{auth::Admin, error::Error, request_context::RequestState, AppState};
 use crate::{
     realtime::{End, Pending, Subscription},
     resource::relations,
@@ -52,13 +52,10 @@ const MOST_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 /// The request as it arrived, to ask again later who is signed in.
 pub(super) struct Pristine(Parts);
 
-impl FromRequestParts<StationState> for Pristine {
+impl FromRequestParts<AppState> for Pristine {
     type Rejection = Infallible;
 
-    async fn from_request_parts(
-        parts: &mut Parts,
-        _: &StationState,
-    ) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, _: &AppState) -> Result<Self, Self::Rejection> {
         Ok(Self(parts.clone()))
     }
 }
@@ -83,7 +80,7 @@ struct Watched {
 
 struct Feed {
     /// The routes' state, before anything of this request is bound to it.
-    state: StationState,
+    state: AppState,
     parts: Parts,
     subscription: Subscription,
     watched: Vec<Watched>,
@@ -97,7 +94,7 @@ struct Feed {
 /// Those of `ids` that the user may see.
 async fn visible(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     rows: &Rows,
     ids: &[Id],
@@ -131,7 +128,7 @@ async fn visible(
 }
 
 /// The signed-in user of `parts`, if they are still let in.
-async fn admit(state: &StationState, parts: &Parts) -> Option<(Admin, StationState)> {
+async fn admit(state: &AppState, parts: &Parts) -> Option<(Admin, AppState)> {
     let mut parts = parts.clone();
     let admin = Admin::from_request_parts(&mut parts, state).await.ok()?;
     let RequestState(state) = RequestState::from_request_parts(&mut parts, state)
@@ -184,12 +181,7 @@ impl Feed {
     }
 
     /// What to say about `pending`, if anything.
-    async fn tell(
-        &mut self,
-        admin: &Admin,
-        state: &StationState,
-        pending: Pending,
-    ) -> Option<Event> {
+    async fn tell(&mut self, admin: &Admin, state: &AppState, pending: Pending) -> Option<Event> {
         if pending.overflowed {
             return Some(event("refresh", &json!({})));
         }
@@ -206,7 +198,8 @@ impl Feed {
             if ids.is_empty() {
                 continue;
             }
-            let Some(resource) = relations::find(&state.station.resources, &watched.name) else {
+            let Some(resource) = relations::find(&state.active_admin.resources, &watched.name)
+            else {
                 continue;
             };
             if !admin.may(state, resource, Action::Read).await {
@@ -259,12 +252,16 @@ fn invalid(admin: &Admin) -> Error {
 
 pub(super) async fn stream(
     Pristine(parts): Pristine,
-    State(base): State<StationState>,
+    State(base): State<AppState>,
     admin: Admin,
     RequestState(state): RequestState,
     Json(body): Json<Value>,
 ) -> Result<Response, Error> {
-    let realtime = state.station.realtime.as_ref().ok_or(Error::NotFound)?;
+    let realtime = state
+        .active_admin
+        .realtime
+        .as_ref()
+        .ok_or(Error::NotFound)?;
     let watch: Vec<Watch> =
         serde_json::from_value(body["watch"].clone()).map_err(|_| invalid(&admin))?;
     if watch.len() > MOST_RESOURCES || watch.iter().any(|one| one.ids.len() > MOST_RECORDS) {
@@ -282,7 +279,7 @@ pub(super) async fn stream(
             Some(Duration::from_millis(age.as_u64().ok_or_else(|| invalid(&admin))?).min(MOST_AGE))
         }
     };
-    let resources = &state.station.resources;
+    let resources = &state.active_admin.resources;
     let mut open = Vec::new();
     for (name, ids) in asked {
         // One they may not read is left out, as one that isn't there would be.

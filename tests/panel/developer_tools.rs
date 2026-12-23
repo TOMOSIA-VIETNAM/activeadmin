@@ -6,8 +6,8 @@ use std::sync::{
 };
 
 use activeadmin::{
-    CustomAction, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage, SourceQuery,
-    Sqids, Station,
+    ActiveAdmin, CustomAction, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage,
+    SourceQuery, Sqids,
 };
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use sea_orm::{
@@ -126,8 +126,8 @@ fn vaults_resource() -> Resource {
         })
 }
 
-fn station() -> Station {
-    Station::new("Test")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(vaults_resource())
         // The same table: a password, and a field nobody here may see.
@@ -146,11 +146,11 @@ fn station() -> Station {
         .authorize(|_, pid| async move { matches!(pid.as_str(), "dev" | "boss" | "admin") })
 }
 
-fn for_developers(station: Station) -> Station {
-    station.developer_tools(|_, pid| async move { matches!(pid.as_str(), "dev" | "boss") })
+fn for_developers(active_admin: ActiveAdmin) -> ActiveAdmin {
+    active_admin.developer_tools(|_, pid| async move { matches!(pid.as_str(), "dev" | "boss") })
 }
 
-async fn mounted(station: Station) -> App {
+async fn mounted(active_admin: ActiveAdmin) -> App {
     let ctx = context().await;
     ctx.db
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(vaults::Entity))
@@ -184,7 +184,7 @@ async fn mounted(station: Station) -> App {
         .unwrap();
     }
     App {
-        router: station.mount(Router::new(), &ctx).unwrap(),
+        router: active_admin.mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -205,7 +205,7 @@ fn found<'a>(list: &'a Value, key: &str, wanted: &str) -> Option<&'a Value> {
 
 #[tokio::test]
 async fn off_unless_declared() {
-    let app = mounted(station()).await;
+    let app = mounted(active_admin()).await;
     for url in [RAW, COLUMNS, REFERENCE] {
         let (status, body) = app.as_user("dev", "GET", url, None).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{url} {body}");
@@ -219,7 +219,7 @@ async fn off_unless_declared() {
 async fn only_for_whom_the_rule_says_and_asked_each_time() {
     let on = Arc::new(AtomicBool::new(true));
     let rule = Arc::clone(&on);
-    let app = mounted(station().developer_tools(move |_, pid| {
+    let app = mounted(active_admin().developer_tools(move |_, pid| {
         let on = Arc::clone(&rule);
         async move { pid == "dev" && on.load(Ordering::SeqCst) }
     }))
@@ -252,7 +252,7 @@ async fn only_for_whom_the_rule_says_and_asked_each_time() {
 
 #[tokio::test]
 async fn masks_whatever_may_be_secret() {
-    let app = mounted(for_developers(station())).await;
+    let app = mounted(for_developers(active_admin())).await;
     let (answer, record) = raw(&app, "dev", RAW).await;
     let whole = answer.to_string();
     for secret in SECRETS {
@@ -300,7 +300,7 @@ async fn opens_no_record_the_user_could_not_read() {
     let typed = vault("devs", "Devs")
         .field(Field::text("name"))
         .discriminator("owner", "dev");
-    let app = mounted(for_developers(station().resource(typed))).await;
+    let app = mounted(for_developers(active_admin().resource(typed))).await;
 
     let other = "/admin/api/resources/vaults/2/raw";
     let status = app.as_user("dev", "GET", other, None).await.0;
@@ -323,7 +323,7 @@ async fn opens_no_record_the_user_could_not_read() {
 
 #[tokio::test]
 async fn lists_the_columns_no_field_declares() {
-    let app = mounted(for_developers(station())).await;
+    let app = mounted(for_developers(active_admin())).await;
     let (status, answer) = app.as_user("dev", "GET", COLUMNS, None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     for secret in SECRETS {
@@ -356,12 +356,12 @@ async fn lists_the_columns_no_field_declares() {
 
 #[tokio::test]
 async fn describes_what_is_declared_as_this_user_sees_it() {
-    let station = for_developers(
-        station()
+    let active_admin = for_developers(
+        active_admin()
             .resource(categories_with_products())
             .resource(products_resource()),
     );
-    let app = mounted(station).await;
+    let app = mounted(active_admin).await;
     let (status, answer) = app
         .send("GET", REFERENCE, Some("dev"), None, Some("vi"))
         .await;
@@ -392,13 +392,13 @@ async fn describes_what_is_declared_as_this_user_sees_it() {
 
 #[tokio::test]
 async fn shows_stored_ids_when_addresses_hide_them() {
-    let station = for_developers(
-        station()
+    let active_admin = for_developers(
+        active_admin()
             .obfuscate_ids(Sqids::default())
             .resource(categories_with_products())
             .resource(products_resource()),
     );
-    let app = mounted(station).await;
+    let app = mounted(active_admin).await;
     let (status, category) = app
         .as_user("dev", "POST", CATEGORIES, Some(json!({ "name": "Mice" })))
         .await;
@@ -447,7 +447,7 @@ impl CustomRepo for Accounts {
 #[tokio::test]
 async fn works_for_a_custom_source() {
     let accounts = Resource::custom("accounts", "Accounts", Accounts).field(Field::text("name"));
-    let app = mounted(for_developers(station().resource(accounts))).await;
+    let app = mounted(for_developers(active_admin().resource(accounts))).await;
     let (answer, record) = raw(&app, "dev", "/admin/api/resources/accounts/1/raw").await;
     assert_eq!(record["api_secret"], "[masked]");
     assert!(!answer.to_string().contains("SOURCE-SECRET"));
@@ -462,11 +462,11 @@ async fn works_for_a_custom_source() {
 async fn a_tenant_opens_only_its_own_records() {
     let identity = crate::tenancy::identity().await;
     let south_member = Arc::new(AtomicBool::new(true));
-    let station = crate::tenancy::station(south_member)
+    let active_admin = crate::tenancy::active_admin(south_member)
         .await
         .developer_tools(|_, _| async { true });
     let app = App {
-        router: station.mount(Router::new(), &identity).unwrap(),
+        router: active_admin.mount(Router::new(), &identity).unwrap(),
     };
     let south = "/admin/api/tenants/south/resources/products";
     let north = "/admin/api/tenants/north/resources/products";
@@ -529,7 +529,7 @@ async fn acting_as_someone_needs_the_tools_on_both_sides() {
             .field(Field::text("pid"))
             .impersonate(|_, _, _| async { true });
         let app = App {
-            router: Station::new("Test")
+            router: ActiveAdmin::new("Test")
                 .resource(users)
                 .authorize(|_, pid| async move { pid == "dev" })
                 .developer_tools(move |_, pid| {
@@ -580,7 +580,7 @@ async fn mount_refuses_wrong_masks() {
             "isn't masked for its name",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .err()

@@ -65,14 +65,14 @@ use tower_http::{
 };
 use tracing::Level;
 
-use crate::{resource::MAX_BYTES, Density, Station};
+use crate::{resource::MAX_BYTES, ActiveAdmin, Density};
 
 #[derive(Clone)]
-struct StationState {
+struct AppState {
     ctx: Context,
     identity: Context,
     tenant: Option<String>,
-    station: Arc<Station>,
+    active_admin: Arc<ActiveAdmin>,
     editor_links: Arc<HashMap<String, String>>,
     density: Density,
     jobs: Arc<jobs::Jobs>,
@@ -83,7 +83,7 @@ struct StationState {
     import_steps: Arc<action_steps::Steps>,
 }
 
-impl StationState {
+impl AppState {
     fn in_tenant(&self, tenant: &crate::Tenant) -> Self {
         Self {
             ctx: tenant.app.clone(),
@@ -99,13 +99,13 @@ impl StationState {
 
 pub(crate) fn router(
     ctx: Context,
-    station: Station,
+    active_admin: ActiveAdmin,
     density: Density,
     editor_links: HashMap<String, String>,
 ) -> Router {
     // Room for the biggest file any field takes; each upload is then held to
     // its own field's limit.
-    let biggest = station
+    let biggest = active_admin
         .resources
         .iter()
         .flat_map(|r| every_field(&r.fields))
@@ -114,7 +114,7 @@ pub(crate) fn router(
         .filter_map(|f| f.max_size)
         .fold(MAX_BYTES, u64::max);
     let biggest = usize::try_from(biggest).unwrap_or(usize::MAX);
-    let action_limit = station
+    let action_limit = active_admin
         .resources
         .iter()
         .flat_map(|resource| &resource.actions)
@@ -130,11 +130,11 @@ pub(crate) fn router(
         .unwrap_or(0)
         .saturating_add(2 * 1024 * 1024);
     let action_limit = usize::try_from(action_limit).unwrap_or(usize::MAX);
-    let state = StationState {
+    let state = AppState {
         identity: ctx.clone(),
         ctx,
         tenant: None,
-        station: Arc::new(station),
+        active_admin: Arc::new(active_admin),
         editor_links: Arc::new(editor_links),
         density,
         jobs: Arc::default(),
@@ -333,7 +333,7 @@ pub(crate) fn router(
                 .patch(records::modify)
                 .delete(records::remove),
         );
-    let api = if state.station.realtime.is_some() {
+    let api = if state.active_admin.realtime.is_some() {
         api.route(
             "/realtime",
             post(realtime::stream).layer(DefaultBodyLimit::max(256 * 1024)),
@@ -341,7 +341,7 @@ pub(crate) fn router(
     } else {
         api
     };
-    let api = if state.station.assistant.is_some() {
+    let api = if state.active_admin.assistant.is_some() {
         api.route(
             "/assistant",
             post(assistant::reply).layer(DefaultBodyLimit::max(256 * 1024)),
@@ -349,7 +349,7 @@ pub(crate) fn router(
     } else {
         api
     };
-    let api = if state.station.notifications.is_some() {
+    let api = if state.active_admin.notifications.is_some() {
         api.route("/notifications", get(notifications::list))
             .route("/notifications/unread", get(notifications::unread))
             .route("/notifications/{id}/read", patch(notifications::mark_read))
@@ -364,7 +364,7 @@ pub(crate) fn router(
         .route("/mfa/enable", post(mfa::enable))
         .route("/mfa/verify", post(mfa::verify))
         .route("/mfa/disable", post(mfa::disable));
-    let api = match &state.station.tenancy {
+    let api = match &state.active_admin.tenancy {
         Some(tenancy) => tenancy.tenants.iter().fold(global_api, |router, tenant| {
             router.nest(
                 &format!("/tenants/{}", tenant.key),
@@ -375,7 +375,7 @@ pub(crate) fn router(
     };
     // The interface's own files are text, and worth compressing. Loco's
     // middleware doesn't reach routes added after the app's.
-    let base = state.station.base();
+    let base = state.active_admin.base();
     let interface = Router::new().route(&format!("{base}/"), get(assets::ui));
     let interface = if base.is_empty() {
         interface
@@ -394,7 +394,7 @@ pub(crate) fn router(
             api.layer(middleware::map_response(big_numbers::keep_digits)),
         )
         .merge(interface);
-    let app = if state.station.rest_api.is_some() {
+    let app = if state.active_admin.rest_api.is_some() {
         app.nest(&format!("{base}{}", rest::PREFIX), rest::router(&state))
     } else {
         app
@@ -443,11 +443,11 @@ fn finished(
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Add the panel's routes at its configured path, for an app that is not
-    /// on Loco. The app signs users in with [`Station::authenticate`] and
-    /// [`Station::auth_paths`], and sets [`Station::signing_key`] if it uses
-    /// MFA. A Loco app uses `Station::mount`, which fills those in from its
+    /// on Loco. The app signs users in with [`ActiveAdmin::authenticate`] and
+    /// [`ActiveAdmin::auth_paths`], and sets [`ActiveAdmin::signing_key`] if it uses
+    /// MFA. A Loco app uses `ActiveAdmin::mount`, which fills those in from its
     /// `AppContext`.
     ///
     /// Fails if nothing signs users in, or if two resources share a name, a field names a column its table
@@ -469,14 +469,14 @@ impl Station {
         context: Context,
     ) -> crate::kernel::error::Result<Router> {
         let prepared = self.prepare(&context)?;
-        let base = prepared.station.base().to_string();
-        let conflict = prepared.station.translations[&prepared.station.locales[0]].t(
+        let base = prepared.active_admin.base().to_string();
+        let conflict = prepared.active_admin.translations[&prepared.active_admin.locales[0]].t(
             "errors.panel_path_conflict",
             &[("path", if base.is_empty() { "/" } else { &base })],
         );
         let panel = self::router(
             context,
-            prepared.station,
+            prepared.active_admin,
             prepared.density,
             prepared.editor_links,
         );

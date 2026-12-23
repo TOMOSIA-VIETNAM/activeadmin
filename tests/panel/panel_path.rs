@@ -2,7 +2,7 @@
 
 use std::sync::{atomic::AtomicBool, Arc};
 
-use activeadmin::{Appearance, Change, Csp, Rows, Station};
+use activeadmin::{ActiveAdmin, Appearance, Change, Csp, Rows};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
@@ -15,7 +15,7 @@ use tower::ServiceExt;
 
 use crate::{
     custom_auth,
-    support::{admin_changes, categories_resource, context, products_resource, station, App},
+    support::{active_admin, admin_changes, categories_resource, context, products_resource, App},
     tenancy,
 };
 
@@ -38,11 +38,11 @@ async fn panels_share_a_router_but_keep_their_assets_policies_and_history() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
         .await
         .unwrap();
-    let admin = station()
+    let admin = active_admin()
         .script("window.adminPanel = true;")
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .audit_log(|_, _| async { true });
-    let seller = Station::new("Seller")
+    let seller = ActiveAdmin::new("Seller")
         .path("/seller/")
         .locale("vi")
         .appearance(Appearance::dark())
@@ -70,7 +70,7 @@ async fn panels_share_a_router_but_keep_their_assets_policies_and_history() {
     ] {
         let (status, _, html) = fetch(&app, &format!("{base}/products/1")).await;
         assert_eq!(status, StatusCode::OK);
-        assert!(html.contains(&format!("data-station-path=\"{base}\"")));
+        assert!(html.contains(&format!("data-activeadmin-path=\"{base}\"")));
         assert!(html.contains(&format!("{base}/static/js/index.js")));
         assert!(fetch(&app, &format!("{base}/custom.js"))
             .await
@@ -166,8 +166,8 @@ async fn panels_share_a_router_but_keep_their_assets_policies_and_history() {
 #[tokio::test]
 async fn mount_reports_registered_routes_in_the_panels_language() {
     let ctx = context().await;
-    let first = station().mount(Router::new(), &ctx).unwrap();
-    let error = station()
+    let first = active_admin().mount(Router::new(), &ctx).unwrap();
+    let error = active_admin()
         .path("/admin/")
         .locale("vi")
         .mount(first, &ctx)
@@ -184,7 +184,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
     let ctx = context().await;
     let base = "/staff/backoffice";
     let app = App {
-        router: station()
+        router: active_admin()
             .path("/staff/backoffice/")
             .csp(Csp::strict())
             .script("window.demo = true;")
@@ -200,7 +200,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
         let (status, headers, html) = fetch(&app, &format!("{base}{path}")).await;
         assert_eq!(status, StatusCode::OK);
         assert!(headers.contains_key(header::CONTENT_SECURITY_POLICY));
-        assert!(html.contains(&format!("data-station-path=\"{base}\"")));
+        assert!(html.contains(&format!("data-activeadmin-path=\"{base}\"")));
         assert!(!html.contains("/admin/"));
         for asset in [
             "static/theme.js",
@@ -254,7 +254,7 @@ async fn nested_mount_moves_pages_api_and_assets_together() {
 async fn custom_paths_keep_the_api_cache_policies() {
     let ctx = context().await;
     let app = App {
-        router: custom_auth::station()
+        router: custom_auth::active_admin()
             .path("/office")
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -269,7 +269,7 @@ async fn custom_paths_keep_the_api_cache_policies() {
 
     let ctx = tenancy::identity().await;
     let app = App {
-        router: tenancy::station(Arc::new(AtomicBool::new(true)))
+        router: tenancy::active_admin(Arc::new(AtomicBool::new(true)))
             .await
             .path("/office")
             .mount(Router::new(), &ctx)
@@ -290,14 +290,14 @@ async fn custom_paths_keep_the_api_cache_policies() {
 #[tokio::test]
 async fn root_mount_has_absolute_assets() {
     let app = App {
-        router: station()
+        router: active_admin()
             .path("/")
             .mount(Router::new(), &context().await)
             .unwrap(),
     };
     let (status, _, html) = fetch(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(html.contains("data-station-path=\"\""));
+    assert!(html.contains("data-activeadmin-path=\"\""));
     assert!(html.contains("src=\"/static/js/index.js\""));
     assert_eq!(fetch(&app, "/static/theme.js").await.0, StatusCode::OK);
     assert_eq!(fetch(&app, "/api/locale").await.0, StatusCode::OK);
@@ -322,14 +322,14 @@ async fn mount_rejects_non_literal_panel_paths_in_the_default_language() {
         "/office%2fstaff",
         "/office\\staff",
     ] {
-        let err = station()
+        let err = active_admin()
             .path(path)
             .mount(Router::new(), &ctx)
             .unwrap_err()
             .to_string();
         assert!(err.contains("Invalid panel path"), "{path:?}: {err}");
     }
-    let err = station()
+    let err = active_admin()
         .locale("vi")
         .path("bad")
         .mount(Router::new(), &ctx)

@@ -1,6 +1,6 @@
 //! Search that follows a belongs_to, and a query the resource writes itself.
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -36,7 +36,7 @@ impl SearchableIf for Field {
 
 async fn app_of(products: Resource, categories: Resource) -> App {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products.exportable())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -209,7 +209,7 @@ async fn a_display_that_cannot_be_searched_is_refused_at_boot() {
         ),
     ];
     for (products, categories, expected) in cases {
-        let Err(error) = Station::new("Test")
+        let Err(error) = ActiveAdmin::new("Test")
             .resource(products)
             .resource(categories)
             .mount(Router::new(), &ctx)

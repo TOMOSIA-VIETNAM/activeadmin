@@ -1,6 +1,6 @@
 //! Read-only previews through the mounted panel.
 
-use activeadmin::{Action, AssocAction, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, AssocAction, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -59,7 +59,7 @@ async fn row_expansion_loads_permitted_details_and_paged_associations_without_a_
             }
         });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(parent)
             .resource(products)
@@ -179,7 +179,7 @@ async fn mount_refuses_invalid_row_expansion() {
             "must follow a has_many",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
@@ -224,7 +224,7 @@ async fn preview_reads_only_selected_fields_after_permissions() {
         }
     });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(resource)
             .resource(categories_resource())
@@ -283,7 +283,7 @@ async fn the_control_has_no_value_to_write_export_or_record_in_history() {
         .await
         .unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(
                 products_with(vec![
@@ -341,7 +341,7 @@ async fn mount_rejects_incomplete_or_invalid_preview_declarations() {
             Field::password("name", |text| Ok(text.to_string())).show_on_preview(),
         ],
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(products_with(declared))
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
@@ -353,7 +353,7 @@ async fn mount_rejects_incomplete_or_invalid_preview_declarations() {
         Resource::singleton::<products::Entity, products::ActiveModel>("product", "Product")
             .field(Field::preview())
             .field(Field::text("name").show_on_preview());
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(singleton)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

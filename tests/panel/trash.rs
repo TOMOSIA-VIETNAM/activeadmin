@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use activeadmin::{Action, CustomAction, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{
     sea_query::{Alias, Expr, ExprTrait},
@@ -78,7 +78,7 @@ async fn app(folders: Resource, notes: Resource) -> App {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(folders)
         .resource(notes)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -136,7 +136,7 @@ async fn a_record_someone_else_is_editing_stays_out_of_the_trash() {
         .field(Field::text("name"))
         .soft_delete("deleted_at")
         .lockable(std::time::Duration::from_secs(300));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(folders)
         .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -318,8 +318,8 @@ async fn refuses_a_trash_column_that_cant_work() {
         folders().field(Field::date("deleted_at")),
         folders().lock_version("deleted_at"),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
     // And without a trash there's none to look into.
     let app = crate::support::app_with(crate::support::products_resource()).await;
@@ -397,7 +397,7 @@ async fn open_panels_are_told_of_trashing_and_restoring() {
         ctx.db.execute(&table).await.unwrap();
     }
     let (realtime, announced) = crate::support::announcements();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(folders())
         .resource(notes())
         .realtime_with(realtime)

@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DbBackend, EntityTrait, Schema, Set,
@@ -72,7 +72,7 @@ async fn panel() -> (App, sea_orm::DatabaseConnection) {
 async fn panel_with(users: Resource) -> (App, sea_orm::DatabaseConnection) {
     let ctx = context().await;
     seed(&ctx.db).await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(users)
         .resource(products_resource())
         .resource(categories_resource())
@@ -113,10 +113,10 @@ async fn user_id(db: &sea_orm::DatabaseConnection, pid: &str) -> i64 {
 async fn impersonation_is_specific_to_the_panel_that_started_it() {
     let ctx = context().await;
     seed(&ctx.db).await;
-    let admin = Station::new("Admin")
+    let admin = ActiveAdmin::new("Admin")
         .resource(users_resource())
         .authorize(|_, pid| async move { pid == "admin" });
-    let seller = Station::new("Seller")
+    let seller = ActiveAdmin::new("Seller")
         .path("/seller")
         .authorize(|_, pid| async move { pid == "ann" });
     let app = App {
@@ -267,7 +267,7 @@ async fn refuses_what_would_not_work() {
     let ctx = context().await;
     seed(&ctx.db).await;
     let mount = |resource: Resource| {
-        Station::new("T")
+        ActiveAdmin::new("T")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -343,7 +343,7 @@ async fn it_cannot_set_up_the_other_persons_second_step() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_mfa::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(users_resource())
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .authorize(|_, pid| async move { pid == "admin" })

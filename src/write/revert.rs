@@ -44,7 +44,11 @@ impl Actor<'_> {
         // Reading too: whether it goes through says what the fields hold.
         self.resource(name, Action::Read).await?;
         let resource = self.resource(name, Action::Update).await?;
-        let repo = self.station.history.as_ref().ok_or(Failure::NotFound)?;
+        let repo = self
+            .active_admin
+            .history
+            .as_ref()
+            .ok_or(Failure::NotFound)?;
         let key = resource.id(id).ok_or(Failure::NotFound)?;
         let db = &self.ctx.db;
         let reach = resource.live(&self.rows(&resource).await);
@@ -55,7 +59,7 @@ impl Actor<'_> {
             .ok_or(Failure::NotFound)?;
         self.check_record(&resource, Action::Read, &row).await?;
         self.check_record(&resource, Action::Update, &row).await?;
-        let table = history::subject(self.station.base(), resource.repo.table());
+        let table = history::subject(self.active_admin.base(), resource.repo.table());
         let event = history::find(&**repo, db, table, key, event)
             .await?
             .ok_or(Failure::NotFound)?;

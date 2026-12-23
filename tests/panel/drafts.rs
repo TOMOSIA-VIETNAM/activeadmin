@@ -1,6 +1,6 @@
 //! Drafts, and publishing them.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -53,7 +53,7 @@ async fn app(resource: Resource) -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -242,7 +242,7 @@ async fn refuses_what_would_not_work() {
         ),
         (base().publish_if(|_, _| async { true }), "needs `drafts`"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

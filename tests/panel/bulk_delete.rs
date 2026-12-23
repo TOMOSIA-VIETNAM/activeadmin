@@ -1,6 +1,6 @@
 //! Deleting many records at once.
 
-use activeadmin::{Action, Station};
+use activeadmin::{Action, ActiveAdmin};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
@@ -34,7 +34,7 @@ async fn deletes_the_selected_records_and_no_others() {
     let ctx = context().await;
     let history = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&history).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource())
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -89,7 +89,7 @@ async fn needs_the_delete_permission_and_a_selection() {
     let ctx = context().await;
     let resource = products_resource()
         .authorize(|_, pid, action| async move { pid == "admin" || action != Action::Delete });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

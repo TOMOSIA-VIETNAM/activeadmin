@@ -6,8 +6,8 @@ use std::{
 };
 
 use activeadmin::{
-    Action, Context, DirectUploadDriver, Field, Identity, PresignedUpload, Resource, Rows, Station,
-    Storage, StorageDriver, StorageError, StorageKind, StoredFile, UploadObject,
+    Action, ActiveAdmin, Context, DirectUploadDriver, Field, Identity, PresignedUpload, Resource,
+    Rows, Storage, StorageDriver, StorageError, StorageKind, StoredFile, UploadObject,
 };
 use async_trait::async_trait;
 use axum::{
@@ -150,8 +150,8 @@ fn resource() -> Resource {
         })
 }
 
-fn panel() -> Station {
-    Station::new("Test")
+fn panel() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .authenticate(|_, headers| async move {
             let user = headers
@@ -202,7 +202,7 @@ async fn call(
         .method(method)
         .uri(url)
         .header(header::COOKIE, format!("direct_test={user}"))
-        .header("x-station-request", "1")
+        .header("x-activeadmin-request", "1")
         .header("x-locale", "vi")
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(input.to_string()))
@@ -452,7 +452,7 @@ async fn rejects_unsupported_storage_and_non_file_declarations_at_mount() {
     let ctx = Context::from(context().await);
     let error = panel().mount_with(Router::new(), ctx.clone()).unwrap_err();
     assert!(error.to_string().contains("storage driver"), "{error}");
-    let error = Station::new("Test")
+    let error = ActiveAdmin::new("Test")
         .resource(
             Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Documents")
                 .field(Field::text("name").direct_upload()),

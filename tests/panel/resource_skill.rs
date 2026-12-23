@@ -1,6 +1,6 @@
 //! Exercise the same Rust module shipped with the resource authoring skill.
 
-use activeadmin::{CustomFilter, Station};
+use activeadmin::{ActiveAdmin, CustomFilter};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -13,7 +13,7 @@ mod sample;
 async fn the_skill_example_mounts_and_enforces_the_declared_rules() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Skill example")
+        router: ActiveAdmin::new("Skill example")
             .locales(&["en", "vi"])
             .resource(sample::resource())
             .authorize(|_, _| async { true })
@@ -54,7 +54,7 @@ async fn the_example_rejects_a_filter_with_a_field_key_at_mount() {
     let resource = sample::resource().filter(CustomFilter::text("name", "Bad filter key", |_| {
         sea_orm::Condition::all()
     }));
-    let error = Station::new("Skill example")
+    let error = ActiveAdmin::new("Skill example")
         .resource(resource)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

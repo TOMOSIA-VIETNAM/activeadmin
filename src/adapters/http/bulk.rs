@@ -24,7 +24,7 @@ pub(super) async fn edit(
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Update).await?;
     let Edit { ids, mut changes } = opened(resource, body)?;
-    resource.reveal_input(&state.station.resources, &mut changes);
+    resource.reveal_input(&state.active_admin.resources, &mut changes);
     let offered: Vec<&str> = resource.bulk_fields().collect();
     if offered.is_empty() || resource.singleton {
         return Err(Error::NotFound);

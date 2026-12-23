@@ -1,6 +1,6 @@
 //! Several choices in a `select`, steps on numbers, and settings for looks.
 
-use activeadmin::{Field, Protocol, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Protocol, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -47,7 +47,7 @@ async fn app() -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(shops::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(shops_resource(fields()).exportable())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -126,7 +126,7 @@ async fn settings_on_the_wrong_field_are_refused_at_boot() {
         (Field::number("seats").step(0), "step"),
         (Field::text("name").step(1), "only a number or money"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(shops_resource(vec![field]))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

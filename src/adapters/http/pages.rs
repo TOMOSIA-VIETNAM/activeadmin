@@ -11,7 +11,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     page::Prefill, resource::validate_labelled, Action, Id, Page, PageFormRequest, PageRequest,
@@ -41,10 +41,10 @@ pub(super) async fn show(
 
 async fn readable_page<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     key: &str,
 ) -> Result<&'a Page, Error> {
-    let pages = &state.station.pages;
+    let pages = &state.active_admin.pages;
     let page = pages
         .iter()
         .find(|page| page.key == key)
@@ -153,7 +153,7 @@ pub(super) async fn submit(
 
 async fn prefill_record<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     prefill: Option<&Prefill>,
     source: FormSource,
 ) -> Result<Option<(Id, Cow<'a, Resource>, Value)>, Error> {

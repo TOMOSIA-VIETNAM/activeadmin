@@ -1,8 +1,8 @@
 //! Declared icons in the panel's metadata and mount checks.
 
 use activeadmin::{
-    Card, CustomAction, CustomFilter, Dashboard, Discreet, DiscreetLink, Icon, Menu, MenuBar,
-    MenuTarget, Page, Station,
+    ActiveAdmin, Card, CustomAction, CustomFilter, Dashboard, Discreet, DiscreetLink, Icon, Menu,
+    MenuBar, MenuTarget, Page,
 };
 use axum::Router;
 use sea_orm::Condition;
@@ -20,7 +20,7 @@ fn filter() -> CustomFilter {
 #[tokio::test]
 async fn heroicons_and_legacy_icons_share_the_metadata_contract() {
     let app = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .authorize(|_, _| async { true })
             .resource(
                 products_resource()
@@ -54,35 +54,35 @@ async fn heroicons_and_legacy_icons_share_the_metadata_contract() {
 async fn mount_checks_heroicons_wherever_they_are_declared() {
     let ctx = context().await;
     let icon = || Icon::heroicon("cube-missing");
-    let station = || Station::new("Shop").resource(categories_resource());
+    let active_admin = || ActiveAdmin::new("Shop").resource(categories_resource());
     let link = || MenuBar::new().link("Help", "/help", MenuTarget::Here);
-    for (station, location) in [
+    for (active_admin, location) in [
         (
-            station().resource(products_resource().icon(icon())),
+            active_admin().resource(products_resource().icon(icon())),
             "resource `products`",
         ),
         (
-            station().resource(products_resource().action(action().icon(icon()))),
+            active_admin().resource(products_resource().action(action().icon(icon()))),
             "resource `products`",
         ),
         (
-            station().resource(products_resource().filter(filter().icon(icon()))),
+            active_admin().resource(products_resource().filter(filter().icon(icon()))),
             "resource `products`",
         ),
         (
-            station().resource(products_resource().discreet(&[Discreet::Link(
+            active_admin().resource(products_resource().discreet(&[Discreet::Link(
                 DiscreetLink::new("help", "Help", "/help").icon(icon()),
             )])),
             "resource `products`",
         ),
         (
-            station()
+            active_admin()
                 .page(Page::new("help", "Help").icon(icon()))
-                .script("station.page('help', { render() {} });"),
+                .script("activeadmin.page('help', { render() {} });"),
             "page `help`",
         ),
         (
-            station().dashboard(
+            active_admin().dashboard(
                 Dashboard::new("sales", "Sales")
                     .icon(icon())
                     .card(Card::value("orders", "Orders", |_| async { Ok(12) })),
@@ -90,24 +90,33 @@ async fn mount_checks_heroicons_wherever_they_are_declared() {
             "dashboard `sales`",
         ),
         (
-            station().menu(Menu::new().section("Catalog", |section| {
+            active_admin().menu(Menu::new().section("Catalog", |section| {
                 section.group("Products", |group| {
                     group.link("Help", "/help", MenuTarget::Here).icon(icon())
                 })
             })),
             "menu",
         ),
-        (station().profile_menu(link().icon(icon())), "profile menu"),
-        (station().header_menu(link().icon(icon())), "header menu"),
+        (
+            active_admin().profile_menu(link().icon(icon())),
+            "profile menu",
+        ),
+        (
+            active_admin().header_menu(link().icon(icon())),
+            "header menu",
+        ),
     ] {
-        let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
+        let error = active_admin
+            .mount(Router::new(), &ctx)
+            .unwrap_err()
+            .to_string();
         assert!(
             error.contains(location) && error.contains("Unknown Heroicon \"cube-missing\""),
             "{error}"
         );
     }
 
-    let error = station()
+    let error = active_admin()
         .locale("vi")
         .resource(products_resource().icon(Icon::heroicon("")))
         .mount(Router::new(), &ctx)

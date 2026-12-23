@@ -164,7 +164,7 @@ cargo activeadmin history   # with your database running
 That creates an `admin_changes` table and adds it to your panel:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .history::<admin_changes::Entity, admin_changes::ActiveModel>()
     .user_name(user_name) // async fn(Context, user_pid: String) -> Option<String>
 ```
@@ -203,7 +203,7 @@ One page with what happened across all resources, newest first, to filter by
 person, resource, event and day:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .history::<admin_changes::Entity, admin_changes::ActiveModel>()
     .audit_log(|ctx, pid| async move { is_auditor(&ctx, &pid).await })
 ```
@@ -219,7 +219,7 @@ only to users whose `rows` is `Rows::All`, and not at all on a resource with an
 A deletion is noted without the record's values. To keep them in the history:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .history::<admin_changes::Entity, admin_changes::ActiveModel>()
     .keep_deleted_values()
 ```
@@ -264,7 +264,7 @@ cargo activeadmin versions   # with your database running
 That creates an `admin_versions` table and adds it to your panel:
 
 ```rust
-Station::new("My App")
+ActiveAdmin::new("My App")
     .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
     .resource(posts::resource().versions(50))
 ```
@@ -298,8 +298,8 @@ as a version, so going back can be undone.
 - A record that's deleted leaves its versions in the table, though there's no
   page to show them.
 
-`mount` refuses `versions` without `Station::versions`, a number outside 1 to
-500, and a table without those columns.
+`mount` refuses `versions` without `ActiveAdmin::versions`, a number outside 1
+to 500, and a table without those columns.
 
 ## Deletion confirmation
 
@@ -314,11 +314,11 @@ operation checks the current links again when confirmed.
 
 ## Record comments and timeline
 
-Register the app's comment entity with `Station::comments`, then enable
+Register the app's comment entity with `ActiveAdmin::comments`, then enable
 comments on each resource that needs them.
 
 ```rust
-let panel = Station::new("Admin")
+let panel = ActiveAdmin::new("Admin")
     .comments::<admin_comments::Entity, admin_comments::ActiveModel>()
     .resource(
         orders::resource().comments(|_, pid| async move { pid == "operator" }),
@@ -331,26 +331,26 @@ the following non-null columns.
 | Column | Type |
 | --- | --- |
 | `tenant_key` | Text. The tenant key, or an empty string for a panel without tenants. |
-| `resource` | Text. The resource name as registered with Station. |
+| `resource` | Text. The resource name as registered with ActiveAdmin. |
 | `record_id` | Text. The record's ID: a canonical integer or UUID, or the string key. |
 | `user_pid` | Text. The signed-in author's PID. |
 | `body` | Text. The comment, up to 4,000 characters. |
 | `created_at` | Timestamp with time zone. |
 
 Index `(tenant_key, resource, record_id, id)` for loading a thread. Migrate
-the table in each data context where the panel uses comments. Station checks
+the table in each data context where the panel uses comments. ActiveAdmin checks
 the entity's column declarations at mount. Keep resource names and record
 IDs stable. If your app reuses IDs or renames resources, migrate or remove
 the corresponding comments as part of that operation.
 
 Readers of a live record can see its comments. The rule passed to
 `Resource::comments` grants posting and removing one's own comments.
-Station checks resource permissions, row reach and record read rules on
+ActiveAdmin checks resource permissions, row reach and record read rules on
 every comment request. Comments are displayed as plain text. Configure
-`Station::user_name` to show author names instead of their PIDs.
+`ActiveAdmin::user_name` to show author names instead of their PIDs.
 
 The detail page loads 50 comments at a time. If the panel already uses
-`Station::history`, the same timeline includes its recent edits and
+`ActiveAdmin::history`, the same timeline includes its recent edits and
 actions. The timeline omits changes for fields the reader cannot see,
 conditionally visible fields and relationship field values. Comment
 activity does not change the record or create an audit history event.

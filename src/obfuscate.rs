@@ -14,7 +14,7 @@ use crate::{
 /// How record ids are written in URLs and JSON.
 ///
 /// ```ignore
-/// Station::new("App").obfuscate_ids(Sqids::default())
+/// ActiveAdmin::new("App").obfuscate_ids(Sqids::default())
 /// ```
 ///
 /// The default alphabet and length match the sqids crate. A custom alphabet
@@ -102,7 +102,7 @@ fn build(alphabet: &str, min_length: u8) -> Result<sqids::Sqids, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Shared with every resource once the station is prepared.
+/// Shared with every resource once the panel is prepared.
 pub(crate) type Coder = Arc<Sqids>;
 
 impl Resource {

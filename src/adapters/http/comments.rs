@@ -10,7 +10,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     comments::{Thread, MAX_BODY, PAGE},
@@ -19,12 +19,16 @@ use crate::{
 
 async fn thread<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &'a str,
     raw_record: &str,
 ) -> Result<(Thread<'a>, bool), Error> {
     let resource = admin.resource(state, name, Action::Read).await?;
-    let repo = state.station.comments.as_deref().ok_or(Error::NotFound)?;
+    let repo = state
+        .active_admin
+        .comments
+        .as_deref()
+        .ok_or(Error::NotFound)?;
     if resource.comments.is_none() {
         return Err(Error::NotFound);
     }
@@ -142,13 +146,9 @@ fn invalid(admin: &Admin, field: &str, message: &str) -> Error {
     )]))
 }
 
-async fn present(
-    admin: &Admin,
-    state: &StationState,
-    rows: &[Value],
-    may_write: bool,
-) -> Vec<Value> {
-    let names = crate::history::names(&state.ctx, state.station.user_name.as_ref(), rows).await;
+async fn present(admin: &Admin, state: &AppState, rows: &[Value], may_write: bool) -> Vec<Value> {
+    let names =
+        crate::history::names(&state.ctx, state.active_admin.user_name.as_ref(), rows).await;
     rows.iter()
         .map(|row| {
             let pid = row["user_pid"].as_str().unwrap_or_default();
@@ -163,17 +163,17 @@ async fn present(
         .collect()
 }
 
-fn comment_address(state: &StationState, id: i64) -> String {
+fn comment_address(state: &AppState, id: i64) -> String {
     state
-        .station
+        .active_admin
         .obfuscate_ids
         .as_ref()
         .and_then(|coder| coder.encode(id))
         .unwrap_or_else(|| id.to_string())
 }
 
-fn comment_id(state: &StationState, text: &str) -> Option<Id> {
-    match &state.station.obfuscate_ids {
+fn comment_id(state: &AppState, text: &str) -> Option<Id> {
+    match &state.active_admin.obfuscate_ids {
         Some(coder) => coder.decode(text).map(Id::Int),
         None => text.parse().ok().map(Id::Int),
     }

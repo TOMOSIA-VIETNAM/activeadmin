@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, DbBackend, Schema};
 use serde_json::json;
@@ -8,7 +8,7 @@ use crate::support::{
     PRODUCTS,
 };
 
-pub fn station() -> Station {
+pub fn active_admin() -> ActiveAdmin {
     let products = |name, label| {
         Resource::new::<products::Entity, products::ActiveModel>(name, label)
             .field(Field::text("name"))
@@ -29,7 +29,7 @@ pub fn station() -> Station {
             })
             .authorize(|_, pid, action| async move { pid != "no_read" || action != Action::Read })
     };
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -56,7 +56,7 @@ async fn counts_distinct_dependents_across_references_and_shared_tables() {
     let ctx = context().await;
     tables(&ctx.db).await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let first = category(&app, "Shelf").await;
     let second = category(&app, "Box").await;
@@ -131,7 +131,7 @@ async fn invalid_dependency_declarations_fail_at_mount() {
         let owner =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(owner)
             .resource(categories_resource())
             .mount(Router::new(), &ctx);

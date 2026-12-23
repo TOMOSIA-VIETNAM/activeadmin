@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 
 use crate::{
     repo::{Holds, Query, Repo, SeaRepo, TableSpec},
-    Context, Id, Rows, Station,
+    ActiveAdmin, Context, Id, Rows,
 };
 
 const TABLE: TableSpec = TableSpec {
@@ -91,7 +91,7 @@ impl Notification {
 
 type Prune = fn(DatabaseConnection) -> Pin<Box<dyn Future<Output = Result<u64, DbErr>> + Send>>;
 
-/// A shared notification inbox. Register a clone with the station and keep
+/// A shared notification inbox. Register a clone with the panel and keep
 /// the handle to deliver messages from actions, hooks, or jobs.
 #[derive(Clone)]
 pub struct Notifications {
@@ -213,7 +213,7 @@ fn check_table(repo: &dyn Repo, primary_id: bool) -> Result<(), String> {
     Ok(())
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Enable the inbox and its bell on authenticated panel pages.
     #[must_use]
     pub fn notifications(mut self, notifications: Notifications) -> Self {

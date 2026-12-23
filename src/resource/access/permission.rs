@@ -37,10 +37,10 @@ pub(crate) async fn both(
 
 impl Resource {
     /// Limit what each user may do here, given their `pid`. This only narrows
-    /// [`Station::authorize`](crate::Station::authorize), which still decides
+    /// [`ActiveAdmin::authorize`](crate::ActiveAdmin::authorize), which still decides
     /// who gets into the panel. Without it, everyone let in may do everything,
     /// unless the panel has
-    /// [`explicit_authorization`](crate::Station::explicit_authorization).
+    /// [`explicit_authorization`](crate::ActiveAdmin::explicit_authorization).
     ///
     /// ```ignore
     /// // Everyone may look, only owners may change things.

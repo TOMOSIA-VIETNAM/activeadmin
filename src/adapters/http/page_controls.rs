@@ -2,12 +2,12 @@ use std::{future::Future, pin::Pin};
 
 use serde_json::{json, Value};
 
-use super::{auth::Admin, StationState};
+use super::{auth::Admin, AppState};
 use crate::{resource::page_controls::Item, PageControls};
 
 pub(super) fn present<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     controls: &'a PageControls,
     actions: &'a [Value],
 ) -> Pin<Box<dyn Future<Output = Vec<Value>> + Send + 'a>> {

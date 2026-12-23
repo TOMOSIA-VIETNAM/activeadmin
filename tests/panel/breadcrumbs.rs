@@ -1,4 +1,4 @@
-use activeadmin::{Breadcrumb, Page, Rows, Station};
+use activeadmin::{ActiveAdmin, Breadcrumb, Page, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -10,7 +10,7 @@ use crate::support::{
 #[tokio::test]
 async fn resolves_a_parent_only_for_an_allowed_relationship_and_matching_child() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(
                 categories_with_products()
                     .title("name")
@@ -71,7 +71,7 @@ async fn resolves_a_parent_only_for_an_allowed_relationship_and_matching_child()
 #[tokio::test]
 async fn shares_initial_and_custom_page_links_and_localizes_the_landmark() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .breadcrumbs([Breadcrumb::new("store", "Store", "/admin")])
             .page(
@@ -79,7 +79,7 @@ async fn shares_initial_and_custom_page_links_and_localizes_the_landmark() {
                     .breadcrumb(Breadcrumb::new("reports", "Reports", "/reports"))
                     .authorize(|_, pid| async move { pid == "admin" }),
             )
-            .script("station.page('sales', { render() {} });")
+            .script("activeadmin.page('sales', { render() {} });")
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
             .unwrap(),
@@ -116,18 +116,18 @@ async fn refuses_invalid_breadcrumbs_at_mount() {
         Breadcrumb::new("backslash", "Backslash", "/\\example.com"),
         Breadcrumb::new("control", "Control", "/\n/example.com"),
     ] {
-        let bad = Station::new("Test").breadcrumbs([crumb.clone()]);
-        let bad_page = Station::new("Test")
+        let bad = ActiveAdmin::new("Test").breadcrumbs([crumb.clone()]);
+        let bad_page = ActiveAdmin::new("Test")
             .script("")
             .page(Page::new("p", "Page").breadcrumb(crumb));
-        for station in [bad, bad_page] {
+        for active_admin in [bad, bad_page] {
             assert!(
-                matches!(station.mount(Router::new(), &ctx), Err(err) if err.to_string().contains("breadcrumb"))
+                matches!(active_admin.mount(Router::new(), &ctx), Err(err) if err.to_string().contains("breadcrumb"))
             );
         }
     }
     let crumb = Breadcrumb::new("twice", "Twice", "/");
-    assert!(Station::new("Test")
+    assert!(ActiveAdmin::new("Test")
         .breadcrumbs([crumb.clone(), crumb])
         .mount(Router::new(), &ctx)
         .is_err());

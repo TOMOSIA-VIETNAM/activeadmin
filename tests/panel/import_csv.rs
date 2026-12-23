@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -38,7 +38,7 @@ async fn fixture() -> App {
         .await
         .unwrap();
     App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -171,7 +171,7 @@ async fn rejects_changed_sources_unavailable_fields_and_malformed_rows() {
 async fn mount_refuses_invalid_import_declarations() {
     let ctx = context().await;
     for fields in [vec![], vec!["missing"], vec!["name", "name"], vec!["id"]] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .locale("vi")
             .resource(resource().importable(&fields))
             .mount(Router::new(), &ctx)

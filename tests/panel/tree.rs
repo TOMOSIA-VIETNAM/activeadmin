@@ -1,6 +1,6 @@
 //! A list shown as a tree.
 
-use activeadmin::{Field, Realtime, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Field, Realtime, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema, Set};
@@ -108,7 +108,7 @@ async fn app_telling(resource: Resource, realtime: Realtime) -> (App, AppContext
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .realtime_with(realtime)
@@ -452,7 +452,7 @@ async fn uuid_records_make_a_tree_too() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(folders::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(
             Resource::new::<folders::Entity, folders::ActiveModel>("folders", "Folders")
                 .title("name")
@@ -529,7 +529,7 @@ async fn mount_refuses_a_tree_it_cant_keep() {
             "`reorderable`",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

@@ -6,7 +6,7 @@ use crate::Id;
 use axum::{extract::Path, Json};
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::{
     history,
     resource::{relations, rich_text},
@@ -121,7 +121,7 @@ fn plain_items(list: &Field, items: &mut Value) {
 /// Take links to rows the user can't reach out of many-to-many changes.
 pub(super) async fn hide_unseen_links(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     entries: &mut [Value],
 ) -> Result<(), Error> {
@@ -137,7 +137,7 @@ pub(super) async fn hide_unseen_links(
         let Some(reach) = targets.get(target.resource.as_str()) else {
             continue;
         };
-        let Some(other) = relations::find(&state.station.resources, &target.resource) else {
+        let Some(other) = relations::find(&state.active_admin.resources, &target.resource) else {
             continue;
         };
         if matches!(reach, Rows::All) {
@@ -193,7 +193,7 @@ pub(super) async fn show(
     Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
-    let repo = state.station.history.as_ref().ok_or(Error::NotFound)?;
+    let repo = state.active_admin.history.as_ref().ok_or(Error::NotFound)?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
     let reach = admin.rows(&state, resource).await;
     let subject = resource
@@ -205,9 +205,9 @@ pub(super) async fn show(
         .actor(&state)
         .check_record(resource, Action::Read, &subject)
         .await?;
-    let table = history::subject(state.station.base(), resource.repo.table());
+    let table = history::subject(state.active_admin.base(), resource.repo.table());
     let rows = history::of(&**repo, &state.ctx.db, table, id).await?;
-    let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;
+    let names = history::names(&state.ctx, state.active_admin.user_name.as_ref(), &rows).await;
 
     let may_edit = admin.may(&state, resource, Action::Update).await;
     let entries: Vec<Value> = rows
@@ -284,15 +284,15 @@ pub(super) async fn revert(
     super::records::saved(&admin, &state, &name, row).await
 }
 
-pub(super) fn event_json(state: &StationState, id: &Value) -> Value {
-    match (state.station.obfuscate_ids.as_ref(), id.as_i64()) {
+pub(super) fn event_json(state: &AppState, id: &Value) -> Value {
+    match (state.active_admin.obfuscate_ids.as_ref(), id.as_i64()) {
         (Some(coder), Some(n)) => coder.encode(n).map_or_else(|| id.clone(), Into::into),
         _ => id.clone(),
     }
 }
 
-pub(super) fn event_id(state: &StationState, text: &str) -> Option<i64> {
-    match &state.station.obfuscate_ids {
+pub(super) fn event_id(state: &AppState, text: &str) -> Option<i64> {
+    match &state.active_admin.obfuscate_ids {
         Some(coder) => coder.decode(text),
         None => text.parse().ok(),
     }

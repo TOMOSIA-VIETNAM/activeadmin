@@ -8,7 +8,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     history,
@@ -21,14 +21,18 @@ use crate::{
 /// among their rows.
 async fn kept<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &str,
     id: &str,
     action: Action,
 ) -> Result<(std::borrow::Cow<'a, Resource>, usize, Id), Error> {
     let resource = admin.resource(state, name, action).await?;
     let most = resource.versions.ok_or(Error::NotFound)?;
-    state.station.versions.as_ref().ok_or(Error::NotFound)?;
+    state
+        .active_admin
+        .versions
+        .as_ref()
+        .ok_or(Error::NotFound)?;
     let id = resource.id(id).ok_or(Error::NotFound)?;
     let reach = admin.rows(state, &resource).await;
     let record = resource
@@ -43,8 +47,12 @@ async fn kept<'a>(
     Ok((resource, most, id))
 }
 
-fn table(state: &StationState) -> Result<&dyn crate::repo::Repo, Error> {
-    state.station.versions.as_deref().ok_or(Error::NotFound)
+fn table(state: &AppState) -> Result<&dyn crate::repo::Repo, Error> {
+    state
+        .active_admin
+        .versions
+        .as_deref()
+        .ok_or(Error::NotFound)
 }
 
 /// The versions of a record, newest first.
@@ -62,7 +70,7 @@ pub(super) async fn list(
         most as u64,
     )
     .await?;
-    let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;
+    let names = history::names(&state.ctx, state.active_admin.user_name.as_ref(), &rows).await;
     Ok(Json(
         rows.iter()
             .map(|row| {

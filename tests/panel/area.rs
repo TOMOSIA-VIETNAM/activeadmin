@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -34,7 +34,7 @@ async fn area_checks_polygon_topology_and_preserves_readable_history_and_csv() {
         ctx.db.execute(&table).await.unwrap();
     }
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(resource())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -124,7 +124,7 @@ async fn mount_refuses_invalid_area_declarations() {
     ] {
         let resource =
             Resource::new::<accounts::Entity, accounts::ActiveModel>("areas", "Areas").field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

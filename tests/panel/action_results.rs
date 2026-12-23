@@ -1,6 +1,6 @@
 //! Actions that hand over a file or send the user to a page.
 
-use activeadmin::{ActionResult, CustomAction, Station, View};
+use activeadmin::{ActionResult, ActiveAdmin, CustomAction, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -103,7 +103,7 @@ async fn feedback_action_keeps_mount_validation() {
         Ok(ActionResult::new().info("Checked"))
     })
     .visible_on(View::Export);
-    let error = Station::new("Demo")
+    let error = ActiveAdmin::new("Demo")
         .resource(categories_resource())
         .resource(products_resource().action(action))
         .mount(Router::new(), &context().await)

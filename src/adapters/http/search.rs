@@ -6,7 +6,7 @@ use axum::{extract::Query, Json};
 use futures_util::future::try_join_all;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records, StationState};
+use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{id::IdKind, resource::rich_text, Action, Kind, Resource};
 
@@ -24,7 +24,11 @@ pub(super) async fn search(
     if text.is_empty() {
         return Ok(Json(Vec::new()));
     }
-    let searched = state.station.resources.iter().filter(|r| r.global_search);
+    let searched = state
+        .active_admin
+        .resources
+        .iter()
+        .filter(|r| r.global_search);
     let found = try_join_all(searched.map(|r| within(&admin, &state, r, text))).await?;
     Ok(Json(found.into_iter().flatten().collect()))
 }
@@ -32,7 +36,7 @@ pub(super) async fn search(
 /// What matches in one resource, if the user may search it and anything does.
 async fn within(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     text: &str,
 ) -> Result<Option<Value>, Error> {

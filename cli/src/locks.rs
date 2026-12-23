@@ -47,7 +47,7 @@ pub fn run(project: &Project) -> Result<(), String> {
         println!("\nDone. Restart the server, then give a resource `.lockable(Duration::from_secs(300))`.");
     } else {
         println!(
-            "\nAdd this to your `Station` in {ADMIN}, with \
+            "\nAdd this to the panel in {ADMIN}, with \
              `use crate::models::_entities::admin_locks;`:\n\n{BY_HAND}"
         );
     }
@@ -161,9 +161,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn adds_locks_to_the_installed_station() {
-        let admin = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\n\
-                     pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
+    fn adds_locks_to_the_installed_panel() {
+        let admin = "use activeadmin::{ActiveAdmin, Context};\n\nuse crate::models::users;\n\n\
+                     pub fn active_admin() -> ActiveAdmin {\n    ActiveAdmin::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();
         assert!(out.contains(".locks::<admin_locks::Entity, admin_locks::ActiveModel>()"));
@@ -189,6 +189,6 @@ mod tests {
 
     #[test]
     fn leaves_a_file_it_does_not_recognize() {
-        assert!(wire("fn station() {}").is_none());
+        assert!(wire("fn active_admin() {}").is_none());
     }
 }

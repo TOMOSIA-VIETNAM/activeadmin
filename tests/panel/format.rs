@@ -1,6 +1,6 @@
 //! Tidying what's sent, and wording what's shown.
 
-use activeadmin::{Field, Resource, Station, View};
+use activeadmin::{ActiveAdmin, Field, Resource, View};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -76,7 +76,7 @@ async fn refuses_parse_or_format_where_they_cannot_work() {
     ] {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "P").field(field);
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted")

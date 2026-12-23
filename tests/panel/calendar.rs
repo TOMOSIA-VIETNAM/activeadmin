@@ -1,4 +1,4 @@
-use activeadmin::{Action, Csp, Field, Resource, Rows, Station, Tone};
+use activeadmin::{Action, ActiveAdmin, Csp, Field, Resource, Rows, Tone};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -70,7 +70,7 @@ async fn fixture(resource: Resource) -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Events")
+    let router = ActiveAdmin::new("Events")
         .authorize(|_, _| async { true })
         .locales(&["en", "vi"])
         .csp(Csp::strict())
@@ -118,7 +118,7 @@ async fn timeline_sorts_each_page_and_preserves_search_scope_access_and_history(
             }
         });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -192,7 +192,7 @@ async fn timeline_supports_date_columns_and_refuses_invalid_declarations() {
         resource().timeline("ends_at"),
         resource().timeline("day").view_type("timeline"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();
@@ -322,14 +322,14 @@ async fn invalid_calendar_declarations_fail_at_mount() {
             .field(Field::date("day").hide_on_index())
             .calendar("day", None),
     ] {
-        let error = Station::new("Events")
+        let error = ActiveAdmin::new("Events")
             .locale("vi")
             .resource(declaration)
             .mount(Router::new(), &ctx)
             .unwrap_err();
         assert!(error.to_string().contains("Trường lịch"), "{error}");
     }
-    let error = Station::new("Events")
+    let error = ActiveAdmin::new("Events")
         .resource(
             Resource::singleton::<events::Entity, events::ActiveModel>("events", "Events")
                 .field(Field::date("day"))

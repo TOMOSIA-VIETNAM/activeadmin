@@ -1,7 +1,7 @@
 //! Adapters: everything that touches a web framework or a host app.
 //!
 //! Each adapter depends on [`crate::kernel`] and nothing else depends on an
-//! adapter, except the public `Station` entry point that wires them together.
+//! adapter, except the public `ActiveAdmin` entry point that wires them together.
 //!
 //! | Adapter | Role |
 //! |---|---|

@@ -1,6 +1,6 @@
 //! Changing the same fields of many records at once.
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -179,8 +179,8 @@ async fn refuses_fields_that_cant_be_edited_in_bulk() {
             .field(field)
             .bulk_editable(&["name"])
     };
-    let station = Station::new("Test").resource(with(Field::text("name")));
-    assert!(station.mount(Router::new(), &ctx).is_ok());
+    let active_admin = ActiveAdmin::new("Test").resource(with(Field::text("name")));
+    assert!(active_admin.mount(Router::new(), &ctx).is_ok());
     for resource in [
         // Not a field.
         with(Field::number("price")),
@@ -188,7 +188,7 @@ async fn refuses_fields_that_cant_be_edited_in_bulk() {
         with(Field::text("name").unique()),
         with(Field::password("name", |p| Ok(p.to_string()))),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

@@ -11,9 +11,7 @@ use serde_json::{json, Value};
 
 use super::show::{add_labels, present, show, ShowOptions};
 use crate::adapters::http::request_context::RequestState;
-use crate::adapters::http::{
-    auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState,
-};
+use crate::adapters::http::{auth::Admin, dashboard, error::Error, locale::Lang, totals, AppState};
 use crate::{
     resource::{
         relations::{self, AssocAction},
@@ -218,7 +216,7 @@ pub(in crate::adapters::http) async fn related_facets(
 
 async fn count_field(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     key: &str,
     limit: u64,
@@ -248,7 +246,7 @@ pub(in crate::adapters::http) async fn related_distribution(
 
 async fn distribution_of(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     mut query: crate::repo::Query,
     field: &str,
@@ -278,7 +276,7 @@ async fn distribution_of(
 
 async fn related_query<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &str,
     id: &str,
     child: &str,
@@ -296,7 +294,7 @@ async fn related_query<'a>(
 
 pub(in crate::adapters::http) async fn related_owner<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &str,
     id: &str,
     child: &str,
@@ -413,7 +411,7 @@ struct PageAsked<'a> {
 
 async fn page_of(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     mut query: crate::repo::Query,
     asked: PageAsked<'_>,
@@ -518,7 +516,7 @@ async fn page_of(
 
 pub(in crate::adapters::http) async fn prepare_query(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     query: &mut crate::repo::Query,
 ) -> Result<(), Error> {
@@ -554,15 +552,19 @@ impl Cursors {
 /// `cursor` is only read by a list paged by cursor, `query.page` only by others.
 pub(in crate::adapters::http) async fn fetch_page(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     query: &crate::repo::Query,
     cursor: Option<&str>,
 ) -> Result<Fetched, Error> {
     let (page, per_page) = (query.page, query.per_page);
     if resource.seeks(query) {
-        // `mount` has refused a station without one.
-        let key = state.station.signing_key.as_deref().unwrap_or_default();
+        // `mount` has refused a panel without one.
+        let key = state
+            .active_admin
+            .signing_key
+            .as_deref()
+            .unwrap_or_default();
         let found = resource
             .cursor_page(&state.ctx.db, query, cursor, key)
             .await
@@ -628,7 +630,7 @@ fn summaries_requested<'a>(
 /// How many rows each tab would show, with the rest of `query` as it is. "All"
 /// goes by the empty key.
 async fn scope_counts(
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     query: &mut crate::repo::Query,
 ) -> Result<serde_json::Map<String, Value>, Error> {
@@ -649,7 +651,7 @@ async fn scope_counts(
 /// one; else nothing, and what they may do with the resource holds for all.
 pub(super) async fn allowed(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     records: &[Value],
 ) -> Vec<Value> {

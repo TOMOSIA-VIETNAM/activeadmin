@@ -15,9 +15,9 @@ mod webhooks;
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-Commands for the Station admin panel.
+Commands for the ActiveAdmin panel.
 
-  cargo activeadmin records --help    use the station's REST API from any directory
+  cargo activeadmin records --help    use the panel's REST API from any directory
   cargo activeadmin mcp --help        start the MCP server over stdio
 
 Run inside a Loco app:
@@ -34,7 +34,7 @@ Run inside a Loco app:
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    // Cargo runs `cargo-activeadmin station ...`.
+    // Cargo runs `cargo-activeadmin activeadmin ...`.
     if args.first().is_some_and(|a| a == "activeadmin") {
         args.remove(0);
     }

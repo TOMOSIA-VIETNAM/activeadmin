@@ -1,4 +1,4 @@
-use activeadmin::{AssocAction, Field, Nested, Resource, Station};
+use activeadmin::{ActiveAdmin, AssocAction, Field, Nested, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -18,8 +18,8 @@ fn allows(pid: &str, action: AssocAction) -> bool {
     )
 }
 
-fn station() -> Station {
-    Station::new("Test")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -32,8 +32,8 @@ fn station() -> Station {
         .authorize(|_, _| async { true })
 }
 
-fn open() -> Station {
-    Station::new("Test")
+fn open() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -46,7 +46,9 @@ fn open() -> Station {
 
 async fn app() -> App {
     App {
-        router: station().mount(Router::new(), &context().await).unwrap(),
+        router: active_admin()
+            .mount(Router::new(), &context().await)
+            .unwrap(),
     }
 }
 
@@ -66,10 +68,13 @@ fn child(name: &str) -> Value {
 #[tokio::test]
 async fn authorize_association_must_follow_an_association() {
     let ctx = context().await;
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .resource(categories_resource().authorize_association(|_, _, _| async { true }))
         .authorize(|_, _| async { true });
-    let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
+    let error = active_admin
+        .mount(Router::new(), &ctx)
+        .unwrap_err()
+        .to_string();
     assert!(
         error.contains("authorize_association must follow a has_many or has_one"),
         "{error}"
@@ -243,7 +248,7 @@ async fn a_has_one_panel_uses_the_same_rule() {
         .field(Field::text("status").default("ready"))
         .field(Field::belongs_to("category_id", "categories", "name").unique());
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(parent)
             .resource(child)
