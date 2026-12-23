@@ -8,7 +8,7 @@ description: Add or edit a Station resource, field, custom action, or list filte
 Read the SeaORM model in `src/models/_entities/` and the app's existing
 `src/admin/mod.rs` before editing. Match the app's installed Station
 version. Use one `Resource::new::<Entity, ActiveModel>(key, label)` per admin
-page, with a unique key and an integer or UUID `id`. Multiple pages can use
+page, with a unique key and an integer, UUID or string `id`. Multiple pages can use
 the same entity.
 
 ## Declare and register

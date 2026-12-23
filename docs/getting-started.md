@@ -51,7 +51,7 @@ activeadmin = "0.1"
 
    The app needs Loco's `auth` and database features, and a `users` table with
    sign-in (Loco's SaaS starter has both).
-2. Describe a resource (any SeaORM entity with an integer or [UUID](#uuid-ids)
+2. Describe a resource (any SeaORM entity with an integer, [UUID](#uuid-ids) or [string](#string-ids)
    `id`; `mount` refuses any other kind):
 
 ```rust
@@ -317,3 +317,40 @@ configure. Two things to know:
 
 - Random ids don't say which record is newest, so lists go by `created_at` if
   the table has it.
+
+## String ids
+
+A table whose `id` is a string (`CHAR`, `VARCHAR` or `TEXT`), such as a SKU, a
+country code or an email address, works the same way. An id is read by the type
+of its column, so `007` and `7` are two records, and a string that looks like a
+UUID stays a string. It may be up to 254 bytes and hold any character but NUL,
+including `/`, `,`, spaces and non-ASCII letters.
+
+Declare the field to let people type the id of a new record:
+
+```rust
+.field(Field::text("id"))
+```
+
+It is required when the column is, checked to be unique, refuses control
+characters, and can't be changed afterwards. A duplicate asks for a new one. If
+your app makes the id instead, in a column default, `ActiveModelBehavior` or
+[`before_save`](records.md), leave the field out, or declare it
+`.optional()` to let people type one only when they like.
+
+Things to know:
+
+- A column that points at a string id, such as `product_id`, must be a string
+  column too, and so must `subject_id` in the
+  [history](records.md). `mount` refuses them otherwise. Make those columns at
+  least as long as the key.
+- [Obfuscated ids](permissions.md) leave string ids as they are: you chose them.
+- A record is only found by exactly its id. If your column ignores case, `a` is
+  not found as `A`. A key that tells the two apart needs the same comparison in
+  the columns that hold it elsewhere.
+- In a path, an id that reads like a page or an endpoint of the panel (`new`,
+  `tree`, `export` and so on), `.`, `..`, or one starting with `~` is written
+  with a `~` in front: `/admin/products/~new`. Ids in a query string that takes
+  several, such as `?ids=`, write a `,` inside one as `%2C` and a `%` as `%25`,
+  before the usual encoding. JSON bodies take ids as they are.
+- Records are ordered by `created_at` if the table has it, else by id.

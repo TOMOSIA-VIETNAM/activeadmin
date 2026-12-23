@@ -7,6 +7,7 @@ import RecordSelect from '../../fields/widgets/RecordSelect';
 import { t } from '../../lib/i18n';
 import RowMenu from './RowMenu';
 import { dropMove, isItem, keyStep, type Level, lines, type Move, stepMove, type TreeItem, type TreeNode, zoneAt, type Zone } from './tree';
+import { segment } from '../../lib/ids.ts';
 
 type Props = {
   resource: Resource;
@@ -82,7 +83,7 @@ export default function TreeView({ resource, scope, version, hidden, onMoved, on
   };
   const focus = (id: Id) => {
     setFocused(id);
-    table.current?.querySelector<HTMLElement>(`[data-node="${id}"]`)?.focus();
+    table.current?.querySelector<HTMLElement>(`[data-node="${CSS.escape(String(id))}"]`)?.focus();
   };
 
   const nameOf = (node: TreeNode) => titleOf(resource, node.id, node);
@@ -115,7 +116,7 @@ export default function TreeView({ resource, scope, version, hidden, onMoved, on
     if (event.target !== event.currentTarget) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      go(href(`${resource.name}/${item.node.id}`));
+      go(href(`${resource.name}/${segment(item.node.id)}`));
       return;
     }
     const step = keyStep(shown, item.node.id, event.key);
@@ -218,7 +219,7 @@ export default function TreeView({ resource, scope, version, hidden, onMoved, on
                       ) : (
                         <span className="size-7 shrink-0 pointer-coarse:size-10" />
                       )}
-                      <a href={href(`${resource.name}/${node.id}`)} tabIndex={tab} className="min-w-0 break-words font-medium text-brand-700 hover:underline">{name}</a>
+                      <a href={href(`${resource.name}/${segment(node.id)}`)} tabIndex={tab} className="min-w-0 break-words font-medium text-brand-700 hover:underline">{name}</a>
                     </div>
                   </td>
                   <td role="gridcell" className="py-1 pe-2">

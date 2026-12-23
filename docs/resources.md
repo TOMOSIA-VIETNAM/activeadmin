@@ -109,7 +109,7 @@ let directory = Resource::custom(
 ```
 
 Register either resource with `Station::resource`. Its schema describes the
-returned values. Each record needs a stable, unique integer or UUID `id`.
+returned values. Each record needs a stable, unique integer, UUID or string `id`.
 The panel exposes only the declared fields and applies resource and field
 permissions. Mount checks the schema and incompatible declarations. A
 provider can also check its configuration using `CustomRepo::check`.

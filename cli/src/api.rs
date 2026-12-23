@@ -48,6 +48,47 @@ pub(crate) fn run(future: impl Future<Output = Result<(), String>>) -> Result<()
         .block_on(future)
 }
 
+/// Path segments the panel keeps for itself, as `src/id.rs` lists them.
+const RESERVED: &[&str] = &[
+    "action",
+    "actions",
+    "bulk",
+    "bulk-delete",
+    "calendar",
+    "date_hierarchy",
+    "delete-impact",
+    "derive",
+    "export",
+    "facets",
+    "fields",
+    "import",
+    "new",
+    "options",
+    "reorder",
+    "single",
+    "steps",
+    "summary",
+    "tree",
+    "uploads",
+    "views",
+];
+
+/// A record id as one segment of a path: one that could be taken for something
+/// else starts with `~`.
+fn segment(id: &str) -> String {
+    if id == "." || id == ".." || id.starts_with('~') || RESERVED.contains(&id) {
+        format!("~{id}")
+    } else {
+        id.to_string()
+    }
+}
+
+/// Whether `id` would lead elsewhere through a proxy that decodes `%2F`.
+fn climbs(id: &str) -> bool {
+    let mut parts = id.split(['/', '\\']);
+    id.contains(['/', '\\']) && parts.any(|part| part == "." || part == "..")
+}
+
 #[derive(Default)]
 pub(crate) struct Target<'a> {
     record: Option<(&'a str, Option<&'a str>)>,
@@ -68,8 +109,10 @@ impl<'a> Target<'a> {
             {
                 return Err(messages.text("resource").into());
             }
-            if id.is_some_and(|id| id.parse::<i64>().is_err() && uuid::Uuid::parse_str(id).is_err())
-            {
+            // A number, a UUID or a string id, as the panel limits it.
+            if id.is_some_and(|id| {
+                id.is_empty() || id.len() > 254 || id.contains('\0') || climbs(id)
+            }) {
                 return Err(messages.text("id").into());
             }
         }
@@ -91,7 +134,8 @@ impl<'a> Target<'a> {
                 Some((name, id)) => {
                     path.push("resources").push(name);
                     if let Some(id) = id {
-                        path.push(id);
+                        // `push` percent-encodes it.
+                        path.push(&segment(id));
                     }
                 }
             }
@@ -197,6 +241,37 @@ impl Api {
             return Err(error);
         }
         body.map_err(|_| self.messages.text("response_json").into())
+    }
+}
+
+#[cfg(test)]
+mod record_addresses {
+    use super::{climbs, Target, Url};
+
+    #[test]
+    fn an_id_stays_one_segment() {
+        let base = Url::parse("http://localhost/admin/api/v1").unwrap();
+        for (id, segment) in [
+            ("42", "42"),
+            ("a/b", "a%2Fb"),
+            ("100%", "100%25"),
+            ("new", "~new"),
+            ("..", "~.."),
+            ("~x", "~~x"),
+        ] {
+            assert!(!climbs(id), "{id}");
+            let target = Target {
+                record: Some(("products", Some(id))),
+                ..Target::default()
+            };
+            assert_eq!(
+                target.url(&base).path(),
+                format!("/admin/api/v1/resources/products/{segment}")
+            );
+        }
+        for id in ["../openapi.json", "a/../b", "a/..", "./a", "..\\a"] {
+            assert!(climbs(id), "{id}");
+        }
     }
 }
 

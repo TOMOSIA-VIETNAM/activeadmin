@@ -149,8 +149,8 @@ impl Resource {
                 return Err(format!("no column `{column}`"));
             }
         }
-        if self.repo.integer_range("id").is_none() && !self.repo.is_uuid("id") {
-            return Err("`id` must be an integer or a UUID".to_string());
+        if self.repo.id_kind("id").is_none() {
+            return Err("`id` must be an integer, a UUID or a string".to_string());
         }
         if let Some(field) = self
             .fields

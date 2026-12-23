@@ -6,6 +6,7 @@ import { type Id, request, shortId } from '../api/api';
 import { t } from '../lib/i18n';
 import { go, href } from './route';
 import KeyHint from '../components/KeyHint';
+import { segment } from '../lib/ids.ts';
 
 type Group = {
   resource: string;
@@ -70,7 +71,7 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
 
   // Every line that leads somewhere, in the order they're shown.
   const links = (found?.groups ?? []).flatMap((g) => [
-    ...g.results.map((r) => href(`${r.resource ?? g.resource}/${r.id}`)),
+    ...g.results.map((r) => href(`${r.resource ?? g.resource}/${segment(r.id)}`)),
     ...(g.more ? [href(`${g.resource}?${new URLSearchParams({ q: found!.for })}`)] : []),
   ]);
 

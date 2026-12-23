@@ -6,6 +6,7 @@ import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
 import { relatedRecordPath, withTrail } from '../record/relatedTrail';
 import Pager from './Pager';
+import { segment } from '../../lib/ids.ts';
 
 type Props = {
   id: string;
@@ -90,7 +91,7 @@ function Children({ url, child, foreignKey, trail, onError }: {
                 <tr key={row.id}>
                   <td className="px-3 py-2">
                     <a className="font-medium text-brand-700 hover:underline"
-                      href={row._record_resource ? withTrail(href(`${row._record_resource}/${row.id}`), trail) : relatedRecordPath(child, row.id, trail)}>
+                      href={row._record_resource ? withTrail(href(`${row._record_resource}/${segment(row.id)}`), trail) : relatedRecordPath(child, row.id, trail)}>
                       {titleOf(child, row.id, row)}
                     </a>
                   </td>
@@ -124,7 +125,7 @@ export default function ExpandedRow({ id, row, resource, resources, trail, onErr
         if (!child) return [];
         return <Children key={`${name}/${key}`} child={child} foreignKey={key}
           url={`${url}/has_many/${name}/${key}`}
-          trail={[...trail, `${resource.name}/${row.id}/${key}`]} onError={onError} />;
+          trail={[...trail, `${resource.name}/${segment(row.id)}/${key}`]} onError={onError} />;
       })}
     </div>
   );

@@ -45,7 +45,7 @@ what was typed, as `input`.
 
 `ids` is a list of [`Id`](getting-started.md#uuid-ids), which goes straight into a query:
 `Column::Id.is_in(ids)`. Where you need the plain value, use `id.as_i64()` or
-`id.as_uuid()`.
+`id.as_uuid()`, or `id.as_str()` for [string ids](getting-started.md#string-ids).
 
 The returned text is shown to the user, as success for `Ok` and as an error for
 `Err`. Running an action needs the `Update` permission; change that with

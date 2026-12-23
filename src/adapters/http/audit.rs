@@ -89,7 +89,7 @@ pub(super) async fn visible_records<'r>(
             .await?;
         let mut present = HashSet::new();
         for row in rows {
-            let Some(id) = Id::from_json(&row["id"]) else {
+            let Some(id) = resource.row_id(&row) else {
                 continue;
             };
             present.insert(id);
@@ -109,6 +109,12 @@ pub(super) async fn visible_records<'r>(
         }
     }
     Ok(found)
+}
+
+/// The record an event is about, read as its table's ids are.
+fn subject(tables: &HashMap<String, Vec<Readable>>, event: &Value) -> Option<Id> {
+    let readable = tables.get(event["subject_table"].as_str()?)?.first()?;
+    readable.resource.id_kind().read(&event["subject_id"])
 }
 
 fn filled(value: Option<String>) -> Option<String> {
@@ -171,10 +177,9 @@ pub(super) async fn show(
         let events = history::page(&**repo, db, &asked, BATCH).await?;
         let mut subjects: HashMap<&str, Vec<Id>> = HashMap::new();
         for event in &events {
-            if let (Some(table), Some(id)) = (
-                event["subject_table"].as_str(),
-                Id::from_json(&event["subject_id"]),
-            ) {
+            if let (Some(table), Some(id)) =
+                (event["subject_table"].as_str(), subject(&tables, event))
+            {
                 subjects.entry(table).or_default().push(id);
             }
         }
@@ -189,10 +194,9 @@ pub(super) async fn show(
         for event in &events {
             let event_id = event["id"].as_i64().unwrap_or_default();
             asked.before = Some(event_id);
-            let (Some(table), Some(id)) = (
-                event["subject_table"].as_str(),
-                Id::from_json(&event["subject_id"]),
-            ) else {
+            let (Some(table), Some(id)) =
+                (event["subject_table"].as_str(), subject(&tables, event))
+            else {
                 continue;
             };
             let Some((seen, live)) = found.get(&(table.to_string(), id)) else {
@@ -222,7 +226,7 @@ pub(super) async fn show(
                 "at": event["created_at"],
                 "changes": changes,
                 "resource": resource.name,
-                "record": shown_record(resource, id),
+                "record": resource.shown(id),
                 "exists": live,
                 "revertible": *live
                     && seen.may_edit
@@ -249,12 +253,4 @@ pub(super) async fn show(
         "next": next,
         "resources": offered,
     })))
-}
-
-fn shown_record(resource: &Resource, id: Id) -> Value {
-    if resource.ids.is_some() {
-        resource.address(id).into()
-    } else {
-        id.into()
-    }
 }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use serde_json::{Map, Value};
 
 use crate::{
+    id::{listed, IdKind},
     resource::relations,
     resource::{Kind, Resource},
     Id,
@@ -113,20 +114,20 @@ impl Resource {
         }
     }
 
-    /// The id as a JSON value: a sqid when ids are hidden.
-    pub(crate) fn shown_id(&self, id: Id) -> Value {
-        match self.ids {
-            Some(_) => self.address(id).into(),
-            None => id.into(),
+    /// An id as JSON writes it to the client: a sqid, else the id itself.
+    pub(crate) fn shown(&self, id: Id) -> Value {
+        match (self.ids.as_ref(), id) {
+            (Some(_), Id::Int(_)) => self.address(id).into(),
+            _ => id.into(),
         }
     }
 
-    /// An id as the database stores it: a number or a UUID, never a sqid.
+    /// An id as the database stores it, never a sqid.
     pub(crate) fn stored_id(&self, text: &str) -> Option<Id> {
-        text.parse().ok().filter(|id| self.takes(*id))
+        self.id_kind().parse(text)
     }
 
-    /// Turn ids the client sent into the numbers and UUIDs the database uses.
+    /// Turn ids the client sent into the numbers the database uses.
     /// A bad id is left as it was, so the usual checks refuse it.
     pub(crate) fn reveal_input(&self, resources: &[Resource], input: &mut Map<String, Value>) {
         if self.ids.is_none() {
@@ -210,11 +211,23 @@ impl Resource {
         let Some(map) = row.as_object_mut() else {
             return;
         };
-        if !self.repo.is_uuid("id") {
+        if self.id_kind() == IdKind::Int {
             if let Some(id) = map.get_mut("id") {
                 conceal_number(coder, id);
             }
         }
+        // Ids of other records come as numbers, unless they're strings or
+        // UUIDs, which stay as they are even when they're all digits.
+        let worded: Vec<String> = map
+            .iter()
+            .filter(|(_, value)| match value {
+                Value::String(_) => true,
+                Value::Array(items) => items.iter().any(Value::is_string),
+                Value::Object(value) => value.get("id").is_some_and(Value::is_string),
+                _ => false,
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
         for field in &self.fields {
             let Some(value) = map.get_mut(&field.key) else {
                 continue;
@@ -236,13 +249,17 @@ impl Resource {
                 _ => {}
             }
         }
-        relabel(map.get_mut("_labels"), coder);
-        relabel(map.get_mut("_association_resources"), coder);
+        relabel(map.get_mut("_labels"), coder, &worded);
+        relabel(map.get_mut("_association_resources"), coder, &worded);
     }
 }
 
 fn reveal_one(resource: &Resource, value: &mut Value) {
-    if resource.ids.is_some() && !resource.repo.is_uuid("id") {
+    // A string id is sent as it's stored.
+    if resource.id_kind() == IdKind::Text {
+        return;
+    }
+    if resource.ids.is_some() && resource.id_kind() == IdKind::Int {
         match value {
             Value::String(text) => {
                 if let Some(id) = resource.id(text) {
@@ -270,16 +287,7 @@ fn json_bad_id() -> Value {
 }
 
 fn conceal_number(coder: &Sqids, value: &mut Value) {
-    let Some(id) = value.as_i64().or_else(|| {
-        value
-            .as_str()
-            .and_then(|text| text.parse().ok())
-            .filter(|_| {
-                value
-                    .as_str()
-                    .is_some_and(|text| text.chars().all(|c| c.is_ascii_digit()))
-            })
-    }) else {
+    let Some(id) = value.as_i64() else {
         return;
     };
     if let Some(text) = coder.encode(id) {
@@ -287,11 +295,11 @@ fn conceal_number(coder: &Sqids, value: &mut Value) {
     }
 }
 
-fn relabel(labels: Option<&mut Value>, coder: &Sqids) {
+fn relabel(labels: Option<&mut Value>, coder: &Sqids, worded: &[String]) {
     let Some(Value::Object(labels)) = labels else {
         return;
     };
-    for names in labels.values_mut() {
+    for (_, names) in labels.iter_mut().filter(|(key, _)| !worded.contains(key)) {
         let Some(names) = names.as_object_mut() else {
             continue;
         };
@@ -343,20 +351,25 @@ pub(crate) fn reveal_filters(
         if !keys.iter().any(|field| field == key) {
             continue;
         }
-        let decoded: Vec<String> = text
-            .split(',')
-            .map(|one| resource_target_id(resource, key, one).unwrap_or_else(|| format!("#{one}")))
+        // A string or a UUID is already what the column holds.
+        if resource.repo.id_kind(
+            resource
+                .fields
+                .iter()
+                .find(|f| f.key == key)
+                .map_or(key, |f| f.column_name()),
+        ) != Some(IdKind::Int)
+        {
+            continue;
+        }
+        let decoded: Vec<String> = listed(text)
+            .map(|one| resource_target_id(resource, &one).unwrap_or_else(|| format!("#{one}")))
             .collect();
         *text = decoded.join(",");
     }
 }
 
-fn resource_target_id(resource: &Resource, key: &str, text: &str) -> Option<String> {
-    let field = resource.fields.iter().find(|field| field.key == key)?;
-    // The filter runs on this resource's column. A UUID column is already text.
-    if resource.repo.is_uuid(field.column_name()) {
-        return Some(text.to_string());
-    }
+fn resource_target_id(resource: &Resource, text: &str) -> Option<String> {
     resource
         .ids
         .as_ref()

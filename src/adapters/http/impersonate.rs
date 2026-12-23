@@ -1,5 +1,6 @@
 //! Starting and ending a sign-in as someone else.
 
+use crate::id::Segment;
 use axum::{extract::Path, Json};
 use serde_json::{json, Value};
 
@@ -65,7 +66,7 @@ async fn note(
 pub(super) async fn start(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Value>, Error> {
     if admin.impersonator.is_some() {
         return Err(Error::Forbidden);

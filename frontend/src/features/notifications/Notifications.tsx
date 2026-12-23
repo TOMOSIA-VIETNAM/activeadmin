@@ -3,6 +3,7 @@ import { request } from '../../api/api';
 import { MenuIcon } from '../../components/Icon';
 import { locale, t } from '../../lib/i18n';
 import { apiPath, pagePath } from '../../lib/panelPath';
+import { segment } from '../../lib/ids.ts';
 
 type Level = 'info' | 'success' | 'warning' | 'error';
 type Notice = {
@@ -161,7 +162,7 @@ function Inbox({ onClose, onRead }: { onClose: () => void; onRead: () => void })
               <div className="flex flex-wrap items-center gap-3">
                 {item.record && (
                   <a className="text-sm font-medium text-brand-800 hover:underline"
-                    href={pagePath(`${encodeURIComponent(item.record.resource)}/${encodeURIComponent(item.record.id)}`)}
+                    href={pagePath(`${encodeURIComponent(item.record.resource)}/${segment(item.record.id)}`)}
                     onClick={onClose}>
                     {t('notifications.open_record')}
                   </a>

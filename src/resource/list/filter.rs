@@ -6,7 +6,7 @@
 //! input in the interface (`frontend/src/features/list/Filters.tsx`, and the
 //! operators in `frontend/src/features/list/dynamic.ts`).
 
-use crate::Id;
+use crate::id::listed;
 use std::collections::HashMap;
 
 use sea_orm::Value;
@@ -91,9 +91,8 @@ fn how(kind: Kind) -> Option<How> {
                 .ok()
                 .map(|yes| field.boolean_filter(yes))
         })),
-        Kind::BelongsTo => Some(How::Equals(|_, text| {
-            text.parse::<Id>().ok().map(Into::into)
-        })),
+        // Read by `Resource::linked`, which knows what the column holds.
+        Kind::BelongsTo => Some(How::Equals(|_, _| None)),
         Kind::Number | Kind::Money | Kind::Date | Kind::Time | Kind::Datetime => Some(How::Range),
         Kind::Text
         | Kind::Textarea
@@ -386,10 +385,8 @@ impl Resource {
         let filter = match (how(field.kind)?, op) {
             (How::Contains, "contains") => Some(repo::Filter::Contains(text.to_string())),
             (How::Tag, "is") => Some(repo::Filter::Contains(json!(text).to_string())),
-            (How::Equals(_), "is")
-                if field.kind == Kind::BelongsTo && !self.ids_fit(&field.key, text, false) =>
-            {
-                None
+            (How::Equals(_), "is") if field.kind == Kind::BelongsTo => {
+                self.linked(&field.key, text).map(repo::Filter::Equals)
             }
             (How::Equals(parse), "is") => parse(field, text).map(repo::Filter::Equals),
             (How::Range, "from" | "to") => {
@@ -415,11 +412,14 @@ impl Resource {
     fn column_filter(&self, field: &Field, end: Option<&str>, text: &str) -> Option<repo::Filter> {
         match (how(field.kind)?, end) {
             // Each id has to be of the kind the column holds.
-            (How::Equals(_), None)
-                if field.kind == Kind::BelongsTo
-                    && !self.ids_fit(&field.key, text, field.filter_many) =>
-            {
-                None
+            (How::Equals(_), None) if field.kind == Kind::BelongsTo && field.filter_many => {
+                listed(text)
+                    .map(|one| self.linked(&field.key, &one))
+                    .collect::<Option<_>>()
+                    .map(repo::Filter::In)
+            }
+            (How::Equals(_), None) if field.kind == Kind::BelongsTo => {
+                self.linked(&field.key, text).map(repo::Filter::Equals)
             }
             (How::Equals(parse), None) if field.filter_many => text
                 .split(',')
@@ -579,18 +579,9 @@ impl Resource {
         None
     }
 
-    /// Whether `text` is an id of the kind the column holds, or with `many`,
-    /// ids separated by commas, each of them.
-    fn ids_fit(&self, column: &str, text: &str, many: bool) -> bool {
-        let fits = |one: &str| {
-            one.parse::<Id>()
-                .is_ok_and(|id| id.is_uuid() == self.repo.is_uuid(column))
-        };
-        if many {
-            text.split(',').all(fits)
-        } else {
-            fits(text)
-        }
+    /// `text` as an id of the kind the column holds, to compare it with.
+    fn linked(&self, column: &str, text: &str) -> Option<sea_orm::Value> {
+        self.repo.id_kind(column)?.parse(text).map(Into::into)
     }
 
     /// Why the filters' settings make no sense, if they don't.

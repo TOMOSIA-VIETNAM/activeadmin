@@ -5,6 +5,7 @@ import { chosenLocale, t } from '../lib/i18n';
 import type { HotkeyConfig } from '../lib/hotkeys';
 import { tenantApi } from './tenant';
 import { hostSession, session } from './session';
+import { segment } from '../lib/ids.ts';
 
 export { session } from './session';
 
@@ -658,11 +659,12 @@ export function saveSent({ name, data }: NonNullable<ActionDone['download']>) {
 export const fileName = (path: string) => path.split('/').pop() ?? path;
 
 /** An id short enough to read: a UUID's first part says which record it is. */
-export const shortId = (id: Id) => (typeof id === 'string' && id.length === 36 ? id.slice(0, 8) : String(id));
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const shortId = (id: Id) => (typeof id === 'string' && UUID.test(id) ? id.slice(0, 8) : String(id));
 
 /** The record's title, else `Products #12`. */
 export const titleOf = (resource: Resource, id: Id, row?: Row) =>
   row?._title ? String(row._title) : `${resource.label} #${shortId(id)}`;
 
 export const endpoint = (resource: Resource, id?: Id) =>
-  apiPath(`resources/${resource.name}${id === undefined ? '' : `/${id}`}`);
+  apiPath(`resources/${resource.name}${id === undefined ? '' : `/${segment(id)}`}`);

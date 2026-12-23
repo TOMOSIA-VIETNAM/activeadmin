@@ -20,7 +20,7 @@ impl Reference {
     pub(crate) fn selection<'a>(&'a self, value: &Value) -> Option<(&'a Target, Id)> {
         let kind = value.get("type")?.as_str()?;
         let target = self.targets.iter().find(|target| target.resource == kind)?;
-        Some((target, Id::from_json(value.get("id")?)?))
+        Some((target, Id::guess(value.get("id")?)?))
     }
 
     pub(super) fn parse(&self, value: &Value) -> Option<Value> {
@@ -29,8 +29,12 @@ impl Reference {
     }
 
     pub(crate) fn value_at(&self, field: &Field, row: &Value) -> Value {
-        self.parse(&json!({"type": row[&self.type_column], "id": row[&field.key]}))
-            .unwrap_or(Value::Null)
+        // The id stays as the column holds it: nothing is guessed from it.
+        let stored = json!({"type": row[&self.type_column], "id": row[&field.key]});
+        match self.selection(&stored) {
+            Some(_) => stored,
+            None => Value::Null,
+        }
     }
 }
 
@@ -57,6 +61,15 @@ impl Field {
 }
 
 impl Resource {
+    /// A submitted reference, with its id as `field`'s column holds it.
+    pub(crate) fn typed_reference(&self, field: &Field, mut value: Value) -> Value {
+        let kind = self.repo.id_kind(&field.key);
+        if let Some(id) = kind.and_then(|kind| kind.read(&value["id"])) {
+            value["id"] = id.into();
+        }
+        value
+    }
+
     pub(crate) fn check_reference_fields(&self) -> Result<(), String> {
         let mut type_columns = HashSet::new();
         for field in &self.fields {
@@ -70,7 +83,7 @@ impl Resource {
                 || id == "id"
                 || !self.repo.is_text(other)
                 || self.repo.nullable(other) != self.repo.nullable(id)
-                || !(self.repo.is_uuid(id) || self.repo.integer_range(id).is_some())
+                || self.repo.id_kind(id).is_none()
                 || !field.stored()
                 || field.default.is_some()
                 || field.sortable
@@ -110,7 +123,7 @@ impl Resource {
                                 !other.singleton
                                     && !other.repo.custom()
                                     && other.repo.is_text(&target.display)
-                                    && self.repo.is_uuid(&field.key) == other.repo.is_uuid("id")
+                                    && self.repo.id_kind(&field.key) == other.repo.id_kind("id")
                                     && !other.fields.iter().any(|field| {
                                         field.key == target.display
                                             && matches!(field.kind, Kind::Password | Kind::Hidden)

@@ -43,8 +43,16 @@ impl Actor<'_> {
         {
             return Err(invalid());
         }
-        let from = movement.ids.iter().position(|id| *id == movement.from);
-        let to = movement.ids.iter().position(|id| *id == movement.to);
+        let ids: Vec<Id> = movement
+            .ids
+            .iter()
+            .map(|id| resource.cast(*id))
+            .collect::<Option<_>>()
+            .ok_or_else(invalid)?;
+        let moving = resource.cast(movement.from);
+        let onto = resource.cast(movement.to);
+        let from = ids.iter().position(|id| Some(*id) == moving);
+        let to = ids.iter().position(|id| Some(*id) == onto);
         let (Some(from), Some(to)) = (from, to) else {
             return Err(invalid());
         };
@@ -65,8 +73,8 @@ impl Actor<'_> {
             .await?;
         let verify_page = |rows: &[Value], start: usize| {
             let page = rows.iter().skip(start).take(movement.per_page as usize);
-            page.map(|row| Id::from_json(&row["id"]))
-                .eq(movement.ids.iter().copied().map(Some))
+            page.map(|row| resource.row_id(row))
+                .eq(ids.iter().copied().map(Some))
         };
         if !verify_page(&rows, before_page) {
             return Err(Failure::Stale);
@@ -110,7 +118,7 @@ impl Actor<'_> {
             if old == &slot {
                 continue;
             }
-            let id = Id::from_json(&row["id"]).ok_or(Failure::Stale)?;
+            let id = resource.row_id(row).ok_or(Failure::Stale)?;
             updates.push((id, old.clone(), slot));
         }
         // Overlapping requests lock rows in the same order.

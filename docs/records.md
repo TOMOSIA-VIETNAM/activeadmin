@@ -178,7 +178,7 @@ Deleting a record keeps its events in the table; the [audit log](#audit-log)
 shows them. What your own code changes is recorded only if it
 [says so](#changes-made-by-your-own-code).
 
-Records with UUID ids need `subject_id` to be a string column. The command makes
+Records with UUID or string ids need `subject_id` to be a string column. The command makes
 it one; a table made by an earlier version has a number there, so change its
 type first.
 
@@ -332,7 +332,7 @@ the following non-null columns.
 | --- | --- |
 | `tenant_key` | Text. The tenant key, or an empty string for a panel without tenants. |
 | `resource` | Text. The resource name as registered with Station. |
-| `record_id` | Text. The canonical integer or UUID ID of the record. |
+| `record_id` | Text. The record's ID: a canonical integer or UUID, or the string key. |
 | `user_pid` | Text. The signed-in author's PID. |
 | `body` | Text. The comment, up to 4,000 characters. |
 | `created_at` | Timestamp with time zone. |

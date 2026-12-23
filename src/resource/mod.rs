@@ -45,6 +45,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 
 use crate::{
+    id::IdKind,
     repo::{ArrayRepo, Repo, SeaRepo, SourceRepo},
     Id,
 };
@@ -59,7 +60,7 @@ pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     area, array, key_value, picture, repeater, rich_text, safe_name, validate_input,
-    validate_labelled, FieldOrder, Tally, Through, Write, MAX_BYTES,
+    validate_labelled, FieldOrder, Tally, Through, Unique, Write, MAX_BYTES,
 };
 pub use field::{
     Align, Block, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind,
@@ -674,9 +675,42 @@ impl Resource {
         self
     }
 
+    /// A string id the user types is theirs to choose once: it's unique, and
+    /// can't be changed afterwards.
+    pub(crate) fn settle_typed_id(&mut self) {
+        if self.repo.id_kind("id") != Some(IdKind::Text) {
+            return;
+        }
+        for field in &mut self.fields {
+            if field.key == "id" && field.writable() {
+                field.lock_on_edit = true;
+                field
+                    .constraints
+                    .unique
+                    .get_or_insert(Unique { within: None });
+            }
+        }
+    }
+
+    /// What kind of id this table's records have.
+    pub(crate) fn id_kind(&self) -> IdKind {
+        // `mount` refuses a table whose `id` can't be one.
+        self.repo.id_kind("id").unwrap_or(IdKind::Int)
+    }
+
     /// Whether `id` is the kind this table's ids are.
     pub(crate) fn takes(&self, id: Id) -> bool {
-        id.is_uuid() == self.repo.is_uuid("id")
+        self.id_kind().cast(id) == Some(id)
+    }
+
+    /// `id`, whoever made it, as this table holds it.
+    pub(crate) fn cast(&self, id: Id) -> Option<Id> {
+        self.id_kind().cast(id)
+    }
+
+    /// The `id` of one of this resource's rows.
+    pub(crate) fn row_id(&self, row: &serde_json::Value) -> Option<Id> {
+        self.repo.read_id("id", row)
     }
 
     /// An id of this resource, as written in an address.
@@ -685,11 +719,10 @@ impl Resource {
     /// accepted, so a guessed `/products/1` is not found. Internal callers
     /// that already hold an [`Id`] write it back with [`Resource::address`].
     pub(crate) fn id(&self, text: &str) -> Option<Id> {
-        if self.repo.is_uuid("id") {
-            return self.stored_id(text);
-        }
         if let Some(coder) = &self.ids {
-            return coder.decode(text).map(Id::Int);
+            if self.id_kind() == IdKind::Int {
+                return coder.decode(text).map(Id::Int);
+            }
         }
         self.stored_id(text)
     }

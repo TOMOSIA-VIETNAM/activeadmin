@@ -166,7 +166,18 @@ impl Resource {
                     if strays {
                         return Err("errors.invalid".into());
                     }
-                    Ok(self.as_column_takes(field, field.storage_value(value)))
+                    let value = self.as_column_takes(field, field.storage_value(value));
+                    let linked = field.kind == Kind::BelongsTo && !value.is_null();
+                    if field.kind == Kind::BelongsToAny {
+                        return Ok(self.typed_reference(field, value));
+                    }
+                    match self.repo.id_kind(&field.key).filter(|_| linked) {
+                        Some(kind) => kind
+                            .read(&value)
+                            .map(Value::from)
+                            .ok_or_else(|| "errors.invalid".into()),
+                        None => Ok(value),
+                    }
                 });
             match accepted {
                 Ok(value) => {
@@ -363,7 +374,7 @@ impl Field {
         };
         let mut ids = Vec::new();
         for item in items {
-            let id = Id::from_json(item).ok_or("errors.invalid")?;
+            let id = Id::guess(item).ok_or("errors.invalid")?;
             if !ids.contains(&id) {
                 ids.push(id);
             }
@@ -561,7 +572,7 @@ impl Field {
                 }),
                 _ => None,
             },
-            Kind::BelongsTo => Id::from_json(value).map(Value::from),
+            Kind::BelongsTo => Id::guess(value).map(Value::from),
             Kind::Boolean => self.boolean_value(value).map(Value::from),
             // What suits this record is asked for afterwards, by `unoffered`.
             Kind::Select | Kind::Status => self

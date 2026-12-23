@@ -3,11 +3,22 @@ use std::{cmp::Ordering, collections::HashSet};
 use serde_json::Value;
 
 use super::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};
-use crate::Id;
+use crate::{id::IdKind, Id};
 
 pub(crate) struct ArrayRepo {
     pub(crate) columns: Vec<SourceColumn>,
     pub(crate) records: Vec<Value>,
+}
+
+impl ArrayRepo {
+    fn kind(&self) -> Option<IdKind> {
+        let column = self.columns.iter().find(|field| field.name == "id")?;
+        IdKind::of(&column.kind)
+    }
+
+    fn row_id(&self, row: &Value) -> Option<Id> {
+        self.kind()?.read(&row["id"])
+    }
 }
 
 impl CustomRepo for ArrayRepo {
@@ -16,14 +27,9 @@ impl CustomRepo for ArrayRepo {
     }
 
     fn check(&self) -> Result<(), String> {
-        let uuid = self
-            .columns
-            .iter()
-            .any(|field| field.name == "id" && field.kind == sea_orm::ColumnType::Uuid);
         let mut seen = HashSet::new();
         for row in &self.records {
-            let id = Id::from_json(&row["id"]).filter(|id| id.is_uuid() == uuid);
-            if !id.is_some_and(|id| seen.insert(id)) {
+            if !self.row_id(row).is_some_and(|id| seen.insert(id)) {
                 return Err("array source needs distinct records with a valid ID".into());
             }
         }
@@ -38,7 +44,7 @@ impl CustomRepo for ArrayRepo {
         Ok(self
             .records
             .iter()
-            .find(|row| Id::from_json(&row["id"]) == Some(id))
+            .find(|row| self.row_id(row) == Some(id))
             .cloned())
     }
 }
@@ -73,11 +79,7 @@ impl SourceQuery {
             self.sort
                 .iter()
                 .map(|(key, descending)| {
-                    let ordering = if key == "id" {
-                        Id::from_json(&left[key]).cmp(&Id::from_json(&right[key]))
-                    } else {
-                        ordered(&left[key], &right[key])
-                    };
+                    let ordering = ordered(&left[key], &right[key]);
                     if *descending {
                         ordering.reverse()
                     } else {

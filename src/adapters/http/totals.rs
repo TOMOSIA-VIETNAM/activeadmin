@@ -68,10 +68,7 @@ pub(super) async fn add(
     resource: &Resource,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
-    let ids: Vec<Id> = rows
-        .iter()
-        .filter_map(|r| Id::from_json(&r["id"]))
-        .collect();
+    let ids: Vec<Id> = rows.iter().filter_map(|r| resource.row_id(r)).collect();
     if ids.is_empty() {
         return Ok(());
     }
@@ -90,7 +87,7 @@ pub(super) async fn add(
             .into_iter()
             .collect();
         for row in rows.iter_mut() {
-            let figure = Id::from_json(&row["id"]).and_then(|id| found.get(&id));
+            let figure = resource.row_id(row).and_then(|id| found.get(&id));
             row[&field.key] = figure.cloned().unwrap_or_else(|| 0.into());
         }
     }

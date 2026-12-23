@@ -1,5 +1,6 @@
 //! Creating, changing and deleting records, and the helpers a form asks for.
 
+use crate::id::{listed, Segment};
 use std::collections::HashMap;
 
 use axum::{
@@ -85,7 +86,7 @@ pub(in crate::adapters::http) async fn check_step(
 pub(in crate::adapters::http) async fn replace(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Update).await?;
@@ -99,7 +100,7 @@ pub(in crate::adapters::http) async fn replace(
 pub(in crate::adapters::http) async fn modify(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Update).await?;
@@ -136,7 +137,7 @@ pub(in crate::adapters::http) async fn saved(
 pub(in crate::adapters::http) async fn remove(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<StatusCode, Error> {
     let forever = params.get("forever").is_some_and(|f| f == "1");
@@ -148,7 +149,7 @@ pub(in crate::adapters::http) async fn remove(
 pub(in crate::adapters::http) async fn restore(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<StatusCode, Error> {
     admin.actor(&state).restore(&name, &id).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -376,8 +377,8 @@ pub(in crate::adapters::http) async fn options(
         let reach = other.live(&admin.rows(&state, other).await);
         let wanted = match asked.ids {
             Some(ids) => Wanted::These(
-                ids.split(',')
-                    .filter_map(|id| other.id(id))
+                listed(&ids)
+                    .filter_map(|id| other.id(&id))
                     .take(relations::MAX_NAMED)
                     .collect(),
             ),
@@ -457,8 +458,8 @@ pub(in crate::adapters::http) async fn options(
     }
     let wanted = match asked.ids {
         Some(ids) => Wanted::These(
-            ids.split(',')
-                .filter_map(|id| other.id(id))
+            listed(&ids)
+                .filter_map(|id| other.id(&id))
                 .take(relations::MAX_NAMED)
                 .collect(),
         ),

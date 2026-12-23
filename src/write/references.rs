@@ -44,19 +44,19 @@ impl Actor<'_> {
                 continue;
             };
             for target in &reference.targets {
+                let Some(other) = self.reference_target(target).await else {
+                    continue;
+                };
                 let matching = |row: &Value| {
                     reference
                         .selection(&reference.value_at(field, row))
                         .filter(|(selected, _)| selected.resource == target.resource)
-                        .map(|(_, id)| id)
+                        .and_then(|(_, id)| other.cast(id))
                 };
                 let ids: HashSet<_> = rows.iter().filter_map(matching).collect();
                 if ids.is_empty() {
                     continue;
                 }
-                let Some(other) = self.reference_target(target).await else {
-                    continue;
-                };
                 let reach = other.live(&self.rows(other).await);
                 let found = other
                     .repo
@@ -65,7 +65,7 @@ impl Actor<'_> {
                 let labels: HashMap<_, _> = found
                     .into_iter()
                     .filter_map(|row| {
-                        let id = Id::from_json(&row["id"])?;
+                        let id = other.row_id(&row)?;
                         Some((id, row[&target.display].clone()))
                     })
                     .collect();
@@ -94,20 +94,20 @@ impl Actor<'_> {
             };
             let mut visible = HashMap::new();
             for target in &reference.targets {
+                let Some(other) = self.reference_target(target).await else {
+                    continue;
+                };
                 let ids: HashSet<_> = entries
                     .iter()
                     .filter_map(|entry| entry["changes"][&field.key].as_array())
                     .flatten()
                     .filter_map(|value| reference.selection(value))
                     .filter(|(selected, _)| selected.resource == target.resource)
-                    .map(|(_, id)| id)
+                    .filter_map(|(_, id)| other.cast(id))
                     .collect();
                 if ids.is_empty() {
                     continue;
                 }
-                let Some(other) = self.reference_target(target).await else {
-                    continue;
-                };
                 let reach = self.rows(other).await;
                 let rows = other
                     .repo
@@ -115,11 +115,9 @@ impl Actor<'_> {
                     .await?;
                 let labels: HashMap<_, _> = rows
                     .into_iter()
-                    .filter_map(|row| {
-                        Some((Id::from_json(&row["id"])?, row[&target.display].clone()))
-                    })
+                    .filter_map(|row| Some((other.row_id(&row)?, row[&target.display].clone())))
                     .collect();
-                visible.insert(target.resource.as_str(), labels);
+                visible.insert(target.resource.as_str(), (other.id_kind(), labels));
             }
             for entry in &mut *entries {
                 if let Some(sides) = entry["changes"][&field.key].as_array_mut() {
@@ -127,7 +125,8 @@ impl Actor<'_> {
                         *side = reference
                             .selection(side)
                             .and_then(|(target, id)| {
-                                visible.get(target.resource.as_str())?.get(&id)
+                                let (kind, labels) = visible.get(target.resource.as_str())?;
+                                labels.get(&kind.cast(id)?)
                             })
                             .cloned()
                             .unwrap_or(Value::Null);
@@ -163,10 +162,13 @@ impl Actor<'_> {
             let Some(other) = relations::find(&self.station.resources, &target.resource) else {
                 continue;
             };
-            let mut chosen: Vec<(String, Id)> = list
+            let kind = other.id_kind();
+            // What can't be an id there is kept, to be refused below.
+            let mut chosen: Vec<(String, Option<Id>)> = list
                 .placed_under(value, rest)
                 .into_iter()
-                .filter_map(|(path, value)| Some((path, Id::from_json(value)?)))
+                .filter(|(_, value)| !value.is_null() && *value != "")
+                .map(|(path, value)| (path, kind.read(value)))
                 .collect();
             if chosen.is_empty() {
                 continue;
@@ -181,19 +183,14 @@ impl Actor<'_> {
                 let held: HashSet<Id> = list
                     .values_under(&before[column], rest)
                     .into_iter()
-                    .filter_map(Id::from_json)
+                    .filter_map(|value| kind.read(value))
                     .collect();
-                chosen.retain(|(_, id)| !held.contains(id));
+                chosen.retain(|(_, id)| !id.is_some_and(|id| held.contains(&id)));
             }
             if let Some(condition) = condition {
                 offered = offered.and(condition);
             }
-            // A number can't be looked up among UUIDs, nor the other way round.
-            let wanted: HashSet<Id> = chosen
-                .iter()
-                .map(|(_, id)| *id)
-                .filter(|id| other.takes(*id))
-                .collect();
+            let wanted: HashSet<Id> = chosen.iter().filter_map(|(_, id)| *id).collect();
             let mut found = HashSet::new();
             for batch in wanted.into_iter().collect::<Vec<_>>().chunks(BATCH) {
                 let rows = other
@@ -205,10 +202,13 @@ impl Actor<'_> {
                         &offered,
                     )
                     .await?;
-                found.extend(rows.iter().filter_map(|row| Id::from_json(&row["id"])));
+                found.extend(rows.iter().filter_map(|row| other.row_id(row)));
             }
             let label = self.messages.address_label(resource, &address, field);
-            for (path, _) in chosen.into_iter().filter(|(_, id)| !found.contains(id)) {
+            for (path, _) in chosen
+                .into_iter()
+                .filter(|(_, id)| !id.is_some_and(|id| found.contains(&id)))
+            {
                 let message = self
                     .messages
                     .t("errors.missing_reference", &[("field", &label)]);
@@ -238,14 +238,19 @@ impl Actor<'_> {
             }
             let mut valid = false;
             if let Some((target, id)) = reference.selection(value) {
-                let fits = match id {
-                    Id::Int(id) => resource
-                        .repo
-                        .integer_range(&field.key)
-                        .is_some_and(|(min, max)| (min..=max).contains(&i128::from(id))),
-                    Id::Uuid(_) => resource.repo.is_uuid(&field.key),
-                };
-                if fits {
+                let id = resource
+                    .repo
+                    .id_kind(&field.key)
+                    .and_then(|kind| kind.cast(id))
+                    .filter(|id| {
+                        id.as_i64().is_none_or(|id| {
+                            resource
+                                .repo
+                                .integer_range(&field.key)
+                                .is_some_and(|(min, max)| (min..=max).contains(&i128::from(id)))
+                        })
+                    });
+                if let Some(id) = id {
                     if let Some(other) = self.reference_target(target).await {
                         let reach = self.rows(other).await;
                         let reach = other.listed(other.live(&reach));

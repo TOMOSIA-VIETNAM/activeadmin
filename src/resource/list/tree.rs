@@ -136,7 +136,7 @@ impl Resource {
             let rows = self.repo.rows(db, &query, 0, MAX_DESCENDANTS).await?;
             level = rows
                 .iter()
-                .filter_map(|row| Id::from_json(&row["id"]))
+                .filter_map(|row| self.row_id(row))
                 .filter(|id| under.insert(*id))
                 .collect();
         }
@@ -150,14 +150,16 @@ impl Resource {
 /// among them starts at the top; records that only lead to each other are left
 /// at the end.
 pub(crate) fn preorder(rows: &[Value], parent: &str) -> Vec<(usize, usize)> {
-    let ids: HashMap<Id, usize> = rows
+    // Ids of one table are written one way, so their JSON tells them apart.
+    let ids: HashMap<String, usize> = rows
         .iter()
         .enumerate()
-        .filter_map(|(at, row)| Some((Id::from_json(&row["id"])?, at)))
+        .filter(|(_, row)| row["id"] != Value::Null)
+        .map(|(at, row)| (row["id"].to_string(), at))
         .collect();
     let mut below: HashMap<Option<usize>, Vec<usize>> = HashMap::new();
     for (at, row) in rows.iter().enumerate() {
-        let above = Id::from_json(&row[parent]).and_then(|id| ids.get(&id).copied());
+        let above = ids.get(&row[parent].to_string()).copied();
         below.entry(above).or_default().push(at);
     }
     let mut order = Vec::with_capacity(rows.len());

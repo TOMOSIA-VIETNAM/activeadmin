@@ -7,6 +7,7 @@ import { t } from '../../lib/i18n';
 import FieldGrid from './FieldGrid';
 import { rowClass } from './layout';
 import { withTrail } from './relatedTrail';
+import { segment } from '../../lib/ids.ts';
 
 type Result = { record: Row | null; can_create: boolean };
 
@@ -33,7 +34,7 @@ function HasOnePanel({ resource, child, foreignKey, id, trail }: {
 
   const label = { resource: child.label };
   const childPath = href(child.name);
-  const childTrail = [...trail, `${resource.name}/${id}/${foreignKey}`];
+  const childTrail = [...trail, `${resource.name}/${segment(id!)}/${foreignKey}`];
   const row = result?.record;
   const fields = row ? child.fields.filter((field) =>
     field.on_show && !field.focal_of && field.key !== foreignKey && !row._hidden?.includes(field.key) && !row._blank?.includes(field.key),
@@ -45,9 +46,9 @@ function HasOnePanel({ resource, child, foreignKey, id, trail }: {
         <h2 className="font-semibold">{child.label}</h2>
         {row ? (
           <div className="flex gap-2">
-            <a className="btn" href={withTrail(`${childPath}/${row.id}`, childTrail)}>{t('has_one.view', label)}</a>
+            <a className="btn" href={withTrail(`${childPath}/${segment(row.id)}`, childTrail)}>{t('has_one.view', label)}</a>
             {(row._can ?? child.can).update && (
-              <a className="btn" href={withTrail(`${childPath}/${row.id}/edit`, childTrail)}>{t('has_one.edit', label)}</a>
+              <a className="btn" href={withTrail(`${childPath}/${segment(row.id)}/edit`, childTrail)}>{t('has_one.edit', label)}</a>
             )}
           </div>
         ) : result?.can_create && (

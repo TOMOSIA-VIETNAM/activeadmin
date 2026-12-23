@@ -79,7 +79,11 @@ async fn rows_of(
         ],
         20,
     );
-    repo.rows(db, &query, 0, 20).await
+    let mut locks = repo.rows(db, &query, 0, 20).await?;
+    // Whatever the column's collation, only this very record's.
+    let asked = record.to_string();
+    locks.retain(|lock| lock["record_id"] == asked);
+    Ok(locks)
 }
 
 /// The `pid` of whoever holds the record, if anyone does.
@@ -123,7 +127,7 @@ pub(crate) async fn take(
     values.insert("owner_pid".into(), pid.into());
     values.insert("expires_at".into(), until.to_rfc3339().into());
     // One row per record: reuse any there is, mine, taken over or lapsed.
-    match rows.first().and_then(|lock| Id::from_json(&lock["id"])) {
+    match rows.first().and_then(|lock| repo.read_id("id", lock)) {
         Some(id) => {
             if !matches!(
                 repo.update(db, id, values, &Rows::All, &[]).await?,
@@ -158,7 +162,7 @@ pub(crate) async fn release(
         // Not deleted: it's reused by whoever takes the record next.
         let mut values = Map::new();
         values.insert("expires_at".into(), ChronoUtc::now().to_rfc3339().into());
-        if let Some(id) = Id::from_json(&lock["id"]) {
+        if let Some(id) = repo.read_id("id", &lock) {
             repo.update(db, id, values, &Rows::All, &[]).await?;
         }
     }

@@ -28,6 +28,11 @@ name = "uuid"
 path = "tests/uuid.rs"
 required-features = ["loco"]
 
+[[test]]
+name = "string_ids"
+path = "tests/string_ids.rs"
+required-features = ["loco"]
+
 [features]
 default = ["loco"]
 # Loco integration: `Station::mount` for a Loco app, and its sign-in, storage

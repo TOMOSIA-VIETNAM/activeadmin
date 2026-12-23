@@ -14,6 +14,7 @@ import { href } from '../../app/route';
 import { locale, rtl, t } from '../../lib/i18n';
 import './list-calendar.css';
 import ListSkeleton from './ListSkeleton';
+import { segment } from '../../lib/ids.ts';
 
 type Event = {
   resource?: string;
@@ -73,7 +74,7 @@ export default function ListCalendar({ resource, filters, version, hidden, onErr
   const events: EventInput[] = (current?.result?.events ?? []).filter(({ id }) => !hidden.has(id))
     .map(({ id, title, start, end, all_day, tone, resource: target }) => ({
       id, title, start, end: end ?? undefined, allDay: all_day,
-      url: href(`${target ?? resource.name}/${encodeURIComponent(id)}`),
+      url: href(`${target ?? resource.name}/${segment(id)}`),
       color: tone ? colors[tone] : undefined,
     }));
 

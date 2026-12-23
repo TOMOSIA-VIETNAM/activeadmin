@@ -1,5 +1,6 @@
 //! Uploading to the app's storage and downloading from it.
 
+use crate::id::Segment;
 use std::{fmt::Write as _, path::Path as StoragePath};
 
 use axum::{
@@ -202,7 +203,7 @@ pub(super) struct Wanted {
 pub(super) async fn download(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, field)): Path<(String, String, String)>,
+    Path((name, id, field)): Path<(String, Segment, String)>,
     Query(Wanted { path, thumb }): Query<Wanted>,
 ) -> Result<impl IntoResponse, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;

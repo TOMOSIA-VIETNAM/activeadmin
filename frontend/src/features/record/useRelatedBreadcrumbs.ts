@@ -3,6 +3,7 @@ import { endpoint, request, titleOf, type BreadcrumbLink, type Id, type Resource
 import { listPage } from '../list/listUrl';
 import { readParent, withTrail } from './relatedTrail';
 import { href } from '../../app/route';
+import { segment } from '../../lib/ids.ts';
 
 const empty = { links: [] as BreadcrumbLink[], trail: [] as string[], parent: undefined as string | undefined };
 
@@ -39,7 +40,7 @@ export function useRelatedBreadcrumbs(resource: string, id: Id | undefined, quer
       const verified: string[] = [];
       let parent: string | undefined;
       for (const { resource, row, reference } of found) {
-        parent = withTrail(href(`${resource.name}/${row.id}`), verified);
+        parent = withTrail(href(`${resource.name}/${segment(row.id)}`), verified);
         links.push({ label: resource.label, href: listPage(resource.name) }, { label: titleOf(resource, row.id, row), href: parent });
         verified.push(reference);
       }

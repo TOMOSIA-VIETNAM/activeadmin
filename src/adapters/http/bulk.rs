@@ -59,7 +59,7 @@ pub(super) async fn edit(
             Ok(_) => saved += 1,
             Err(failure) => {
                 let reason = Error::from(failure).reason(&admin.lang);
-                failed.push(json!({ "id": shown_id(resource, id), "message": reason }));
+                failed.push(json!({ "id": resource.shown(id), "message": reason }));
             }
         }
     }
@@ -113,19 +113,11 @@ pub(super) async fn delete(
             Ok(()) => deleted += 1,
             Err(failure) => {
                 let reason = Error::from(failure).reason(&admin.lang);
-                failed.push(json!({ "id": shown_id(resource, id), "message": reason }));
+                failed.push(json!({ "id": resource.shown(id), "message": reason }));
             }
         }
     }
     Ok(Json(json!({ "deleted": deleted, "failed": failed })))
-}
-
-fn shown_id(resource: &Resource, id: Id) -> Value {
-    if resource.ids.is_some() {
-        resource.address(id).into()
-    } else {
-        id.into()
-    }
 }
 
 fn opened<T: serde::de::DeserializeOwned>(
@@ -139,10 +131,15 @@ fn opened<T: serde::de::DeserializeOwned>(
 }
 
 /// The records asked for, each once.
-fn selection(resource: &Resource, mut ids: Vec<Id>) -> Result<Vec<Id>, Error> {
+fn selection(resource: &Resource, ids: Vec<Id>) -> Result<Vec<Id>, Error> {
+    let mut ids: Vec<Id> = ids
+        .into_iter()
+        .map(|id| resource.cast(id))
+        .collect::<Option<_>>()
+        .ok_or(Error::BadSelection)?;
     ids.sort_unstable();
     ids.dedup();
-    if ids.is_empty() || ids.len() > MAX_RECORDS || !ids.iter().all(|id| resource.takes(*id)) {
+    if ids.is_empty() || ids.len() > MAX_RECORDS {
         return Err(Error::BadSelection);
     }
     Ok(ids)

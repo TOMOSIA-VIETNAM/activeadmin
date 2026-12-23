@@ -7,6 +7,7 @@ import Skeleton from '../../components/Skeleton';
 import { moment } from '../../fields';
 import { t } from '../../lib/i18n';
 import { ChangeLines, type Entry, Undo, useNames } from './History';
+import { segment } from '../../lib/ids.ts';
 
 type Logged = Entry & { user_pid: string; resource: string; record: Id; exists: boolean };
 type Page = { entries: Logged[]; next: Id | null; resources: { name: string; label: string }[] };
@@ -47,7 +48,7 @@ function Line({ entry, resource, onPerson, onUndone, onError }: {
           )}{' '}
           {t(`history.${entry.action}`, { action: entry.label ?? '' })}{' · '}
           {entry.exists ? (
-            <a className="text-brand-700 hover:underline" href={href(`${entry.resource}/${entry.record}`)}>{record}</a>
+            <a className="text-brand-700 hover:underline" href={href(`${entry.resource}/${segment(entry.record)}`)}>{record}</a>
           ) : (
             <span className="text-slate-500">{record} ({t('audit.gone')})</span>
           )}

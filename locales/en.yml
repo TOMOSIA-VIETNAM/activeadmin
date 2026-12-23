@@ -20,7 +20,7 @@ cli_scaffold:
   users_left: "left out `users`, the sign-in table: add it with `cargo activeadmin resource users` if admins should manage it"
   all_none: "No models found in %{dir}/."
   unreadable: "left out %{table}: %{error}"
-  no_id: "left out `%{table}`: it needs an integer or UUID `id` column"
+  no_id: "left out `%{table}`: it needs an integer, UUID or string `id` column"
   skipped: "skipped %{file}: it exists (use --force to replace it)"
   join: "`%{table}` only joins `%{a}` and `%{b}`: both got a many_to_many field and it has no resource of its own"
   join_skipped: "`%{table}`: no many_to_many to `%{target}`, which has no name, title or email column to show"
@@ -905,6 +905,7 @@ errors:
   database: Database error
   storage: Couldn't reach file storage
   locked: "%{field} can't be changed on this record"
+  unusable_id: "%{field} is too long or has characters that can't be used"
   through_moved: "%{field} can't be changed along with %{link}: save one, then the other"
   through_unavailable: "%{field} can't be changed: there is no %{link} to change it on"
   file_upload_not_allowed: "You can't add files to %{field}"
@@ -1239,7 +1240,7 @@ record_cli:
     Set STATION_URL and STATION_API_TOKEN before sending requests.
     Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
   resource: "Use a resource name made of ASCII letters, digits, hyphens, or underscores."
-  id: "Enter an integer or UUID record ID."
+  id: "Enter a record ID of 1 to 254 bytes, without `./` or `../`."
   pagination: "Use positive integers for --page and --per-page."
   url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
   token: "Set STATION_API_TOKEN to a valid bearer token."

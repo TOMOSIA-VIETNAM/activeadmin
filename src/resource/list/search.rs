@@ -200,7 +200,8 @@ impl Resource {
                 let mut seen = HashSet::new();
                 let ids: Arc<[Id]> = found
                     .into_iter()
-                    .filter(|id| self.takes(*id) && seen.insert(*id))
+                    .filter_map(|id| self.cast(id))
+                    .filter(|id| seen.insert(*id))
                     .take(MAX_FOUND)
                     .collect();
                 if let Ok(mut known) = searched.lock() {

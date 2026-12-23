@@ -1,6 +1,7 @@
 //! Running a resource's custom actions.
 
 use crate::adapters::http::request_context::RequestState;
+use crate::id::listed;
 use crate::Id;
 use std::collections::HashMap;
 
@@ -101,6 +102,17 @@ pub(super) async fn run(
     } else if action.follow_up {
         return Err(Error::ActionStep);
     }
+    // As this table and the owner's hold them, however they were sent.
+    ids = ids
+        .into_iter()
+        .map(|id| resource.cast(id))
+        .collect::<Option<_>>()
+        .ok_or(Error::BadSelection)?;
+    if let Some(parent) = &mut parent {
+        if let Some(owner) = relations::find(&state.station.resources, &parent.resource) {
+            parent.id = owner.cast(parent.id).ok_or(Error::NotFound)?;
+        }
+    }
     check_parent(&admin, &state, resource, action, parent.as_ref()).await?;
     if let Some(text) = action.confirm_text.as_deref() {
         if confirmation != text {
@@ -138,9 +150,9 @@ pub(super) async fn run(
         })
         .cloned()
         .collect::<Vec<_>>();
-    let input =
+    let mut input =
         validate_input(resource, &fields, &input, &admin.lang.messages).map_err(Error::Invalid)?;
-    validate_targets(&admin, &state, resource, &fields, &input).await?;
+    validate_targets(&admin, &state, resource, &fields, &mut input).await?;
     if action.background {
         return queue(
             state.clone(),
@@ -382,14 +394,32 @@ async fn validate_targets(
     state: &StationState,
     owner: &Resource,
     fields: &[Field],
-    input: &Map<String, Value>,
+    input: &mut Map<String, Value>,
 ) -> Result<(), Error> {
     for field in fields {
-        let (Some(target), Some(id)) =
-            (&field.target, input.get(&field.key).and_then(Id::from_json))
-        else {
+        let (Some(target), Some(value)) = (&field.target, input.get_mut(&field.key)) else {
             continue;
         };
+        let Some(declared) = relations::find(&state.station.resources, &target.resource) else {
+            continue;
+        };
+        // The action gets ids as the target's table holds them.
+        let kind = declared.id_kind();
+        if let Value::Array(items) = value {
+            for item in items {
+                if let Some(id) = kind.read(item) {
+                    *item = id.into();
+                }
+            }
+            continue;
+        }
+        if value.is_null() {
+            continue;
+        }
+        let read = kind.read(value);
+        if let Some(id) = read {
+            *value = id.into();
+        }
         let invalid = || input_error(admin, &field.key, "errors.action_choice");
         let other = visible_target(admin, state, target)
             .await
@@ -398,7 +428,10 @@ async fn validate_targets(
                 other => other,
             })?;
         let rows = target_rows(admin, state, owner, field, &other).await;
-        if !other.takes(id) || other.repo.find(&state.ctx.db, id, &rows).await?.is_none() {
+        let Some(id) = read else {
+            return Err(invalid());
+        };
+        if other.repo.find(&state.ctx.db, id, &rows).await?.is_none() {
             return Err(invalid());
         }
     }
@@ -460,8 +493,8 @@ pub(super) async fn options(
     let reach = target_rows(&admin, &state, &resource, field, &other).await;
     let wanted = match asked.ids {
         Some(ids) => relations::Wanted::These(
-            ids.split(',')
-                .filter_map(|id| other.id(id))
+            listed(&ids)
+                .filter_map(|id| other.id(&id))
                 .take(relations::MAX_NAMED)
                 .collect(),
         ),
@@ -565,7 +598,7 @@ async fn refuse(
         || foreign.is_some_and(|(column, id)| {
             found
                 .iter()
-                .any(|row| Id::from_json(&row[column]) != Some(id))
+                .any(|row| resource.repo.read_id(column, row) != Some(id))
         })
     {
         return Err(Error::NotFound);
@@ -574,7 +607,7 @@ async fn refuse(
     for record in &found {
         let may = resource.allows_record(&state.ctx, &admin.pid, action.requires, record);
         if resource.trashed(record) || !action.applies_to(record) || !may.await {
-            refused.extend(Id::from_json(&record["id"]));
+            refused.extend(resource.row_id(record));
         }
     }
     ids.retain(|id| !refused.contains(id));

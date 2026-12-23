@@ -1,5 +1,6 @@
 //! Reading one record, and shaping a row for what the resource shows.
 
+use crate::id::Segment;
 use std::borrow::Cow;
 
 use axum::{
@@ -114,7 +115,7 @@ pub(in crate::adapters::http) async fn single(
 pub(in crate::adapters::http) async fn show(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Query(options): Query<ShowOptions>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
@@ -204,7 +205,7 @@ pub(super) async fn render(
 pub(in crate::adapters::http) async fn tab(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, index)): Path<(String, String, usize)>,
+    Path((name, id, index)): Path<(String, Segment, usize)>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
     let section = resource
@@ -269,7 +270,7 @@ async fn load_record_fields(
 pub(in crate::adapters::http) async fn preview(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
     let trigger = resource
@@ -303,7 +304,7 @@ pub(in crate::adapters::http) async fn preview(
 pub(in crate::adapters::http) async fn expansion(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
     if !resource.has_expanded_fields() {

@@ -56,6 +56,7 @@ import ListTimeline from './ListTimeline';
 import ColumnsMenu from './ColumnsMenu';
 import ViewsMenu from './ViewsMenu';
 import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } from './chosenColumns';
+import { segment } from '../../lib/ids.ts';
 
 const ListCalendar = lazy(() => import('./ListCalendar'));
 const ListMap = lazy(() => import('./ListMap'));
@@ -224,7 +225,8 @@ export default function List({ resource, resources, onError, related, headingInP
     rememberChosen(resource.name, next);
   };
   // The foreign key would repeat the same record on every row.
-  const indexColumns = resource.fields.filter((f) => f.on_index && f.kind !== 'heading' && f.key !== related?.key);
+  // The `id` field, declared so it can be typed, has the identifier column.
+  const indexColumns = resource.fields.filter((f) => f.on_index && f.kind !== 'heading' && f.key !== 'id' && f.key !== related?.key);
   const scopedColumns = resource.scopes.find((tab) => tab.key === scope)?.columns;
   // A view with columns of its own is the app's choice; otherwise the user's.
   const mayChoose = !related && !scopedColumns && choosable(indexColumns, resource);
@@ -650,7 +652,7 @@ export default function List({ resource, resources, onError, related, headingInP
       label: t('related_panel.detach'),
       text: t('related_panel.confirm_detach', { id: row.id }),
       onYes: () => {
-        request(`${linkable.url}/members/${encodeURIComponent(row.id)}`, 'DELETE')
+        request(`${linkable.url}/members/${segment(row.id)}`, 'DELETE')
           .then(() => forget(row, t('related_panel.detached')))
           .catch(onError);
       },

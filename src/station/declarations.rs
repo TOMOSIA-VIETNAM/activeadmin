@@ -12,6 +12,7 @@ use crate::resource::repeater::every_field;
 use super::{Station, RESERVED};
 use crate::history;
 use crate::icon;
+use crate::id::IdKind;
 use crate::menu::{Face, Item, MenuEntry, Section};
 use crate::resource::{relations, Kind, Resource};
 
@@ -105,6 +106,7 @@ impl Station {
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
         self.check_realtime()?;
+        self.check_string_keys()?;
         self.check_webhooks()?;
         if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
             return Err(Error::Message(
@@ -825,7 +827,36 @@ impl Station {
         Self::check_table(&crate::webhooks::TABLE, &**deliveries)
     }
 
-    /// The recent-actions card needs history, and a UUID id needs room in it.
+    /// A column that points at a string id has to be able to hold it.
+    fn check_string_keys(&self) -> Result<()> {
+        for resource in &self.resources {
+            for field in &resource.fields {
+                if field.kind != Kind::BelongsTo || field.through.is_some() {
+                    continue;
+                }
+                let Some(target) = field
+                    .target
+                    .as_ref()
+                    .and_then(|target| relations::find(&self.resources, &target.resource))
+                else {
+                    continue;
+                };
+                let held = resource.repo.id_kind(field.column_name());
+                if target.id_kind() == IdKind::Text && held.is_some_and(|held| held != IdKind::Text)
+                {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: field `{}` must be a string column to hold the \
+                         ids of `{}`",
+                        resource.name, field.key, target.name
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The recent-actions card needs history, and a UUID or string id needs room
+    /// in it.
     fn check_history(&self) -> Result<()> {
         if self.history.is_none() {
             for (set, what) in [
@@ -852,11 +883,11 @@ impl Station {
             return Ok(());
         };
         Self::check_table(&history::TABLE, &**history)?;
-        let uuid = self.resources.iter().find(|r| r.repo.is_uuid("id"));
-        if let Some(resource) = uuid.filter(|_| !history.is_text("subject_id")) {
+        let worded = self.resources.iter().find(|r| r.id_kind() != IdKind::Int);
+        if let Some(resource) = worded.filter(|_| !history.is_text("subject_id")) {
             return Err(Error::Message(format!(
-                "admin history: `subject_id` must be a string column to hold the UUIDs of \
-                 `{}`",
+                "admin history: `subject_id` must be a string column to hold the UUIDs or \
+                 string ids of `{}`",
                 resource.name
             )));
         }
@@ -1092,12 +1123,9 @@ impl Station {
                         let (owner_key, other_key) = link.0.keys();
                         [(owner_key, resource), (other_key, target)]
                             .into_iter()
-                            .all(|(key, parent)| {
-                                if parent.repo.is_uuid("id") {
-                                    pivot.repo.is_uuid(key)
-                                } else {
-                                    pivot.repo.integer_range(key).is_some()
-                                }
+                            .all(|(key, parent)| match parent.id_kind() {
+                                IdKind::Int => pivot.repo.integer_range(key).is_some(),
+                                kind => pivot.repo.id_kind(key) == Some(kind),
                             })
                     });
                 if !compatible {

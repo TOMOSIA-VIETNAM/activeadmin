@@ -316,7 +316,7 @@ Station::new("App").obfuscate_ids(Sqids::default())
 
 - Every panel URL and JSON id of an integer record is the encoded form, including foreign keys, filters, history and search.
 - A bare number, or any other bad id, is not found.
-- UUID ids stay as they are.
+- UUID and string ids stay as they are.
 - `authorize`, `rows` and history still decide what a person may see. An encoded id of a record outside `rows` is not found.
 - `mount` refuses an alphabet that is too short, repeats a character, or uses anything besides letters, digits, `-` and `_`.
 

@@ -1,5 +1,6 @@
 //! Taking, keeping and letting go of the lock on a record being edited.
 
+use crate::id::Segment;
 use std::collections::HashMap;
 
 use axum::{
@@ -55,7 +56,7 @@ async fn lockable(
 pub(super) async fn take(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Query(Taking { take }): Query<Taking>,
 ) -> Result<Response, Error> {
     let (resource, time, id) = lockable(&admin, &state, &name, &id).await?;
@@ -101,7 +102,7 @@ pub(super) async fn take(
 pub(super) async fn release(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<StatusCode, Error> {
     let (resource, _, id) = lockable(&admin, &state, &name, &id).await?;
     let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
@@ -144,5 +145,5 @@ fn row_id(resource: &Resource, row: &Value) -> Option<Id> {
     row["id"]
         .as_str()
         .and_then(|text| resource.id(text))
-        .or_else(|| Id::from_json(&row["id"]))
+        .or_else(|| resource.row_id(row))
 }

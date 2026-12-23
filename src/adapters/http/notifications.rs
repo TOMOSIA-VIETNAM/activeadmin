@@ -16,7 +16,11 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, StationState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{notifications, repo::Written, Action, Id, Notifications};
+use crate::{
+    notifications,
+    repo::{Repo, Written},
+    Action, Id, Notifications,
+};
 
 const PAGE_SIZE: usize = 20;
 const BATCH: u64 = 64;
@@ -43,10 +47,11 @@ pub(super) async fn list(
     let skip = page.saturating_sub(1).saturating_mul(PAGE_SIZE as u64);
     let rows = visible_page(&admin, &state, false, skip, PAGE_SIZE + 1).await?;
     let more = rows.len() > PAGE_SIZE;
+    let repo = inbox(&state)?.repo.as_ref();
     let items: Vec<_> = rows
         .into_iter()
         .take(PAGE_SIZE)
-        .map(|row| present(&state, row))
+        .map(|row| present(&state, repo, row))
         .collect();
     Ok(Json(json!({ "notifications": items, "more": more })))
 }
@@ -67,7 +72,10 @@ pub(super) async fn mark_read(
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
     let repo = &inbox(&state)?.repo;
-    let id: Id = id.parse().map_err(|_| Error::NotFound)?;
+    let id = repo
+        .id_kind("id")
+        .and_then(|kind| kind.parse(&id))
+        .ok_or(Error::NotFound)?;
     let reach = notifications::active(&admin.pid, false);
     let row = repo
         .find(&state.ctx.db, id, &reach)
@@ -124,11 +132,10 @@ async fn visible_page(
     }
 }
 
-fn target(row: &Value) -> Option<(&str, Id)> {
-    Some((
-        row["resource"].as_str()?,
-        row["record_id"].as_str()?.parse().ok()?,
-    ))
+fn target<'a>(state: &StationState, row: &'a Value) -> Option<(&'a str, Id)> {
+    let name = row["resource"].as_str()?;
+    let resource = crate::resource::relations::find(&state.station.resources, name)?;
+    Some((name, resource.stored_id(row["record_id"].as_str()?)?))
 }
 
 async fn visible(
@@ -137,7 +144,7 @@ async fn visible(
     notices: &[Value],
 ) -> Result<Vec<Value>, Error> {
     let mut by_resource: HashMap<&str, HashSet<Id>> = HashMap::new();
-    for (resource, id) in notices.iter().filter_map(target) {
+    for (resource, id) in notices.iter().filter_map(|row| target(state, row)) {
         by_resource.entry(resource).or_default().insert(id);
     }
     let mut allowed = HashSet::new();
@@ -158,34 +165,28 @@ async fn visible(
             .await?;
         allowed.extend(
             rows.iter()
-                .filter_map(|row| Some((key, Id::from_json(&row["id"])?))),
+                .filter_map(|row| Some((key, resource.row_id(row)?))),
         );
     }
     Ok(notices
         .iter()
         .filter(|row| {
             (row["resource"].is_null() && row["record_id"].is_null())
-                || target(row).is_some_and(|pair| allowed.contains(&pair))
+                || target(state, row).is_some_and(|pair| allowed.contains(&pair))
         })
         .cloned()
         .collect())
 }
 
-fn present(state: &StationState, row: Value) -> Value {
-    let record = target(&row).map(|(name, id)| {
-        let shown = crate::resource::relations::find(&state.station.resources, name)
-            .map(|resource| {
-                if resource.ids.is_some() {
-                    resource.address(id)
-                } else {
-                    id.to_string()
-                }
-            })
-            .unwrap_or_else(|| id.to_string());
-        json!({ "resource": name, "id": shown })
+fn present(state: &StationState, inbox: &dyn Repo, row: Value) -> Value {
+    let record = target(state, &row).and_then(|(name, id)| {
+        let resource = crate::resource::relations::find(&state.station.resources, name)?;
+        Some(json!({ "resource": name, "id": resource.address(id) }))
     });
     json!({
-        "id": Id::from_json(&row["id"]).map(|id| id.to_string()),
+        "id": inbox
+            .read_id("id", &row)
+            .map(|id| id.to_string()),
         "title": row["title"],
         "body": row["body"],
         "level": row["level"],

@@ -1,6 +1,6 @@
 //! How a resource's list starts out: its order and the size of its pages.
 
-use crate::resource::Resource;
+use crate::{id::IdKind, resource::Resource};
 
 /// How a list is split into pages. See [`Resource::pagination`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -156,8 +156,8 @@ impl Resource {
         if !self.sort.is_empty() {
             return self.sort.clone();
         }
-        // Newest first. Random UUIDs don't say which that is.
-        let dated = self.repo.is_uuid("id") && self.repo.nullable("created_at").is_some();
+        // Newest first. Random UUIDs and string ids don't say which that is.
+        let dated = self.id_kind() != IdKind::Int && self.repo.nullable("created_at").is_some();
         let column = if dated { "created_at" } else { "id" };
         vec![(column.to_string(), true)]
     }

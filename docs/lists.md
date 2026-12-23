@@ -265,7 +265,7 @@ products::resource().search_ids(move |_ctx, request| {
 
 `request` has the `text` typed (never empty), `user_pid`, `tenant` and `limit`;
 `_ctx` is the panel's context, with `ctx.db`. Return `Vec<activeadmin::Id>`:
-integer or UUID, to match the resource's `id`. The error only has to implement
+integer, UUID or string, to match the resource's `id`. The error only has to implement
 `Display`.
 
 What the engine says only ever **narrows** the list. [`rows`](permissions.md),

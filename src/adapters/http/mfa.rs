@@ -15,7 +15,7 @@ use crate::adapters::http::request_context::RequestState;
 use crate::{
     mfa,
     repo::{Filter, Query},
-    Id, Rows,
+    Rows,
 };
 
 /// What the app's JWT secret signs the proof with.
@@ -95,7 +95,7 @@ async fn save(
     mut values: Map<String, Value>,
 ) -> Result<(), Error> {
     let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
-    match existing.as_ref().and_then(|r| Id::from_json(&r["id"])) {
+    match existing.as_ref().and_then(|r| repo.read_id("id", r)) {
         Some(id) => {
             repo.update(&state.identity.db, id, values, &Rows::All, &[])
                 .await?;

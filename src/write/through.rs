@@ -122,7 +122,7 @@ impl Actor<'_> {
             };
             let mut ids: Vec<Id> = rows
                 .iter()
-                .filter_map(|row| Id::from_json(&row[&through.key]))
+                .filter_map(|row| resource.repo.read_id(&through.key, row))
                 .collect();
             ids.sort_unstable();
             ids.dedup();
@@ -138,10 +138,11 @@ impl Actor<'_> {
                 .pick(&self.ctx.db, Some(ids), limit, &among)
                 .await?
                 .into_iter()
-                .filter_map(|row| Some((Id::from_json(&row["id"])?, row[&through.column].clone())))
+                .filter_map(|row| Some((linked.row_id(&row)?, row[&through.column].clone())))
                 .collect();
             for row in rows.iter_mut() {
-                let value = Id::from_json(&row[&through.key]).and_then(|id| found.get(&id));
+                let key = resource.repo.read_id(&through.key, row);
+                let value = key.and_then(|id| found.get(&id));
                 row[&field.key] = value.cloned().unwrap_or(Value::Null);
             }
         }
@@ -319,9 +320,10 @@ impl Actor<'_> {
             let name = label(field);
             let words = [("field", name.as_str()), ("link", link.as_str())];
             // Which record it means would depend on the order things happen in.
+            let held = resource.repo.read_id(&through.key, before);
             let moves = input
                 .get(&through.key)
-                .is_some_and(|new| Id::from_json(new) != Id::from_json(&before[&through.key]));
+                .is_some_and(|new| resource.repo.id_as(&through.key, new) != held);
             if moves {
                 errors.insert(
                     field.key.clone(),
@@ -329,7 +331,7 @@ impl Actor<'_> {
                 );
                 continue;
             }
-            let Some(id) = Id::from_json(&before[&through.key]) else {
+            let Some(id) = held else {
                 errors.insert(
                     field.key.clone(),
                     self.messages.t("errors.through_unavailable", &words).into(),

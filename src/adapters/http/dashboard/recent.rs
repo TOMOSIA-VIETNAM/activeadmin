@@ -50,10 +50,9 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
         .await?;
         let mut subjects: HashMap<&str, Vec<Id>> = HashMap::new();
         for event in &events {
-            if let (Some(table), Some(id)) = (
-                event["subject_table"].as_str(),
-                Id::from_json(&event["subject_id"]),
-            ) {
+            if let (Some(table), Some(id)) =
+                (event["subject_table"].as_str(), subject(&resources, event))
+            {
                 subjects.entry(table).or_default().push(id);
             }
         }
@@ -78,7 +77,7 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
                     .pick(&state.ctx.db, Some(asked), 0, reach)
                     .await?
                 {
-                    if let Some(id) = Id::from_json(&row["id"]) {
+                    if let Some(id) = resource.row_id(&row) {
                         let title = resource.title.as_ref().and_then(|key| {
                             let title_field =
                                 resource.fields.iter().find(|field| &field.key == key);
@@ -105,7 +104,7 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
             let Some(table) = event["subject_table"].as_str() else {
                 continue;
             };
-            let Some(id) = Id::from_json(&event["subject_id"]) else {
+            let Some(id) = subject(&resources, event) else {
                 continue;
             };
             let Some((resource, title)) = links.get(&(table, id)) else {
@@ -117,7 +116,7 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
                 event["action"].as_str().unwrap_or_default(),
             );
             items.push(json!({
-                "key": event["id"], "record": shown_record(resource, id), "title": title, "resource": resource.name,
+                "key": event["id"], "record": resource.shown(id), "title": title, "resource": resource.name,
                 "resource_label": admin.lang.messages.resource_label(resource),
                 "action": action, "label": label, "at": event["created_at"],
             }));
@@ -133,10 +132,8 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
     Ok(items)
 }
 
-fn shown_record(resource: &Resource, id: Id) -> Value {
-    if resource.ids.is_some() {
-        resource.address(id).into()
-    } else {
-        id.into()
-    }
+/// The record an event is about, read as its table's ids are.
+fn subject(resources: &HashMap<String, Vec<(Resource, Rows)>>, event: &Value) -> Option<Id> {
+    let (resource, _) = resources.get(event["subject_table"].as_str()?)?.first()?;
+    resource.id_kind().read(&event["subject_id"])
 }

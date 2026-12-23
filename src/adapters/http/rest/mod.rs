@@ -2,6 +2,7 @@
 
 mod openapi;
 
+use crate::id::Segment;
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
@@ -185,7 +186,7 @@ async fn list(
 async fn show(
     client: Client,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
@@ -225,7 +226,7 @@ async fn create(
 async fn update(
     client: Client,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     input: Body,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Update).await?;
@@ -242,7 +243,7 @@ async fn update(
 async fn delete(
     client: Client,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<StatusCode, Error> {
     client.check_scope(&state, &name, Action::Delete)?;
     client

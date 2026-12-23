@@ -158,16 +158,16 @@ async fn not_null_columns_are_required_unless_optional() {
     assert_eq!(row["name"], "");
 }
 
-/// A table keyed by text.
-mod countries {
+/// A table keyed by a moment.
+mod readings {
     use sea_orm::entity::prelude::*;
     use serde::{Deserialize, Serialize};
 
     #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
-    #[sea_orm(table_name = "countries")]
+    #[sea_orm(table_name = "readings")]
     pub struct Model {
         #[sea_orm(primary_key, auto_increment = false)]
-        pub id: String,
+        pub id: DateTimeUtc,
         pub name: String,
     }
 
@@ -178,14 +178,17 @@ mod countries {
 }
 
 #[tokio::test]
-async fn an_id_that_is_text_is_refused_at_boot() {
+async fn an_id_of_another_type_is_refused_at_boot() {
     let ctx = crate::support::context().await;
     let error = activeadmin::Station::new("Test")
         .resource(activeadmin::Resource::new::<
-            countries::Entity,
-            countries::ActiveModel,
-        >("countries", "Countries"))
+            readings::Entity,
+            readings::ActiveModel,
+        >("readings", "Readings"))
         .mount(axum::Router::new(), &ctx)
         .expect_err("mounted");
-    assert!(error.to_string().contains("integer or a UUID"), "{error}");
+    assert!(
+        error.to_string().contains("integer, a UUID or a string"),
+        "{error}"
+    );
 }

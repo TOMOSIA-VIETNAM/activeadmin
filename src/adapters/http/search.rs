@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, StationState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::rich_text, Action, Id, Kind, Resource};
+use crate::{id::IdKind, resource::rich_text, Action, Kind, Resource};
 
 /// Most results shown for one resource; its own list has the rest.
 const SHOWN: u64 = 5;
@@ -69,9 +69,13 @@ async fn within(
     let more = rows.len() as u64 > SHOWN;
     rows.truncate(SHOWN as usize);
 
-    // A number may be an id: that record comes first.
-    let typed = resource.id(text.trim_start_matches('#'));
-    if let Some(id) = typed.filter(|id| resource.takes(*id)) {
+    // What was typed may be an id: that record comes first. `#` is part of a
+    // string id.
+    let typed = match resource.id_kind() {
+        IdKind::Text => text,
+        _ => text.trim_start_matches('#'),
+    };
+    if let Some(id) = resource.id(typed) {
         let live = resource.listed(resource.live(&reach));
         if let Some(row) = resource.repo.find(&state.ctx.db, id, &live).await? {
             rows.retain(|other| other["id"] != row["id"]);
@@ -86,9 +90,7 @@ async fn within(
         admin,
         state,
         resource,
-        rows.iter()
-            .filter_map(|row| Id::from_json(&row["id"]))
-            .collect(),
+        rows.iter().filter_map(|row| resource.row_id(row)).collect(),
     )
     .await?;
     let results: Vec<Value> = rows
@@ -96,7 +98,7 @@ async fn within(
         .map(|row| {
             let mut hit = json!({ "id": row["id"], "title": name_of(resource, row) });
             resource.conceal_row(&mut hit);
-            if let Some(route) = Id::from_json(&row["id"]).and_then(|id| routes.get(&id)) {
+            if let Some(route) = resource.row_id(row).and_then(|id| routes.get(&id)) {
                 hit["resource"] = (*route).into();
             }
             hit

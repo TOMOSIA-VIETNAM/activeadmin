@@ -523,13 +523,20 @@ async fn table_rows(
             if rows
                 .iter()
                 .filter_map(|row| row.record)
-                .any(|id| resource.is_none_or(|resource| !resource.takes(id)))
+                .any(|id| resource.is_none_or(|resource| resource.cast(id).is_none()))
             {
                 return Err("a table row needs an ID matching its linked resource".into());
             }
             Ok(rows)
         })
         .await?;
+    // Read as the linked table holds them: the app made them, and a cache
+    // hands them back without their kind.
+    if let Some(resource) = resource {
+        for row in &mut rows {
+            row.record = row.record.and_then(|id| resource.cast(id));
+        }
+    }
     let ids: Vec<_> = rows.iter().filter_map(|row| row.record).collect();
     if ids.is_empty() {
         return Ok(rows);
@@ -543,7 +550,7 @@ async fn table_rows(
         .map_err(|error| error.to_string())?;
     let readable: HashSet<_> = records
         .iter()
-        .filter_map(|row| Id::from_json(&row["id"]))
+        .filter_map(|row| resource.row_id(row))
         .collect();
     rows.retain(|row| row.record.is_none_or(|id| readable.contains(&id)));
     Ok(rows)
@@ -580,12 +587,11 @@ async fn list_rows(
                     .rows(&state.ctx.db, &query, 0, list.limit)
                     .await
                     .map_err(|error| error.to_string())?;
-                Ok(rows
-                    .iter()
-                    .filter_map(|row| Id::from_json(&row["id"]))
-                    .collect())
+                Ok(rows.iter().filter_map(|row| resource.row_id(row)).collect())
             })
             .await?;
+        // A cache hands them back without their kind.
+        let ids: Vec<Id> = ids.into_iter().filter_map(|id| resource.cast(id)).collect();
         let reach = resource.live(&query.rows);
         let current = resource
             .repo
@@ -594,7 +600,7 @@ async fn list_rows(
             .map_err(|error| error.to_string())?;
         let mut current: HashMap<_, _> = current
             .into_iter()
-            .filter_map(|row| Some((Id::from_json(&row["id"])?, row)))
+            .filter_map(|row| Some((resource.row_id(&row)?, row)))
             .collect();
         ids.into_iter()
             .filter_map(|id| current.remove(&id))

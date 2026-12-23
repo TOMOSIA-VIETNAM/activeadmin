@@ -1,5 +1,6 @@
 //! Comparing the versions of a record, and going back to one.
 
+use crate::id::Segment;
 use axum::{
     extract::{Path, Query},
     Json,
@@ -45,7 +46,7 @@ fn table(state: &StationState) -> Result<&dyn crate::repo::Repo, Error> {
 pub(super) async fn list(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let (resource, most, id) = kept(&admin, &state, &name, &id, Action::Read).await?;
     let rows = versions::of(
@@ -91,7 +92,7 @@ fn seen(resource: &Resource, snapshot: &Map<String, Value>) -> Map<String, Value
 pub(super) async fn compare(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Query(Comparing { from, to }): Query<Comparing>,
 ) -> Result<Json<Value>, Error> {
     let (resource, _, id) = kept(&admin, &state, &name, &id, Action::Read).await?;
@@ -141,7 +142,7 @@ pub(super) async fn compare(
 pub(super) async fn restore(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, version)): Path<(String, String, i64)>,
+    Path((name, id, version)): Path<(String, Segment, i64)>,
 ) -> Result<Json<Value>, Error> {
     let (resource, _, id) = kept(&admin, &state, &name, &id, Action::Update).await?;
     let old = versions::find(table(&state)?, &state.ctx.db, &resource.name, id, version)

@@ -28,7 +28,7 @@ use serde_json::{json, Map, Value};
 
 use crate::resource::repeater::{every_field, split_address};
 use crate::resource::{preorder, Field, Kind, Resource, Rows, Target};
-use crate::{i18n::Messages, Id};
+use crate::{i18n::Messages, id::IdKind, Id};
 
 #[derive(Clone, Serialize)]
 pub(crate) struct NestedIn {
@@ -187,7 +187,7 @@ pub(crate) async fn load_links_for(
     rows: &mut [Value],
     include_tables: bool,
 ) -> Result<(), DbErr> {
-    let ids: Vec<Id> = rows.iter().filter_map(id_of).collect();
+    let ids: Vec<Id> = rows.iter().filter_map(|row| owner.row_id(row)).collect();
     if ids.is_empty() {
         return Ok(());
     }
@@ -205,7 +205,8 @@ pub(crate) async fn load_links_for(
             by_owner.entry(owner).or_default().push(target);
         }
         for row in rows.iter_mut() {
-            let others = id_of(row)
+            let others = owner
+                .row_id(row)
                 .and_then(|id| by_owner.get(&id))
                 .map_or(&[][..], Vec::as_slice);
             row[&field.key] = json!(others);
@@ -214,17 +215,12 @@ pub(crate) async fn load_links_for(
     Ok(())
 }
 
-/// A row's own id.
-fn id_of(row: &Value) -> Option<Id> {
-    Id::from_json(&row["id"])
-}
-
 /// The ids a row holds in `field`: one for a foreign key, several for a
 /// many-to-many.
-fn ids_in(value: &Value) -> Vec<Id> {
+fn ids_in(kind: IdKind, value: &Value) -> Vec<Id> {
     match value {
-        Value::Array(items) => items.iter().filter_map(Id::from_json).collect(),
-        other => Id::from_json(other).into_iter().collect(),
+        Value::Array(items) => items.iter().filter_map(|item| kind.read(item)).collect(),
+        other => kind.read(other).into_iter().collect(),
     }
 }
 
@@ -246,6 +242,9 @@ pub(crate) async fn add_labels(
             continue;
         };
         let name = target.resource.as_str();
+        let Some(kind) = find(resources, name).map(Resource::id_kind) else {
+            continue;
+        };
         if field.kind != Kind::RecordLink
             && (!hidden.contains(name)
                 || (field.link.is_some() && !matches!(reachable(targets, name), Rows::All)))
@@ -253,7 +252,7 @@ pub(crate) async fn add_labels(
             requested
                 .entry(name)
                 .or_default()
-                .extend(rows.iter().flat_map(|row| ids_in(&row[&field.key])));
+                .extend(rows.iter().flat_map(|row| ids_in(kind, &row[&field.key])));
         }
     }
     let mut loaded = HashMap::new();
@@ -276,7 +275,11 @@ pub(crate) async fn add_labels(
         let Some(other) = find(resources, &target.resource) else {
             continue;
         };
-        if !rows.iter().any(|row| !ids_in(&row[&field.key]).is_empty()) {
+        let kind = other.id_kind();
+        if !rows
+            .iter()
+            .any(|row| !ids_in(kind, &row[&field.key]).is_empty())
+        {
             continue;
         }
         if let Some(mut ids) = requested.remove(target.resource.as_str()) {
@@ -292,7 +295,7 @@ pub(crate) async fn add_labels(
                 found.extend(
                     picked
                         .into_iter()
-                        .filter_map(|row| Some((id_of(&row)?, row))),
+                        .filter_map(|row| Some((other.row_id(&row)?, row))),
                 );
             }
             loaded.insert(target.resource.as_str(), found);
@@ -303,7 +306,7 @@ pub(crate) async fn add_labels(
         if field.link.is_some() && !unlimited {
             for row in rows.iter_mut() {
                 if let Some(links) = row[&field.key].as_array_mut() {
-                    links.retain(|id| Id::from_json(id).is_some_and(|id| found.contains_key(&id)));
+                    links.retain(|id| kind.read(id).is_some_and(|id| found.contains_key(&id)));
                 }
             }
         }
@@ -315,13 +318,13 @@ pub(crate) async fn add_labels(
             let value = &row[&field.key];
             let named = if value.is_array() {
                 // One label per id, in the same order.
-                let labels = ids_in(value)
+                let labels = ids_in(kind, value)
                     .into_iter()
                     .map(|id| label(id).unwrap_or_else(|| format!("#{id}").into()))
                     .collect();
                 Some(Value::Array(labels))
             } else {
-                Id::from_json(value).and_then(label)
+                kind.read(value).and_then(label)
             };
             if let Some(named) = named {
                 row["_labels"][&field.key] = named;
@@ -359,8 +362,7 @@ async fn label_items(
         let held = |row: &Value| -> Vec<Id> {
             list.values_under(&row[column], rest)
                 .into_iter()
-                .filter_map(Id::from_json)
-                .filter(|id| other.takes(*id))
+                .filter_map(|value| other.id_kind().read(value))
                 .collect()
         };
         let ids: HashSet<Id> = rows.iter().flat_map(held).collect();
@@ -374,7 +376,7 @@ async fn label_items(
             names.extend(
                 picked
                     .into_iter()
-                    .filter_map(|row| Some((id_of(&row)?, row[&target.display].clone()))),
+                    .filter_map(|row| Some((other.row_id(&row)?, row[&target.display].clone()))),
             );
         }
         for row in rows.iter_mut() {
@@ -403,7 +405,7 @@ async fn label_record_links(
     };
     let ids: Vec<_> = rows
         .iter()
-        .map(|row| Id::from_json(&compute.read(row)).filter(|id| target.takes(*id)))
+        .map(|row| target.id_kind().read(&compute.read(row)))
         .collect();
     let wanted: HashSet<_> = ids.iter().flatten().copied().collect();
     if wanted.is_empty() {
@@ -418,7 +420,7 @@ async fn label_record_links(
         .iter()
         .filter(|row| !target.trashed(row))
         .filter_map(|row| {
-            let id = id_of(row)?;
+            let id = target.row_id(row)?;
             let title = target.title.as_ref().and_then(|column| match &row[column] {
                 Value::String(text) if !text.trim().is_empty() => Some(text.clone()),
                 Value::Number(n) => Some(n.to_string()),
@@ -450,8 +452,16 @@ pub(crate) async fn keep_unseen(
         let Some(Value::Array(links)) = input.get_mut(&field.key) else {
             continue;
         };
+        let Some(kind) = field
+            .target
+            .as_ref()
+            .and_then(|target| find(resources, &target.resource))
+            .map(Resource::id_kind)
+        else {
+            continue;
+        };
         for id in unseen(db, resources, field, targets, before).await? {
-            if !links.iter().any(|link| Id::from_json(link) == Some(id)) {
+            if !links.iter().any(|link| kind.read(link) == Some(id)) {
                 links.push(id.into());
             }
         }
@@ -472,10 +482,10 @@ pub(crate) async fn unseen(
         return Ok(Vec::new());
     };
     let reach = reachable(targets, &target.resource);
-    let held = ids_in(&before[&field.key]);
     let Some(other) = find(resources, &target.resource) else {
         return Ok(Vec::new());
     };
+    let held = ids_in(other.id_kind(), &before[&field.key]);
     if matches!(reach, Rows::All) || held.is_empty() {
         return Ok(Vec::new());
     }
@@ -486,7 +496,7 @@ pub(crate) async fn unseen(
         .await?;
     Ok(held
         .into_iter()
-        .filter(|id| !seen.iter().any(|row| id_of(row) == Some(*id)))
+        .filter(|id| !seen.iter().any(|row| other.row_id(row) == Some(*id)))
         .collect())
 }
 
@@ -511,20 +521,27 @@ pub(crate) async fn missing_references(
         let Some(other) = find(resources, &target.resource) else {
             continue;
         };
-        let mut ids = ids_in(value);
+        let kind = other.id_kind();
+        let mut ids = ids_in(kind, value);
+        // What can't be an id there points at nothing.
+        let sent = match value {
+            Value::Array(items) => items.iter().filter(|item| !item.is_null()).count(),
+            Value::Null => 0,
+            _ => 1,
+        };
+        let unreadable = sent - ids.len().min(sent);
         let condition = limits.narrowed.get(field.key.as_str());
         let offered = other.listed(other.live(reach));
         let limited = !matches!(offered, Rows::All) || condition.is_some();
         if let (Some(before), true) = (before, limited) {
-            let held = ids_in(&before[&field.key]);
+            let held = ids_in(kind, &before[&field.key]);
             ids.retain(|id| !held.contains(id));
         }
-        if ids.is_empty() {
+        if ids.is_empty() && unreadable == 0 {
             continue;
         }
-        let wanted = ids.len();
-        // A number can't be looked up among UUIDs, nor the other way round.
-        let found = if ids.iter().all(|id| other.takes(*id)) {
+        let wanted = ids.len() + unreadable;
+        let found = if !ids.is_empty() && unreadable == 0 {
             let offered = match condition {
                 Some(condition) => offered.and(condition.clone()),
                 None => offered,

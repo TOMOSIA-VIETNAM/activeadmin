@@ -57,8 +57,16 @@ pub(crate) async fn of(
     record: Id,
     limit: u64,
 ) -> Result<Vec<Value>, sea_orm::DbErr> {
-    repo.rows(db, &asking(resource, record, limit), 0, limit)
-        .await
+    let mut versions = repo
+        .rows(db, &asking(resource, record, limit), 0, limit)
+        .await?;
+    versions.retain(|version| of_record(version, record));
+    Ok(versions)
+}
+
+/// Whether a version is of this very record, whatever the column's collation.
+fn of_record(version: &Value, record: Id) -> bool {
+    version["record_id"] == record.to_string()
 }
 
 /// One version of the record, if it's the record's.
@@ -73,7 +81,8 @@ pub(crate) async fn find(
     query
         .filters
         .push(("id".into(), Filter::Equals(version.into())));
-    Ok(repo.rows(db, &query, 0, 1).await?.into_iter().next())
+    let found = repo.rows(db, &query, 0, 1).await?;
+    Ok(found.into_iter().find(|version| of_record(version, record)))
 }
 
 /// A version's snapshot, as an object.
@@ -145,7 +154,7 @@ pub(crate) async fn keep(
             let theirs = stored(newest).remove(SESSION);
             let ours = newest["user_pid"] == pid
                 && session.is_some_and(|session| theirs == Some(session.into()));
-            if let Some(id) = Id::from_json(&newest["id"]).filter(|_| ours) {
+            if let Some(id) = repo.read_id("id", newest).filter(|_| ours) {
                 repo.update(db, id, add(pid, snapshot), &Rows::All, &[])
                     .await?;
                 return Ok(());
@@ -156,7 +165,7 @@ pub(crate) async fn keep(
     // The oldest go, now that there's one more.
     let all = of(repo, db, resource, record, most as u64 + 2).await?;
     for old in all.iter().skip(most) {
-        if let Some(id) = Id::from_json(&old["id"]) {
+        if let Some(id) = repo.read_id("id", old) {
             let transaction = db.begin().await?;
             repo.delete(&transaction, id, &Rows::All).await?;
             transaction.commit().await?;

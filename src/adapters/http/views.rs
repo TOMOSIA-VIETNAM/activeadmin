@@ -97,7 +97,10 @@ async fn own(
 ) -> Result<(Id, Value), Error> {
     let repo = repo(state)?;
     let resource = &*admin.resource(state, name, Action::Read).await?;
-    let id: Id = id.parse().map_err(|_| Error::NotFound)?;
+    let id = repo
+        .id_kind("id")
+        .and_then(|kind| kind.parse(id))
+        .ok_or(Error::NotFound)?;
     let view = views::find(repo, &state.ctx.db, &resource.name, id)
         .await?
         .ok_or(Error::NotFound)?;

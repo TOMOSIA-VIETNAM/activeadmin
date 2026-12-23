@@ -24,9 +24,11 @@ pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
     let columns = entity::columns(&project.read(&format!("{ENTITIES}/{table}.rs"))?)?;
     if !columns
         .iter()
-        .any(|c| c.name == "id" && is_key(&c.ty) && !c.nullable)
+        .any(|c| c.name == "id" && is_id(&c.ty) && !c.nullable)
     {
-        return Err(format!("`{table}` needs an integer or UUID `id` column."));
+        return Err(format!(
+            "`{table}` needs an integer, UUID or string `id` column."
+        ));
     }
 
     let generated = generate(&table, &columns, &Links::default(), |column| {
@@ -183,7 +185,7 @@ fn usable(table: &Table) -> bool {
     table
         .columns
         .iter()
-        .any(|c| c.name == "id" && is_key(&c.ty) && !c.nullable)
+        .any(|c| c.name == "id" && is_id(&c.ty) && !c.nullable)
 }
 
 /// The table `column` points to, among `tables`.
@@ -420,6 +422,10 @@ fn generate(
 
     for column in columns {
         let name = column.name.as_str();
+        // A string id is the user's to type. Others are the database's to give.
+        if name == "id" && column.ty == "String" {
+            fields.push("Field::text(\"id\")".to_string());
+        }
         if name == "id" || name == "updated_at" {
             continue;
         }
@@ -513,7 +519,12 @@ pub fn resource() -> Resource {{
     Generated { code, notes }
 }
 
-/// Whether a column of this type can be an id, or point to one.
+/// Whether an `id` column of this type can be a resource's.
+fn is_id(ty: &str) -> bool {
+    is_key(ty) || ty == "String"
+}
+
+/// Whether a column of this type can be taken for one pointing at an id.
 fn is_key(ty: &str) -> bool {
     is_integer(ty) || ty.rsplit("::").next() == Some("Uuid")
 }

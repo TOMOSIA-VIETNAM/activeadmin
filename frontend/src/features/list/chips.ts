@@ -2,6 +2,7 @@
 import type { CustomFilter, Field } from '../../api/api';
 import { placesOf, showMoney } from '../../fields/values/money.ts';
 import type { Values } from './filtering';
+import { splitIds } from '../../lib/ids.ts';
 
 export type Chip = {
   /** What tells it from the others. */
@@ -56,7 +57,7 @@ export function chipsOf(fields: Field[], custom: CustomFilter[], values: Values,
     const value = values[field.key];
     if (!value) continue;
     const chip = { id: field.key, label: field.label, keys: [field.key] };
-    chips.push(field.kind === 'belongs_to' ? { ...chip, relation: { field: field.key, ids: field.filter_many ? value.split(',') : [value] } } : { ...chip, text: textOf(field, value, words) });
+    chips.push(field.kind === 'belongs_to' ? { ...chip, relation: { field: field.key, ids: field.filter_many ? splitIds(value) : [value] } } : { ...chip, text: textOf(field, value, words) });
   }
   for (const filter of custom) {
     const value = values[filter.key];

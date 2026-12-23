@@ -53,7 +53,7 @@ pub struct SourcePage {
 
 /// An app-owned source of records for [`Resource::custom`](crate::Resource::custom).
 ///
-/// A source returns JSON objects with unique integer or UUID IDs. Apply the
+/// A source returns JSON objects with unique integer, UUID or string IDs. Apply the
 /// query's search, filters and sort before slicing the page. The app configures
 /// the source's endpoint and credentials, if any.
 pub trait CustomRepo: Send + Sync + 'static {
@@ -113,8 +113,7 @@ impl<S: CustomRepo> SourceRepo<S> {
     }
 
     fn record_id(&self, record: &Value) -> Result<Id, DbErr> {
-        Id::from_json(&record["id"])
-            .filter(|id| id.is_uuid() == self.is_uuid("id"))
+        self.read_id("id", record)
             .ok_or_else(|| source_error("provider returned a record without a valid ID"))
     }
 

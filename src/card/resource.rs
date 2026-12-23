@@ -27,7 +27,7 @@ enum Selection {
         query: Arc<Query>,
         total: Option<u64>,
     },
-    Show(Id),
+    Show(Box<Id>),
 }
 
 impl ResourceCardContext {
@@ -49,14 +49,14 @@ impl ResourceCardContext {
 
     pub(crate) fn show(id: Id) -> Self {
         Self {
-            selection: Selection::Show(id),
+            selection: Selection::Show(Box::new(id)),
         }
     }
 
     /// The open record's ID on Show.
     pub fn record_id(&self) -> Option<Id> {
-        match self.selection {
-            Selection::Show(id) => Some(id),
+        match &self.selection {
+            Selection::Show(id) => Some(**id),
             Selection::Index { .. } => None,
         }
     }
@@ -91,10 +91,10 @@ impl ResourceCardContext {
                     .map_err(|err| err.to_string())?;
                 Ok(rows
                     .iter()
-                    .filter_map(|row| Id::from_json(&row["id"]))
+                    .filter_map(|row| repo.read_id("id", row))
                     .collect())
             }
-            Selection::Show(id) if offset == 0 => Ok(vec![*id]),
+            Selection::Show(id) if offset == 0 => Ok(vec![**id]),
             Selection::Show(_) => Ok(Vec::new()),
         }
     }

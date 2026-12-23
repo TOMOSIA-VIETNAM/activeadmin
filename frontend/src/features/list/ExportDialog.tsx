@@ -3,6 +3,7 @@ import { downloadOrQueue, endpoint, type Id, type Resource } from '../../api/api
 import Dialog from '../../components/Dialog';
 import { t } from '../../lib/i18n';
 import { follow } from '../../lib/jobs';
+import { joinIds } from '../../lib/ids.ts';
 
 type Props = {
   resource: Resource;
@@ -39,7 +40,7 @@ export default function ExportDialog({ resource, scopedColumns, shown, params, s
     asked.set('format', format);
     // All of them is what no `columns` means.
     if (picked.size < columns.length) asked.set('columns', columns.filter((c) => picked.has(c.key)).map((c) => c.key).join(','));
-    if (onlySelected) asked.set('ids', selected.join(','));
+    if (onlySelected) asked.set('ids', joinIds(selected));
     onClose();
     downloadOrQueue(`${endpoint(resource)}/export?${asked}`, `${resource.name}.${format}`)
       .then((job) => job && follow(job))

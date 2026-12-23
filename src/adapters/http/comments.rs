@@ -1,5 +1,6 @@
 //! Comment requests must resolve a live record through the panel's read rules.
 
+use crate::id::Segment;
 use axum::{
     extract::{Path, Query},
     http::{header::CACHE_CONTROL, StatusCode},
@@ -60,7 +61,7 @@ pub(super) struct Older {
 pub(super) async fn list(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Query(older): Query<Older>,
 ) -> Result<impl IntoResponse, Error> {
     let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
@@ -93,7 +94,7 @@ pub(super) async fn list(
 pub(super) async fn post(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Json(input): Json<Value>,
 ) -> Result<impl IntoResponse, Error> {
     let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
@@ -121,7 +122,7 @@ pub(super) async fn post(
 pub(super) async fn remove(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, comment)): Path<(String, String, String)>,
+    Path((name, id, comment)): Path<(String, Segment, String)>,
 ) -> Result<StatusCode, Error> {
     let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
     if !may_write {
@@ -174,6 +175,6 @@ fn comment_address(state: &StationState, id: i64) -> String {
 fn comment_id(state: &StationState, text: &str) -> Option<Id> {
     match &state.station.obfuscate_ids {
         Some(coder) => coder.decode(text).map(Id::Int),
-        None => text.parse().ok(),
+        None => text.parse().ok().map(Id::Int),
     }
 }
