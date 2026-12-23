@@ -118,18 +118,29 @@ pub(in crate::adapters::http) async fn show(
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
     let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let mut row = find_record(&admin, &state, &resource, id).await?;
+    let row = find_record(&admin, &state, &resource, id).await?;
+    render(&admin, &state, &resource, id, row, options).await
+}
+
+pub(super) async fn render(
+    admin: &Admin,
+    state: &StationState,
+    resource: &Resource,
+    id: Id,
+    mut row: Value,
+    options: ShowOptions,
+) -> Result<Json<Value>, Error> {
     let sections = resource.section_status(&row);
-    let mut can = allowed(&admin, &state, &resource, std::slice::from_ref(&row))
+    let mut can = allowed(admin, state, resource, std::slice::from_ref(&row))
         .await
         .pop();
     if resource.impersonate.is_some() {
-        let may = crate::adapters::http::impersonate::may(&admin, &state, &resource, &row).await;
+        let may = crate::adapters::http::impersonate::may(admin, state, resource, &row).await;
         let mut rights = match can {
             Some(rights) => rights,
             None => json!({
-                "update": admin.may(&state, &resource, Action::Update).await,
-                "delete": admin.may(&state, &resource, Action::Delete).await,
+                "update": admin.may(state, resource, Action::Update).await,
+                "delete": admin.may(state, resource, Action::Delete).await,
                 "actions": [],
             }),
         };
@@ -146,16 +157,17 @@ pub(in crate::adapters::http) async fn show(
         });
         Cow::Owned(eager)
     } else {
-        Cow::Borrowed(resource.as_ref())
+        Cow::Borrowed(resource)
     };
-    load_record_fields(&admin, &state, &shown, &mut row).await?;
+    load_record_fields(admin, state, &shown, &mut row).await?;
     let timestamps = if resource
         .discreet
         .iter()
         .any(|item| matches!(item, crate::Discreet::Timestamps))
     {
-        let declared = relations::find(&state.station.resources, &name).ok_or(Error::NotFound)?;
-        crate::adapters::http::discreet::timestamps(declared, &resource, &row)
+        let declared =
+            relations::find(&state.station.resources, &resource.name).ok_or(Error::NotFound)?;
+        crate::adapters::http::discreet::timestamps(declared, resource, &row)
     } else {
         Vec::new()
     };
@@ -182,7 +194,7 @@ pub(in crate::adapters::http) async fn show(
     }
     if options.cards.as_deref() == Some("1") && !resource.cards.is_empty() {
         let context = ResourceCardContext::show(id);
-        let cards = dashboard::on_resource(&admin, &state, &resource, View::Show, context).await;
+        let cards = dashboard::on_resource(admin, state, resource, View::Show, context).await;
         row["_cards"] = cards.into();
     }
     Ok(Json(row))

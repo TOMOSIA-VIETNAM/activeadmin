@@ -20,7 +20,7 @@ import ExpandedRow from './ExpandedRow';
 import RecordPicture from '../record/RecordPicture';
 import { type Reorder, useRowReorder } from './RowReorder';
 import RowMenu, { useMouse } from './RowMenu';
-import { withTrail } from '../record/relatedTrail';
+import { relatedRecordPath } from '../record/relatedTrail';
 
 type Props = {
   resource: Resource;
@@ -162,7 +162,7 @@ export default function Rows({
   const base = href(resource.name);
   const rowUrl = (row: Row) => row._record_resource
     ? href(`${row._record_resource}/${row.id}`)
-    : withTrail(`${base}/${row.id}`, trail);
+    : relatedRecordPath(resource, row.id, trail);
   const picture = (row: Row, kind: 'avatar' | 'cover', className: string) => {
     const image = row._images?.[kind];
     return image && <RecordPicture image={image} recordUrl={endpoint(resource, row.id)} kind={kind} className={className} />;

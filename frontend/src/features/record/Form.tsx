@@ -35,7 +35,8 @@ import HasOnePanels from './HasOnePanels';
 import { rowClass } from './layout';
 import Sections, { PanelsAbove } from './Sections';
 import { follow, go, guard, href } from '../../app/route';
-import { formTrail, withTrail } from './relatedTrail';
+import type { RecordParent } from '../../app/place';
+import { formTrail, nestedRecord, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import { blankRequired, errorsAfter, type Step } from './steps';
 import { useWizard } from './useWizard';
@@ -48,6 +49,7 @@ type Props = {
   resources: Resource[];
   query: string;
   id?: string;
+  parentRecord?: RecordParent;
   /**
    * For a new record: the id and resource of the page it was started from, or
    * the record to `copy`.
@@ -185,7 +187,7 @@ const readOnlyPreview = (field: Field) => field.kind === 'record_link' || (field
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   Object.keys({ ...from, ...to }).some((key) => same(from[key]) !== same(to[key]));
 
-export default function Form({ resource, resources, query, id, start, onError, embedded }: Props) {
+export default function Form({ resource, resources, query, id, start, onError, embedded, parentRecord }: Props) {
   const formId = useId();
   const controlId = (key: string) => embedded ? `${formId}-${key}` : key;
   // A value of another record can only be changed on a record that exists.
@@ -202,8 +204,10 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const copy = (!id && resource.duplicate && start?.get('copy')) || undefined;
   const source = copy ?? id;
   const expected = reference ? `${reference}/${given[0].key}` : undefined;
-  const related = useRelatedBreadcrumbs(resource.name, source, embedded || source ? query : formTrail(query, expected), resources);
-  const back = source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name));
+  const context = id && parentRecord ? nestedRecord(resource, id, parentRecord) : undefined;
+  const recordUrl = context?.url ?? endpoint(resource, source);
+  const related = useRelatedBreadcrumbs(resource.name, source, context?.query ?? (embedded || source ? query : formTrail(query, expected)), resources);
+  const back = context?.path ?? (source ? withTrail(`${base}/${source}`, related.trail) : (related.parent ?? parent ?? listPage(resource.name)));
   const [actionNotice, setActionNotice] = useState<NoticeContent>('');
   const actionFlow = useActionFlow(onError, setActionNotice);
   const [values, setValues] = useState<Record<string, unknown> | undefined>(
@@ -238,7 +242,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const [theirs, setTheirs] = useState<Row>();
   // Editing, not copying: the record says what doesn't apply or is locked.
   const hidden = (id && saved?._hidden) || [];
-  const locked = (id && saved?._locked) || [];
+  const locked = [...((id && saved?._locked) || []), ...(parentRecord ? [parentRecord.key] : [])];
   /** Ask the app for the value a field's button fills in. Nothing is saved. */
   const press = (field: Field) => {
     if (!values || pressing) return;
@@ -317,7 +321,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const load = () => {
     if (!source) return;
     setFailed(undefined);
-    request<Row>(endpoint(resource, source))
+    request<Row>(recordUrl)
       .then(copy ? fill : show)
       .catch((e: Error) => (e instanceof ApiError && e.status === 401 ? onError(e) : setFailed(e)));
   };
@@ -325,12 +329,13 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   const savedPage = (record: Row) => {
     const destination = id ? resource.after_update : resource.after_create;
-    const show = `${base}/${record.id}`;
+    const show = context?.path ?? `${base}/${record.id}`;
     // There's no list, and one record to come back to.
     if (resource.singleton) return base;
     if (destination === 'index') return listPage(resource.name);
     if (destination === 'edit') return `${show}/edit`;
     if (destination && typeof destination === 'object') return destination.path;
+    if (context) return show;
     if (destination === 'show') return withTrail(show, related.trail);
     return parent ? (related.parent ?? parent) : withTrail(show, related.trail);
   };
@@ -386,7 +391,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   /** Fetch a record that changed meanwhile, to say what's different. */
   const fetchTheirs = () =>
-    request<Row>(endpoint(resource, id))
+    request<Row>(recordUrl)
       .then(setTheirs)
       .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
 
@@ -426,7 +431,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   };
 
   const autosave = useAutosave({
-    url: id ? endpoint(resource, id) : '',
+    url: id ? recordUrl : '',
     after: saveable ? automatic.after : undefined,
     changes,
     held: saving || checking || uploads > 0 || !!pressing || !!quickCreate || actionFlow.running
@@ -485,7 +490,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
     if (nested.payload.length) body._nested = nested.payload;
     if (publish !== undefined) body._publish = publish;
     if (version !== undefined) body._version = version;
-    request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
+    request<Row>(id ? recordUrl : endpoint(resource), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
         if (embedded) {
@@ -677,7 +682,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
               ? []
               : [
                   ...related.links,
-                  { href: listPage(resource.name), label: resource.label },
+                  ...(context ? [] : [{ href: listPage(resource.name), label: resource.label }]),
                   ...(source ? [{ href: back, label: title ?? titleOf(resource, source) }] : []),
                 ]
           }

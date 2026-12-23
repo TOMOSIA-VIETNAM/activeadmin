@@ -293,6 +293,7 @@ export type Resource = {
   /** How many sections go above the page's heading. */
   header_after?: number;
   has_many: HasMany[];
+  nested_in?: { resource: string; key: string } | null;
   has_one?: HasMany[];
   after_create?: SaveDestination | null;
   after_update?: SaveDestination | null;

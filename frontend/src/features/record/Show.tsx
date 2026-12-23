@@ -37,28 +37,31 @@ import Sections, { PanelsAbove } from './Sections';
 import LazyTab from './LazyTab';
 import TrashButtons from '../list/TrashButtons';
 import { go, href } from '../../app/route';
-import { withTrail } from './relatedTrail';
+import type { RecordParent } from '../../app/place';
+import { nestedRecord, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import Slots from '../slots/Slots';
 
 type Props = {
   resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void;
+  parentRecord?: RecordParent;
   pane?: { edit: () => void; changed: (message: NoticeContent) => void };
 };
 
-export default function Show({ resource, resources, id, query, onError, pane }: Props) {
+export default function Show({ resource, resources, id, query, onError, pane, parentRecord }: Props) {
   const [row, setRow] = useState<Row>();
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<NoticeContent>('');
   const base = href(resource.name);
   // The list this record was opened from, if it's among what that showed.
   const [trail] = useState(() => {
-    const kept = recall(resource.name);
+    const kept = parentRecord ? undefined : recall(resource.name);
     return kept && around(kept, id) ? kept : undefined;
   });
   const list = trail ? `${base}${trail.address && `?${trail.address}`}` : listPage(resource.name);
-  const related = useRelatedBreadcrumbs(resource.name, id, query, resources);
-  const back = related.parent ?? list;
+  const nested = parentRecord && nestedRecord(resource, id, parentRecord);
+  const related = useRelatedBreadcrumbs(resource.name, id, nested?.query ?? query, resources);
+  const back = nested?.back ?? related.parent ?? list;
   const heading = titleOf(resource, id, row);
   const recordUrl = endpoint(resource, id);
   // Nothing is offered until it's known what this record allows.
@@ -69,7 +72,7 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
 
   const load = () => {
     setFailed(undefined);
-    request<Row>(`${recordUrl}?cards=1&defer_tabs=1`)
+    request<Row>(`${nested?.url ?? recordUrl}?cards=1&defer_tabs=1`)
       .then((record) => {
         setRow(record);
         setRevision((value) => value + 1);
@@ -157,7 +160,7 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
   return (
     <>
       {!pane && <>
-        <Crumbs links={[...related.links, { href: list, label: resource.label }]} current={heading} />
+        <Crumbs links={nested ? related.links : [...related.links, { href: list, label: resource.label }]} current={heading} />
         <PageTitle text={heading} />
       </>}
       {row && <PanelsAbove resource={resource} linked={!pane} status={row._sections} fields={visibleFields(resource.fields, row)}
@@ -192,7 +195,7 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
               ),
               back: pane
                 ? <a href={`${base}/${id}`} className="btn">{t('split_view.open_record')}</a>
-                : <a href={back} className="btn"><Icon name="back" />{t('actions.back')}</a>,
+                : <a href={back} className="btn"><Icon name="back" />{t(nested ? 'actions.back_parent' : 'actions.back')}</a>,
               neighbors: !pane && trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />,
               divider: <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />,
               delete: deletable && (resource.show_controls || !deleteInMenu) && (
@@ -237,7 +240,7 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
                   <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
                 </button>
               ) : (
-                <a data-hotkey="edit" href={withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
+                <a data-hotkey="edit" href={nested ? `${nested.path}/edit` : withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
                   <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
                 </a>
               )),

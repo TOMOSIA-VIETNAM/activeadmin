@@ -1,14 +1,15 @@
 //! `belongs_to`, `has_many`, many-to-many, and picking among records.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{Action, Field, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 
 use crate::support::{
-    categories, categories_resource, categories_with_products, category, context, limited_app,
-    names, product_tags, products_resource, station, tags_field, App, CATEGORIES, PRODUCTS,
+    admin_changes, categories, categories_resource, categories_with_products, category, context,
+    limited_app, names, product_tags, products_resource, station, tags_field, App, CATEGORIES,
+    PRODUCTS,
 };
 
 #[tokio::test]
@@ -117,6 +118,159 @@ async fn has_many_lists_only_the_rows_pointing_at_the_record() {
         format!("{CATEGORIES}/{}/has_many/products/price", mice["id"]),
     ] {
         assert_eq!(app.get(&wrong).await.0, StatusCode::NOT_FOUND, "{wrong}");
+    }
+}
+
+#[tokio::test]
+async fn nested_record_requires_the_declared_parent_and_preserves_history() {
+    let ctx = context().await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
+        .await
+        .unwrap();
+    let app = App {
+        router: Station::new("Test")
+            .resource(
+                products_resource()
+                    .nested_in("categories", "category_id")
+                    .authorize(|_, pid, action| async move {
+                        pid != "no-child" && (pid != "read-only" || action == Action::Read)
+                    })
+                    .rows(|_, pid| async move {
+                        if pid == "outside-child" {
+                            Rows::None
+                        } else {
+                            Rows::All
+                        }
+                    }),
+            )
+            .resource(
+                categories_with_products()
+                    .authorize_association(|_, pid, _| async move { pid != "no-association" })
+                    .authorize(|_, pid, _| async move { pid != "no-parent" })
+                    .rows(|_, pid| async move {
+                        if pid == "outside-parent" {
+                            Rows::None
+                        } else {
+                            Rows::All
+                        }
+                    }),
+            )
+            .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (parent, flat) = app.category_with_product().await;
+    let other = category(&app, "Other").await;
+    let id = flat.rsplit('/').next().unwrap();
+    let nested = format!("{parent}/children/products/{id}");
+    let wrong = format!("{CATEGORIES}/{other}/children/products/{id}");
+    let history = format!("{flat}/history");
+    assert_eq!(app.get(&nested).await.1["name"], "Mouse");
+    assert_eq!(app.get(&wrong).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.patch(&wrong, json!({ "price": 2 })).await.0,
+        StatusCode::NOT_FOUND
+    );
+    for (pid, status) in [
+        ("no-child", StatusCode::FORBIDDEN),
+        ("no-parent", StatusCode::FORBIDDEN),
+        ("outside-child", StatusCode::NOT_FOUND),
+        ("outside-parent", StatusCode::NOT_FOUND),
+        ("no-association", StatusCode::NOT_FOUND),
+    ] {
+        assert_eq!(
+            app.send("GET", &nested, Some(pid), None, None).await.0,
+            status,
+            "{pid}"
+        );
+        assert_eq!(
+            app.send(
+                "PATCH",
+                &nested,
+                Some(pid),
+                Some(json!({ "price": 2 })),
+                None
+            )
+            .await
+            .0,
+            status,
+            "{pid}"
+        );
+    }
+    assert_eq!(
+        app.send("GET", &nested, Some("read-only"), None, None)
+            .await
+            .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        app.send(
+            "PATCH",
+            &nested,
+            Some("read-only"),
+            Some(json!({ "price": 2 })),
+            None
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(app.get(&flat).await.1["price"], 1);
+    assert_eq!(
+        app.patch(&nested, json!({ "category_id": other })).await.0,
+        StatusCode::FORBIDDEN
+    );
+    let (status, saved) = app
+        .put(
+            &nested,
+            json!({ "name": "Trackball", "price": 3, "status": "draft" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(app.get(&nested).await.1["name"], "Trackball");
+    assert_eq!(
+        app.patch(&nested, json!({ "price": 4 })).await.0,
+        StatusCode::OK
+    );
+    let (_, entries) = app.get(&history).await;
+    let actions: Vec<_> = entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| &entry["action"])
+        .collect();
+    assert_eq!(
+        actions,
+        [&json!("update"), &json!("update"), &json!("create")]
+    );
+
+    assert_eq!(
+        app.patch(&flat, json!({ "category_id": other })).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(app.get(&nested).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(app.get(&wrong).await.1["price"], 4);
+}
+
+#[tokio::test]
+async fn refuses_nested_records_without_a_matching_has_many_and_belongs_to() {
+    let ctx = context().await;
+    for (resource, key, parent) in [
+        ("unknown", "category_id", categories_with_products()),
+        ("products", "category_id", categories_with_products()),
+        ("categories", "price", categories_with_products()),
+        ("categories", "category_id", categories_resource()),
+    ] {
+        let result = Station::new("Test")
+            .resource(products_resource().nested_in(resource, key))
+            .resource(parent)
+            .mount(Router::new(), &ctx);
+        let Err(error) = result else {
+            panic!("mounted {resource}.{key}")
+        };
+        assert!(error.to_string().contains("nested_in"), "{error}");
     }
 }
 

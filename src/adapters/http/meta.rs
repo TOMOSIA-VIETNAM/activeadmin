@@ -380,6 +380,12 @@ pub(super) async fn meta(
                 "delete": admin.may(&state, r, Action::Delete).await,
             },
         });
+        if let Some(parent) = r.nested_in.as_ref().filter(|parent| {
+            !hidden.contains(parent.resource.as_str())
+                && r.fields.iter().any(|f| f.key == parent.key)
+        }) {
+            metadata["nested_in"] = json!(parent);
+        }
         // Set apart: `json!` can't take many more keys.
         metadata["searches"] = r.searches().into();
         metadata["ranked"] = r.ranks().into();

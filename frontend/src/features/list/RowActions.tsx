@@ -4,7 +4,7 @@ import Icon from '../../components/Icon';
 import Tip from '../../components/Tip';
 import { t } from '../../lib/i18n';
 import TrashButtons from './TrashButtons';
-import { withTrail } from '../record/relatedTrail';
+import { relatedRecordPath, withTrail } from '../record/relatedTrail';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -66,7 +66,7 @@ export default function RowActions({ resource, parent, row, base, view, trail, b
       </Tip>
       {(row._can ?? resource.can).update && (
         <Tip text={t('actions.edit')}>
-          <a href={withTrail(`${base}/${row.id}/edit`, trail)} className="btn-icon" aria-label={`${t('actions.edit')} #${shortId(row.id)}`}>
+          <a href={relatedRecordPath(resource, row.id, trail, true)} className="btn-icon" aria-label={`${t('actions.edit')} #${shortId(row.id)}`}>
             <Icon name="edit" />
           </a>
         </Tip>
