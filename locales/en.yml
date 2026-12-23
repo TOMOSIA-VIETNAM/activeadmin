@@ -844,6 +844,7 @@ errors:
   sidebar_width: "Sidebar width must be between %{min} and %{max} pixels."
   back_to_top: "The back-to-top threshold must be greater than zero."
   panel_path: "Invalid panel path %{path}. Use a site path such as /staff/tools."
+  panel_path_conflict: "Panel path %{path} overlaps a registered route"
   session_origin: This request must come from the admin panel.
   field_action_value: The button gave back something this field can't hold.
   link_refused: The record could not be linked.

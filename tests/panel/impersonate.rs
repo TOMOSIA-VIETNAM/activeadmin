@@ -104,6 +104,38 @@ async fn user_id(db: &sea_orm::DatabaseConnection, pid: &str) -> i64 {
 }
 
 #[tokio::test]
+async fn impersonation_is_specific_to_the_panel_that_started_it() {
+    let ctx = context().await;
+    seed(&ctx.db).await;
+    let admin = Station::new("Admin")
+        .resource(users_resource())
+        .authorize(|_, pid| async move { pid == "admin" });
+    let seller = Station::new("Seller")
+        .path("/seller")
+        .authorize(|_, pid| async move { pid == "ann" });
+    let app = App {
+        router: seller
+            .mount(admin.mount(Router::new(), &ctx).unwrap(), &ctx)
+            .unwrap(),
+    };
+    let id = user_id(&ctx.db, "ann").await;
+    let (status, started) = app
+        .as_user("admin", "POST", &format!("{USERS}/{id}/impersonate"), None)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let token = started["token"].as_str().unwrap();
+    assert_eq!(as_token(&app, token, "GET", META).await.0, StatusCode::OK);
+    assert_eq!(
+        as_token(&app, token, "GET", "/seller/api/meta").await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        app.as_user("ann", "GET", "/seller/api/meta", None).await.0,
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
 async fn signs_in_as_someone_else_and_goes_back() {
     let (app, db) = panel().await;
     let id = user_id(&db, "ann").await;

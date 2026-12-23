@@ -51,7 +51,7 @@ async fn note(
     let mut changes = serde_json::Map::new();
     changes.insert("target_pid".into(), json!([Value::Null, target]));
     let event = crate::history::Event {
-        table: resource.repo.table(),
+        table: crate::history::subject(state.station.base(), resource.repo.table()),
         id,
         action,
         user_pid: admin,
@@ -85,7 +85,14 @@ pub(super) async fn start(
         return Err(Error::Forbidden);
     }
     let target = crate::resource::impersonate::pid_of(&record).unwrap_or_default();
-    let token = impersonate::issue(key(&state)?, &admin.pid, target, &resource.name, &id);
+    let token = impersonate::issue(
+        key(&state)?,
+        state.station.base(),
+        &admin.pid,
+        target,
+        &resource.name,
+        &id,
+    );
     note(
         &state,
         &resource,

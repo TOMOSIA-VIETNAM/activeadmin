@@ -68,7 +68,7 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
-Use `Station::path("/backoffice")` to [mount the panel at another path](docs/getting-started.md#mount-at-a-custom-path).
+Use `Station::path("/backoffice")` to [mount at another path](docs/getting-started.md#mount-at-a-custom-path), or [mount several panels](docs/getting-started.md#mount-several-panels) in one app.
 
 The [panel layout](docs/customization.md#panel-layout) has a resizable sidebar, configurable content width, and a back-to-top button.
 

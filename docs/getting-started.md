@@ -198,6 +198,43 @@ as URLs with a host, query or fragment, or route parameters.
 When running the frontend development server separately, set its matching path
 with `STATION_PATH=/staff/backoffice npm run dev` in `frontend/`.
 
+## Mount several panels
+
+Mount each Station on the router returned by the previous mount:
+
+```rust,ignore
+async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+    let router = Station::new("Admin")
+        .path("/admin")
+        .resource(products::resource())
+        .authorize(is_admin)
+        .mount(router, ctx)?;
+
+    Station::new("Seller")
+        .path("/seller")
+        .locale("vi")
+        .resource(orders::resource())
+        .authorize(is_seller)
+        .mount(router, ctx)
+}
+```
+
+Each panel serves its own API, scripts, styles and locale catalog. Give panels
+distinct route prefixes, and configure authentication and row rules for each.
+Use full paths in links between panels. Browser sign-in, locale, theme and
+list preferences are kept by panel path. If you use the host's sign-in, the
+host still decides how its session and sign-out are shared.
+
+Panels can use the same history table. Each records and reads its own entries,
+even when both expose the same underlying records. Use
+`Change::new(...).panel_path("/seller")` for changes written outside that panel.
+Unqualified entries from older versions belong to `/admin`. If a previously
+mounted custom panel had its own unqualified entries, assign those entries to it
+by prefixing their stored `subject_table` values with the normalized path
+encoded in lowercase hexadecimal, surrounded by colons. For example,
+`products` becomes `:2f73656c6c6572:products` for `/seller`. For a shared legacy
+table, determine each row's panel before migrating it.
+
 ## Use the app's own sign-in
 
 Station uses the Loco JWT login by default. When your app already uses

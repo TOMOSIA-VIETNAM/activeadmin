@@ -2,18 +2,20 @@
 
 use std::sync::{atomic::AtomicBool, Arc};
 
-use activeadmin::Csp;
+use activeadmin::{Appearance, Change, Csp, Rows, Station};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
     routing::get,
     Router,
 };
+use sea_orm::{ConnectionTrait, DbBackend, Schema};
+use serde_json::json;
 use tower::ServiceExt;
 
 use crate::{
     custom_auth,
-    support::{context, station, App},
+    support::{admin_changes, categories_resource, context, products_resource, station, App},
     tenancy,
 };
 
@@ -27,6 +29,154 @@ async fn fetch(app: &App, path: &str) -> (StatusCode, HeaderMap, String) {
         parts.headers,
         String::from_utf8(body.to_vec()).unwrap(),
     )
+}
+
+#[tokio::test]
+async fn panels_share_a_router_but_keep_their_assets_policies_and_history() {
+    let ctx = context().await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
+        .await
+        .unwrap();
+    let admin = station()
+        .script("window.adminPanel = true;")
+        .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+        .audit_log(|_, _| async { true });
+    let seller = Station::new("Seller")
+        .path("/seller/")
+        .locale("vi")
+        .appearance(Appearance::dark())
+        .script("window.sellerPanel = true;")
+        .resource(categories_resource())
+        .resource(products_resource().rows(|_, pid| async move {
+            if pid == "vendor" {
+                Rows::None
+            } else {
+                Rows::All
+            }
+        }))
+        .authorize(|_, pid| async move { pid == "seller" || pid == "vendor" })
+        .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+        .audit_log(|_, _| async { true });
+    let app = App {
+        router: seller
+            .mount(admin.mount(Router::new(), &ctx).unwrap(), &ctx)
+            .unwrap(),
+    };
+
+    for (base, script, locale) in [
+        ("/admin", "window.adminPanel = true;", "en"),
+        ("/seller", "window.sellerPanel = true;", "vi"),
+    ] {
+        let (status, _, html) = fetch(&app, &format!("{base}/products/1")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(html.contains(&format!("data-station-path=\"{base}\"")));
+        assert!(html.contains(&format!("{base}/static/js/index.js")));
+        assert!(fetch(&app, &format!("{base}/custom.js"))
+            .await
+            .2
+            .contains(script));
+        assert_eq!(
+            fetch(&app, &format!("{base}/static/js/index.js")).await.0,
+            StatusCode::OK
+        );
+        let (_, catalog) = app
+            .send("GET", &format!("{base}/api/locale"), None, None, None)
+            .await;
+        assert_eq!(catalog["locale"], locale);
+    }
+    assert!(fetch(&app, "/seller")
+        .await
+        .2
+        .contains("data-theme=\"dark\""));
+    assert_eq!(
+        app.as_user("seller", "GET", "/admin/api/meta", None)
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(app.get("/seller/api/meta").await.0, StatusCode::FORBIDDEN);
+    assert_eq!(
+        app.as_user("seller", "GET", "/seller/api/meta", None)
+            .await
+            .1["title"],
+        "Seller"
+    );
+
+    let id = app.product("Pencil", 1).await;
+    let admin_record = format!("/admin/api/resources/products/{id}");
+    let seller_record = format!("/seller/api/resources/products/{id}");
+    assert_eq!(
+        app.as_user("vendor", "GET", &seller_record, None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        app.as_user("seller", "PATCH", &seller_record, Some(json!({"price":2})))
+            .await
+            .0,
+        StatusCode::OK
+    );
+    Change::new("products", id, "update")
+        .panel_path("/seller/")
+        .by("import")
+        .field("price", 2, 3)
+        .record::<admin_changes::Entity, admin_changes::ActiveModel>(&ctx.db)
+        .await
+        .unwrap();
+
+    let (_, admin_history) = app.get(&format!("{admin_record}/history")).await;
+    assert_eq!(
+        admin_history.as_array().unwrap().len(),
+        1,
+        "{admin_history}"
+    );
+    assert_eq!(admin_history[0]["action"], "create");
+    let (_, seller_history) = app
+        .as_user("seller", "GET", &format!("{seller_record}/history"), None)
+        .await;
+    assert_eq!(
+        seller_history.as_array().unwrap().len(),
+        2,
+        "{seller_history}"
+    );
+    assert_eq!(seller_history[0]["user"], "import");
+    assert_eq!(seller_history[1]["user"], "seller");
+    assert_eq!(
+        app.get("/admin/api/history").await.1["entries"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        app.as_user("seller", "GET", "/seller/api/history", None)
+            .await
+            .1["entries"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    let (_, restricted) = app
+        .as_user("vendor", "GET", "/seller/api/history", None)
+        .await;
+    assert_eq!(restricted["entries"], json!([]));
+}
+
+#[tokio::test]
+async fn mount_reports_registered_routes_in_the_panels_language() {
+    let ctx = context().await;
+    let first = station().mount(Router::new(), &ctx).unwrap();
+    let error = station()
+        .path("/admin/")
+        .locale("vi")
+        .mount(first, &ctx)
+        .unwrap_err();
+    let message = error.to_string();
+    assert!(
+        message.contains("Đường dẫn panel /admin trùng"),
+        "{message}"
+    );
 }
 
 #[tokio::test]

@@ -1,3 +1,4 @@
+import { panelStorageKey } from './panelPath.ts';
 import { pluralMessage } from './plural.ts';
 import type { Appearance } from './appearance';
 
@@ -16,14 +17,14 @@ const CHOICE = 'station_locale';
 
 // `?locale=en` is a choice too: remember it.
 const fromUrl = new URLSearchParams(location.search).get('locale');
-if (fromUrl) localStorage.setItem(CHOICE, fromUrl);
+if (fromUrl) localStorage.setItem(panelStorageKey(CHOICE), fromUrl);
 
 /** The language the user picked, if any. The server decides otherwise. */
-export const chosenLocale = () => localStorage.getItem(CHOICE);
+export const chosenLocale = () => localStorage.getItem(panelStorageKey(CHOICE));
 
 /** Switch language. Reloads, so every label comes back translated. */
 export function chooseLocale(code: string) {
-  localStorage.setItem(CHOICE, code);
+  localStorage.setItem(panelStorageKey(CHOICE), code);
   const url = new URL(location.href);
   url.searchParams.delete('locale');
   // Changing only the hash wouldn't reload, so replace then reload.

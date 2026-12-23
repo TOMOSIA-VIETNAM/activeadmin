@@ -16,10 +16,16 @@ const PREFIX: &str = "impersonate.";
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub(crate) struct Token {
     pub until: u64,
+    #[serde(default = "default_panel")]
+    pub panel: String,
     pub admin: String,
     pub target: String,
     pub resource: String,
     pub id: String,
+}
+
+fn default_panel() -> String {
+    crate::station::DEFAULT_PATH.to_string()
 }
 
 fn mac(key: &str, payload: &str) -> Hmac<Sha256> {
@@ -50,12 +56,20 @@ fn same(left: &str, right: &str) -> bool {
 }
 
 /// A token that signs `admin` in as `target` until [`TOKEN_LIFE`] from now.
-pub(crate) fn issue(key: &str, admin: &str, target: &str, resource: &str, id: &str) -> String {
-    issue_until(key, admin, target, resource, id, now() + TOKEN_LIFE)
+pub(crate) fn issue(
+    key: &str,
+    panel: &str,
+    admin: &str,
+    target: &str,
+    resource: &str,
+    id: &str,
+) -> String {
+    issue_until(key, panel, admin, target, resource, id, now() + TOKEN_LIFE)
 }
 
-pub(crate) fn issue_until(
+fn issue_until(
     key: &str,
+    panel: &str,
     admin: &str,
     target: &str,
     resource: &str,
@@ -64,6 +78,7 @@ pub(crate) fn issue_until(
 ) -> String {
     let token = Token {
         until,
+        panel: panel.into(),
         admin: admin.to_string(),
         target: target.to_string(),
         resource: resource.to_string(),
@@ -106,8 +121,9 @@ mod tests {
 
     #[test]
     fn a_token_is_read_back_until_it_expires() {
-        let token = issue("secret", "admin", "ann", "users", "3");
+        let token = issue("secret", "/admin", "admin", "ann", "users", "3");
         let read = valid("secret", &token).expect("just issued");
+        assert_eq!(read.panel, "/admin");
         assert_eq!(read.admin, "admin");
         assert_eq!(read.target, "ann");
         assert_eq!(read.resource, "users");
@@ -115,6 +131,7 @@ mod tests {
         assert!(valid("other", &token).is_none());
         let expired = issue_until(
             "secret",
+            "/admin",
             "admin",
             "ann",
             "users",

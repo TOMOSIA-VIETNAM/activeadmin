@@ -54,7 +54,7 @@ impl Actor<'_> {
             return;
         };
         let event = history::Event {
-            table: resource.repo.table(),
+            table: history::subject(self.station.base(), resource.repo.table()),
             id,
             action,
             user_pid: self.pid,
