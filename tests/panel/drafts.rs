@@ -195,6 +195,27 @@ async fn is_told_to_the_interface() {
 }
 
 #[tokio::test]
+async fn only_a_draft_saves_by_itself() {
+    let (app, _) = app(posts().autosave(std::time::Duration::from_secs(3))).await;
+    let (_, post) = send(&app, "editor", "POST", POSTS, json!({ "title": "Hello" })).await;
+    let url = format!("{POSTS}/{}", post["id"]);
+    let typed = |title: &str| json!({ "title": title, "_autosave": "0123456789abcdef" });
+    let (code, saved) = send(&app, "editor", "PATCH", &url, typed("Draft text")).await;
+    assert_eq!(code, StatusCode::OK, "{saved}");
+    // Saving by itself never publishes.
+    let mut publishing = typed("Live");
+    publishing["_publish"] = true.into();
+    let (code, said) = send(&app, "editor", "PATCH", &url, publishing).await;
+    assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{said}");
+    send(&app, "editor", "PATCH", &url, json!({ "_publish": true })).await;
+    let (code, said) = send(&app, "editor", "PATCH", &url, typed("Half-typ")).await;
+    assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{said}");
+    assert!(said["errors"]["_autosave"].is_string(), "{said}");
+    let (_, stored) = app.as_user("editor", "GET", &url, None).await;
+    assert_eq!(stored["title"], "Draft text");
+}
+
+#[tokio::test]
 async fn refuses_what_would_not_work() {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(posts::Entity);

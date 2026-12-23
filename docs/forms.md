@@ -16,6 +16,48 @@ overwrite after an edit conflict. Cancel or press Escape to keep editing.
 This setting applies to the resource's forms. API clients and inline edits
 use their existing save behavior.
 
+## Autosave
+
+`autosave` saves the Edit form by itself once the user has stopped typing for
+the given time. **Save** keeps working as before.
+
+```rust
+posts::resource().autosave(Duration::from_secs(3))
+```
+
+Beside the buttons the form says **Saving…**, then **Saved at 10:42**, or why
+it couldn't save. Leaving the page asks first only if something isn't saved.
+
+- Only the Edit page (and a `singleton`'s page) saves by itself: not a new
+  record, a dialog, the split view or bulk edit.
+- Each autosave is an ordinary update of the fields that changed, sent with the
+  record's version. `authorize`, `rows`, field rules, validations and
+  [edit conflicts](#edit-conflicts) apply. A refused value is shown under its
+  field and isn't sent again until something changes; meanwhile the other
+  changes aren't saved either. After a conflict, or once the user is signed out
+  or no longer allowed, it stops.
+- Passwords and [virtual inputs](records.md#inputs-that-arent-saved) are saved
+  only by **Save**.
+- With [drafts](#drafts-and-publishing), only a draft saves by itself. A
+  published record is live, so it changes only with **Save**.
+- With [steps](#steps), autosave saves what has changed without waiting for
+  the step to be checked.
+- It waits while a file is uploading and while someone else holds the
+  [edit lock](#who-is-editing-a-record).
+
+**What runs on every autosave**: `before_save`, `after_save`, `save_with`, link
+hooks and [`updated` webhooks](webhooks.md), as for any save. Keep them quick
+and safe to repeat. A file taken off a record is deleted as soon as that is
+saved, and **Cancel** doesn't take back what was already saved.
+
+**History and versions**: what one person changes while the form is open is
+[one history entry](records.md#history), from the first value of each field to
+the last, and one [version](records.md#versions). Reloading the page, or a
+change by someone else in between, starts a new one.
+
+`mount` refuses a zero delay, `autosave` with `confirm_on_save` or with nested
+forms, and a form with no field it could save.
+
 ## Steps
 
 Split a long form into steps that are filled in one at a time:

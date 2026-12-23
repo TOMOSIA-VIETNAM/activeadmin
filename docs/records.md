@@ -246,6 +246,12 @@ Change::new("products", product.id, "update") // the database table, the row
 The action is `create`, `update` or `delete`. Use `.secret("column")` for a
 column whose values shouldn't be kept.
 
+With [autosave](forms.md#autosave), the saves of one editing session share one
+entry, dated when the session first saved. A field put back to its first value
+drops out of it, and the entry stays even when nothing is left. To add to it,
+the panel keeps the session's id under `_autosave` in the entry's `changes`
+(and in a version's `snapshot`); skip that key if you read the tables yourself.
+
 ## Versions
 
 History says what changed; versions let you see a record as it was, compare two,

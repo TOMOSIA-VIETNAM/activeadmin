@@ -312,6 +312,8 @@ export type Resource = {
   drafts?: { status: string; can_publish: boolean };
   /** Records can be locked while they are edited, for this many seconds without a sign of life. */
   lock_seconds?: number;
+  /** The Edit form saves these fields by itself, this many milliseconds after the last change. */
+  autosave?: { after: number; fields: string[] };
   /** Each user may put the columns of the list in their own order. */
   reorderable_columns?: boolean;
   /** Integer field this user can use to reorder records. */

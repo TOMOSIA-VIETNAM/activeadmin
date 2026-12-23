@@ -13,6 +13,8 @@ import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
+import { absorbed, outdated, pending, same } from './autosave';
+import { useAutosave } from './useAutosave';
 import { type FormEvent, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type ActionParent, ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
 import AffixButton from './AffixButton';
@@ -178,14 +180,6 @@ const SIZES: Partial<Record<Field['kind'], string>> = {
 const sizeOf = (field: Field) =>
   componentFor(field)?.edit || (field.kind === 'select' && field.radio) ? undefined : SIZES[field.kind];
 
-/** A value as it'd be saved, so typing something and undoing it isn't a change. */
-const same = (value: unknown) => {
-  if (value === null || value === undefined || value === false || value === '') return '';
-  // The order things were ticked in doesn't matter.
-  if (Array.isArray(value)) return value.map(String).sort().join();
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
-};
-
 const readOnlyPreview = (field: Field) => field.kind === 'record_link' || (field.kind === 'array' && field.readonly);
 
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
@@ -294,6 +288,9 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && (nested.payload.length > 0
     || (!!opened.current && !!values && differs(opened.current, values)));
+  // Kept up with a save that lands between renders.
+  const current = useRef(values);
+  current.current = values;
   const guardNavigation = !embedded || !!id;
   useEffect(() => guardNavigation ? guard(() => unsaved.current()) : undefined, [guardNavigation]);
 
@@ -348,6 +345,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   /** What's in the form, as the server takes it. */
   const written = () => {
+    const values = current.current;
     const unchanged = (f: Field) =>
       (f.kind === 'file' || f.kind === 'files' || f.kind === 'location' || f.kind === 'belongs_to_any') &&
       saved && values?.[f.key] === saved[f.key];
@@ -392,6 +390,53 @@ export default function Form({ resource, resources, query, id, start, onError, e
       .then(setTheirs)
       .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
 
+  // Only the Edit page saves by itself, and never what is live already.
+  const automatic = id && !embedded ? resource.autosave : undefined;
+  const automaticKeys = fields.map((f) => f.key).filter((key) => automatic?.fields.includes(key));
+  const saveable = !!automatic && !done.current && !!values && !!saved && !saved._trashed && !live
+    && (saved._can ?? resource.can).update;
+  const changes = saveable ? pending(written(), opened.current!, automaticKeys) : {};
+  // Changed, but only Save takes it: a password, say.
+  const manual = saveable && fields.some((f) =>
+    !automaticKeys.includes(f.key) && same(values![f.key]) !== same(opened.current![f.key]));
+
+  // What was refused and has since been put right says nothing any more.
+  const waiting = Object.keys(changes);
+  const waited = useRef(waiting);
+  useEffect(() => {
+    const before = waited.current;
+    waited.current = waiting;
+    setErrors((old) => outdated(old, before, waiting));
+  }, [waiting.join()]);
+
+  const absorb = (sent: Record<string, unknown>, row: Row) => {
+    const fresh = editable(fields, row);
+    const keys = fields.map((f) => f.key);
+    const before = opened.current!;
+    const merge = (now: Record<string, unknown>) => absorbed(now, before, sent, fresh, keys, row._locked);
+    const next = merge(current.current!);
+    opened.current = next.baseline;
+    current.current = next.values;
+    setValues((now) => now && merge(now).values);
+    // A write answers without what only the record's page asks for.
+    setSaved((old) => ({ ...old!, _hidden: undefined, _locked: undefined, ...row }));
+    if (row._title) setTitle(titleOf(resource, id!, row));
+    setErrors((old) => outdated(old, Object.keys(sent), []));
+    setRefusal('');
+  };
+
+  const autosave = useAutosave({
+    url: id ? endpoint(resource, id) : '',
+    after: saveable ? automatic.after : undefined,
+    changes,
+    held: saving || checking || uploads > 0 || !!pressing || !!quickCreate || actionFlow.running
+      || !!theirs || lock.heldBy !== undefined,
+    version: () => current.current?._version,
+    onSaved: absorb,
+    onRefused: (error) => setErrors(error.fields),
+    onConflict: fetchTheirs,
+  });
+
   /** Have the server check the open step, and go on if it passes. */
   const next = (step: Step) => {
     if (!values || checking || saving || uploads > 0) return;
@@ -409,7 +454,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setErrors(later);
     setChecking(true);
     const record = id ? `?record=${encodeURIComponent(id)}` : '';
-    request(`${endpoint(resource)}/steps/${step.index}${record}`, 'POST', written())
+    autosave.settle()
+      .then(() => request(`${endpoint(resource)}/steps/${step.index}${record}`, 'POST', written()))
       .then(() => {
         if (wizard!.isOn(step)) wizard!.pass(step);
       })
@@ -426,13 +472,15 @@ export default function Form({ resource, resources, query, id, start, onError, e
   };
 
   /** Save what's in the form over `version` of the record. */
-  const save = (version?: unknown, another = false, publish?: boolean) => {
+  const save = async (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
     embedded?.onSaving?.(true);
     setErrors({});
     nested.showErrors({});
     setRefusal('');
     setTheirs(undefined);
+    // An autosave under way moves the record's version on.
+    await autosave.settle();
     const body: Record<string, unknown> = written();
     if (nested.payload.length) body._nested = nested.payload;
     if (publish !== undefined) body._publish = publish;
@@ -686,6 +734,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   onClick={() => {
                     show(theirs);
                     setTheirs(undefined);
+                    autosave.resume();
                   }}
                 >
                   {t('conflict.reload')}
@@ -702,6 +751,14 @@ export default function Form({ resource, resources, query, id, start, onError, e
             </p>
           )}
           <div className={`flex flex-wrap justify-end gap-2 ${embedded ? 'sticky bottom-0 bg-white py-1' : 'sticky bottom-0 border-t border-slate-200 bg-slate-50 py-3'}`}>
+            {automatic && (
+              <p role="status" className={`me-auto min-w-0 basis-full self-center text-sm wrap-anywhere sm:basis-0 sm:grow ${autosave.failed ? 'text-red-700' : 'text-slate-500'}`}>
+                {live ? t('autosave.published') : <>
+                  {autosave.message}
+                  {manual && <span className="block text-slate-500">{t('autosave.manual')}</span>}
+                </>}
+              </p>
+            )}
             <PageToolbar
               controls={embedded ? undefined : resource.edit_controls}
               defaults={['cancel', 'save', 'publish', 'save_another']}

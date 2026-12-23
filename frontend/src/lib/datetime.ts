@@ -38,6 +38,10 @@ export function fromInput(local: string, zone = display().timezone): string {
 /** The time zone times are typed in, to say beside a box that's typed in it. */
 export const zone = () => display().timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** The time of day, as "10:42". */
+export const timeText = (at: Date, locale: string) =>
+  at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone: display().timezone ?? undefined });
+
 /** A moment as the panel writes it; seconds would only widen a column. */
 export function momentText(value: string, locale: string): string {
   const { timezone, date_time_format: format } = display();

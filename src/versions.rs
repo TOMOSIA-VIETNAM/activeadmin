@@ -9,6 +9,10 @@ use crate::{
     Id, Rows,
 };
 
+/// Kept in a snapshot: the editing session that autosaved it. It is never
+/// handed to readers.
+const SESSION: &str = "_autosave";
+
 /// The table this feature keeps its records in.
 pub(crate) const TABLE: TableSpec = TableSpec {
     what: "admin versions",
@@ -74,6 +78,12 @@ pub(crate) async fn find(
 
 /// A version's snapshot, as an object.
 pub(crate) fn snapshot(version: &Value) -> Map<String, Value> {
+    let mut snapshot = stored(version);
+    snapshot.remove(SESSION);
+    snapshot
+}
+
+fn stored(version: &Value) -> Map<String, Value> {
     match &version["snapshot"] {
         Value::Object(snapshot) => snapshot.clone(),
         // Some databases hand JSON back as text.
@@ -88,11 +98,14 @@ pub(crate) struct Saving<'a> {
     pub record: Id,
     pub pid: &'a str,
     pub most: usize,
+    /// The editing session, if the form saved by itself.
+    pub session: Option<&'a str>,
 }
 
 /// Keep `snapshot` as the newest version, unless it's what the newest holds,
 /// and forget the oldest beyond `most`. With no version yet and a `before`,
-/// that is kept first, so the record as it was is there to go back to.
+/// that is kept first, so the record as it was is there to go back to. What the
+/// same user's autosave session saves replaces its newest version.
 pub(crate) async fn keep(
     repo: &dyn Repo,
     db: &DatabaseConnection,
@@ -106,9 +119,14 @@ pub(crate) async fn keep(
         record,
         pid,
         most,
+        session,
     } = saving;
     let kept = of(repo, db, resource, record, most as u64 + 1).await?;
-    let add = |pid: &str, snapshot: Map<String, Value>| {
+    let add = |pid: &str, mut snapshot: Map<String, Value>| {
+        // Not on the version of the record as it was, which has no user.
+        if let Some(session) = session.filter(|_| !pid.is_empty()) {
+            snapshot.insert(SESSION.into(), session.into());
+        }
         let mut row = Map::new();
         row.insert("resource".into(), resource.into());
         row.insert("record_id".into(), record.to_string().into());
@@ -123,7 +141,16 @@ pub(crate) async fn keep(
                 repo.create(db, add("", before), &Rows::All).await?;
             }
         }
-        Some(_) => {}
+        Some(newest) => {
+            let theirs = stored(newest).remove(SESSION);
+            let ours = newest["user_pid"] == pid
+                && session.is_some_and(|session| theirs == Some(session.into()));
+            if let Some(id) = Id::from_json(&newest["id"]).filter(|_| ours) {
+                repo.update(db, id, add(pid, snapshot), &Rows::All, &[])
+                    .await?;
+                return Ok(());
+            }
+        }
     }
     repo.create(db, add(pid, snapshot), &Rows::All).await?;
     // The oldest go, now that there's one more.
