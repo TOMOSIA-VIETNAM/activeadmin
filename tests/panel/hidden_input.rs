@@ -21,6 +21,7 @@ async fn hidden_input_saves_a_typed_value_and_keeps_it_on_an_unrelated_edit() {
     ctx.db.execute(&changes).await.unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -93,6 +94,7 @@ async fn hidden_inputs_require_a_writable_scalar_column_and_valid_default() {
         Field::hidden("category_id").default("bad"),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(result.is_err(), "{result:?}");

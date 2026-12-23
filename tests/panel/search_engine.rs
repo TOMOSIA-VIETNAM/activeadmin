@@ -256,6 +256,7 @@ async fn searches_uuid_records_and_their_trash() {
             async move { Ok::<_, String>(found) }
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -283,6 +284,7 @@ async fn a_failing_engine_says_so_and_nothing_more() {
     });
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(broken.search_timeout(Duration::from_millis(20)))
         .resource(
             Resource::new::<categories::Entity, categories::ActiveModel>(
@@ -368,6 +370,7 @@ async fn mount_refuses_what_makes_no_sense() {
     ];
     for (resource, expected) in cases {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

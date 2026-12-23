@@ -12,6 +12,7 @@ const PLACES: &str = "/admin/api/resources/places";
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             Resource::new::<places::Entity, places::ActiveModel>("places", "Places")
@@ -93,6 +94,7 @@ async fn invalid_map_declarations_fail_at_mount() {
             .default_grid(),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(result.is_err());

@@ -121,6 +121,7 @@ async fn refuses_invalid_heading_declarations_at_mount() {
         ),
     ] {
         let Err(error) = ActiveAdmin::new("Heading")
+            .open_by_default()
             .resource(categories_resource().discreet(&items))
             .mount(Router::new(), &ctx)
         else {

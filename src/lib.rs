@@ -107,22 +107,14 @@ pub use resource::SearchRequest;
 pub use resource::Summary;
 pub use resource::{
     Action, ActionContext, ActionFile, ActionParent, ActionResult, AdminResource, Align,
-    AssocAction, Block, Breakpoint, CheckboxOption, Choice, Choosing, CustomAction, CustomFilter,
+    AssocAction, Block, Breakpoint, CheckboxOption, Choosing, CustomAction, CustomFilter,
     DatePickerOptions, Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field,
     FieldActionContext, FieldCard, FileAction, KeyColumns, Kind, Language, LocationStorage,
     Pagination, Panel, Policy, Protocol, Resource, RowControls, Rows, Saved, Saving, Sidebar, Step,
-    Tab, Target, Tone, View, Width,
+    Tab, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;
 pub use tenant::Tenant;
 #[cfg(feature = "loco")]
 pub use webhooks::{Event, Webhook};
-
-/// The name [`ActiveAdmin`] had before.
-#[deprecated(note = "renamed to `ActiveAdmin`")]
-pub type Station = ActiveAdmin;
-
-/// Another name for [`Density`].
-#[deprecated(note = "use `Density`")]
-pub type CardDensity = Density;

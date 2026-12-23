@@ -45,6 +45,7 @@ async fn refuses_a_wait_that_makes_no_sense() {
     let ctx = context().await;
     for seconds in [0, 61, 3600] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().undoable_delete_for(seconds))
             .mount(Router::new(), &ctx)
             .unwrap_err()
@@ -53,6 +54,7 @@ async fn refuses_a_wait_that_makes_no_sense() {
     }
     for seconds in [1, 60] {
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().undoable_delete_for(seconds))
             .resource(categories_resource())
             .authorize(|_, _| async { true })

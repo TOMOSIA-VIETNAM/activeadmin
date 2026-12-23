@@ -42,6 +42,7 @@ async fn app_with(resource: Resource) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -239,6 +240,7 @@ async fn refuses_what_would_not_work() {
         ("name", "needs a `date` or `datetime`"),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(events(key))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

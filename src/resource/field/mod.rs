@@ -105,6 +105,7 @@ pub(crate) use source::Source;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Kind {
     Text,
     Textarea,
@@ -184,12 +185,12 @@ pub enum Kind {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct Choice {
-    pub value: String,
-    pub label: String,
+pub(crate) struct Choice {
+    pub(crate) value: String,
+    pub(crate) label: String,
     /// The heading it's listed under, if any. Those of a group are together.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub group: Option<String>,
+    pub(crate) group: Option<String>,
 }
 
 impl Choice {
@@ -204,22 +205,22 @@ impl Choice {
 
 /// Where a `belongs_to` field points.
 #[derive(Clone, Debug, Serialize)]
-pub struct Target {
+pub(crate) struct Target {
     /// Name of the other resource.
-    pub resource: String,
+    pub(crate) resource: String,
     /// Its column to show instead of the id.
-    pub display: String,
+    pub(crate) display: String,
 }
 
 /// One column of a resource, and how the panel shows it.
 #[derive(Clone, Debug, Serialize)]
 pub struct Field {
-    pub key: String,
-    pub label: String,
+    pub(crate) key: String,
+    pub(crate) label: String,
     #[serde(skip)]
     pub(crate) discovered: bool,
-    pub kind: Kind,
-    pub options: Vec<Choice>,
+    pub(crate) kind: Kind,
+    pub(crate) options: Vec<Choice>,
     /// Set by [`Field::radio`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) radio: bool,
@@ -263,12 +264,12 @@ pub struct Field {
     /// Decimal places of each currency it may be in, filled in by `mount`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) decimals: BTreeMap<String, u32>,
-    pub target: Option<Target>,
-    pub required: bool,
+    pub(crate) target: Option<Target>,
+    pub(crate) required: bool,
     /// Set by [`Field::optional`], so `required` isn't inferred.
     #[serde(skip)]
     pub(crate) optional: bool,
-    pub readonly: bool,
+    pub(crate) readonly: bool,
     /// Set by [`Field::no_defaults`].
     #[serde(skip)]
     pub(crate) no_defaults: bool,
@@ -281,19 +282,19 @@ pub struct Field {
     /// Set by [`Field::toggle`] and its neighbours.
     #[serde(flatten)]
     pub(crate) look: look::Look,
-    pub sortable: bool,
-    pub searchable: bool,
+    pub(crate) sortable: bool,
+    pub(crate) searchable: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) searchable_individually: bool,
-    pub filterable: bool,
+    pub(crate) filterable: bool,
     /// Set by [`Field::filterable_many`].
-    pub filter_many: bool,
+    pub(crate) filter_many: bool,
     /// Set by [`Field::filter_default`].
-    pub filter_default: Option<String>,
+    pub(crate) filter_default: Option<String>,
     /// Set by [`Field::filter_shown_when`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filter_when: Option<crate::resource::list::FilterWhen>,
-    pub on_index: bool,
+    pub(crate) on_index: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) heading_html: Option<String>,
     #[serde(skip)]
@@ -361,12 +362,12 @@ pub struct Field {
     /// Set by [`Field::hidden_by_default`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) hidden_by_default: bool,
-    pub on_show: bool,
-    pub on_form: bool,
+    pub(crate) on_show: bool,
+    pub(crate) on_form: bool,
     /// Set by [`Field::inline_editable`].
-    pub inline_editable: bool,
+    pub(crate) inline_editable: bool,
     /// A hint under the input.
-    pub help: Option<String>,
+    pub(crate) help: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) null_values: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -380,9 +381,9 @@ pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) autocomplete: Option<String>,
     /// Greyed-out text in an empty input.
-    pub placeholder: Option<String>,
+    pub(crate) placeholder: Option<String>,
     /// The value a new record starts with.
-    pub default: Option<Value>,
+    pub(crate) default: Option<Value>,
     #[serde(skip)]
     pub(crate) compute: Option<Computer>,
     #[serde(skip)]
@@ -720,6 +721,16 @@ impl Field {
     pub fn can_create(mut self) -> Self {
         self.can_create = true;
         self
+    }
+
+    /// The column it is for.
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    /// What it holds, and so how the panel shows it.
+    pub fn kind(&self) -> Kind {
+        self.kind
     }
 
     /// Replace the label made from the column name.

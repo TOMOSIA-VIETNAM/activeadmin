@@ -40,6 +40,7 @@ impl Plugin for Catalog {
 
 pub(super) fn with_catalog() -> ActiveAdmin {
     ActiveAdmin::new("Shop")
+        .open_by_default()
         .plugin(Catalog)
         .csp(Csp::strict())
         .locales(&["en", "vi"])
@@ -159,7 +160,7 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
     let ctx = context().await;
     for (active_admin, expected) in [
         (
-            ActiveAdmin::new("Shop").plugin(Invalid),
+            ActiveAdmin::new("Shop").open_by_default().plugin(Invalid),
             "Plugin name Invalid Name",
         ),
         (
@@ -171,33 +172,39 @@ async fn invalid_plugins_and_missing_registrations_fail_at_boot() {
             "Registered field catalog-badge",
         ),
         (
-            ActiveAdmin::new("Shop").register_field("blank", " "),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .register_field("blank", " "),
             "Registered field blank",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .register_view_type("empty", "Empty", "")
                 .locale("vi"),
             "Kiểu hiển thị đăng ký empty",
         ),
         (
-            ActiveAdmin::new("Shop").register_view_type("table", "Table", "{}"),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .register_view_type("table", "Table", "{}"),
             "admin view type `table`",
         ),
         (
-            ActiveAdmin::new("Shop").extend_style("div { color blue; }"),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .extend_style("div { color blue; }"),
             "Invalid stylesheet",
         ),
         (
-            ActiveAdmin::new("Shop").extend_menu(Menu::new().link(
-                "Bad",
-                "//outside.test",
-                MenuTarget::Here,
-            )),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .extend_menu(Menu::new().link("Bad", "//outside.test", MenuTarget::Here)),
             "menu",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script("window.someOtherScript = true;")
                 .resource(
                     Resource::new::<categories::Entity, categories::ActiveModel>(

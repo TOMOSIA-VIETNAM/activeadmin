@@ -1,6 +1,6 @@
 use crate::project::{builder, Project};
 
-const DEPENDENCY: &str = "activeadmin = \"0.1.1\"\n";
+const DEPENDENCY: &str = "activeadmin = \"0.2.0\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
@@ -10,8 +10,6 @@ use crate::models::users as user_model;
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Admin")
-        // A resource with no rule of its own is closed to everyone.
-        .explicit_authorization()
         .authorize(is_admin)
 }
 
@@ -260,9 +258,9 @@ mod tests {
     }
 
     #[test]
-    fn closes_resources_without_a_rule_in_new_apps() {
+    fn the_admin_of_a_new_app_parses_and_is_not_open() {
         syn::parse_file(ADMIN).unwrap();
-        assert!(ADMIN.contains(".explicit_authorization()"));
+        assert!(!ADMIN.contains("open_by_default"));
         assert!(ADMIN.contains("use crate::models::users as user_model;"));
     }
 

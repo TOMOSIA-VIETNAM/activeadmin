@@ -54,6 +54,7 @@ async fn refuses_what_needs_a_record() {
         (report().visible_on(View::Show), "visible_on"),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

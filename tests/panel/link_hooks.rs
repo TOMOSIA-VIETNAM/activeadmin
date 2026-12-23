@@ -60,6 +60,7 @@ pub fn active_admin(table: bool) -> ActiveAdmin {
         tags()
     };
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(products_resource().title("name").field(field))
         .resource(
@@ -269,6 +270,7 @@ async fn mount_refuses_callbacks_on_unsupported_declarations() {
             .save_with(|_| async { Ok(Id::from(1)) }),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(owner)
             .resource(categories_resource())
             .mount(Router::new(), &ctx);
@@ -281,6 +283,7 @@ async fn mount_refuses_callbacks_on_unsupported_declarations() {
             .on_unlink(|_, _, _, _| Box::pin(async { Ok(()) })),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(parent)
             .resource(products_resource())
             .mount(Router::new(), &ctx);

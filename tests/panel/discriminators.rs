@@ -38,6 +38,7 @@ fn product(name: &str, label: &str) -> Resource {
 
 fn setup() -> ActiveAdmin {
     ActiveAdmin::new("Fleet")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(product("products", "Products").field(Field::text("status")))
@@ -227,16 +228,18 @@ async fn bad_discriminator_declarations_fail_at_mount() {
     for (panel, message) in [
         (
             ActiveAdmin::new("Fleet")
+                .open_by_default()
                 .resource(product("cars", "Cars").discriminator("price", "car")),
             "needs a text column",
         ),
         (
             ActiveAdmin::new("Fleet")
+                .open_by_default()
                 .resource(product("cars", "Cars").discriminator("status", " ")),
             "invalid discriminator value",
         ),
         (
-            ActiveAdmin::new("Fleet").resource(
+            ActiveAdmin::new("Fleet").open_by_default().resource(
                 product("cars", "Cars")
                     .field(Field::text("status"))
                     .discriminator("status", "car"),
@@ -245,12 +248,14 @@ async fn bad_discriminator_declarations_fail_at_mount() {
         ),
         (
             ActiveAdmin::new("Fleet")
+                .open_by_default()
                 .resource(product("cars", "Cars").discriminator("status", "car"))
                 .resource(product("other_cars", "Other cars").discriminator("status", "car")),
             "already used",
         ),
         (
             ActiveAdmin::new("Fleet")
+                .open_by_default()
                 .resource(product("cars", "Cars").discriminator("status", "car"))
                 .resource(product("other", "Other").discriminator("description", "other")),
             "same discriminator column",

@@ -139,6 +139,7 @@ async fn refuses_what_would_not_work() {
         ),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(with(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
@@ -149,6 +150,7 @@ async fn refuses_what_would_not_work() {
     }
     // A column whose own field shows another is no column to read.
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name").for_column("description"))
@@ -167,6 +169,7 @@ async fn is_hidden_with_the_column_it_shows() {
     let ctx = context().await;
     let active_admin = |resource: Resource| {
         let router = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })

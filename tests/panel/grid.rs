@@ -6,6 +6,7 @@ use crate::support::{categories_resource, context, products, App, PRODUCTS};
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
@@ -70,6 +71,7 @@ async fn grid_uses_list_paging_and_only_projects_visible_columns() {
 async fn invalid_grid_declarations_fail_at_mount() {
     let ctx = context().await;
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().default_grid())
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("default_grid"));
@@ -77,6 +79,7 @@ async fn invalid_grid_declarations_fail_at_mount() {
         Resource::singleton::<products::Entity, products::ActiveModel>("products", "Product")
             .grid(|_| GridCard::default());
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(single)
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("grid"));

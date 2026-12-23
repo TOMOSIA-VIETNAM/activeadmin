@@ -252,6 +252,7 @@ async fn refuses_batches_that_make_no_sense() {
         (touch().standalone().chunk(10), "standalone"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -267,6 +268,7 @@ async fn open_panels_are_told_of_a_background_batch() {
     let action = CustomAction::new("touch", "Touch", |_, _| async { Ok("ok".to_string()) });
     let (realtime, announced) = crate::support::announcements();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().action(action.in_background()))
         .resource(categories_resource())
         .realtime_with(realtime)

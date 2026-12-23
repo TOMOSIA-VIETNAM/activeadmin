@@ -53,6 +53,7 @@ async fn leaves_out_links_to_what_the_user_may_not_read() {
     let categories =
         crate::support::categories_resource().authorize(|_, pid, _| async move { pid == "admin" });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().duplicable())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -78,6 +79,7 @@ async fn a_copied_file_outlives_the_record_it_came_from() {
         .field(Field::file("attachment"))
         .duplicable();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -101,6 +103,7 @@ async fn refuses_a_wrong_declaration() {
     let ctx = context().await;
     let mounts = |resource: Resource| {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .is_ok()

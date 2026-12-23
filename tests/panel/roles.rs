@@ -46,6 +46,7 @@ async fn panel_with_db(products: activeadmin::Resource) -> (App, loco_rs::app::A
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
@@ -308,6 +309,7 @@ async fn what_is_kept_is_only_what_exists() {
 async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
     let ctx = context().await;
     let wrong = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .roles::<crate::support::categories::Entity, crate::support::categories::ActiveModel>()
         .authorize(|_, _| async { true })

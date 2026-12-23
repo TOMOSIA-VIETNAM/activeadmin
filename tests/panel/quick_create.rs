@@ -24,6 +24,7 @@ pub fn owner() -> Resource {
 async fn related_creation_uses_the_normal_writer_and_reloads_the_parent_list() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(owner())
             .resource(
@@ -98,6 +99,7 @@ async fn quick_create_requires_permissions_and_returns_only_offered_new_records(
     let ctx = support::context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(owner())
             .resource(target())
@@ -169,6 +171,7 @@ async fn mount_refuses_quick_create_outside_an_editable_belongs_to_form() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         assert!(ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(target())
             .mount(Router::new(), &ctx)

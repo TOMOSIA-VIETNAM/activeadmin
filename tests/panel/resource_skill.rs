@@ -14,6 +14,7 @@ async fn the_skill_example_mounts_and_enforces_the_declared_rules() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Skill example")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(sample::resource())
             .authorize(|_, _| async { true })
@@ -55,6 +56,7 @@ async fn the_example_rejects_a_filter_with_a_field_key_at_mount() {
         sea_orm::Condition::all()
     }));
     let error = ActiveAdmin::new("Skill example")
+        .open_by_default()
         .resource(resource)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

@@ -16,6 +16,7 @@ async fn exposes_descriptions_and_builds_links_from_visible_record_fields() {
             });
     let app = App {
         router: ActiveAdmin::new("Public pages")
+            .open_by_default()
             .resource(category)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
@@ -60,6 +61,7 @@ async fn checks_static_declarations_at_mount() {
         categories_resource().public_path("javascript:alert(1)"),
     ] {
         let Err(error) = ActiveAdmin::new("Public pages")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
         else {
@@ -73,6 +75,7 @@ async fn checks_static_declarations_at_mount() {
     }
     let app = App {
         router: ActiveAdmin::new("Public pages")
+            .open_by_default()
             .resource(categories_resource().public_path("https://example.org/catalog"))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

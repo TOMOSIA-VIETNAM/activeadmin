@@ -33,6 +33,7 @@ pub(super) fn catalog() -> Resource {
 async fn mounted_metadata_keeps_toolbar_order_and_viewer_visibility() {
     let panel = App {
         router: ActiveAdmin::new("Shop")
+            .open_by_default()
             .locales(&["en", "vi"])
             .authorize(|_, _| async { true })
             .resource(catalog())
@@ -115,6 +116,7 @@ async fn invalid_toolbar_declarations_fail_at_mount() {
         ),
     ] {
         let result = ActiveAdmin::new("Shop")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

@@ -64,6 +64,8 @@ fn page_sql(query: &SourceQuery) -> (String, Vec<Value>) {
             SourcePredicate::To(value) => format!("[{column}] <= {}", bind(value.clone())),
             SourcePredicate::Present(true) => format!("[{column}] IS NOT NULL"),
             SourcePredicate::Present(false) => format!("[{column}] IS NULL"),
+            // One added later: show nothing rather than leave a filter out.
+            _ => "1 = 0".into(),
         });
     }
     let order: Vec<_> = query.sort.iter()

@@ -19,6 +19,7 @@ fn named_categories() -> Resource {
 async fn app_of(products: Resource, categories: Resource) -> App {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })

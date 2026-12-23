@@ -25,6 +25,7 @@ async fn a_hidden_resource_still_works() {
 async fn refuses_a_menu_group_for_what_is_not_in_the_menu() {
     let ctx = context().await;
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().group("Shop").hide_from_menu())
         .resource(categories_resource())
         .mount(Router::new(), &ctx)
@@ -42,6 +43,7 @@ async fn cluster_metadata_only_includes_readable_resources_and_keeps_their_polic
         .unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .cluster(
                 "Store settings",
                 [
@@ -99,27 +101,34 @@ async fn mount_refuses_invalid_clusters_and_duplicate_members() {
     let ctx = context().await;
     for (active_admin, reason) in [
         (
-            ActiveAdmin::new("Test").cluster("Settings", []),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .cluster("Settings", []),
             "at least one",
         ),
         (
-            ActiveAdmin::new("Test").cluster("...!", [categories_resource()]),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .cluster("...!", [categories_resource()]),
             "URL prefix",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .cluster("Store settings", [categories_resource()])
                 .cluster("Store-settings", [products_resource()]),
             "URL prefix",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .cluster("First", [categories_resource()])
                 .cluster("Second", [categories_resource()]),
             "already in a cluster",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .cluster("First", [categories_resource()])
                 .resource(categories_resource()),
             "registered twice",
@@ -135,6 +144,7 @@ async fn mount_refuses_invalid_clusters_and_duplicate_members() {
 
 fn arranged() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             products_resource().authorize(|_, pid, action| async move {
@@ -219,6 +229,7 @@ async fn a_declared_menu_keeps_its_order_links_and_folds() {
 async fn a_menu_nests_groups_actions_and_the_other_bars() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 products_resource().action(
                     CustomAction::with_result("export", "Export", |_| async {
@@ -306,6 +317,7 @@ async fn a_bad_menu_is_refused_at_mount() {
     let ctx = context().await;
     let base = || {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource())
             .authorize(|_, _| async { true })
     };

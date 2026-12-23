@@ -101,6 +101,7 @@ async fn a_real_http_source_uses_normal_read_routes_filtering_and_permissions() 
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource)
             .authorize(|_, _| async { true })
@@ -157,6 +158,7 @@ async fn arrays_work_without_an_entity_and_invalid_declarations_fail_at_mount() 
     let array = || Resource::array("customers", "Customers", columns(), sample());
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(fields(array()))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -183,6 +185,7 @@ async fn arrays_work_without_an_entity_and_invalid_declarations_fail_at_mount() 
         ),
     ] {
         let err = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();
@@ -253,6 +256,7 @@ async fn opted_in_writes_use_the_normal_validation_and_record_permissions() {
     });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -317,6 +321,7 @@ fn conditions(query: &SourceQuery) -> (String, Vec<sea_orm::Value>) {
             SourcePredicate::To(value) => format!("{column} <= {}", bind(value)),
             SourcePredicate::Present(true) => format!("{column} IS NOT NULL"),
             SourcePredicate::Present(false) => format!("{column} IS NULL"),
+            _ => "1 = 0".into(),
         });
     }
     (all.join(" AND "), values)
@@ -393,6 +398,7 @@ async fn a_table_read_with_the_apps_own_sql_is_searched_filtered_sorted_and_page
     let source = SqlCustomers(ctx.db.clone());
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(fields(Resource::custom("customers", "Customers", source)))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

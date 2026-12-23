@@ -115,6 +115,7 @@ async fn refuses_wrong_sort_declarations() {
         ),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

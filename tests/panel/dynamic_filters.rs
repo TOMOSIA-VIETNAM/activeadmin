@@ -137,6 +137,7 @@ async fn a_condition_that_cannot_apply_is_an_error() {
 async fn refuses_dynamic_filters_without_a_list_to_narrow() {
     let ctx = context().await;
     let missing = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().dynamic_filters())
         .resource(products_resource())
         .authorize(|_, _| async { true })
@@ -149,6 +150,7 @@ async fn refuses_dynamic_filters_without_a_list_to_narrow() {
     );
 
     let once = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             Resource::singleton::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::select("status", &[("draft", "Draft")]).filterable())

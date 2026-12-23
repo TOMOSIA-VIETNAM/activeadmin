@@ -21,6 +21,7 @@
 | [Building from parts](parts.md) | Reuse settings, declare permissions or a resource as a type, and change resources declared elsewhere. |
 | [Plugins](plugins.md) | Ship fields, pages, API routes and translations in a crate. |
 | [Languages](languages.md) | Translate labels and messages. |
+| [Upgrading](upgrading.md) | What to change when moving from 0.1 to 0.2. |
 
 Working on ActiveAdmin itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
 [the roadmap](../ROADMAP.md).

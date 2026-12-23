@@ -73,6 +73,7 @@ async fn panel_with(users: Resource) -> (App, sea_orm::DatabaseConnection) {
     let ctx = context().await;
     seed(&ctx.db).await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(users)
         .resource(products_resource())
         .resource(categories_resource())
@@ -114,9 +115,11 @@ async fn impersonation_is_specific_to_the_panel_that_started_it() {
     let ctx = context().await;
     seed(&ctx.db).await;
     let admin = ActiveAdmin::new("Admin")
+        .open_by_default()
         .resource(users_resource())
         .authorize(|_, pid| async move { pid == "admin" });
     let seller = ActiveAdmin::new("Seller")
+        .open_by_default()
         .path("/seller")
         .authorize(|_, pid| async move { pid == "ann" });
     let app = App {
@@ -268,6 +271,7 @@ async fn refuses_what_would_not_work() {
     seed(&ctx.db).await;
     let mount = |resource: Resource| {
         ActiveAdmin::new("T")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -344,6 +348,7 @@ async fn it_cannot_set_up_the_other_persons_second_step() {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(users_resource())
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .authorize(|_, pid| async move { pid == "admin" })

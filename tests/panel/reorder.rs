@@ -16,6 +16,7 @@ fn resource() -> Resource {
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(resource().reorderable("price").per_page(3))
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -116,6 +117,7 @@ async fn mount_rejects_invalid_position_declarations() {
             .reorderable("price"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(declaration)
             .mount(Router::new(), &ctx)
             .unwrap_err()

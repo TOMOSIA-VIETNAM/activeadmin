@@ -40,6 +40,7 @@ async fn stored_and_computed_arrays_keep_their_distinct_write_policies() {
     }
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -121,6 +122,7 @@ async fn mount_refuses_invalid_array_declarations() {
         let resource = Resource::new::<accounts::Entity, accounts::ActiveModel>("arrays", "Arrays")
             .field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

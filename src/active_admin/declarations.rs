@@ -57,13 +57,6 @@ impl ActiveAdmin {
                 ));
             }
         }
-        if self.explicit_authorization && self.roles.is_some() {
-            return Err(Error::Message(
-                "admin `explicit_authorization` isn't for a panel with `roles`: \
-                 what no role allows is refused already"
-                    .into(),
-            ));
-        }
         self.check_saved_views()?;
         if let Some(notifications) = &self.notifications {
             notifications.check().map_err(Error::Message)?;

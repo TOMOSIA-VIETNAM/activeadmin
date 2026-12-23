@@ -59,6 +59,7 @@ async fn choices_that_make_no_sense_are_refused_at_boot() {
         (Field::text("status").color("a", Tone::Info), "take colors"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_with(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

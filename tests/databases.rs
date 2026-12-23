@@ -326,6 +326,7 @@ async fn host() -> Host {
         (),
     );
     let router = ActiveAdmin::new("Databases")
+        .open_by_default()
         .signing_key("a key for the tests, long enough to sign with")
         .resource(goods)
         .resource(shelves)

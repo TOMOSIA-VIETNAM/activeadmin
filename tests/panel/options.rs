@@ -48,6 +48,7 @@ async fn app() -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(shops::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shops_resource(fields()).exportable())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -127,6 +128,7 @@ async fn settings_on_the_wrong_field_are_refused_at_boot() {
         (Field::text("name").step(1), "only a number or money"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(shops_resource(vec![field]))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

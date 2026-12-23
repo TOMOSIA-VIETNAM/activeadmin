@@ -80,6 +80,7 @@ async fn app() -> App {
         )
         .exportable();
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true });
     App {

@@ -111,6 +111,7 @@ async fn keeps_to_who_may_reach_it() {
             settings().authorize(move |_, _, action| async move { rule || action == Action::Read });
         App {
             router: ActiveAdmin::new("Test")
+                .open_by_default()
                 .resource(resource)
                 .resource(categories_resource())
                 .authorize(|_, _| async { true })
@@ -136,6 +137,7 @@ async fn refuses_what_only_a_list_has() {
         (settings().bulk_editable(&["name"]), "bulk"),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

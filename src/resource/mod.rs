@@ -65,11 +65,12 @@ pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     area, array, key_value, picture, repeater, rich_text, safe_name, validate_input,
-    validate_labelled, FieldOrder, HoldsIds, Tally, Through, Unique, Write, MAX_BYTES,
+    validate_labelled, Choice, FieldOrder, HoldsIds, Tally, Target, Through, Unique, Write,
+    MAX_BYTES,
 };
 pub use field::{
-    Align, Block, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind,
-    Language, LocationStorage, Protocol, Target, Tone, View, Width,
+    Align, Block, CheckboxOption, DatePickerOptions, Field, FieldActionContext, Kind, Language,
+    LocationStorage, Protocol, Tone, View, Width,
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};

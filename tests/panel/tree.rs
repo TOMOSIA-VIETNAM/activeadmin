@@ -109,6 +109,7 @@ async fn app_telling(resource: Resource, realtime: Realtime) -> (App, AppContext
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .realtime_with(realtime)
@@ -453,6 +454,7 @@ async fn uuid_records_make_a_tree_too() {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             Resource::new::<folders::Entity, folders::ActiveModel>("folders", "Folders")
                 .title("name")
@@ -530,6 +532,7 @@ async fn mount_refuses_a_tree_it_cant_keep() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

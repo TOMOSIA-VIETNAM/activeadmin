@@ -30,6 +30,7 @@ pub fn active_admin() -> ActiveAdmin {
             .authorize(|_, pid, action| async move { pid != "no_read" || action != Action::Read })
     };
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -132,6 +133,7 @@ async fn invalid_dependency_declarations_fail_at_mount() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(owner)
             .resource(categories_resource())
             .mount(Router::new(), &ctx);

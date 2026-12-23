@@ -33,6 +33,7 @@ fn active_admin(board: Dashboard) -> ActiveAdmin {
             pid == "admin" || (pid == "staff" && action == Action::Read)
         });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .dashboard(board)

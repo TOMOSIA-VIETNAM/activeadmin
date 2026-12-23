@@ -70,6 +70,7 @@ async fn refuses_a_column_that_isnt_in_the_list() {
         Field::text("status").hide_on_index().hidden_by_default(),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "P")
                     .field(Field::text("name"))

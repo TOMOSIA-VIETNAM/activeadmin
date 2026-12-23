@@ -184,6 +184,7 @@ pub fn categories_with_products() -> Resource {
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(products_resource())
         .resource(categories_resource())
@@ -326,6 +327,7 @@ impl App {
 pub async fn app_with(resource: Resource) -> App {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -435,6 +437,7 @@ pub async fn rich_documents() -> (App, AppContext) {
         .field(Field::rich_text("attachment").label("Body").required())
         .exportable();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -476,6 +479,7 @@ pub async fn limited_app() -> (App, AppContext) {
         reach(&pid, a)
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()

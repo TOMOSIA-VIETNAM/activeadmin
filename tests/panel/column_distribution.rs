@@ -128,6 +128,7 @@ async fn counts_all_values_in_the_filtered_authorized_list() {
 async fn related_distribution_requires_a_visible_parent_and_only_counts_its_children() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 support::categories_with_products().rows(|_, pid| async move {
                     if pid == "staff" {
@@ -199,6 +200,7 @@ async fn invalid_distributions_fail_at_mount() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -210,6 +212,7 @@ async fn invalid_distributions_fail_at_mount() {
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").summarizable());
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products().action(action))
         .resource(support::categories_resource())
         .mount(Router::new(), &ctx);

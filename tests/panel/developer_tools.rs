@@ -128,6 +128,7 @@ fn vaults_resource() -> Resource {
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(vaults_resource())
         // The same table: a password, and a field nobody here may see.
@@ -530,6 +531,7 @@ async fn acting_as_someone_needs_the_tools_on_both_sides() {
             .impersonate(|_, _, _| async { true });
         let app = App {
             router: ActiveAdmin::new("Test")
+                .open_by_default()
                 .resource(users)
                 .authorize(|_, pid| async move { pid == "dev" })
                 .developer_tools(move |_, pid| {
@@ -581,6 +583,7 @@ async fn mount_refuses_wrong_masks() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .err()

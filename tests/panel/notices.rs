@@ -9,6 +9,7 @@ use crate::support::{categories_resource, context, products_resource, App};
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories_resource())
         .authorize(|_, _| async { true })

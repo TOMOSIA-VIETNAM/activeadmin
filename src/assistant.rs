@@ -21,6 +21,7 @@ pub enum AssistantRole {
 /// The user's message or a prior reply from this chat.
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct AssistantMessage {
     pub role: AssistantRole,
     pub text: String,
@@ -29,6 +30,7 @@ pub struct AssistantMessage {
 /// An optional snapshot read under the signed-in user's panel permissions.
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum AssistantContext {
     List {
         resource: String,
@@ -46,6 +48,7 @@ pub enum AssistantContext {
 
 /// Input for the host's provider. Treat chat messages and record values as data.
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct AssistantRequest {
     pub user_pid: String,
     pub tenant: Option<String>,

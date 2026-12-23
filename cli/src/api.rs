@@ -1,8 +1,7 @@
 //! REST API transport shared by the record commands and the MCP server.
 
 use std::{
-    collections::HashMap, env, ffi::OsString, future::Future, net::IpAddr, num::NonZeroU64,
-    time::Duration,
+    collections::HashMap, env, future::Future, net::IpAddr, num::NonZeroU64, time::Duration,
 };
 
 use reqwest::{
@@ -32,17 +31,9 @@ impl Catalog {
     }
 }
 
-/// The environment's `ACTIVEADMIN_{name}`, or `STATION_{name}` as it was called
-/// before, when the first is absent.
-pub(crate) fn setting_os(name: &str) -> Option<OsString> {
-    ["ACTIVEADMIN", "STATION"]
-        .iter()
-        .find_map(|prefix| env::var_os(format!("{prefix}_{name}")))
-}
-
+/// The environment's `ACTIVEADMIN_{name}`.
 pub(crate) fn setting(name: &str) -> Result<String, env::VarError> {
-    let value = setting_os(name).ok_or(env::VarError::NotPresent)?;
-    value.into_string().map_err(env::VarError::NotUnicode)
+    env::var(format!("ACTIVEADMIN_{name}"))
 }
 
 pub(crate) fn messages() -> (String, Catalog) {
@@ -216,7 +207,7 @@ impl Api {
         headers.insert(header::AUTHORIZATION, token);
         headers.insert(header::ACCEPT, HeaderValue::from_static("application/json"));
         headers.insert("x-locale", locale);
-        if let Some(proof) = setting_os("MFA_TOKEN") {
+        if let Some(proof) = env::var_os("ACTIVEADMIN_MFA_TOKEN") {
             let mut proof = proof
                 .to_str()
                 .and_then(|proof| HeaderValue::from_str(proof).ok())

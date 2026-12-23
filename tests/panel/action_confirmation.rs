@@ -59,6 +59,7 @@ async fn refuses_a_text_nobody_could_type() {
     for text in ["", " PURGE"] {
         let action = purge(Arc::default()).confirm_text(text);
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

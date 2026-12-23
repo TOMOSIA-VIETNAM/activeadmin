@@ -87,7 +87,7 @@ async fn app_with(api: Option<RestApi>) -> App {
     let loose = resource("loose")
         .field(Field::file("photo"))
         .field(Field::files("shots"));
-    let mut active_admin = ActiveAdmin::new("Test");
+    let mut active_admin = ActiveAdmin::new("Test").open_by_default();
     if let Some(api) = api {
         active_admin = active_admin.rest_api(api);
     }
@@ -289,6 +289,7 @@ async fn a_copy_takes_the_focal_point_only_with_its_picture() {
     ] {
         let photo = Field::file("photo").focal_point("focus");
         let router = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 resource("photos")
                     .field(photo)
@@ -336,6 +337,7 @@ async fn picture_settings_that_cannot_work_are_refused_at_boot() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 Resource::new::<photos::Entity, photos::ActiveModel>("photos", "Photos")
                     .field(field),
@@ -356,6 +358,7 @@ async fn picture_settings_that_cannot_work_are_refused_at_boot() {
     );
     for (resource, wrong) in [(twice, "text column of its own"), (action, "has no record")] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

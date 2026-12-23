@@ -29,6 +29,7 @@ pub fn active_admin(index: bool) -> ActiveAdmin {
         .avatar("name")
         .cover("attachment");
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(if index {
             resource.record_images_on_index()
@@ -120,6 +121,7 @@ async fn invalid_image_declarations_fail_at_mount() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

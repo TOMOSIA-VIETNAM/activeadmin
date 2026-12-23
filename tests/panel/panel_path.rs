@@ -43,6 +43,7 @@ async fn panels_share_a_router_but_keep_their_assets_policies_and_history() {
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .audit_log(|_, _| async { true });
     let seller = ActiveAdmin::new("Seller")
+        .open_by_default()
         .path("/seller/")
         .locale("vi")
         .appearance(Appearance::dark())

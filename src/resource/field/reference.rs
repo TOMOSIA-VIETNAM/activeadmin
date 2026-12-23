@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
-use crate::{Field, Id, Kind, Resource, Target};
+use crate::{resource::Target, Field, Id, Kind, Resource};
 
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct Reference {

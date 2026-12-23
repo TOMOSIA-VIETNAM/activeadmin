@@ -77,6 +77,7 @@ async fn says_when_the_app_saved_out_of_reach() {
         .rows(|_, _| async { Condition::all().add(products::Column::Status.eq("published")) })
         .save_with(shout);
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

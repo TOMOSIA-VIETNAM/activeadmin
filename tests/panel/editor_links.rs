@@ -12,6 +12,7 @@ async fn editor_links_require_opt_in_development_and_resource_access() {
     let mut ctx = context().await;
     let active_admin = || {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .authorize(|_, _| async { true })
             .resource(
                 categories_resource().authorize(|_, pid, action| async move {
@@ -29,6 +30,7 @@ async fn editor_links_require_opt_in_development_and_resource_access() {
             ctx.environment = environment;
             let app = App {
                 router: ActiveAdmin::new("Test")
+                    .open_by_default()
                     .editor(editor)
                     .authorize(|_, _| async { true })
                     .resource(categories_resource().editor_source(SOURCE).authorize(
@@ -72,6 +74,7 @@ async fn mount_rejects_malformed_editor_source_declarations() {
     ctx.environment = Environment::Development;
     for source in ["../outside.rs", "src/lib.toml", ""] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .editor(Editor::Cursor)
             .resource(categories_resource().editor_source(source))
             .mount(Router::new(), &ctx)
@@ -83,6 +86,7 @@ async fn mount_rejects_malformed_editor_source_declarations() {
         );
     }
     assert!(ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().editor_source(SOURCE))
         .mount(Router::new(), &ctx)
         .expect_err("mounted")
@@ -90,6 +94,7 @@ async fn mount_rejects_malformed_editor_source_declarations() {
         .contains("ActiveAdmin::editor"));
     if cfg!(debug_assertions) {
         assert!(ActiveAdmin::new("Test")
+            .open_by_default()
             .editor(Editor::Cursor)
             .resource(categories_resource().editor_source("src/admin/does_not_exist.rs"))
             .mount(Router::new(), &ctx)

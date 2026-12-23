@@ -124,6 +124,7 @@ async fn summary_uses_the_filtered_authorized_set_and_exact_page() {
 async fn related_summaries_stay_inside_the_parent() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(crate::support::categories_with_products())
             .resource(products())
             .authorize(|_, _| async { true })
@@ -180,6 +181,7 @@ async fn invalid_summaries_fail_at_mount() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         let found = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -190,6 +192,7 @@ async fn invalid_summaries_fail_at_mount() {
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").summary(Summary::Count));
     let found = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products().action(action))
         .resource(categories_resource())
         .mount(Router::new(), &ctx);

@@ -30,6 +30,7 @@ mod gadgets {
 
 fn active_admin(resource: Resource) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
 }

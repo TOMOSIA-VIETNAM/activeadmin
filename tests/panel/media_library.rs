@@ -41,6 +41,7 @@ async fn media_uses_file_uploads_and_panel_permissions() {
     });
     let app = App {
         router: ActiveAdmin::new("Media")
+            .open_by_default()
             .locales(&["en", "vi"])
             .authorize(|_, _| async { true })
             .media_library(media, "attachment")
@@ -135,6 +136,7 @@ async fn media_mount_requires_a_file_and_explicit_permissions() {
     let ctx = context().await;
     let active_admin = || {
         ActiveAdmin::new("Media")
+            .open_by_default()
             .authorize(|_, _| async { true })
             .locale("vi")
     };

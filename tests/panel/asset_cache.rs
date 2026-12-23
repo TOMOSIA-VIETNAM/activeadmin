@@ -94,6 +94,7 @@ async fn a_custom_stylesheet_follows_the_built_styles_on_every_panel_page() {
     let styles = r#"main { color: rebeccapurple; &::before { content: "</head>"; } }"#;
     let app = App {
         router: ActiveAdmin::new("Shop")
+            .open_by_default()
             .script("window.shopReady = true")
             .style(styles)
             .mount(Router::new(), &ctx)
@@ -143,6 +144,7 @@ async fn mount_reports_invalid_styles_in_the_default_language() {
         ("vi", "main { color tomato; }", "CSS không hợp lệ"),
     ] {
         let error = ActiveAdmin::new("Shop")
+            .open_by_default()
             .locale(locale)
             .style(styles)
             .mount(Router::new(), &ctx)

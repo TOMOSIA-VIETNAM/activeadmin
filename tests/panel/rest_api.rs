@@ -41,6 +41,7 @@ fn credentials() -> RestApi {
 
 pub(super) fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("REST tests")
+        .open_by_default()
         .path("/backoffice")
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })
@@ -265,6 +266,7 @@ async fn rest_crud_reuses_rows_access_projection_and_write_hooks() {
 async fn patch_requires_the_version_advertised_in_openapi() {
     let ctx = context().await;
     let app = ActiveAdmin::new("Versioned products")
+        .open_by_default()
         .path("/backoffice")
         .authorize(|_, _| async { true })
         .resource(

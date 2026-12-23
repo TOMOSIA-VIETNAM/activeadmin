@@ -42,6 +42,7 @@ async fn panel(active_admin: ActiveAdmin) -> App {
 async fn embed_pages_drop_the_frame_denial_and_keep_the_rest_of_the_panel_closed() {
     let app = panel(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .embed_route("/embed")
             .embed_ancestors(&["'self'", "https://shop.example"])
             .csp(Csp::strict()),
@@ -69,7 +70,12 @@ async fn embed_pages_drop_the_frame_denial_and_keep_the_rest_of_the_panel_closed
 
 #[tokio::test]
 async fn embed_pages_name_their_ancestors_even_without_a_full_policy() {
-    let app = panel(ActiveAdmin::new("Test").embed_route("/embed")).await;
+    let app = panel(
+        ActiveAdmin::new("Test")
+            .open_by_default()
+            .embed_route("/embed"),
+    )
+    .await;
     let (_, headers, _) = fetch(&app, "/admin/embed/products").await;
     assert!(headers.get(header::X_FRAME_OPTIONS).is_none());
     assert_eq!(
@@ -91,6 +97,7 @@ async fn embed_pages_still_require_sign_in_and_the_same_rules() {
         .unwrap();
     let drafts = Condition::all().add(products::Column::Status.eq("draft"));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .embed_route("/embed")
         .resource(products_resource().rows(move |_, pid| {
             let drafts = drafts.clone();
@@ -163,37 +170,53 @@ async fn embed_pages_still_require_sign_in_and_the_same_rules() {
 async fn refuses_a_bad_embed_declaration() {
     let ctx = context().await;
     for (active_admin, says) in [
-        (ActiveAdmin::new("Test").embed_route(""), "embed_route"),
         (
-            ActiveAdmin::new("Test").embed_route("/embed/products"),
+            ActiveAdmin::new("Test").open_by_default().embed_route(""),
             "embed_route",
         ),
-        (ActiveAdmin::new("Test").embed_route("/api"), "embed_route"),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
+                .embed_route("/embed/products"),
+            "embed_route",
+        ),
+        (
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .embed_route("/api"),
+            "embed_route",
+        ),
+        (
+            ActiveAdmin::new("Test")
+                .open_by_default()
                 .resource(products_resource())
                 .resource(categories_resource())
                 .embed_route("/products"),
             "resource",
         ),
         (
-            ActiveAdmin::new("Test").embed_ancestors(&["'self'"]),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .embed_ancestors(&["'self'"]),
             "embed_ancestors",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .embed_route("/embed")
                 .embed_ancestors(&["*"]),
             "embed_ancestors",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .embed_route("/embed")
                 .embed_ancestors(&["https://shop.example;"]),
             "embed_ancestors",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .embed_route("/embed")
                 .embed_ancestors(&[]),
             "embed_ancestors",

@@ -26,6 +26,7 @@ async fn board_metadata_cards_and_moves_share_panel_rules() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Work")
+            .open_by_default()
             .authorize(|_, _| async { true })
             .resource(
                 resource(stages().visible_if(|_, pid| async move { pid != "no-board" }))
@@ -112,6 +113,7 @@ async fn rejects_invalid_board_declarations_at_mount() {
     let ctx = context().await;
     let active_admin = || {
         ActiveAdmin::new("Work")
+            .open_by_default()
             .locale("vi")
             .authorize(|_, _| async { true })
     };

@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-activeadmin = "0.1"
+activeadmin = "0.2"
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with
@@ -56,6 +56,7 @@ activeadmin = "0.1"
 
 ```rust
 Resource::new::<Entity, ActiveModel>("products", "Products")
+    .authorize(|_, _, _| async { true }) // everyone let into the panel
     .field(Field::text("name").searchable().sortable())
     .field(Field::number("price").sortable())
     .field(Field::select("status", &[("draft", "Draft")]).filterable())
@@ -75,7 +76,8 @@ async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Ro
 ```
 
 4. Open `/admin`. Sign-in uses the app's `POST /api/auth/login`. Without
-   `authorize`, nobody is let in.
+   `authorize` on the panel nobody is let in, and a resource without its own
+   [rule](permissions.md#a-rule-for-every-resource) stays closed.
 
 ## What callbacks receive
 
@@ -148,7 +150,7 @@ users in. An app on plain axum leaves Loco out of the build, builds a
 `activeadmin::Context` itself and uses `mount_with`:
 
 ```toml
-activeadmin = { version = "0.1", default-features = false }
+activeadmin = { version = "0.2", default-features = false }
 ```
 
 ```rust

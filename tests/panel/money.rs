@@ -46,6 +46,7 @@ async fn app(total: Field) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(orders::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(orders_resource(total))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -117,6 +118,7 @@ async fn money_that_cannot_work_is_refused_at_boot() {
         (Field::number("total").currency("USD"), "only `money`"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(orders_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
@@ -124,6 +126,7 @@ async fn money_that_cannot_work_is_refused_at_boot() {
     }
     let bulk = orders_resource(total().currency_in("currency")).bulk_editable(&["total"]);
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(bulk)
         .mount(Router::new(), &ctx)
         .expect_err("mounted");
@@ -143,6 +146,7 @@ async fn an_actions_amount_is_set_up_like_a_records() {
     ctx.db.execute(&table).await.unwrap();
     let active_admin = |resource| {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
     };

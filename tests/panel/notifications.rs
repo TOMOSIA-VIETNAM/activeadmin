@@ -57,6 +57,7 @@ pub(super) async fn create_table(ctx: &Context) {
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Inbox")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { matches!(pid.as_str(), "admin" | "staff") })
         .resource(products_resource().rows(|_, pid| async move {

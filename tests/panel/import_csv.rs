@@ -39,6 +39,7 @@ async fn fixture() -> App {
         .unwrap();
     App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -172,6 +173,7 @@ async fn mount_refuses_invalid_import_declarations() {
     let ctx = context().await;
     for fields in [vec![], vec!["missing"], vec!["name", "name"], vec!["id"]] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .locale("vi")
             .resource(resource().importable(&fields))
             .mount(Router::new(), &ctx)

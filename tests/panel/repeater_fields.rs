@@ -94,6 +94,7 @@ fn active_admin() -> ActiveAdmin {
         }
     });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource())
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -332,6 +333,7 @@ async fn pictures_in_an_items_formatted_text_are_kept_served_and_swept() {
                 [Field::rich_text("story").pictures()],
             ));
         ActiveAdmin::new("Test")
+            .open_by_default()
             .path("/staff")
             .resource(resource)
             .authorize(|_, _| async { true })
@@ -590,6 +592,7 @@ async fn refuses_item_fields_that_would_not_be_held_to() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
                     .field(field),
@@ -608,6 +611,7 @@ async fn app_of(resource: Resource) -> (App, AppContext, i64) {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

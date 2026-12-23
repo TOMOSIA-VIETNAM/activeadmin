@@ -84,6 +84,7 @@ async fn mount_checks_avatar_settings() {
         (Field::gravatar("name").default("bad"), "valid email"),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

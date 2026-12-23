@@ -13,6 +13,7 @@ async fn shows_current_metrics_and_previous_period_comparisons() {
 
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .card(
                 compared("up", 1250.5, 1000.4)
@@ -132,6 +133,7 @@ async fn rejects_metric_options_on_other_cards_and_invalid_precision_at_mount() 
         ),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .card(card)
             .mount(Router::new(), &ctx);
         assert!(

@@ -552,9 +552,9 @@ category without configuration values. The storage category reflects
 Loco configuration. Apps that replace the storage driver at runtime should
 verify that override in their host app.
 
-The **Security overview** section shows whether
-`ActiveAdmin::explicit_authorization` and `ActiveAdmin::csp` are configured, and
-whether any rich-text field visible to the viewer enables public pictures.
+The **Security overview** section shows whether resources without a rule are
+closed (they are, unless the panel is `ActiveAdmin::open_by_default`), whether
+`ActiveAdmin::csp` is configured, and whether any rich-text field visible to the viewer enables public pictures.
 [Database-backed resource roles](permissions.md#roles-in-the-database) deny
 access unless granted and use their own configuration. Review permissions and
 row rules, storage isolation and HTTPS in the deployed host using the

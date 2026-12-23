@@ -21,6 +21,7 @@ async fn headings_are_metadata_and_reject_create_or_update_values() {
     ctx.db.execute(&changes).await.unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -111,6 +112,7 @@ async fn invalid_headings_fail_to_mount() {
         ),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(result.is_err(), "{result:?}");

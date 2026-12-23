@@ -179,7 +179,9 @@ async fn refuses_fields_that_cant_be_edited_in_bulk() {
             .field(field)
             .bulk_editable(&["name"])
     };
-    let active_admin = ActiveAdmin::new("Test").resource(with(Field::text("name")));
+    let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(with(Field::text("name")));
     assert!(active_admin.mount(Router::new(), &ctx).is_ok());
     for resource in [
         // Not a field.
@@ -188,7 +190,9 @@ async fn refuses_fields_that_cant_be_edited_in_bulk() {
         with(Field::text("name").unique()),
         with(Field::password("name", |p| Ok(p.to_string()))),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

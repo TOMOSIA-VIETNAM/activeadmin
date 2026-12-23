@@ -87,6 +87,7 @@ async fn mounted(shelves: Resource, books: Resource) -> App {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shelves)
         .resource(books)
         .authorize(|_, _| async { true })
@@ -267,6 +268,7 @@ async fn refuses_figures_that_cannot_be_worked_out() {
         ),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(books())
             .mount(Router::new(), &ctx)
@@ -276,6 +278,7 @@ async fn refuses_figures_that_cannot_be_worked_out() {
     }
     // Unsorted, a resource may count its own.
     let _mounted = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(tree().field(Field::count("x", "shelves", "parent_id")))
         .mount(Router::new(), &ctx)
         .unwrap();

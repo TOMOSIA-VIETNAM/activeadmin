@@ -50,6 +50,7 @@ fn apply() -> CustomAction {
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .resource(products_resource().action(pick()).action(apply()))
@@ -171,6 +172,7 @@ async fn unknown_unreachable_and_background_steps_fail_at_mount() {
         ),
     ] {
         assert!(ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)

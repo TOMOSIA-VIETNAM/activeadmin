@@ -18,6 +18,7 @@ async fn stores_only_image_urls_and_keeps_them_readable_in_exports_and_history()
         .unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 products()
                     .field(Field::text("name"))
@@ -89,6 +90,7 @@ async fn rejects_wrong_column_size_or_default_at_mount() {
         ),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

@@ -142,7 +142,7 @@ fn only_the_dialect_tells_databases_apart() {
 }
 
 /// Where the panel's first name is still right: stored with the app's data or
-/// in its tokens, seen in its logs, or taken from apps written before.
+/// in its tokens, seen in its logs, or used within a query.
 const FIRST_NAME: &[&str] = &[
     "\"station/{}/{field}/\"",
     "\"station-thumbnails/\"",
@@ -152,9 +152,6 @@ const FIRST_NAME: &[&str] = &[
     "\"station-impersonate:{key}\"",
     "\"station-cursor:{key}\"",
     LOG_TARGET,
-    "\"x-station-request\"",
-    "window.station = window.activeadmin;",
-    "pub type Station = ActiveAdmin;",
     // Aliases within a query.
     "\"station_related_order\"",
     "\"station_linked_order\"",

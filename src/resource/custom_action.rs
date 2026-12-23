@@ -160,6 +160,7 @@ pub struct ActionContext {
 
 /// The record that owns a related list and its child field.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct ActionParent {
     pub resource: String,
     pub id: Id,
@@ -167,6 +168,7 @@ pub struct ActionParent {
 }
 
 /// An uploaded action input. The application decides whether to keep it.
+#[non_exhaustive]
 pub struct ActionFile {
     pub name: String,
     pub bytes: Vec<u8>,

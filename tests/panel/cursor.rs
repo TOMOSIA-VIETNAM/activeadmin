@@ -56,6 +56,7 @@ async fn mounted(ctx: &AppContext, resource: Resource) -> App {
 
 async fn mounted_beside(ctx: &AppContext, resource: Resource, categories: Resource) -> App {
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(resource)
         .resource(categories)
@@ -507,6 +508,7 @@ async fn the_rest_api_follows_cursors_and_takes_no_page_number() {
     })
     .resource("products", &[Action::Read]);
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .rest_api(api)
@@ -563,6 +565,7 @@ async fn mount_refuses_what_cursors_cant_go_with() {
         ),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })

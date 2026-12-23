@@ -17,6 +17,7 @@ fn products(field: Field) -> Resource {
 async fn links_use_the_mounted_field_metadata_and_readable_rows() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Links")
+        .open_by_default()
         .resource(categories_with_products())
         .resource(
             products(
@@ -105,6 +106,7 @@ async fn rejects_record_links_that_conflict_with_the_list_field_at_mount() {
             .link_to_record(),
     ] {
         let Err(error) = ActiveAdmin::new("Links")
+            .open_by_default()
             .resource(categories_with_products())
             .resource(products(field))
             .mount(Router::new(), &ctx)

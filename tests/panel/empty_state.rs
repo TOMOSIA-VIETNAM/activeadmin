@@ -9,6 +9,7 @@ async fn meta_of(products: activeadmin::Resource) -> serde_json::Value {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -43,6 +44,7 @@ async fn the_interface_gets_the_title_and_the_description() {
 async fn refuses_an_empty_state_without_a_title() {
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().empty_state("  ", "Create one"))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

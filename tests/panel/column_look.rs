@@ -65,6 +65,7 @@ async fn mount_rejects_invalid_or_unused_column_customization() {
         ),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(
@@ -76,6 +77,7 @@ async fn mount_rejects_invalid_or_unused_column_customization() {
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("example").align(Align::Center));
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

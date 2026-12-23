@@ -10,6 +10,7 @@ use crate::support::{categories_resource, context, products_resource, App, PRODU
 async fn app(products: Resource, active_admin: impl FnOnce(ActiveAdmin) -> ActiveAdmin) -> App {
     let ctx = context().await;
     let base = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, pid| async move { pid == "admin" || pid == "guest" });
@@ -136,12 +137,14 @@ async fn refuses_a_callout_it_cannot_show() {
         };
         let on_panel = mounted(
             categories_resource(),
-            ActiveAdmin::new("T").callout(callout.clone()),
+            ActiveAdmin::new("T")
+                .open_by_default()
+                .callout(callout.clone()),
         );
         assert!(on_panel.unwrap_err().to_string().contains(word));
         let on_resource = mounted(
             categories_resource().callout(callout),
-            ActiveAdmin::new("T"),
+            ActiveAdmin::new("T").open_by_default(),
         );
         assert!(on_resource.unwrap_err().to_string().contains(word));
     }
@@ -151,6 +154,7 @@ async fn refuses_a_callout_it_cannot_show() {
 async fn the_panel_has_no_records_to_bind_a_callout_to() {
     let ctx = context().await;
     let error = ActiveAdmin::new("T")
+        .open_by_default()
         .callout(Callout::info("Hi").only_when(|_| true))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

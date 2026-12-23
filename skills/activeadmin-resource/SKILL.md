@@ -26,12 +26,11 @@ For a new `src/admin/products.rs`, add `mod products;` in `src/admin/mod.rs`
 and add `.resource(products::resource())` to its `ActiveAdmin` builder. Preserve
 the app's `ActiveAdmin::authorize` and any existing mounts. In a Loco app that
 has installed the panel, `Hooks::after_routes` calls
-`crate::admin::active_admin().mount(router, ctx)` and returns its result. An
-older app calls them `Station` and `station()`: follow what it has.
+`crate::admin::active_admin().mount(router, ctx)` and returns its result.
 
 - The panel rule decides who can enter. A resource rule limits
   `Action::{Read, Create, Update, Delete}` for admitted users. Without a resource
-  rule, admitted users can perform all resource operations.
+  rule the resource is closed, unless the panel is `open_by_default()`.
 - Use `.rows(|ctx, pid| async move { ... })` for row access, returning
   `Rows::All` or a SeaORM `Condition` converted with `.into()`.
   Filters and scopes are conveniences users can remove.

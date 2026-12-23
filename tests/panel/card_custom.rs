@@ -42,6 +42,7 @@ fn custom(key: &str, label: &str) -> Card {
 
 pub(super) fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Shop")
+        .open_by_default()
         .locales(&["en", "vi"])
         .script(SCRIPT)
         .card_ranges(PERIODS)
@@ -158,41 +159,52 @@ async fn invalid_custom_card_declarations_fail_at_mount() {
     let ctx = context().await;
     for (active_admin, reason) in [
         (
-            ActiveAdmin::new("Shop").card(custom("map", "Map")),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .card(custom("map", "Map")),
             "`component` key",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script(SCRIPT)
                 .card(custom("map", "Map").component("maps/one")),
             "`component` key",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script(SCRIPT)
                 .card(custom("maps/one", "Map").component("map-card")),
             "a custom card needs a key",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script(SCRIPT)
                 .card(custom("map", " ").component("map-card")),
             "and a label",
         ),
         (
-            ActiveAdmin::new("Shop").script(" ").dashboard(
-                Dashboard::new("stores", "Stores").card(custom("map", "Map").component("map-card")),
-            ),
+            ActiveAdmin::new("Shop")
+                .open_by_default()
+                .script(" ")
+                .dashboard(
+                    Dashboard::new("stores", "Stores")
+                        .card(custom("map", "Map").component("map-card")),
+                ),
             "ActiveAdmin::script",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script(SCRIPT)
                 .card(Card::value("map", "Map", |_| async { Ok(1) }).component("map-card")),
             "only a custom card uses",
         ),
         (
             ActiveAdmin::new("Shop")
+                .open_by_default()
                 .script(SCRIPT)
                 .resource(categories_resource().card(custom("map", "Map").component("map-card"))),
             "a resource card needs",

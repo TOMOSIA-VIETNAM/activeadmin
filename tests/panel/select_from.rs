@@ -60,6 +60,7 @@ fn parcels_resource(fields: Vec<Field>) -> Resource {
 
 fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(parcels_resource(fields).exportable())
         .authorize(|_, _| async { true })
 }

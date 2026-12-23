@@ -76,6 +76,7 @@ async fn has_many_lists_only_the_rows_pointing_at_the_record() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource())
             .resource(categories_with_products())
             .authorize(|_, pid| async move { pid == "admin" })
@@ -130,6 +131,7 @@ async fn nested_record_requires_the_declared_parent_and_preserves_history() {
         .unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 products_resource()
                     .nested_in("categories", "category_id")
@@ -264,6 +266,7 @@ async fn refuses_nested_records_without_a_matching_has_many_and_belongs_to() {
         ("categories", "category_id", categories_resource()),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().nested_in(resource, key))
             .resource(parent)
             .mount(Router::new(), &ctx);
@@ -279,6 +282,7 @@ async fn refuses_a_has_many_without_a_matching_belongs_to() {
     let ctx = context().await;
     for (resource, key) in [("products", "price"), ("nothing", "category_id")] {
         let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource())
             .resource(categories_resource().has_many(resource, key));
         assert!(
@@ -301,6 +305,7 @@ async fn tagged_app_with_db() -> (App, AppContext) {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().field(tags_field(("product_id", "category_id"))))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -372,6 +377,7 @@ async fn refuses_a_wrong_many_to_many() {
         tags_field(("product_id", "category_id")).filterable(),
     ] {
         let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().field(field))
             .resource(categories_resource());
         assert!(active_admin.mount(Router::new(), &ctx).is_err());

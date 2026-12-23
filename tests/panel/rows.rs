@@ -246,6 +246,7 @@ async fn a_file_on_a_row_out_of_reach_cannot_be_downloaded() {
             }
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

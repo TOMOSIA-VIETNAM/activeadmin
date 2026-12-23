@@ -5,7 +5,7 @@ Git revision for the normal and dev dependencies.
 
 ```toml
 [dev-dependencies]
-activeadmin = { version = "0.1", features = ["testing"] }
+activeadmin = { version = "0.2", features = ["testing"] }
 ```
 
 `Client::mount(active_admin, &ctx)` mounts the panel using your Loco test

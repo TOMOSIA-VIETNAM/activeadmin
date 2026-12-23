@@ -6,6 +6,7 @@ use crate::support::{categories_resource, context, products_resource};
 
 fn tagged(field: Field) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().field(field))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

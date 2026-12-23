@@ -102,6 +102,7 @@ async fn permissions_can_remove_every_column_from_a_scope() {
     .scope_columns("details", &["description"])
     .exportable();
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(products)
         .resource(support::categories_resource())
@@ -153,6 +154,7 @@ async fn mount_refuses_incorrect_scope_columns() {
         ("priced", &["description"][..], "not an index field"),
     ] {
         let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 products_resource()
                     .scope("priced", "Priced", Condition::all)

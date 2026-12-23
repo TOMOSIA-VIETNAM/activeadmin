@@ -33,6 +33,7 @@ async fn computed_record_link_names_only_reachable_targets_and_exports_titles() 
         });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(categories)
             .resource(
@@ -119,6 +120,7 @@ async fn invalid_record_link_declarations_fail_at_mount() {
         Field::text("description").open_in_new_tab(),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx);

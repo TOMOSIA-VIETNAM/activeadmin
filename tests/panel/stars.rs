@@ -22,6 +22,7 @@ async fn saves_and_clears_whole_ratings_and_keeps_readable_exports_and_history()
         .unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(products(7))
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -70,6 +71,7 @@ async fn mount_checks_rating_scale_and_backing_column() {
         Field::stars("price").max(3).default(4),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                     .field(field),

@@ -25,6 +25,7 @@ async fn albums_app(shots: Field) -> App {
         .field(Field::text("name"))
         .field(shots);
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -82,6 +83,7 @@ async fn a_hidden_column_is_not_told_as_a_label() {
     >("categories", "Categories")
     .field(Field::text("name").visible_if(|_, pid| async move { pid == "admin" }));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -128,6 +130,7 @@ async fn secret_shelf() -> (App, i64, String) {
         }))
         .exportable();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -206,6 +209,7 @@ async fn an_item_doesnt_tell_a_hidden_name_either() {
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "Categories")
             .field(Field::text("name").visible_if(|_, pid| async move { pid == "admin" }));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -242,6 +246,7 @@ async fn the_order_of_a_tree_doesnt_tell_hidden_names() {
         .default_sort("name")
         .tree("category_id");
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -282,6 +287,7 @@ async fn a_title_left_off_a_record_isnt_told_by_search_or_breadcrumbs() {
             .title("name")
             .has_many("products", "category_id");
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -319,6 +325,7 @@ async fn a_singletons_id_is_concealed_too() {
     >("categories", "Settings")
     .field(Field::text("name"));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(one)
         .obfuscate_ids(Sqids::default())
         .authorize(|_, _| async { true })

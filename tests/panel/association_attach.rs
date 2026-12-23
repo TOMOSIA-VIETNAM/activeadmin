@@ -28,6 +28,7 @@ pub fn active_admin() -> ActiveAdmin {
             action != Action::Update || row["name"] != "Protected"
         });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(categories_resource().has_many_attachable("products", "category_id"))
         .resource(child)
@@ -142,7 +143,8 @@ async fn mount_refuses_attachments_with_a_nonnullable_or_read_only_key() {
         Field::belongs_to("category_id", "categories", "name").required(),
     ] {
         let app = ActiveAdmin::new("Test")
-            .resource(categories_resource().has_many_attachable("products", &field.key))
+            .open_by_default()
+            .resource(categories_resource().has_many_attachable("products", field.key()))
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                     .field(field),
@@ -172,6 +174,7 @@ async fn detaching_a_record_does_not_clear_a_concurrent_move() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource().has_many_attachable("products", "category_id"))
             .resource(child)
             .authorize(|_, _| async { true })

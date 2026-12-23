@@ -41,6 +41,7 @@ async fn sorts_computed_and_linked_values_before_pagination_and_export() {
     let ctx = support::context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(
                 product_resource("categories")
@@ -187,6 +188,7 @@ async fn mount_refuses_unsupported_sort_declarations() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

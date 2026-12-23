@@ -157,6 +157,7 @@ async fn fails_to_mount_for_unsupported_reactive_declarations() {
     ] {
         let resource = products().field(Field::text("name")).field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

@@ -164,6 +164,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
         ),
     ] {
         let active_admin = ActiveAdmin::new("T")
+            .open_by_default()
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                     .field(Field::text("name"))
@@ -180,6 +181,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
     }
 
     let hidden = ActiveAdmin::new("T")
+        .open_by_default()
         .resource(
             Resource::singleton::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::select("status", &[("a", "A")]).filterable().facets()),
@@ -190,6 +192,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
     assert!(error.contains("`facets` needs"), "{error}");
 
     let action = ActiveAdmin::new("T")
+        .open_by_default()
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name"))
@@ -211,6 +214,7 @@ async fn mount_refuses_facets_on_what_cannot_be_counted_by_choice() {
 async fn a_related_list_counts_only_the_rows_that_point_here() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_with_products())
             .resource(products_resource().field(Field::belongs_to(
                 "category_id",

@@ -64,6 +64,7 @@ async fn a_reference_selects_by_type_checks_access_and_keeps_the_two_columns_tog
     let [categories, products] = targets();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource())
             .resource(categories)
@@ -204,6 +205,7 @@ async fn mount_rejects_bad_columns_and_targets() {
             Resource::new::<notes::Entity, notes::ActiveModel>("notes", "Notes").field(field);
         let [categories, products] = targets();
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(owner)
             .resource(categories)
             .resource(products)

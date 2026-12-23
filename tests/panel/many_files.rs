@@ -39,6 +39,7 @@ fn albums_resource(photos: Field) -> Resource {
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(albums_resource(Field::files("photos")))
         .authorize(|_, _| async { true })
 }
@@ -163,6 +164,7 @@ async fn files_that_cannot_work_are_refused_at_boot() {
         (Field::files("extra").virtual_input(), "needs a column"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(albums_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

@@ -55,6 +55,7 @@ async fn app(resource: Resource, history: bool) -> (App, AppContext) {
         ctx.db.execute(&table).await.unwrap();
     }
     let mut active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
@@ -282,7 +283,9 @@ async fn mount_refuses_what_cannot_be_saved_by_itself() {
             "no field",
         ),
     ] {
-        let mut active_admin = ActiveAdmin::new("Test").resource(resource);
+        let mut active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         if said == "nested forms" {
             active_admin = active_admin.resource(products_resource());
         }

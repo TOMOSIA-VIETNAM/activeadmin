@@ -71,6 +71,7 @@ async fn search_ignores_case_and_reads_numbers_as_text() {
         .field(Field::number("price").searchable())
         .field(Field::select("status", &[("draft", "Draft")]));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -88,6 +89,7 @@ async fn search_ignores_case_and_reads_numbers_as_text() {
 async fn a_list_starts_in_its_own_order_and_page_size() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().default_sort("price").per_page(2))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -152,6 +154,7 @@ async fn a_list_cannot_be_declared_wrong() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -165,6 +168,7 @@ async fn a_list_cannot_be_declared_wrong() {
 async fn a_list_can_load_more_instead_of_paging() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().infinite_scroll())
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -180,6 +184,7 @@ async fn a_list_can_load_more_instead_of_paging() {
 async fn a_list_offers_the_columns_it_can_be_grouped_by() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             products_resource()
                 .group_by(&["price"])
@@ -222,6 +227,7 @@ async fn grouping_respects_field_visibility_and_row_permissions() {
         });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
@@ -249,6 +255,7 @@ async fn grouping_respects_field_visibility_and_row_permissions() {
 async fn the_station_sets_page_sizes_for_every_list() {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .per_page(2)
         .per_page_steps(&[2, 4])
         .resource(products_resource())
@@ -313,6 +320,7 @@ async fn station_density_reaches_resource_tables_and_dashboard_cards() {
     let ctx = context().await;
     let active_admin = || {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource().has_many("products", "category_id"))
             .resource(products_resource())
             .card(Card::list("recent", "Recent", "products", &["name"], 5))
@@ -350,6 +358,7 @@ async fn station_density_reaches_resource_tables_and_dashboard_cards() {
 #[tokio::test]
 async fn mount_refuses_an_unknown_row_density() {
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .density("compressed")
         .mount(Router::new(), &context().await)
         .expect_err("mounted")
@@ -361,7 +370,11 @@ async fn mount_refuses_an_unknown_row_density() {
 #[tokio::test]
 async fn refuses_page_settings_that_cannot_work() {
     let ctx = context().await;
-    let active_admin = || ActiveAdmin::new("Test").resource(categories_resource());
+    let active_admin = || {
+        ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(categories_resource())
+    };
     let counted = products_resource()
         .scope("all", "All", sea_orm::Condition::all)
         .count_scopes()

@@ -1,6 +1,7 @@
-//! Resources nobody wrote a rule for, when the panel wants one for each.
+//! Resources nobody wrote a rule for: closed, unless the panel is open by
+//! default.
 
-use activeadmin::{ActiveAdmin, Resource, Rows};
+use activeadmin::{Action, ActiveAdmin, Context, Policy, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -22,8 +23,8 @@ async fn app(products: Resource, configure: impl FnOnce(ActiveAdmin) -> ActiveAd
     }
 }
 
-fn explicit(active_admin: ActiveAdmin) -> ActiveAdmin {
-    active_admin.explicit_authorization()
+fn as_is(active_admin: ActiveAdmin) -> ActiveAdmin {
+    active_admin
 }
 
 async fn menu(app: &App) -> Vec<String> {
@@ -37,15 +38,15 @@ async fn menu(app: &App) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn without_it_a_resource_without_a_rule_is_open() {
-    let app = app(products_resource(), |active_admin| active_admin).await;
+async fn open_by_default_a_resource_without_a_rule_is_open() {
+    let app = app(products_resource(), ActiveAdmin::open_by_default).await;
     assert_eq!(menu(&app).await, ["products", "categories"]);
     assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
 }
 
 #[tokio::test]
-async fn with_it_the_resource_is_left_out_and_refuses_everything() {
-    let app = app(products_resource(), explicit).await;
+async fn a_resource_without_a_rule_is_left_out_and_refuses_everything() {
+    let app = app(products_resource(), as_is).await;
     assert_eq!(menu(&app).await, ["categories"]);
     let record = format!("{PRODUCTS}/1");
     let input = json!({ "name": "Mouse", "price": 1, "status": "draft" });
@@ -67,7 +68,7 @@ async fn with_it_the_resource_is_left_out_and_refuses_everything() {
 #[tokio::test]
 async fn a_rule_opens_it_as_far_as_the_rule_says() {
     let products = products_resource().authorize(|_, pid, _| async move { pid == "admin" });
-    let app = app(products, explicit).await;
+    let app = app(products, as_is).await;
     assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
     assert_eq!(
         app.staff("GET", PRODUCTS, None).await.0,
@@ -81,7 +82,7 @@ async fn rules_about_rows_or_records_are_not_a_rule_about_who() {
         products_resource().rows(|_, _| async { Rows::All }),
         products_resource().authorize_record(|_, _, _, _| async { true }),
     ] {
-        let app = app(products, explicit).await;
+        let app = app(products, as_is).await;
         assert_eq!(app.get(PRODUCTS).await.0, StatusCode::FORBIDDEN);
     }
 }
@@ -93,31 +94,52 @@ async fn the_status_page_says_what_is_open_or_closed() {
         assert_eq!(status, StatusCode::OK, "{page}");
         page["warnings"].to_string()
     };
-    let open = warnings(app(products_resource(), |active_admin| active_admin).await).await;
+    let open = warnings(app(products_resource(), ActiveAdmin::open_by_default).await).await;
     assert!(
         open.contains("for lack of an authorize rule: Products"),
         "{open}"
     );
-    let closed = warnings(app(products_resource(), explicit).await).await;
+    let closed = warnings(app(products_resource(), as_is).await).await;
     assert!(closed.contains("have no authorize rule: 1"), "{closed}");
     let ruled = products_resource().authorize(|_, _, _| async { true });
-    let fine = warnings(app(ruled, explicit).await).await;
+    let fine = warnings(app(ruled, as_is).await).await;
     assert!(!fine.contains("authorize rule"), "{fine}");
 }
 
 #[tokio::test]
-async fn refused_at_mount_together_with_roles() {
-    let ctx = context().await;
-    ctx.db
-        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_roles::Entity))
-        .await
-        .unwrap();
-    let result = ActiveAdmin::new("Test")
-        .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
-        .explicit_authorization()
-        .mount(Router::new(), &ctx);
-    assert!(
-        matches!(&result, Err(error) if error.to_string().contains("explicit_authorization")),
-        "{result:?}"
-    );
+async fn a_policy_is_a_rule() {
+    struct Readers;
+    impl Policy for Readers {
+        async fn allows(&self, _: &Context, _: &str, action: Action) -> bool {
+            action == Action::Read
+        }
+    }
+    let app = app(products_resource().policy(Readers), as_is).await;
+    assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn roles_decide_whether_or_not_it_is_open_by_default() {
+    for configure in [as_is, ActiveAdmin::open_by_default] {
+        let ctx = context().await;
+        ctx.db
+            .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_roles::Entity))
+            .await
+            .unwrap();
+        let active_admin = ActiveAdmin::new("Test")
+            .resource(products_resource())
+            .resource(categories_resource())
+            .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
+            .authorize(|_, _| async { true });
+        let router = configure(active_admin).mount(Router::new(), &ctx).unwrap();
+        let app = App { router };
+        let admins = json!({ "name": "Admins", "superadmin": true, "members": ["admin"] });
+        let (status, made) = app.post("/admin/api/roles", admins).await;
+        assert_eq!(status, StatusCode::CREATED, "{made}");
+        assert_eq!(app.get(PRODUCTS).await.0, StatusCode::OK);
+        assert_eq!(
+            app.staff("GET", PRODUCTS, None).await.0,
+            StatusCode::FORBIDDEN
+        );
+    }
 }

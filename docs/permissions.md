@@ -13,7 +13,7 @@ products::resource().authorize(|ctx, user_pid, action| async move {
 ```
 
 The actions are `Read`, `Create`, `Update` and `Delete`. A resource without a
-rule allows all of them. Without `Read`, a resource is invisible: it leaves the
+rule [allows none of them](#a-rule-for-every-resource). Without `Read`, a resource is invisible: it leaves the
 menu, other resources stop showing its names, and writing to it is refused too.
 
 To keep all the rules of a resource in one type, use a
@@ -42,33 +42,36 @@ Lists ask about every row they show, so keep the rule quick.
 
 ## A rule for every resource
 
-A resource without `.authorize` is open to everyone let into the panel, which is
-handy to start with and easy to forget later. To have a forgotten rule close the
-resource instead:
+A resource without `.authorize` or a [`Policy`](parts.md#permissions-as-a-type)
+is closed: it is left out of the menu, search and every page, and its API answers
+403. So a forgotten rule shows nothing to anyone, and `mount` logs which
+resources have none.
 
 ```rust
 ActiveAdmin::new("App")
-    .explicit_authorization()
+    .authorize(is_admin)
     .resource(posts::resource().authorize(editors))
     .resource(invoices::resource()) // no rule: nobody can use it
 ```
 
-A resource without a rule is then left out of the menu, search and every page,
-and its API answers 403. `mount` logs which ones. For one that really is for
-everyone, say so: `.authorize(|_, _, _| async { true })`.
+For a resource that really is for everyone let into the panel, say so:
+`.authorize(|_, _, _| async { true })`. `cargo activeadmin resource` writes that
+line into each resource it generates: narrow it as needed. When everyone in the
+panel may do everything, say it once instead:
+
+```rust
+ActiveAdmin::new("App")
+    .open_by_default() // resources without a rule are open
+    .authorize(is_admin)
+```
 
 `rows` and `authorize_record` don't count as the rule: they narrow which records,
 and say nothing about who may use the resource. With [roles](#roles-in-the-database)
-this isn't needed, since what no role allows is refused, and `mount` refuses the
-two together.
-
-`cargo activeadmin install` turns this on in a new app, and `resource` then
-writes `.authorize(|_, _, _| async { true })` into each resource it generates:
-narrow it as needed. A resource you write by hand needs a rule too. Before
-adding [roles](#roles-in-the-database), remove `.explicit_authorization()`.
+no rule is needed: once the first superadmin is named, the roles decide, and what
+none allows is refused.
 
 The [configuration status page](customization.md#configuration-status) warns about
-resources without a rule, whether this is on or not.
+resources without a rule, whether they are open or closed.
 
 ## Multiple tenants
 

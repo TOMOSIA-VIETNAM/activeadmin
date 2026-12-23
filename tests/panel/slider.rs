@@ -42,6 +42,7 @@ async fn app_with(resource: Resource) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(offers::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -169,6 +170,7 @@ async fn refuses_what_would_not_work() {
         let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(offers::Entity);
         ctx.db.execute(&table).await.unwrap();
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 Resource::new::<offers::Entity, offers::ActiveModel>("offers", "Offers")
                     .field(field),

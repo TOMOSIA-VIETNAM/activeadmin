@@ -60,8 +60,6 @@ const REGISTRY: &str = "window.activeadmin = {
   cards: Object.create(null),
   card(key, component) { this.cards[key] = component; },
 };
-// The name it had before.
-window.station = window.activeadmin;
 ";
 
 /// The app's scripts, each in its own scope.

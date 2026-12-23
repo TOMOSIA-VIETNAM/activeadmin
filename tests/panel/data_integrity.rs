@@ -17,6 +17,7 @@ async fn mounted(resource: Resource) -> (App, loco_rs::app::AppContext) {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -150,6 +151,7 @@ async fn two_ways_of_writing_a_record_are_refused() {
         .save_with(|_| async { Err("one".to_string()) })
         .save_with(|_| async { Err("two".to_string()) });
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(twice)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

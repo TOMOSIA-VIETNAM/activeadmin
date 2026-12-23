@@ -46,6 +46,7 @@ async fn panel(required: bool) -> Panel {
         .await
         .unwrap();
     let mut active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories_resource())
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
@@ -169,6 +170,7 @@ async fn turn_on(panel: &Panel, who: &mut SignIn) -> (String, Vec<String>) {
 async fn two_step_proof_is_specific_to_the_panel() {
     let mut panel = panel(true).await;
     panel.router = ActiveAdmin::new("Seller")
+        .open_by_default()
         .path("/seller")
         .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .require_mfa()
@@ -430,6 +432,7 @@ async fn a_user_may_turn_it_off_with_a_code() {
 async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
     let ctx = context().await;
     let wrong = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .mfa::<crate::support::categories::Entity, crate::support::categories::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -438,6 +441,7 @@ async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
         .to_string();
     assert!(wrong.contains("mfa") && wrong.contains("column"), "{wrong}");
     let alone = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .require_mfa()
         .authorize(|_, _| async { true })

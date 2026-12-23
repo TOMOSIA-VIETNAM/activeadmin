@@ -48,6 +48,7 @@ pub fn active_admin() -> ActiveAdmin {
             Condition::all().add(categories::Column::Name.ne("Unavailable"))
         });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             products_resource()
@@ -185,6 +186,7 @@ async fn mount_refuses_wrong_pivot_declarations() {
         relation().with_pivot_fields([Field::text("role"), Field::text("role")]),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().field(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx);

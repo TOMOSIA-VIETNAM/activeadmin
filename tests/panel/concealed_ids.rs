@@ -41,6 +41,7 @@ async fn panel() -> (App, Value, [Value; 2]) {
     })
     .row_links("products");
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products())
         .resource(categories_with_products().title("name"))
@@ -151,6 +152,7 @@ async fn links_in_items_are_encoded_and_read_back() {
             [Field::belongs_to("owner_id", "categories", "name")],
         ));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(resource)
         .resource(categories_resource())

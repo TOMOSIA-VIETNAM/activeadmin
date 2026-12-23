@@ -9,6 +9,7 @@ use crate::support::{categories_resource, context, products, products_resource, 
 async fn lazy_association_keeps_the_normal_read_rules() {
     let app = App {
         router: ActiveAdmin::new("Associations")
+            .open_by_default()
             .resource(categories_resource().has_many_lazy("products", "category_id"))
             .resource(
                 products_resource()
@@ -76,6 +77,7 @@ async fn mount_rejects_invalid_or_duplicate_lazy_associations() {
         ),
     ] {
         let Err(error) = ActiveAdmin::new("Associations")
+            .open_by_default()
             .resource(resource)
             .resource(products_resource())
             .mount(Router::new(), &ctx)

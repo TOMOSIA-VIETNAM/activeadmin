@@ -49,6 +49,7 @@ async fn app_with(resource: Resource) -> (App, AppContext) {
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
@@ -351,6 +352,7 @@ async fn refuses_what_would_not_work() {
     ctx.db.execute(&table).await.unwrap();
     let with = |resource: Resource, table: bool| {
         let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource());
         let active_admin = if table {

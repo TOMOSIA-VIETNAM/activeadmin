@@ -79,6 +79,7 @@ async fn app(folders: Resource, notes: Resource) -> App {
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(folders)
         .resource(notes)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -137,6 +138,7 @@ async fn a_record_someone_else_is_editing_stays_out_of_the_trash() {
         .soft_delete("deleted_at")
         .lockable(std::time::Duration::from_secs(300));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(folders)
         .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -318,7 +320,9 @@ async fn refuses_a_trash_column_that_cant_work() {
         folders().field(Field::date("deleted_at")),
         folders().lock_version("deleted_at"),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
     // And without a trash there's none to look into.
@@ -398,6 +402,7 @@ async fn open_panels_are_told_of_trashing_and_restoring() {
     }
     let (realtime, announced) = crate::support::announcements();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(folders())
         .resource(notes())
         .realtime_with(realtime)

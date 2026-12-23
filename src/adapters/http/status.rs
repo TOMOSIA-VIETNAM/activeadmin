@@ -58,7 +58,7 @@ pub(super) async fn show(
     };
     let history = state.active_admin.history.is_some();
     let unruled = &state.active_admin.unruled;
-    let closed = state.active_admin.explicit_authorization;
+    let closed = !state.active_admin.open_by_default;
     // Of the open ones, only those listed above: the viewer can read them.
     let open: Vec<&str> = resources
         .iter()

@@ -40,6 +40,7 @@ async fn app() -> App {
     ctx.db.execute(&table).await.unwrap();
     let opens_at = Field::time("opens_at").filterable().sortable();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shops_resource(opens_at))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -115,6 +116,7 @@ async fn times_are_sorted_and_narrowed_to_a_range() {
 async fn a_time_on_another_kind_of_column_is_refused_at_boot() {
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shops_resource(Field::time("opens_at")).field(Field::time("id")))
         .mount(Router::new(), &ctx)
         .expect_err("mounted");

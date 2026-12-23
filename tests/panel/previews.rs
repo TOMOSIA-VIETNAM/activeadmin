@@ -60,6 +60,7 @@ async fn row_expansion_loads_permitted_details_and_paged_associations_without_a_
         });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(parent)
             .resource(products)
@@ -180,6 +181,7 @@ async fn mount_refuses_invalid_row_expansion() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
@@ -225,6 +227,7 @@ async fn preview_reads_only_selected_fields_after_permissions() {
     });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource)
             .resource(categories_resource())
@@ -284,6 +287,7 @@ async fn the_control_has_no_value_to_write_export_or_record_in_history() {
         .unwrap();
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(
                 products_with(vec![
@@ -342,6 +346,7 @@ async fn mount_rejects_incomplete_or_invalid_preview_declarations() {
         ],
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_with(declared))
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
@@ -354,6 +359,7 @@ async fn mount_rejects_incomplete_or_invalid_preview_declarations() {
             .field(Field::preview())
             .field(Field::text("name").show_on_preview());
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(singleton)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

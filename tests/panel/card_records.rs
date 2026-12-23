@@ -45,6 +45,7 @@ fn card<'a>(body: &'a Value, key: &str) -> &'a Value {
 async fn app(cards: impl IntoIterator<Item = Card>) -> App {
     let ctx = context().await;
     let mut active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(resource())
         .resource(categories_resource())
@@ -195,6 +196,7 @@ async fn dashboard_layout_starts_groups_at_the_first_visible_card() {
     let value = |key| Card::value(key, key, |_| async { Ok(5) });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .card(value("overview"))
             .card_divider("Sales")
             .card(value("gross").authorize(|_, pid| async move { pid == "admin" }))
@@ -227,7 +229,7 @@ async fn dashboard_layout_starts_groups_at_the_first_visible_card() {
 #[tokio::test]
 async fn refuses_empty_dividers_and_out_of_range_card_sizes_at_mount() {
     let ctx = context().await;
-    let active_admin = || ActiveAdmin::new("Test");
+    let active_admin = || ActiveAdmin::new("Test").open_by_default();
     let card = || Card::value("sales", "Sales", |_| async { Ok(5) });
     for (active_admin, reason) in [
         (active_admin().card(card().size(0, 1)), "`size`"),
@@ -297,6 +299,7 @@ async fn refuses_invalid_table_and_list_declarations_at_mount() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource())
             .resource(categories_resource())
             .card(card)

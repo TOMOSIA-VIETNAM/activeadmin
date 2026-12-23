@@ -20,6 +20,7 @@ async fn a_slot_is_named_in_the_resource_and_the_script_can_register_it() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(charted())
             .script(SCRIPT)
@@ -65,37 +66,46 @@ async fn refuses_slots_that_cant_work() {
     let cases = [
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .resource(categories_resource().slot(Slot::ShowAfterFields, "chart")),
             "has nothing to draw it",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .script(SCRIPT)
                 .resource(categories_resource().slot(Slot::ShowAfterFields, "a chart")),
             "needs a key of letters, digits, `-` and `_`",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .script(SCRIPT)
                 .resource(categories_resource().slot(Slot::IndexBefore, "")),
             "needs a key of letters, digits, `-` and `_`",
         ),
         (
-            ActiveAdmin::new("Test").script(SCRIPT).resource(
-                categories_resource()
-                    .slot(Slot::ShowAfterFields, "chart")
-                    .slot(Slot::ShowAfterFields, "chart"),
-            ),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .script(SCRIPT)
+                .resource(
+                    categories_resource()
+                        .slot(Slot::ShowAfterFields, "chart")
+                        .slot(Slot::ShowAfterFields, "chart"),
+                ),
             "slot `chart` is added twice",
         ),
         (
-            ActiveAdmin::new("Test").script(SCRIPT).resource(
-                Resource::singleton::<categories::Entity, categories::ActiveModel>(
-                    "settings", "Settings",
-                )
-                .field(activeadmin::Field::text("name"))
-                .slot(Slot::IndexAfter, "chart"),
-            ),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .script(SCRIPT)
+                .resource(
+                    Resource::singleton::<categories::Entity, categories::ActiveModel>(
+                        "settings", "Settings",
+                    )
+                    .field(activeadmin::Field::text("name"))
+                    .slot(Slot::IndexAfter, "chart"),
+                ),
             "is for a list, and this resource is a singleton",
         ),
     ];
@@ -110,6 +120,7 @@ async fn refuses_slots_that_cant_work() {
     // The same script may draw on two resources, and twice on one resource
     // when the places differ.
     let shared = ActiveAdmin::new("Test")
+        .open_by_default()
         .script(SCRIPT)
         .resource(categories_resource().slot(Slot::ShowBeforeFields, "chart"))
         .resource(products_resource().slot(Slot::IndexAfter, "chart"))

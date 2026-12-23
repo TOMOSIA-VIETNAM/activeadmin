@@ -59,6 +59,7 @@ async fn discovery_applies_only_and_keeps_credential_columns_private() {
         .discover(Discover::all().only(&["email", "password", "settings"]));
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -86,6 +87,7 @@ async fn mount_rejects_invalid_discovery_lists() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .discover(discovery);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

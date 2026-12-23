@@ -54,6 +54,7 @@ async fn app(resource: Resource) -> (App, AppContext) {
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -243,6 +244,7 @@ async fn refuses_what_would_not_work() {
         (base().publish_if(|_, _| async { true }), "needs `drafts`"),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

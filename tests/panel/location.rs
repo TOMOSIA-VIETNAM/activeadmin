@@ -51,6 +51,7 @@ async fn location_saves_pairs_atomically_and_reads_text_in_csv_and_history() {
     }
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(places())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -159,6 +160,7 @@ async fn invalid_location_declarations_fail_at_mount() {
         let resource =
             Resource::new::<places::Entity, places::ActiveModel>("places", "Places").field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

@@ -48,6 +48,7 @@ async fn recent_actions_follow_viewer_record_and_resource_permissions() {
     });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(products)
             .resource(categories)
@@ -151,6 +152,7 @@ async fn recent_actions_follow_viewer_record_and_resource_permissions() {
 #[tokio::test]
 async fn recent_actions_requires_history_at_mount() {
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .card(Card::recent_actions())
         .mount(Router::new(), &context().await);
     assert!(
@@ -161,6 +163,7 @@ async fn recent_actions_requires_history_at_mount() {
 #[tokio::test]
 async fn recent_actions_cannot_cache_record_access() {
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .card(Card::recent_actions().cache_for(Duration::from_secs(30)))
         .mount(Router::new(), &context().await);

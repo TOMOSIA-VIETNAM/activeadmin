@@ -20,6 +20,7 @@ fn allows(pid: &str, action: AssocAction) -> bool {
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -34,6 +35,7 @@ fn active_admin() -> ActiveAdmin {
 
 fn open() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             categories_resource()
@@ -69,6 +71,7 @@ fn child(name: &str) -> Value {
 async fn authorize_association_must_follow_an_association() {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().authorize_association(|_, _, _| async { true }))
         .authorize(|_, _| async { true });
     let error = active_admin
@@ -249,6 +252,7 @@ async fn a_has_one_panel_uses_the_same_rule() {
         .field(Field::belongs_to("category_id", "categories", "name").unique());
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(parent)
             .resource(child)

@@ -981,6 +981,7 @@ errors:
   through_unavailable: "%{field} can't be changed: there is no %{link} to change it on"
   file_upload_not_allowed: "You can't add files to %{field}"
   file_delete_not_allowed: "You can't remove files from %{field}"
+  file_of_another_record: "%{field} has a file of a record you can't download it from. Upload it instead."
   file_too_big: "%{field} can be at most %{size}"
   not_in_steps: "%{field} must be in steps of %{step}"
   file_type: "%{field} must be one of: %{types}"

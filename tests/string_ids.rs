@@ -231,6 +231,7 @@ async fn app() -> (App, Arc<Mutex<Vec<Id>>>) {
         }
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().action(check))
         .resource(items_resource())
         .authorize(|_, _| async { true })
@@ -376,6 +377,7 @@ async fn an_export_takes_the_ids_picked_and_has_one_id_column() {
 async fn obfuscated_numbers_leave_string_ids_alone() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products_resource())
         .resource(items_resource())
@@ -414,6 +416,7 @@ async fn another_case_is_another_record() {
         ctx.db.execute_unprepared(sql).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(items_resource())
         .authorize(|_, _| async { true })
@@ -432,6 +435,7 @@ async fn another_case_is_another_record() {
 async fn a_history_made_for_numbers_is_refused_at_boot() {
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(items_resource())
         .history::<old_changes::Entity, old_changes::ActiveModel>()
