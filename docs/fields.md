@@ -185,6 +185,10 @@ text column with HTTP or HTTPS image URLs. The underlying email or URL stays
 readable in CSV and history. Avatars default to 32 pixels and are rounded.
 A missing or failed image displays the configured fallback, then a user icon.
 
+A list shows the picture alone, with a Gravatar field's email address as its
+tooltip. A record page shows the address beside the picture. With `.copyable()`
+the copy button copies the stored email or URL.
+
 On HTTPS and localhost, the browser sends the SHA-256 hash of the normalized
 email to Gravatar when rendering a Gravatar field. If the panel uses a strict
 content security policy, allow `https://gravatar.com` in its image sources,
