@@ -1,149 +1,126 @@
-# activeadmin
+<p align="center">
+  <img src="site/images/logo.svg" alt="" width="80" height="80">
+</p>
 
-[![Crates.io](https://img.shields.io/crates/v/activeadmin.svg)](https://crates.io/crates/activeadmin)
+<h1 align="center">activeadmin</h1>
 
-**English** | [日本語](README.ja.md)
+<h3 align="center">An admin panel for Rust apps.</h3>
 
-An administration framework for Loco. Describe your tables in Rust and get a full
-admin panel, without writing any frontend.
+<p align="center">
+  Describe your tables. Get lists, forms, permissions and history at <code>/admin</code>.
+</p>
+
+<p align="center">
+  <a href="https://crates.io/crates/activeadmin"><img src="https://img.shields.io/crates/v/activeadmin.svg" alt="Crates.io"></a>
+  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue.svg" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="docs/getting-started.md">Get started</a> ·
+  <a href="#try-it-in-a-minute">Try the demo</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/panel-overview.jpg" alt="The panel on a desktop and on two phones" width="860">
+</p>
+
+## What is it?
+
+You have database tables. Your team needs somewhere to read them, edit them,
+and decide who may see what. activeadmin builds that place from a short
+description in Rust, so you don't write a frontend or a set of CRUD screens.
+
+It works with [Loco](https://loco.rs) or plain [axum](https://github.com/tokio-rs/axum),
+and reads your [SeaORM](https://www.sea-ql.org/SeaORM/) entities.
 
 ## What you get
 
-- **Lists:** search (including [a related record's name](docs/lists.md#search-everything)), [filters](docs/lists.md#filters), scopes, sorting, editing in place, [copyable values](docs/fields.md#copying-a-field-value), [column summaries](docs/lists.md#column-summaries), [export](docs/lists.md#export) as CSV, XLSX or JSON, and [CSV import](docs/lists.md#import-records-from-csv). Besides the table: [Kanban](docs/lists.md#kanban-board), [calendar](docs/lists.md#calendar-view), [tree](docs/lists.md#tree-view), [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), grid and map.
-- **Forms:** validations, [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads, rich text, [image cropping](docs/files-and-rich-text.md#cropping-and-aspect-ratio), [autosave](docs/forms.md#autosave) and [forms in steps](docs/forms.md#steps).
-- **Fields:** text, numbers, dates, money, selects, tags, JSON, [blocks](docs/fields.md#blocks), [locations](docs/fields.md#locations), [areas](docs/fields.md#areas), [countries](docs/fields.md#countries), [avatars](docs/fields.md#avatars), [star ratings](docs/fields.md#star-ratings) and your own components. [Field discovery](docs/fields.md#discovering-fields) reads them from your SeaORM columns.
-- **Relations:** `belongs_to`, `has_many`, many-to-many, [polymorphic references](docs/relations.md#polymorphic-belongs-to), [has-one panels](docs/relations.md#has-one) and [quick creation](docs/relations.md#quick-creation) without leaving the page.
-- **Actions and history:** custom actions, changing or deleting many records at once, trash, and who changed what.
-- **Access:** sign in with [the app's own sessions or SSO](docs/getting-started.md#use-the-apps-own-sign-in). Permissions per resource, record, row and field, with optional [tenant isolation](docs/permissions.md#multiple-tenants), [signing in as someone else](docs/permissions.md#signing-in-as-someone-else) and [hidden record ids](docs/permissions.md#hidden-record-ids).
-- **Dashboards:** metrics with period comparisons, charts, tables and lists, [more than one dashboard](docs/customization.md#more-than-one-dashboard) and [custom cards](docs/customization.md#custom-dashboard-cards).
-- **Your own look:** [themes and branding](docs/customization.md#appearance) with light, dark and system modes, [keyboard shortcuts](docs/customization.md#keyboard-shortcuts), a [configurable menu](docs/customization.md#menu), [resource clusters](docs/customization.md#resource-clusters), [embedded tables](docs/customization.md#embedded-tables) for an iframe, custom pages, [account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles) and a [configuration status page](docs/customization.md#configuration-status) for maintainers.
+- **Lists.** Search, filters, scopes, sorting and editing in place. Export to CSV, XLSX or JSON, and import from CSV.
+- **More than a table.** Show the same records as a kanban board, calendar, tree, timeline, map or grid.
+- **Forms.** Validation, reactive fields, file uploads, rich text, image cropping, autosave and forms in steps.
+- **Relations.** `belongs_to`, `has_many`, many-to-many and polymorphic references, with quick creation from the form.
+- **Permissions.** Per resource, record, row and field, with optional tenant isolation. Sign in with your app's own sessions or SSO.
+- **History and trash.** See who changed what, restore deleted records, and never lose an edit to someone else's save.
+- **Dashboards.** Metrics with period comparisons, charts, tables and lists, from queries you write.
+- **Actions.** Custom buttons for one record or many, with a form when they need input.
+- **APIs.** A REST API with OpenAPI, webhooks, realtime updates and an MCP server.
+- **Yours to shape.** Themes and branding, light and dark, keyboard shortcuts, custom pages, field components and plugins.
 
-## Quick start
+The [full list](docs/features.md) links each one to its page.
+
+## Try it in a minute
+
+No database, no setup. This runs a small shop panel with sample data:
+
+```sh
+git clone https://github.com/TOMOSIA-VIETNAM/activeadmin
+cd activeadmin
+cargo run -p activeadmin-demo
+```
+
+```
+listening on http://127.0.0.1:5150/admin
+```
+
+Open that address. You land on a dashboard, with products, orders and customers in the menu:
+
+<p align="center">
+  <img src="docs/images/products-search.gif" alt="Searching the products list" width="760">
+</p>
+
+The code is in [`examples/demo`](examples/demo/src/main.rs).
+
+## Add it to your app
 
 In a Loco app created with the SaaS starter:
 
 ```sh
 cargo install activeadmin-cli
-
 cargo activeadmin install            # add the panel to the app
-cargo activeadmin resource product   # manage a table
+cargo activeadmin resource --all     # one resource for every table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
-Open `/admin` and sign in with that email. If you have no account yet:
+Open `/admin` and sign in with that email. Not on Loco? [Getting started](docs/getting-started.md)
+covers plain axum and doing it by hand.
 
-```sh
-curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
-  -d '{"name":"You","email":"you@example.com","password":"change-me"}'
+## A resource is a few lines
+
+```rust
+Resource::new::<Entity, ActiveModel>("products", "Products")
+    .field(Field::text("name").searchable().sortable())
+    .field(Field::number("price").sortable())
+    .field(Field::select("status", &[("draft", "Draft"), ("published", "Published")]).filterable())
+    .field(Field::datetime("created_at").label("Created").sortable())
 ```
 
-`resource` reads the model in `src/models/_entities/` and writes
-`src/admin/<table>.rs`, guessing each field from its column type. Edit that file
-to change labels or options. For a `category_id` dropdown, add `category`
-first. Columns that look secret (passwords, tokens) are left out.
+Mount it once:
 
-Next:
+```rust
+Station::new("My App")
+    .resource(products::resource())
+    .authorize(is_admin)
+    .mount(router, ctx)
+```
 
-- Use `Station::path("/backoffice")` to [mount at another path](docs/getting-started.md#mount-at-a-custom-path), or [mount several panels](docs/getting-started.md#mount-several-panels) in one app.
-- To add the panel without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand). Without Loco, see [Getting started](docs/getting-started.md).
-- Run `cargo activeadmin action publish --resource products` to scaffold an action. The CLI also generates filters, scopes, cards, dashboard groups and pages. See [CLI generators](docs/generators.md).
+Only the fields you declare can be read or written, and nobody gets in until
+you say who may.
 
 ## Documentation
 
-| Page | What's in it |
-|---|---|
-| [Getting started](docs/getting-started.md) | Install the panel, describe the first resource and [share data within a request](docs/getting-started.md#share-data-within-a-request). Tables keyed by [several columns](docs/getting-started.md#composite-keys). |
-| [Resources](docs/resources.md) | Titles, [cover images and avatars](docs/resources.md#cover-images-and-avatars), [array and HTTP data sources](docs/resources.md#resources-without-a-table), [record types on a shared table](docs/resources.md#record-types-on-a-shared-table), [panels and lazy tabs](docs/resources.md#panels-and-tabs), [resource colors and shortcuts](docs/resources.md#resource-colors-and-shortcuts), and [editor links](docs/resources.md#open-the-resource-in-your-editor). |
-| [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
-| [Relations](docs/relations.md) | `belongs_to`, [nested record pages](docs/relations.md#open-records-under-their-parent), nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
-| [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
-| [Files and rich text](docs/files-and-rich-text.md) | Upload limits, image cropping, direct uploads to object storage, formatted text and pictures. |
-| [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
-| [Tree view](docs/lists.md#tree-view) | Show nested records as a tree, move them by drag and drop or from a menu, and pick a parent from an indented dropdown. |
-| [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |
-| [Lists and search](docs/lists.md) | Search, [an external search engine](docs/lists.md#use-a-search-engine), filters, scopes, grid, map, custom layouts, [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), [expandable rows](docs/lists.md#expand-rows), [row grouping](docs/lists.md#group-rows), [infinite scrolling](docs/lists.md#load-more-instead-of-pages), [cursor pagination](docs/lists.md#cursor-pagination), [list loading](docs/lists.md#list-loading-and-association-queries), [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
-| [CSV import](docs/lists.md#import-records-from-csv) | Map columns, preview validation errors and create records through the panel writer. |
-| [Forms](docs/forms.md) | Record forms, [autosave](docs/forms.md#autosave), [forms in steps](docs/forms.md#steps) and [standalone page forms](docs/forms.md#standalone-page-forms) with validation, prefill and subnavigation. |
-| [Actions and bulk changes](docs/actions.md) | [Multi-step inputs](docs/actions.md#multi-step-actions-and-inputs), [related lists and action links](docs/actions.md#run-from-a-related-list-or-link), [icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
-| [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
-| [Record collaboration](docs/records.md#record-comments-and-timeline) | Post comments and read record history in one authorized timeline. |
-| [Webhooks](docs/webhooks.md) | Tell other systems about created, changed and deleted records, with Standard Webhooks signatures, retries and a delivery log. |
-| [Realtime updates](docs/realtime.md) | Open lists, record pages and Edit forms say when someone else changes a record, without reloading. |
-| [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, [signing in as someone else](docs/permissions.md#signing-in-as-someone-else), [hidden record ids](docs/permissions.md#hidden-record-ids), and which records and fields they see. |
-| [Developer tools](docs/developer-tools.md) | For developers: every column of a record as JSON with secrets masked, the columns no field declares, and a reference of the resources. |
-| [Record CLI](docs/rest-api.md#command-line-client) | List, read, create, update and delete records from a terminal or script. |
-| [Notifications](docs/notifications.md) | Deliver persistent notices to the panel inbox from app code. |
-| [Assistant](docs/assistant.md) | Let staff ask a host-provided model about records they may read. |
-| [MCP server](docs/mcp.md) | Let a local MCP client work with records through a scoped REST credential. |
-| [REST API](docs/rest-api.md) | Expose resource CRUD with scoped bearer credentials and OpenAPI. |
-| [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, a [menu](docs/customization.md#menu), field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
-| [Languages](docs/languages.md) | Translate labels, plural messages and date pickers, with right-to-left layouts for Arabic and Hebrew. |
+- [Getting started](docs/getting-started.md): your first resource, step by step.
+- [Features](docs/features.md) and [all the docs](docs/README.md): one page per topic.
+- [Production checklist](docs/features.md#before-deploying-to-production): read it before you deploy.
+- Using a coding agent? Point it at [`llms.txt`](llms.txt) and the [skill](skills/activeadmin-resource/SKILL.md).
 
-Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand), and [record heading details](docs/resources.md#record-heading-details) can show IDs, timestamps and links on record pages. The [form guide](docs/forms.md#after-saving) covers save destinations and creating records one after another.
+## Need help?
 
-For coding agents, use the [API map](llms.txt) and the
-[activeadmin-resource skill](skills/activeadmin-resource/SKILL.md).
-Copy the skill folder into your agent's skills directory to use it in a
-Loco app. Keep its `assets/` folder with the instructions.
-
-## Before deploying to production
-
-- Restrict panel sign-in with `Station::authorize`. Review who can read,
-  create, update and delete each resource. Use explicit resource authorization
-  or staff roles to deny access unless it has been granted.
-  [Permissions](docs/permissions.md)
-- Define row rules for records limited to specific users or tenants. Test
-  access with accounts on both sides of each boundary.
-  [Row rules](docs/permissions.md#rows-per-user) and [tenant isolation](docs/permissions.md#multiple-tenants)
-- Configure upload storage in the host app. Keep upload paths or buckets out
-  of the web server's public files and isolate tenant data in storage.
-  Verify the deployed storage credentials grant access only where needed.
-  [Files](docs/files-and-rich-text.md#files)
-- Require HTTPS at the host or reverse proxy and verify redirects and the
-  `Secure` attribute on host app session cookies. Configure
-  [Station's Content Security Policy](docs/customization.md#a-strict-content-security-policy)
-  and review each allowed source.
-- Use `Field::rich_text(...).pictures()` only for images that may be public.
-  Anyone with the URL can view the picture without signing in.
-  [Rich-text pictures](docs/files-and-rich-text.md#pictures)
-
-Maintainers can review the [Security overview](docs/customization.md#configuration-status)
-in the panel. See the [security policy](SECURITY.md) for private reporting and
-published fixes.
-
-## Plugins
-
-Install reusable field renderers, list views, menu entries, and styles from
-another crate with `Station::plugin`. See the
-[plugin guide and example crate](docs/plugins.md).
-
-## Using icons
-
-Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
-filter. Import `activeadmin::Icon` and choose a name from
-[Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline).
-The panel ships the SVGs, and `Station::mount` reports unknown Heroicons.
-Existing values such as `.icon("📦")`, built-in icon names, and app-served SVG
-paths work with the same builders.
-
-## Testing an action
-
-Enable Station's `testing` feature in your app's dev-dependency. With
-your Loco test context, configured panel, and a product fixture:
-
-```rust
-use activeadmin::testing::{ActionRequest, Client};
-
-let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
-let (status, result) = admin.action("products", "publish", ActionRequest {
-    ids: &[product_id.into()],
-    ..ActionRequest::default()
-}).await?;
-assert!(status.is_success(), "{result}");
-```
-
-See [Testing the panel](docs/testing.md) for list and create requests, action
-inputs, and authentication setup.
+- Found a bug or want a feature? [Open an issue](https://github.com/TOMOSIA-VIETNAM/activeadmin/issues).
+- Found a security problem? Read the [security policy](SECURITY.md) first.
+- Want to work on activeadmin itself? Start with [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Development
 
