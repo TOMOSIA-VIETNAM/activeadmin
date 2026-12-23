@@ -1,12 +1,16 @@
 //! What the menu lists.
 
 use activeadmin::{
-    Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Station,
+    Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Rows,
+    Station,
 };
 use axum::{http::StatusCode, Router};
+use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
 
-use crate::support::{app_with, categories_resource, context, products_resource, App, PRODUCTS};
+use crate::support::{
+    admin_changes, app_with, categories_resource, context, products_resource, App, PRODUCTS,
+};
 
 #[tokio::test]
 async fn a_hidden_resource_still_works() {
@@ -27,6 +31,103 @@ async fn refuses_a_menu_group_for_what_is_not_in_the_menu() {
         .expect_err("mounted")
         .to_string();
     assert!(refused.contains("hidden from the menu"), "{refused}");
+}
+
+#[tokio::test]
+async fn cluster_metadata_only_includes_readable_resources_and_keeps_their_policies() {
+    let ctx = context().await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
+        .await
+        .unwrap();
+    let app = App {
+        router: Station::new("Test")
+            .cluster(
+                "Store settings",
+                [
+                    products_resource()
+                        .authorize(|_, pid, _| async move { pid != "hidden" && pid != "guest" })
+                        .rows(|_, pid| async move {
+                            if pid == "no-rows" {
+                                Rows::None
+                            } else {
+                                Rows::All
+                            }
+                        }),
+                    categories_resource().authorize(|_, pid, _| async move { pid != "guest" }),
+                ],
+            )
+            .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let url = format!("{PRODUCTS}/{}", app.product("Pen", 2).await);
+    let meta = "/admin/api/meta";
+    let (status, all) = app.get(meta).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        all["clusters"],
+        json!([{"key":"store-settings","label":"Store settings","resources":["products","categories"]}])
+    );
+    assert!(all["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r["in_menu"] == false));
+    let (_, part) = app.send("GET", meta, Some("hidden"), None, None).await;
+    assert_eq!(part["clusters"][0]["resources"], json!(["categories"]));
+    let (_, guest) = app.send("GET", meta, Some("guest"), None, None).await;
+    assert!(guest.get("clusters").is_none());
+    assert_eq!(
+        app.send("GET", &url, Some("hidden"), None, None).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        app.send("GET", &url, Some("no-rows"), None, None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(app.patch(&url, json!({"price": 3})).await.0, StatusCode::OK);
+    assert_eq!(
+        app.get(&format!("{url}/history")).await.1[0]["action"],
+        "update"
+    );
+}
+
+#[tokio::test]
+async fn mount_refuses_invalid_clusters_and_duplicate_members() {
+    let ctx = context().await;
+    for (station, reason) in [
+        (Station::new("Test").cluster("Settings", []), "at least one"),
+        (
+            Station::new("Test").cluster("...!", [categories_resource()]),
+            "URL prefix",
+        ),
+        (
+            Station::new("Test")
+                .cluster("Store settings", [categories_resource()])
+                .cluster("Store-settings", [products_resource()]),
+            "URL prefix",
+        ),
+        (
+            Station::new("Test")
+                .cluster("First", [categories_resource()])
+                .cluster("Second", [categories_resource()]),
+            "already in a cluster",
+        ),
+        (
+            Station::new("Test")
+                .cluster("First", [categories_resource()])
+                .resource(categories_resource()),
+            "registered twice",
+        ),
+    ] {
+        let error = station
+            .mount(Router::new(), &ctx)
+            .expect_err("mounted")
+            .to_string();
+        assert!(error.contains(reason), "{error}");
+    }
 }
 
 fn arranged() -> Station {

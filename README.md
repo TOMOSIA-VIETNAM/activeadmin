@@ -34,6 +34,7 @@ admin panel, without writing any frontend.
 - Breadcrumbs for records, related records and custom pages
 - [Custom page controls](docs/customization.md#resource-page-controls) for Index, Show and Edit
 - [Embedded tables](docs/customization.md#embedded-tables) without the sidebar or header, for an iframe in the app
+- [Resource clusters](docs/customization.md#resource-clusters) for shared menu entries, sub-navigation and URLs
 - [Keyboard shortcuts](docs/customization.md#keyboard-shortcuts) for search, records, and menus
 - [Panel themes and branding](docs/customization.md#appearance), including light, dark and system modes
 - [Account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles)

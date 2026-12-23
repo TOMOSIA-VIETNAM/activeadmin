@@ -27,3 +27,28 @@ test('embed pages keep panel links under the embed prefix', async () => {
     window.close();
   }
 });
+
+test('embed pages keep clustered resource links under the embed prefix', async () => {
+  const { window } = new JSDOM('<html data-station-path="/admin" data-station-embed="embed"></html>', {
+    url: 'https://panel.test/admin/embed/products/7?from=catalog',
+  });
+  Object.assign(globalThis, {
+    window,
+    document: window.document,
+    location: window.location,
+    history: window.history,
+  });
+  const { setResourceClusters } = await import('../lib/panelPath.ts');
+  try {
+    const { canonicalizeResourcePath, href, readRoute } = await import('./route.ts');
+    setResourceClusters([{ key: 'settings', label: 'Settings', resources: ['products'] }]);
+    canonicalizeResourcePath();
+    assert.equal(window.location.pathname, '/admin/embed/_clusters/settings/products/7');
+    assert.equal(window.location.search, '?from=catalog');
+    assert.deepEqual(readRoute(), { parts: ['_clusters', 'settings', 'products', '7'], query: 'from=catalog' });
+    assert.equal(href('products/7'), '/admin/embed/_clusters/settings/products/7');
+  } finally {
+    setResourceClusters();
+    window.close();
+  }
+});

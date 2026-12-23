@@ -341,7 +341,7 @@ pub(super) async fn meta(
             "editor_url": state.editor_links.get(&r.name),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
             "icon": r.icon,
-            "in_menu": !r.hidden_from_menu,
+            "in_menu": !r.hidden_from_menu && !state.station.clusters.iter().any(|cluster| cluster.resources.contains(&r.name)),
             "fields": fields,
             "mobile_card": r.mobile_card_fields(),
             "row_controls": r.row_controls.unwrap_or(state.station.row_controls),
@@ -647,6 +647,28 @@ pub(super) async fn meta(
     });
     if let Some(route) = &state.station.embed_route {
         body["embed"] = route.as_str().into();
+    }
+    let clusters: Vec<_> = state
+        .station
+        .clusters
+        .iter()
+        .filter_map(|cluster| {
+            let members: Vec<_> = cluster
+                .resources
+                .iter()
+                .filter(|name| readable.iter().any(|resource| &resource.name == *name))
+                .collect();
+            (!members.is_empty()).then(|| {
+                json!({
+                    "key": cluster.key,
+                    "label": messages.menu_label(&cluster.label),
+                    "resources": members,
+                })
+            })
+        })
+        .collect();
+    if !clusters.is_empty() {
+        body["clusters"] = json!(clusters);
     }
     if state.station.notifications.is_some() {
         body["notifications"] = true.into();

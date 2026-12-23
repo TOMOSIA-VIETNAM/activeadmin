@@ -94,6 +94,7 @@ app:
   resize_sidebar: Resize sidebar
   back_to_top: Back to top
   resources: Resources
+  cluster_navigation: "%{cluster} navigation"
   dashboard: Dashboard
   pages: Pages
   page_not_drawn: No script draws this page.

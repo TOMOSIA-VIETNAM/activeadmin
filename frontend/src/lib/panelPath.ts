@@ -1,3 +1,5 @@
+import type { Cluster } from '../api/api.ts';
+
 /** The mount path emitted with the built page, or the dev server's base. */
 export const panelBase = () => typeof document === 'undefined'
   ? '/admin'
@@ -25,13 +27,29 @@ export const inEmbed = () => {
   return location.pathname === root || location.pathname.startsWith(`${root}/`);
 };
 
-export const panelPath = (path = '') => path ? `${panelBase()}/${path}` : panelBase() || '/';
+const mountPath = (path = '') => path ? `${panelBase()}/${path}` : panelBase() || '/';
+export const clusterPath = (key: string) => `_clusters/${encodeURIComponent(key)}`;
+
+let clustered = new Map<string, string>();
+
+export function setResourceClusters(clusters: Cluster[] = []) {
+  clustered = new Map(clusters.flatMap(({ key, resources }) => resources.map((name) => [name, clusterPath(key)])));
+}
+
+export function clusteredPath(path: string) {
+  const resource = path.split(/[/?#]/, 1)[0];
+  const prefix = clustered.get(resource);
+  return prefix ? `${prefix}/${path}` : path;
+}
+
+export const panelPath = (path = '') => mountPath(clusteredPath(path));
 
 /** A panel page, kept under the embed prefix when that is where the user is. */
 export const pagePath = (path = '') => {
-  const root = inEmbed() ? embedRoot() : (panelBase() || '/');
-  if (!path) return root === '/' ? '/' : root;
-  return root === '/' ? `/${path}` : `${root}/${path}`;
+  const next = clusteredPath(path);
+  if (!inEmbed()) return mountPath(next);
+  const root = embedRoot();
+  return next ? `${root}/${next}` : root;
 };
 
-export const apiPath = (path: string) => panelPath(`api/${path}`);
+export const apiPath = (path: string) => mountPath(`api/${path}`);

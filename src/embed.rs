@@ -11,6 +11,7 @@ const TAKEN: &[&str] = &[
     "_webhooks",
     "_pages",
     "_dashboards",
+    "_clusters",
     "custom.css",
     "custom.js",
 ];
