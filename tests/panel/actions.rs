@@ -362,3 +362,43 @@ async fn an_action_knows_who_runs_it() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["message"], "admin approved 1 in en (application/json)");
 }
+
+#[tokio::test]
+async fn an_action_is_not_handed_the_second_step() {
+    let ctx = context().await;
+    let seen = CustomAction::with_context("seen", "Seen", |action| async move {
+        let mut names: Vec<_> = action.headers.into_keys().collect();
+        names.sort();
+        Ok(names.join(","))
+    });
+    let router = Station::new("Test")
+        .resource(products_resource().action(seen))
+        .resource(categories_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (_, row) = app.post(PRODUCTS, item("Mouse", "draft")).await;
+    let token = loco_rs::auth::jwt::JWT::new(crate::support::SECRET)
+        .generate_token(3600, "admin".into(), serde_json::Map::new())
+        .unwrap();
+    let request = axum::http::Request::builder()
+        .method("POST")
+        .uri(format!("{PRODUCTS}/actions/seen"))
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {token}"))
+        .header("x-mfa-token", "proof")
+        .body(axum::body::Body::from(
+            json!({ "ids": [row["id"]] }).to_string(),
+        ))
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(app.router.clone(), request)
+        .await
+        .unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let said = String::from_utf8(bytes.to_vec()).unwrap();
+    assert!(said.contains("content-type"), "{said}");
+    assert!(!said.contains("x-mfa-token"), "{said}");
+}

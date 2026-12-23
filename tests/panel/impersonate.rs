@@ -1,5 +1,10 @@
 //! Signing in as someone else.
 
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+
 use activeadmin::{Field, Resource, Station};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use sea_orm::{
@@ -8,6 +13,7 @@ use sea_orm::{
 use serde_json::Value;
 use tower::ServiceExt;
 
+use crate::mfa::admin_mfa;
 use crate::support::{admin_changes, categories_resource, context, products_resource, App};
 
 mod users {
@@ -281,4 +287,74 @@ async fn refuses_what_would_not_work() {
         .impersonate(|_, _, _| async { true });
     let refused = mount(singleton);
     assert!(refused.contains("one record"), "{refused}");
+}
+
+#[tokio::test]
+async fn the_token_is_no_use_once_they_have_gone_back() {
+    let (app, db) = panel().await;
+    let id = user_id(&db, "ann").await;
+    let (_, started) = app
+        .as_user("admin", "POST", &format!("{USERS}/{id}/impersonate"), None)
+        .await;
+    let token = started["token"].as_str().unwrap();
+    assert_eq!(as_token(&app, token, "GET", META).await.0, StatusCode::OK);
+    let (code, _) = as_token(&app, token, "POST", "/admin/api/impersonate/stop").await;
+    assert_eq!(code, StatusCode::OK);
+    assert_eq!(
+        as_token(&app, token, "GET", META).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    // It ends that one only.
+    let (_, again) = app
+        .as_user("admin", "POST", &format!("{USERS}/{id}/impersonate"), None)
+        .await;
+    let token = again["token"].as_str().unwrap();
+    assert_eq!(as_token(&app, token, "GET", META).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn it_ends_when_the_admin_may_no_longer() {
+    let allowed = Arc::new(AtomicBool::new(true));
+    let rule = allowed.clone();
+    let users = users_resource().impersonate(move |_, _, _| {
+        let allowed = rule.load(Ordering::Relaxed);
+        async move { allowed }
+    });
+    let (app, db) = panel_with(users).await;
+    let id = user_id(&db, "ann").await;
+    let (_, started) = app
+        .as_user("admin", "POST", &format!("{USERS}/{id}/impersonate"), None)
+        .await;
+    let token = started["token"].as_str().unwrap();
+    assert_eq!(as_token(&app, token, "GET", META).await.0, StatusCode::OK);
+    allowed.store(false, Ordering::Relaxed);
+    assert_eq!(
+        as_token(&app, token, "GET", META).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
+async fn it_cannot_set_up_the_other_persons_second_step() {
+    let ctx = context().await;
+    seed(&ctx.db).await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_mfa::Entity))
+        .await
+        .unwrap();
+    let router = Station::new("Test")
+        .resource(users_resource())
+        .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
+        .authorize(|_, pid| async move { pid == "admin" })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let id = user_id(&ctx.db, "ann").await;
+    let (_, started) = app
+        .as_user("admin", "POST", &format!("{USERS}/{id}/impersonate"), None)
+        .await;
+    let token = started["token"].as_str().unwrap();
+    let (code, set) = as_token(&app, token, "POST", "/admin/api/mfa/setup").await;
+    assert_eq!(code, StatusCode::FORBIDDEN, "{set}");
 }

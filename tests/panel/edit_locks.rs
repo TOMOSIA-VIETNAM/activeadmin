@@ -270,3 +270,21 @@ async fn refuses_what_would_not_work() {
     );
     assert!(refused.contains("admin locks: no column"), "{refused}");
 }
+
+#[tokio::test]
+async fn is_not_for_a_record_they_may_not_edit() {
+    let resource = products_resource()
+        .lockable(FIVE_MINUTES)
+        .authorize_record(|_, pid, action, record| async move {
+            pid != "bob" || action == Action::Read || record["status"] == "draft"
+        });
+    let (app, _) = app_with(resource).await;
+    let (_, row) = app
+        .as_user("ann", "POST", PRODUCTS, Some(item("a", "published")))
+        .await;
+    let record = format!("{PRODUCTS}/{}", row["id"]);
+    let (code, refused) = lock(&app, "bob", &record, "?take=true").await;
+    assert_eq!(code, StatusCode::FORBIDDEN, "{refused}");
+    let (code, _) = lock(&app, "ann", &record, "").await;
+    assert_eq!(code, StatusCode::OK);
+}
