@@ -90,6 +90,9 @@ station's locale header `X-Locale` to request a configured language.
 Install the CLI with `cargo install activeadmin-cli`.
 Use `cargo activeadmin records` from any directory. Set `STATION_URL` to the full
 REST API base URL and supply `STATION_API_TOKEN` through the environment.
+The URL must be `https`; plain `http` is accepted only for `localhost`,
+`127.0.0.1` and `::1`, since every request carries the token. The MCP server
+follows the same rule.
 For a tenant station, include `/tenants/{key}` in the base URL. Set
 `STATION_MFA_TOKEN` when the server requires a session proof. Use
 `STATION_LOCALE=vi` for Vietnamese CLI messages and API responses on a station

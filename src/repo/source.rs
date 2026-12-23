@@ -334,6 +334,7 @@ impl<S: CustomRepo> Repo for SourceRepo<S> {
         _: &DatabaseConnection,
         column: &str,
         text: &str,
+        _: &[Id],
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr> {

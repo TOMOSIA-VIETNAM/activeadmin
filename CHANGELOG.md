@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.1.1
+
+### Before you upgrade
+
+- **Edit locks:** empty `admin_locks`, then add a unique index on
+  `(resource, record_id)`. Without it two people can still both take a lock.
+- **Webhooks:** the delivery log used to keep the path of each URL, which may be
+  a secret (Slack's is). Delete old rows and change those secrets.
+- **Scripts that sign in with a cookie** must send `X-Station-Request: 1` with
+  every request that changes something. The panel and bearer tokens need nothing.
+- **Impersonation** under way ends: its tokens have a new form.
+- **`authorize`, `rows` and the like, called twice,** now all apply. The second
+  used to replace the first. `Station::authorize` still replaces.
+- **Hooks declared twice** all run. A second `save_with` or `destroy_with` is
+  refused at `mount`.
+- **`readonly` in a `repeater` or `blocks` item** is now held to, and a
+  `datetime` there is read-only until `.editable()`, as elsewhere. `mount`
+  refuses `readonly_on_edit` and `readonly_when` on an item's field.
+- **`cargo activeadmin records` and `mcp`** refuse plain `http` except to this
+  machine. `mcp` only reads unless started with `--allow-writes`.
+
+### Security
+
+- Roles are kept apart by tenant, and an impersonation reaches only the tenant
+  it began in. The admin's right to it is checked on every request, and stopping
+  it ends the token on the server process that stopped it: another process may
+  accept it until its hour is over.
+- Two-step sign-in can't be changed while impersonating, and tries are counted
+  before they are checked.
+- The record rule is checked before taking an edit lock and on history and
+  versions. A record someone else is editing can't be deleted.
+- A related record's name isn't shown, searched or used for ordering for users
+  who may not see that column: they see `#id`.
+- A title hidden by `visible_when` is left out of search and breadcrumbs.
+- `obfuscate_ids` also covers singletons, breadcrumbs, previews, record links,
+  table cards, and the choices and results of actions.
+- Actions no longer receive the `x-mfa-token` header.
+- Direct uploads, action steps and background jobs are limited for each user, so
+  one can't use up everyone's.
+- Exports are kept in a folder only the server's user can read.
+- Markdown can't hold forms, styles or media from elsewhere.
+
+### Fixed
+
+- A record and its links are saved together or not at all, and a revert no
+  longer undoes a save made meanwhile.
+- A delete the database refuses says the record is still in use.
+- PostgreSQL: a file taken off a record's `files` field is deleted.
+- MySQL and MariaDB: searching a number, date or UUID column works.
+- SQLite, MySQL and MariaDB: a UUID can be searched for.
+- Whole numbers beyond 2^53 aren't rounded in the panel.
+- Saving a long `repeater` or `blocks` list no longer slows down with the square
+  of its length.
+- An expired session keeps the open form, and asks to sign in over it. A tab says
+  so when another one changed who is signed in.
+- A form takes no typing while it's being saved, and autosave tries again after a
+  server or network fault and once the user has signed in again. Esc asks before
+  closing a new record with typing in it.
+- **Clear filters** clears the date and the conditions too.
+- `resource users` makes an app that compiles, generators read `r#` names, and
+  `install` leaves the inner docs and attributes of `lib.rs` first.
+
+### Changed
+
+- New apps close a resource that has no `authorize` rule
+  (`explicit_authorization`).
+- Downloads are streamed. A `StorageDriver` can implement `download_stream`; one
+  that doesn't works as before.
+- The tests run on PostgreSQL, MySQL and MariaDB as well as SQLite. See
+  `docs/databases.md`.
+
 ## 0.1.0
 
 The first release. Station is an administration framework for Loco: describe

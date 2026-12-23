@@ -14,7 +14,7 @@ use crate::support::{
     admin_changes, categories_resource, context, item, products, products_resource, App, PRODUCTS,
 };
 
-mod admin_locks {
+pub mod admin_locks {
     use sea_orm::entity::prelude::*;
     use serde::{Deserialize, Serialize};
 
@@ -269,4 +269,86 @@ async fn refuses_what_would_not_work() {
             .locks::<admin_changes::Entity, admin_changes::ActiveModel>(),
     );
     assert!(refused.contains("admin locks: no column"), "{refused}");
+}
+
+#[tokio::test]
+async fn keeps_everyone_but_the_holder_from_deleting() {
+    let (app, _) = app_with(lockable()).await;
+    let record = made(&app).await;
+    let other = made(&app).await;
+    lock(&app, "ann", &record, "").await;
+    let (code, refused) = app.as_user("bob", "DELETE", &record, None).await;
+    assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(refused.to_string().contains("ann is editing"), "{refused}");
+
+    let id = |record: &str| record.rsplit('/').next().unwrap().parse::<i64>().unwrap();
+    let (code, body) = app
+        .as_user(
+            "bob",
+            "POST",
+            &format!("{PRODUCTS}/bulk-delete"),
+            Some(json!({ "ids": [id(&record), id(&other)] })),
+        )
+        .await;
+    assert_eq!(code, StatusCode::OK, "{body}");
+    assert_eq!(body["deleted"], 1, "{body}");
+    assert_eq!(body["failed"][0]["id"], id(&record), "{body}");
+    assert!(body.to_string().contains("ann is editing"), "{body}");
+
+    let (code, gone) = app.as_user("ann", "DELETE", &record, None).await;
+    assert_eq!(code, StatusCode::NO_CONTENT, "{gone}");
+}
+
+#[tokio::test]
+async fn goes_to_only_one_of_two_who_take_it_at_once() {
+    let (app, ctx) = app_with(lockable()).await;
+    ctx.db
+        .execute_unprepared("CREATE UNIQUE INDEX one_lock ON admin_locks (resource, record_id)")
+        .await
+        .unwrap();
+    let record = made(&app).await;
+    let one_wins = |first: StatusCode, second: StatusCode| {
+        let mut codes = [first, second];
+        codes.sort();
+        assert_eq!(codes, [StatusCode::OK, StatusCode::CONFLICT]);
+    };
+    // Nobody has had it: both would make the row.
+    let (ann, bob) = tokio::join!(
+        lock(&app, "ann", &record, ""),
+        lock(&app, "bob", &record, "")
+    );
+    one_wins(ann.0, bob.0);
+
+    // It has lapsed: both would take the row over.
+    let held = admin_locks::Entity::find()
+        .one(&ctx.db)
+        .await
+        .unwrap()
+        .unwrap();
+    let mut lapsed: admin_locks::ActiveModel = held.into();
+    lapsed.expires_at = Set(chrono_in_the_past());
+    lapsed.update(&ctx.db).await.unwrap();
+    let (cat, dan) = tokio::join!(
+        lock(&app, "cat", &record, ""),
+        lock(&app, "dan", &record, "")
+    );
+    one_wins(cat.0, dan.0);
+}
+
+#[tokio::test]
+async fn is_not_for_a_record_they_may_not_edit() {
+    let resource = products_resource().lockable(FIVE_MINUTES).authorize_record(
+        |_, pid, action, record| async move {
+            pid != "bob" || action == Action::Read || record["status"] == "draft"
+        },
+    );
+    let (app, _) = app_with(resource).await;
+    let (_, row) = app
+        .as_user("ann", "POST", PRODUCTS, Some(item("a", "published")))
+        .await;
+    let record = format!("{PRODUCTS}/{}", row["id"]);
+    let (code, refused) = lock(&app, "bob", &record, "?take=true").await;
+    assert_eq!(code, StatusCode::FORBIDDEN, "{refused}");
+    let (code, _) = lock(&app, "ann", &record, "").await;
+    assert_eq!(code, StatusCode::OK);
 }

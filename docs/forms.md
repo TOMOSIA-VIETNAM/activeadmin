@@ -257,7 +257,26 @@ Station::new("My App")
 ```
 
 By hand, the table needs `resource`, `record_id` and `owner_pid` (text) and
-`expires_at` (a timestamp with a time zone).
+`expires_at` (a timestamp with a time zone), and a unique index on
+`(resource, record_id)`. The command adds it to a table it creates. For a table
+made before, add it in a migration of your own, emptying the table first, since
+two rows for one record would stop it:
+
+```rust
+m.get_connection()
+    .execute_unprepared("DELETE FROM admin_locks")
+    .await?;
+m.create_index(
+    Index::create()
+        .name("idx-admin_locks-resource-record_id")
+        .table(Alias::new("admin_locks"))
+        .col(Alias::new("resource"))
+        .col(Alias::new("record_id"))
+        .unique()
+        .to_owned(),
+)
+.await
+```
 
 Opening a record's form takes a lock on it, which the form keeps while it's open
 and lets go of when it closes. A lock lapses after the time you gave (10 seconds
@@ -266,20 +285,22 @@ Whoever opens the record meanwhile sees who is editing it and can't save, until
 they **take over**; the one who was editing is then told, and their save is
 refused. Lists mark the records someone else is editing with a lock.
 
-It is kept to the one record: saving through the API is refused, with status 422
-and a message naming who has it, while someone else holds a live lock, and a
-take-over is noted in the record's [history](records.md#history) as `take_over`.
-Only those who may update the resource, and the record is among their `rows`,
-can take a lock. A resource that isn't lockable is as before.
+It is kept to the one record: saving or deleting it through the API is refused,
+with status 422 and a message naming who has it, while someone else holds a live
+lock (a bulk delete reports that record and goes on), and a take-over is noted
+in the record's [history](records.md#history) as `take_over`. Only those who may
+update the record, by the resource's rules and `authorize_record`, and have it
+among their `rows`, can take a lock. A resource that isn't lockable is as
+before.
 
 This is separate from [edit conflicts](#edit-conflicts), which notice that a
 record changed under you; use both if you like. `mount` refuses `lockable`
 without `Station::locks`, a time outside that range, and a table without those
 columns.
 
-The lock is a row, taken without a transaction: two people who open the same
-record in the same instant may both think they have it, and the next sign of
-life settles it.
+The lock is a row, one for each record, which the unique index sees to: of two
+people who open the same record in the same instant, one gets it. Without the
+index both may think they have it until the next sign of life settles it.
 
 ## Drafts and publishing
 

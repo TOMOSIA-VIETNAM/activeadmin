@@ -1,11 +1,14 @@
 import { panelStorageKey } from '../lib/panelPath.ts';
 import { clearTenant } from './tenant.ts';
+import { identityOf, movedUnder } from './identity.ts';
 
 const TOKEN = 'station_token';
 const PROOF = 'station_mfa';
 const ORIGINAL = 'station_impersonator_token';
 const ORIGINAL_PROOF = 'station_impersonator_mfa';
 export let hostSession = false;
+/** Who this tab is showing. */
+let pinned: string | undefined;
 export const session = {
   useHost: () => { hostSession = true; },
   get: () => localStorage.getItem(panelStorageKey(TOKEN)),
@@ -31,7 +34,16 @@ export const session = {
     if (proof) localStorage.setItem(panelStorageKey(PROOF), proof);
     else localStorage.removeItem(panelStorageKey(PROOF));
   },
+  pin: () => { pinned = identityOf(session.get()); },
+  pinned: () => pinned,
+  /** Whether another tab changed who this one would act as. */
+  moved: (): boolean => movedUnder(pinned, session.get(), hostSession),
+  /** Whether a change of this stored key can change that. `null` is all of them. */
+  holdsToken: (key: string | null) => key === null || key === panelStorageKey(TOKEN),
+  /** A host session stores a token only while impersonating. */
+  impersonating: (): boolean => localStorage.getItem(panelStorageKey(ORIGINAL)) !== null || (hostSession && session.get() !== null),
   clear: () => {
+    pinned = undefined;
     localStorage.removeItem(panelStorageKey(TOKEN));
     localStorage.removeItem(panelStorageKey(PROOF));
     localStorage.removeItem(panelStorageKey(ORIGINAL));

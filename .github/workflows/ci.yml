@@ -38,6 +38,40 @@ jobs:
       # users get. A file read from outside a crate's folder fails here.
       - run: cargo package -p activeadmin -p activeadmin-cli
 
+  databases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL
+            run: docker run -d -e POSTGRES_PASSWORD=test -p 5432:5432 postgres:17
+            url: postgres://postgres:test@127.0.0.1:5432/postgres
+          - name: MySQL
+            run: docker run -d -e MYSQL_ROOT_PASSWORD=test -p 3306:3306 mysql:8.0
+            url: mysql://root:test@127.0.0.1:3306/mysql
+          - name: MariaDB
+            run: docker run -d -e MARIADB_ROOT_PASSWORD=test -p 3306:3306 mariadb:11
+            url: mysql://root:test@127.0.0.1:3306/mysql
+    name: databases (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: databases-${{ runner.os }}-${{ hashFiles('**/Cargo.toml') }}
+          restore-keys: databases-${{ runner.os }}-
+      # It has started long before the tests are built.
+      - run: ${{ matrix.run }}
+      - run: cargo test -p activeadmin --test databases
+        env:
+          ACTIVEADMIN_TEST_DATABASE: ${{ matrix.url }}
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

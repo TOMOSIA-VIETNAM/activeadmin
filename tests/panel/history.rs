@@ -119,6 +119,20 @@ async fn the_history_never_quotes_a_password() {
 }
 
 #[tokio::test]
+async fn is_not_for_a_record_the_rule_keeps_from_them() {
+    let resource = products_resource().authorize_record(|_, pid, _, record| async move {
+        pid != "bob" || record["name"] != "Secret"
+    });
+    let app = app_with_history(resource).await;
+    let id = app.product("Secret", 1).await;
+    let url = format!("{PRODUCTS}/{id}/history");
+    let (code, refused) = app.as_user("bob", "GET", &url, None).await;
+    assert_eq!(code, StatusCode::FORBIDDEN, "{refused}");
+    let (code, _) = app.as_user("ann", "GET", &url, None).await;
+    assert_eq!(code, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn without_a_history_there_is_none_to_show() {
     let app = app_with(products_resource()).await;
     let (_, row) = app

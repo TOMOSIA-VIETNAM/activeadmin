@@ -4,6 +4,7 @@ use std::{borrow::Cow, fmt, future::Future, pin::Pin, sync::Arc};
 
 use crate::Context;
 
+use super::permission::both;
 use crate::resource::repeater::every_field;
 use crate::resource::{Field, Resource};
 
@@ -20,6 +21,19 @@ impl Gate {
         Fut: Future<Output = bool> + Send + 'static,
     {
         Self(Arc::new(move |ctx, pid| Box::pin(check(ctx, pid))))
+    }
+
+    /// Passed only by whoever passes `earlier`, if there is one, and `check`.
+    pub(crate) fn after<F, Fut>(earlier: Option<Self>, check: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        Self(Arc::new(move |ctx, pid| {
+            let earlier = earlier.as_ref().map(|e| (e.0)(ctx.clone(), pid.clone()));
+            let this = check(ctx, pid);
+            Box::pin(async move { both(earlier, this).await })
+        }))
     }
 
     pub(crate) async fn passes(&self, ctx: &Context, pid: &str) -> bool {
@@ -47,7 +61,7 @@ impl Field {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.see = Some(Gate::new(check));
+        self.see = Some(Gate::after(self.see.take(), check));
         self
     }
 
@@ -63,7 +77,7 @@ impl Field {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.edit = Some(Gate::new(check));
+        self.edit = Some(Gate::after(self.edit.take(), check));
         self
     }
 }
@@ -198,7 +212,7 @@ impl Resource {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.comments = Some(Gate::new(may_write));
+        self.comments = Some(Gate::after(self.comments.take(), may_write));
         self
     }
 

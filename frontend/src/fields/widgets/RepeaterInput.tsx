@@ -159,6 +159,7 @@ export default function RepeaterInput(props: InputProps) {
                     <div className="mb-0.5 text-xs font-medium text-slate-600">
                       <FieldCaption field={part} htmlFor={id} required={part.required} />
                     </div>
+                    <fieldset className="contents" disabled={part.readonly}>
                     <Input
                       field={part}
                       controlId={id}
@@ -176,6 +177,7 @@ export default function RepeaterInput(props: InputProps) {
                       onBusy={onBusy}
                       onError={onError}
                     />
+                    </fieldset>
                     <FieldHelp field={part} />
                     {message && <p className="mt-0.5 text-xs text-red-600">{message}</p>}
                   </div>

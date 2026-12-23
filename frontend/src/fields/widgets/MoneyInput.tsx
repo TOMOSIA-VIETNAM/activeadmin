@@ -16,7 +16,7 @@ type Props = {
 };
 
 const written = (value: unknown, places: number) =>
-  typeof value === 'number' ? toMajor(value, places) : /^-?\d+$/.test(String(value ?? '')) ? toMajor(Number(value), places) : String(value ?? '');
+  typeof value === 'number' || /^-?\d+$/.test(String(value ?? '')) ? toMajor(value as number | string, places) : String(value ?? '');
 
 /** An amount typed with a decimal point, handed on in the currency's smallest unit. */
 export default function MoneyInput({ value, onChange, currency, places, className, label, placeholder, id }: Props) {

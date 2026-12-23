@@ -1,3 +1,4 @@
+import { isBig } from '../../lib/numbers';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { href, go } from '../../app/route';
 import { ApiError, endpoint, type Id, type Resource, request, titleOf } from '../../api/api';
@@ -279,7 +280,7 @@ export default function TreeView({ resource, scope, version, hidden, onMoved, on
             const { node, from, to } = moving;
             setMoving(undefined);
             if (to === String(from ?? '')) return;
-            const parent = to === '' ? null : typeof node.id === 'number' ? Number(to) : to;
+            const parent = to === '' ? null : typeof node.id === 'number' && !isBig(to) ? Number(to) : to;
             void send({ id: node.id, from, parent });
           }}
         >

@@ -1,3 +1,5 @@
+use syn::{ext::IdentExt, UseTree};
+
 use crate::{
     entity::{self, Column},
     history, locks,
@@ -29,22 +31,31 @@ pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
         ));
     }
 
-    let generated = generate(&table, &columns, &Links::default(), |column| {
-        target_of(project, column)
-    });
-    let registry = register(&project.read("src/admin/mod.rs")?, &table);
+    let admin = project.read("src/admin/mod.rs")?;
+    let Some(freed) = make_room(&admin, &table, &siblings(project, &table)?) else {
+        return Err(Words::current().t("name_taken", &[("table", &table)]));
+    };
+
+    let generated = generate(
+        &table,
+        &columns,
+        &Links::default(),
+        closes_unruled(&admin),
+        |column| target_of(project, column),
+    );
+    let registry = register(&freed, &table);
 
     write(project, &file, &generated.code, force)?;
-    match registry {
-        Some(registry) => {
-            if registry != project.read("src/admin/mod.rs")? {
-                project.update("src/admin/mod.rs", &registry)?;
-                project.format("src/admin/mod.rs");
-            }
-        }
-        None => println!(
+    let by_hand = registry.is_none();
+    let registry = registry.unwrap_or(freed);
+    if registry != admin {
+        project.update("src/admin/mod.rs", &registry)?;
+        project.format("src/admin/mod.rs");
+    }
+    if by_hand {
+        println!(
             "\nAdd these to src/admin/mod.rs yourself:\n  mod {table};\n  .resource({table}::resource())"
-        ),
+        );
     }
     for note in generated.notes {
         println!("  note    {note}");
@@ -315,7 +326,14 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
             let display = display_of(&found_table.columns)?;
             (!cut.contains(&(table.name.clone(), column.to_string()))).then_some((found, display))
         };
-        let generated = generate(&table.name, &table.columns, &links, target);
+        let admin = project.read("src/admin/mod.rs")?;
+        let others = siblings(project, &table.name)?;
+        let Some(freed) = make_room(&admin, &table.name, &others) else {
+            notes.push(words.t("name_taken", &[("table", &table.name)]));
+            continue;
+        };
+        let ruled = closes_unruled(&admin);
+        let generated = generate(&table.name, &table.columns, &links, ruled, target);
         notes.extend(
             generated
                 .notes
@@ -330,15 +348,14 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
             write(project, &file, &generated.code, force)?;
             made += 1;
         }
-        let admin = project.read("src/admin/mod.rs")?;
-        match register(&admin, &table.name) {
-            Some(registry) => {
-                if registry != admin {
-                    project.update("src/admin/mod.rs", &registry)?;
-                    project.format("src/admin/mod.rs");
-                }
-            }
-            None => notes.push(words.t("register_by_hand", &[("table", &table.name)])),
+        let registry = register(&freed, &table.name);
+        if registry.is_none() {
+            notes.push(words.t("register_by_hand", &[("table", &table.name)]));
+        }
+        let registry = registry.unwrap_or(freed);
+        if registry != admin {
+            project.update("src/admin/mod.rs", &registry)?;
+            project.format("src/admin/mod.rs");
         }
         seen.push(table);
     }
@@ -435,6 +452,8 @@ fn generate(
     table: &str,
     columns: &[Column],
     links: &Links,
+    // Whether the panel closes a resource that has no rule.
+    ruled: bool,
     target: impl Fn(&str) -> Option<(String, String)>,
 ) -> Generated {
     let mut fields = Vec::new();
@@ -548,6 +567,12 @@ fn generate(
         .iter()
         .map(|l| format!("use crate::models::_entities::{};\n", l.join))
         .collect();
+    let rule = if ruled {
+        "        // Everyone let into the panel may do everything here: narrow it as needed.\n        \
+         .authorize(|_, _, _| async { true })\n"
+    } else {
+        ""
+    };
     let code = format!(
         "use activeadmin::{{Field, Resource}};
 
@@ -555,7 +580,7 @@ fn generate(
 
 pub fn resource() -> Resource {{
     Resource::new::<Entity, ActiveModel>(\"{table}\", \"{label}\")
-{key}{fields}}}
+{rule}{key}{fields}}}
 "
     );
     Generated { code, notes }
@@ -585,6 +610,114 @@ pub(crate) fn humanize(name: &str) -> String {
     chars.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(chars).collect()
     })
+}
+
+/// Whether the station refuses resources that have no `authorize` rule.
+fn closes_unruled(admin: &str) -> bool {
+    admin
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .any(|line| line.contains(".explicit_authorization()"))
+}
+
+/// The other files of the admin module, which can see what `mod.rs` imports.
+fn siblings(project: &Project, table: &str) -> Result<Vec<String>, String> {
+    let dir = project.root.join("src/admin");
+    let own = format!("{table}.rs");
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("src/admin: {e}"))? {
+        let name = entry.map_err(|e| format!("src/admin: {e}"))?.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if name.ends_with(".rs") && name != "mod.rs" && name != own {
+            all.push(project.read(&format!("src/admin/{name}"))?);
+        }
+    }
+    Ok(all)
+}
+
+/// The names a `use` brings into scope.
+fn imported(tree: &UseTree, parent: Option<&syn::Ident>, names: &mut Vec<String>) {
+    match tree {
+        UseTree::Path(path) => imported(&path.tree, Some(&path.ident), names),
+        UseTree::Name(name) if name.ident == "self" => {
+            names.extend(parent.map(|p| p.unraw().to_string()));
+        }
+        UseTree::Name(name) => names.push(name.ident.unraw().to_string()),
+        UseTree::Rename(rename) => names.push(rename.rename.unraw().to_string()),
+        UseTree::Group(group) => {
+            for tree in &group.items {
+                imported(tree, parent, names);
+            }
+        }
+        UseTree::Glob(_) => {}
+    }
+}
+
+/// The admin module with nothing imported as `table`, so that `mod table;` can
+/// be added: `use crate::models::users;` is renamed to `user_model`, along with
+/// what uses it. `None` if that can't be done for sure.
+fn make_room(admin: &str, table: &str, others: &[String]) -> Option<String> {
+    // A file that doesn't parse is left to the compiler.
+    let Ok(file) = syn::parse_file(admin) else {
+        return Some(admin.to_string());
+    };
+    let mut names = Vec::new();
+    for item in &file.items {
+        if let syn::Item::Use(item) = item {
+            imported(&item.tree, None, &mut names);
+        }
+    }
+    let taken = names.iter().filter(|name| *name == table).count();
+    if taken == 0 {
+        return Some(admin.to_string());
+    }
+    let alias = match table {
+        "users" => "user_model".to_string(),
+        _ => format!("{table}_model"),
+    };
+    let ending = format!("::{table};");
+    let plain = |line: &&str| {
+        line.starts_with("use ") && line.trim_end().ends_with(&ending) && !line.contains('{')
+    };
+    let line = admin.lines().find(plain)?;
+    // Paths that reach the import from elsewhere would be left behind.
+    let reached = |source: &String, from: &str| source.contains(&format!("{from}::{table}"));
+    let elsewhere = reached(&admin.to_string(), "self")
+        || reached(&admin.to_string(), "super")
+        || reached(&admin.to_string(), "admin")
+        || others.iter().any(|other| {
+            reached(other, "super")
+                || reached(other, "admin")
+                || (other.contains(table)
+                    && ["super::*", "super::{", "admin::{"]
+                        .iter()
+                        .any(|glob| other.contains(glob)))
+        });
+    if taken > 1 || admin.contains(&alias) || elsewhere {
+        return None;
+    }
+    let renamed = format!("{} as {alias};", line.trim_end().trim_end_matches(';'));
+    let admin = admin.replacen(line, &renamed, 1);
+
+    let path = format!("{table}::");
+    let mut out = String::new();
+    let mut done = 0;
+    for (at, _) in admin.match_indices(&path) {
+        let part_of_another = admin[..at]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == ':');
+        // `users::resource()` is the resource's module, not the model.
+        if part_of_another || admin[at + path.len()..].starts_with("resource()") {
+            continue;
+        }
+        out.push_str(&admin[done..at]);
+        out.push_str(&alias);
+        out.push_str("::");
+        done = at + path.len();
+    }
+    out.push_str(&admin[done..]);
+    Some(out)
 }
 
 /// Add `mod x;` and `.resource(x::resource())` to the admin module, unless it
@@ -646,7 +779,7 @@ mod tests {
     #[test]
     fn guesses_fields_from_column_types() {
         let columns = entity::columns(ENTITY).unwrap();
-        let out = generate("products", &columns, &Links::default(), |c| {
+        let out = generate("products", &columns, &Links::default(), false, |c| {
             (c == "category_id").then(|| ("categories".into(), "name".into()))
         });
         for expected in [
@@ -667,6 +800,10 @@ mod tests {
             assert!(!out.code.contains(absent), "{absent}");
         }
         assert_eq!(out.notes.len(), 2);
+        assert!(out
+            .notes
+            .iter()
+            .any(|n| n.contains("`photo`") && n.contains("Vec<u8>")));
         syn::parse_file(&out.code).unwrap();
     }
 
@@ -697,7 +834,7 @@ mod tests {
         "#,
         )
         .unwrap();
-        let out = generate("products", &columns, &Links::default(), |c| {
+        let out = generate("products", &columns, &Links::default(), false, |c| {
             (c == "category_id").then(|| ("categories".into(), "name".into()))
         });
         for line in [
@@ -730,7 +867,7 @@ mod tests {
             }
         "#;
         let columns = entity::columns(entity).unwrap();
-        let out = generate("posts", &columns, &Links::default(), |c| {
+        let out = generate("posts", &columns, &Links::default(), false, |c| {
             (c == "author_id").then(|| ("authors".into(), "name".into()))
         });
         let expected = r#"Field::belongs_to("author_id", "authors", "name").filterable()"#;
@@ -746,14 +883,14 @@ mod tests {
         ]);
         let columns = entity::columns(&source).unwrap();
         assert!(usable(&columns));
-        let code = generate("order_items", &columns, &Links::default(), |_| None).code;
+        let code = generate("order_items", &columns, &Links::default(), false, |_| None).code;
         assert!(
             code.contains(r#".primary_key(("order_id", "line_no"))"#),
             "{code}"
         );
         assert!(code.contains(r#"Field::number("line_no")"#), "{code}");
         let stock = entity::columns(&entity_source(&[("*sku", "String"), ("*batch", "Uuid")]));
-        let code = generate("stock", &stock.unwrap(), &Links::default(), |_| None).code;
+        let code = generate("stock", &stock.unwrap(), &Links::default(), false, |_| None).code;
         assert!(code.contains(r#".primary_key(("sku", "batch"))"#), "{code}");
         assert!(code.contains(r#"Field::text("batch")"#), "{code}");
         let table = |name: &str, columns: &[(&str, &str)]| Table {
@@ -958,6 +1095,53 @@ mod tests {
         let once = register(admin, "products").unwrap();
         assert!(once.contains("\nmod products;\n"), "{once}");
         assert_eq!(register(&once, "products").unwrap(), once);
+    }
+
+    const INSTALLED: &str = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\npub fn station() -> Station {\n    Station::new(\"A\")\n        .authorize(is_admin)\n}\n\nasync fn is_admin(ctx: Context, pid: String) -> bool {\n    users::Model::find_by_pid(&ctx.db, &pid).await.is_ok()\n}\n";
+
+    #[test]
+    fn renames_an_import_that_would_clash_with_the_module() {
+        let freed = make_room(INSTALLED, "users", &[]).unwrap();
+        let out = register(&freed, "users").unwrap();
+        assert!(
+            out.contains("use crate::models::users as user_model;"),
+            "{out}"
+        );
+        assert!(out.contains("user_model::Model::find_by_pid"), "{out}");
+        assert!(out.contains(".resource(users::resource())"), "{out}");
+        assert!(out.contains("\nmod users;\n"), "{out}");
+        syn::parse_file(&out).unwrap();
+        assert_eq!(make_room(&out, "users", &[]).unwrap(), out);
+        // An app already broken by both lines is repaired.
+        let broken = register(INSTALLED, "users").unwrap();
+        assert_eq!(make_room(&broken, "users", &[]).unwrap(), out);
+        assert_eq!(make_room(INSTALLED, "products", &[]).unwrap(), INSTALLED);
+    }
+
+    #[test]
+    fn refuses_a_clash_it_cannot_be_sure_of() {
+        let grouped = INSTALLED.replace("models::users;", "models::{users, posts};");
+        assert_eq!(make_room(&grouped, "users", &[]), None);
+        let other = "use super::users::Model;".to_string();
+        assert_eq!(make_room(INSTALLED, "users", &[other]), None);
+    }
+
+    #[test]
+    fn a_resource_is_given_a_rule_where_one_is_required() {
+        let project = app("rule", SHOP);
+        let admin = project.read("src/admin/mod.rs").unwrap().replace(
+            ".authorize(is_admin)",
+            ".explicit_authorization()\n        .authorize(is_admin)",
+        );
+        project.update("src/admin/mod.rs", &admin).unwrap();
+        run(&project, "tags", false).unwrap();
+        let code = project.read("src/admin/tags.rs").unwrap();
+        assert!(code.contains("|_, _, _| async { true })"), "{code}");
+        syn::parse_file(&code).unwrap();
+        run_all(&project, true).unwrap();
+        let code = project.read("src/admin/products.rs").unwrap();
+        assert!(code.contains("|_, _, _| async { true })"), "{code}");
+        let _ = std::fs::remove_dir_all(&project.root);
     }
 
     #[test]

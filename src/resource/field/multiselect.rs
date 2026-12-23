@@ -1,6 +1,8 @@
 //! Several of a `select`'s choices, kept in a JSON column as an array of their
 //! values.
 
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use crate::resource::{Field, Kind};
@@ -51,9 +53,10 @@ impl Field {
                 .collect()
         } else {
             let mut chosen = Vec::new();
+            let mut seen = HashSet::new();
             for item in items {
                 let value = item.as_str().ok_or("errors.invalid")?;
-                if !chosen.contains(&value) {
+                if seen.insert(value) {
                     chosen.push(value);
                 }
             }

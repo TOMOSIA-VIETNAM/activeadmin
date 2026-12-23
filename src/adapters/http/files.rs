@@ -4,7 +4,7 @@ use crate::id::Segment;
 use std::{fmt::Write as _, path::Path as StoragePath};
 
 use axum::{
-    body::Bytes,
+    body::{Body, Bytes},
     extract::{Path, Query, State},
     http::{header, StatusCode},
     response::IntoResponse,
@@ -239,14 +239,16 @@ pub(super) async fn download(
         _ => None,
     };
     // Without a thumbnail, the file itself does.
-    let content: Vec<u8> = match small {
-        Some(thumbnail) => thumbnail,
-        None => state
-            .ctx
-            .storage
-            .download(StoragePath::new(path))
-            .await
-            .map_err(|e| Error::Storage(e.to_string()))?,
+    let content = match small {
+        Some(thumbnail) => Body::from(thumbnail),
+        None => Body::from_stream(
+            state
+                .ctx
+                .storage
+                .download_stream(StoragePath::new(path))
+                .await
+                .map_err(|e| Error::Storage(e.to_string()))?,
+        ),
     };
     let filename = path.rsplit('/').next().unwrap_or("file");
     // Always a download, never something the browser renders: an uploaded

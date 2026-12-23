@@ -12,12 +12,14 @@ type Props = {
   onLeave: () => void;
   leaveLabel: string;
   leaveError?: string;
+  /** Only the form, for a dialog over the page. */
+  overlay?: boolean;
 };
 
 type Setup = { secret: string; uri: string; qr: string | null };
 
 /** The second step of signing in, or turning it on. */
-export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: Props) {
+export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError, overlay }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [setup, setSetup] = useState<Setup>();
@@ -48,7 +50,7 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: P
 
   if (recovery) {
     return (
-      <Shell title={t('mfa.recovery_title')}>
+      <Shell title={t('mfa.recovery_title')} overlay={overlay}>
         <p className="text-sm text-slate-600">{t('mfa.recovery_text')}</p>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-slate-50 p-3 font-mono text-sm" aria-label={t('mfa.recovery_title')}>
           {recovery.map((c) => (
@@ -63,7 +65,7 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: P
   }
 
   return (
-    <Shell title={step === 'verify' ? t('mfa.verify_title') : t('mfa.setup_title')} onSubmit={submit}>
+    <Shell title={step === 'verify' ? t('mfa.verify_title') : t('mfa.setup_title')} onSubmit={submit} overlay={overlay}>
       <p className="text-sm text-slate-600">{step === 'verify' ? t('mfa.verify_text') : t('mfa.setup_text')}</p>
       {step === 'setup' && setup && (
         <div className="flex flex-col items-center gap-2">
@@ -94,7 +96,15 @@ export default function Mfa({ step, onDone, onLeave, leaveLabel, leaveError }: P
   );
 }
 
-function Shell({ title, onSubmit, children }: { title: string; onSubmit?: (e: FormEvent) => void; children: React.ReactNode }) {
+function Shell({ title, onSubmit, overlay, children }: { title: string; onSubmit?: (e: FormEvent) => void; overlay?: boolean; children: React.ReactNode }) {
+  if (overlay) {
+    return (
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <h3 className="font-semibold">{title}</h3>
+        {children}
+      </form>
+    );
+  }
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <form onSubmit={onSubmit} noValidate className="card w-full max-w-sm space-y-4 p-6">

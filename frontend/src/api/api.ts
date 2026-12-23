@@ -499,7 +499,7 @@ export type Row = {
 /** `depth` is how far down its tree a record is, when choices come as one. */
 export type Choice = { id: Id; label: string; group?: string; depth?: number };
 export type Summary = 'sum' | 'avg' | 'count' | 'min' | 'max';
-export type ListSummaries = Record<string, Partial<Record<Summary, { page: number | null; all: number | null }>>>;
+export type ListSummaries = Record<string, Partial<Record<Summary, { page: number | string | null; all: number | string | null }>>>;
 
 export type List = {
   summaries?: ListSummaries;
@@ -532,17 +532,23 @@ export class ApiError extends Error {
   }
 }
 
+/** Signing in is the one write that may be someone else. */
+export const LOGIN = '/api/auth/login';
+
 /** `fetch` as the signed-in user, throwing an [`ApiError`] on failure. */
 async function send(url: string, init: RequestInit, type: string): Promise<Response> {
   const token = session.get();
   const chosen = chosenLocale();
+  const writes = !/^(GET|HEAD)$/i.test(init.method ?? 'GET');
+  if (writes && url !== LOGIN && session.moved()) throw new ApiError(t('session.changed'), 0);
   return checked(await fetch(tenantApi(url), {
     ...init,
     ...(hostSession ? { mode: 'same-origin' } : {}),
     headers: {
       'Content-Type': type,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(hostSession ? { 'X-Station-Request': '1' } : {}),
+      // Tells the server a page of the panel asked, if a cookie signs in.
+      'X-Station-Request': '1',
       ...(session.proof() ? { 'X-Mfa-Token': session.proof()! } : {}),
       ...(chosen ? { 'X-Locale': chosen } : {}),
     },

@@ -12,6 +12,10 @@ Configure the client to run `cargo-activeadmin mcp` over stdio. This example use
 the `mcpServers` configuration format. Set the command to the binary's
 absolute path if it is outside your client's PATH.
 
+The server only reads by default. To let the client create, update and delete
+records too, use `"args": ["mcp", "--allow-writes"]`. `STATION_URL` must be
+`https`, except on `localhost`, `127.0.0.1` or `::1`.
+
 ```json
 {
   "mcpServers": {
@@ -43,6 +47,8 @@ and request Vietnamese responses from a station configured for that locale.
 | `station_create_record` | `resource`, `data` | Created record |
 | `station_update_record` | `resource`, `id`, `data` | Updated record |
 | `station_delete_record` | `resource`, `id` | JSON `null` on success |
+
+The last three are listed, and can be called, only with `--allow-writes`.
 
 Tool discovery requests the caller's OpenAPI document and limits each tool's
 resource choices to operations declared there. Pass a JSON object as `data`

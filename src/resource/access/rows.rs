@@ -52,6 +52,9 @@ impl Resource {
     ///     }
     /// })
     /// ```
+    ///
+    /// Called again, or along with [`tenant_rows`](Resource::tenant_rows), only
+    /// rows within every one are reached.
     #[must_use]
     pub fn rows<F, Fut, R>(mut self, rule: F) -> Self
     where
@@ -59,10 +62,11 @@ impl Resource {
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
-        self.row_rule = Some(RowRule::User(Arc::new(move |ctx, pid, ()| {
-            let rows = rule(ctx, pid);
-            Box::pin(async move { rows.await.into() })
-        })));
+        self.row_rules
+            .push(RowRule::User(Arc::new(move |ctx, pid, ()| {
+                let rows = rule(ctx, pid);
+                Box::pin(async move { rows.await.into() })
+            })));
         self
     }
 
@@ -75,27 +79,36 @@ impl Resource {
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
-        self.row_rule = Some(RowRule::Tenant(Arc::new(move |ctx, pid, tenant| {
-            let rows = rule(ctx, pid, tenant);
-            Box::pin(async move { rows.await.into() })
-        })));
+        self.row_rules
+            .push(RowRule::Tenant(Arc::new(move |ctx, pid, tenant| {
+                let rows = rule(ctx, pid, tenant);
+                Box::pin(async move { rows.await.into() })
+            })));
         self
     }
 
     pub(crate) fn needs_tenant(&self) -> bool {
-        matches!(&self.row_rule, Some(RowRule::Tenant(_)))
+        let tenants = |rule: &RowRule| matches!(rule, RowRule::Tenant(_));
+        self.row_rules.iter().any(tenants)
     }
 
     /// What user `pid` may reach here.
     pub(crate) async fn rows_for(&self, ctx: &Context, pid: &str, tenant: Option<&str>) -> Rows {
-        let rows = match (&self.row_rule, tenant) {
-            (Some(RowRule::User(rule)), _) => rule(ctx.clone(), pid.to_string(), ()).await,
-            (Some(RowRule::Tenant(rule)), Some(key)) => {
-                rule(ctx.clone(), pid.to_string(), key.to_string()).await
-            }
-            (Some(RowRule::Tenant(_)), None) => Rows::None,
-            (None, _) => Rows::All,
-        };
+        let mut rows = Rows::All;
+        for rule in &self.row_rules {
+            let these = match (rule, tenant) {
+                (RowRule::User(rule), _) => rule(ctx.clone(), pid.to_string(), ()).await,
+                (RowRule::Tenant(rule), Some(key)) => {
+                    rule(ctx.clone(), pid.to_string(), key.to_string()).await
+                }
+                (RowRule::Tenant(_), None) => Rows::None,
+            };
+            rows = match these {
+                Rows::All => rows,
+                Rows::None => return Rows::None,
+                Rows::Where(condition) => rows.and(condition),
+            };
+        }
         self.matching_type(rows)
     }
 }

@@ -1,3 +1,4 @@
+import { isBig, showNumber } from '../../lib/numbers';
 import { apiPath } from '../../lib/panelPath';
 import PageTitle from '../../components/PageTitle';
 import Skeleton from '../../components/Skeleton';
@@ -13,7 +14,7 @@ import { locale, t } from '../../lib/i18n';
 
 const ChartCard = lazy(() => import('./ChartCard'));
 
-const format = (value: unknown) => (typeof value === 'number' ? value.toLocaleString(locale()) : String(value ?? '—'));
+const format = (value: unknown) => (typeof value === 'number' || isBig(value) ? showNumber(value, locale()) : String(value ?? '—'));
 
 /** One series, so one colour and no legend; each bar carries its number. */
 function Bars({ bars }: { bars: Bar[] }) {

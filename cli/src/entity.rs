@@ -1,7 +1,7 @@
 //! Read the columns of a SeaORM entity from its source file.
 
 use quote::ToTokens;
-use syn::{Fields, Item};
+use syn::{ext::IdentExt, Fields, Item};
 
 #[derive(Debug)]
 pub struct Column {
@@ -32,7 +32,8 @@ pub fn columns(source: &str) -> Result<Vec<Column>, String> {
         .named
         .iter()
         .filter_map(|field| {
-            let name = field.ident.as_ref()?.to_string();
+            // `r#type` is the column `type`.
+            let name = field.ident.as_ref()?.unraw().to_string();
             let ty = field.ty.to_token_stream().to_string().replace(' ', "");
             let inner = ty.strip_prefix("Option<").and_then(|t| t.strip_suffix('>'));
             let long_text = field.attrs.iter().any(|a| {
@@ -53,4 +54,15 @@ pub fn columns(source: &str) -> Result<Vec<Column>, String> {
             })
         })
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_a_raw_identifier_without_its_prefix() {
+        let columns = columns("pub struct Model { pub r#type: String }").unwrap();
+        assert_eq!(columns[0].name, "type");
+    }
 }

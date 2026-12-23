@@ -6,17 +6,19 @@ const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
 use activeadmin::{Context, Station};
 
-use crate::models::users;
+use crate::models::users as user_model;
 
 pub fn station() -> Station {
     Station::new("Admin")
+        // A resource with no rule of its own is closed to everyone.
+        .explicit_authorization()
         .authorize(is_admin)
 }
 
 /// Admins are the users whose email is listed in `ADMIN_EMAILS`
 /// (comma-separated).
 async fn is_admin(ctx: Context, pid: String) -> bool {
-    let Ok(user) = users::Model::find_by_pid(&ctx.db, &pid).await else {
+    let Ok(user) = user_model::Model::find_by_pid(&ctx.db, &pid).await else {
         return false;
     };
     std::env::var("ADMIN_EMAILS")
@@ -51,8 +53,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     } else {
         Some(add_dependency(&cargo)?)
     };
-    let lib = (!lib.lines().any(|l| l.trim() == "pub mod admin;"))
-        .then(|| format!("pub mod admin;\n{lib}"));
+    let lib = add_module(&lib);
     let (app, manual) = if app.contains("crate::admin::station()") {
         (None, false)
     } else {
@@ -98,6 +99,106 @@ fn add_dependency(cargo: &str) -> Result<String, String> {
     Ok(cargo.replacen(header, &format!("{header}{DEPENDENCY}"), 1))
 }
 
+/// `lib.rs` with `pub mod admin;` below its inner docs and attributes, which
+/// have to come first. `None` if the module is there already.
+fn add_module(lib: &str) -> Option<String> {
+    let declared = syn::parse_file(lib).is_ok_and(|file| {
+        file.items
+            .iter()
+            .any(|item| matches!(item, syn::Item::Mod(m) if m.ident == "admin"))
+    });
+    if declared {
+        return None;
+    }
+    let mut at = end_of_inner(lib);
+    if at > 0 {
+        // Past the rest of that line.
+        at = lib[at..].find('\n').map_or(lib.len(), |n| at + n + 1);
+    }
+    let (head, tail) = lib.split_at(at);
+    let gap = if head.is_empty() || head.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    Some(format!("{head}{gap}pub mod admin;\n{tail}"))
+}
+
+/// Where the last `//!`, `/*! */` or `#![...]` at the top of a file ends.
+fn end_of_inner(source: &str) -> usize {
+    let mut at = 0;
+    let mut end = 0;
+    loop {
+        let rest = source[at..].trim_start();
+        let start = source.len() - rest.len();
+        let line = rest.find('\n').unwrap_or(rest.len());
+        let (length, inner) = if rest.starts_with("//!") {
+            (line, true)
+        } else if rest.starts_with("///") && !rest.starts_with("////") {
+            break;
+        } else if rest.starts_with("//") {
+            (line, false)
+        } else if rest.starts_with("/*") {
+            (comment_length(rest), rest.starts_with("/*!"))
+        } else if rest.starts_with("#!") && rest[2..].trim_start().starts_with('[') {
+            (attribute_length(rest), true)
+        } else {
+            break;
+        };
+        at = start + length;
+        if inner {
+            end = at;
+        }
+    }
+    end
+}
+
+/// The length of the block comment `source` starts with; they nest.
+fn comment_length(source: &str) -> usize {
+    let bytes = source.as_bytes();
+    let (mut at, mut depth) = (0, 0usize);
+    while at + 1 < bytes.len() {
+        match &bytes[at..at + 2] {
+            b"/*" => {
+                depth += 1;
+                at += 2;
+            }
+            b"*/" => {
+                depth -= 1;
+                at += 2;
+                if depth == 0 {
+                    return at;
+                }
+            }
+            _ => at += 1,
+        }
+    }
+    bytes.len()
+}
+
+/// The length of the `#![...]` `source` starts with, over as many lines as it
+/// takes. Brackets inside strings don't count.
+fn attribute_length(source: &str) -> usize {
+    let bytes = source.as_bytes();
+    let (mut at, mut depth, mut quoted) = (0, 0usize, false);
+    while at < bytes.len() {
+        match bytes[at] {
+            b'\\' if quoted => at += 1,
+            b'"' => quoted = !quoted,
+            b'[' if !quoted => depth += 1,
+            b']' if !quoted => {
+                depth -= 1;
+                if depth == 0 {
+                    return at + 1;
+                }
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    bytes.len()
+}
+
 /// Put `after_routes` first in `impl Hooks`. `None` if the app has its own.
 fn add_hook(app: &str) -> Option<String> {
     if app.contains("fn after_routes") {
@@ -124,6 +225,34 @@ mod tests {
     #[test]
     fn leaves_an_existing_after_routes_alone() {
         assert!(add_hook("impl Hooks for App {\n    async fn after_routes() {}\n}\n").is_none());
+    }
+
+    #[test]
+    fn declares_the_module_below_inner_docs_and_attributes() {
+        let lib = "// Licence.\n//! The app.\n/*! More. /* nested */ */\n#![allow(\n    clippy::all,\n    unused\n)]\n#![doc = \"a ] b\"] // why\n\n/// The app.\npub mod app;\n";
+        let out = add_module(lib).unwrap();
+        assert!(
+            out.contains("// why\npub mod admin;\n\n/// The app."),
+            "{out}"
+        );
+        syn::parse_file(&out).unwrap();
+        assert_eq!(add_module(&out), None);
+        assert_eq!(add_module("pub(crate) mod admin;\n"), None);
+        assert_eq!(
+            add_module("pub mod app;\n").unwrap(),
+            "pub mod admin;\npub mod app;\n"
+        );
+        assert_eq!(
+            add_module("//! Docs").unwrap(),
+            "//! Docs\npub mod admin;\n"
+        );
+    }
+
+    #[test]
+    fn closes_resources_without_a_rule_in_new_apps() {
+        syn::parse_file(ADMIN).unwrap();
+        assert!(ADMIN.contains(".explicit_authorization()"));
+        assert!(ADMIN.contains("use crate::models::users as user_model;"));
     }
 
     #[test]

@@ -668,7 +668,6 @@ impl Station {
         }
     }
 
-    /// Impersonation signs a temporary token, so it needs a signing key.
     fn check_obfuscate_ids(&self) -> Result<()> {
         let Some(sqids) = &self.obfuscate_ids else {
             return Ok(());

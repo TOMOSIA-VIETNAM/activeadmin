@@ -10,7 +10,7 @@ use std::{
 use async_trait::async_trait;
 use sea_orm::{
     prelude::Uuid,
-    sea_query::{Alias, Expr, ExprTrait, Func, LikeExpr, SelectStatement},
+    sea_query::{Alias, Expr, ExprTrait, Func, SelectStatement},
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, ColumnType, Condition,
     ConnectionTrait, DatabaseBackend, DatabaseConnection, DatabaseTransaction, DbErr, EntityTrait,
     FromQueryResult, IntoActiveModel, Iterable, Order, PaginatorTrait, PrimaryKeyToColumn,
@@ -25,6 +25,7 @@ use crate::{
 };
 
 use super::{
+    dialect::{self, holds},
     keyset::{self, Key},
     Filter, Keyset, LinkChanges, Links, Query, Repo, Written,
 };
@@ -104,23 +105,6 @@ where
     IdKind::of(E::Column::from_str(name).ok()?.def().get_column_type())
 }
 
-/// The type a database casts to for a whole number.
-fn integer(backend: DatabaseBackend) -> &'static str {
-    match backend {
-        DatabaseBackend::Postgres => "bigint",
-        DatabaseBackend::MySql => "signed",
-        _ => "integer",
-    }
-}
-
-fn float_type(backend: DatabaseBackend) -> &'static str {
-    match backend {
-        DatabaseBackend::Postgres => "double precision",
-        DatabaseBackend::MySql => "double",
-        _ => "real",
-    }
-}
-
 /// How many rows, or `sum` added up, as one type whatever the column's.
 fn total<E: EntityTrait>(
     backend: DatabaseBackend,
@@ -139,37 +123,11 @@ where
         }
     };
     let kind = if float {
-        float_type(backend)
+        dialect::float(backend)
     } else {
-        integer(backend)
+        dialect::integer(backend)
     };
     Ok(figure.cast_as(Alias::new(kind)))
-}
-
-/// `column` has `text` somewhere in it, whatever the case. SQLite only
-/// ignores case for unaccented letters.
-fn holds<C: ColumnTrait>(backend: DatabaseBackend, column: C, text: &str) -> Expr {
-    // `%` and `_` mean themselves, not "anything".
-    let escaped = text
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_");
-    let mut pattern = format!("%{escaped}%");
-    let mut value = Expr::col(column.as_column_ref());
-    // A number or the like is searched as it's written.
-    if !matches!(
-        column.def().get_column_type(),
-        ColumnType::Char(_) | ColumnType::String(_) | ColumnType::Text
-    ) {
-        value = value.cast_as(Alias::new("text"));
-    }
-    // Postgres's `LIKE` minds the case. SQLite's doesn't, and its `lower` would
-    // leave accented letters behind, so only Postgres is lowered.
-    if backend == DatabaseBackend::Postgres {
-        value = Func::lower(value).into();
-        pattern = pattern.to_lowercase();
-    }
-    value.like(LikeExpr::new(pattern).escape('\\'))
 }
 
 /// Convert submitted JSON into column values, for the submitted columns only.
@@ -581,17 +539,12 @@ where
         let backend = db.get_database_backend();
         let column = column::<E>(query.column(key))?;
         let raw = Expr::col(column.as_column_ref());
-        let text_type = if backend == DatabaseBackend::MySql {
-            "char"
-        } else {
-            "text"
-        };
         let count = Expr::from(Func::count(Expr::cust("*")));
         let select = filtered::<E, A>(backend, query)?
             .select_only()
-            .column_as(raw.cast_as(Alias::new(text_type)), "value")
+            .column_as(raw.cast_as(Alias::new(dialect::text(backend))), "value")
             .column_as(
-                count.clone().cast_as(Alias::new(integer(backend))),
+                count.clone().cast_as(Alias::new(dialect::integer(backend))),
                 "frequency",
             )
             .group_by(column)
@@ -617,13 +570,13 @@ where
         if let Some(ids) = ids {
             select = select.filter(self.only(ids)?);
         }
-        let number = Alias::new(float_type(backend));
+        let number = Alias::new(dialect::float(backend));
         for (index, &(key, measure)) in fields.iter().enumerate() {
             let value = Expr::col(column::<E>(key)?.as_column_ref());
             let alias = format!("summary_{index}");
             let figure = match measure {
                 Summary::Count => {
-                    Expr::from(Func::count(value)).cast_as(Alias::new(integer(backend)))
+                    Expr::from(Func::count(value)).cast_as(Alias::new(dialect::integer(backend)))
                 }
                 Summary::Sum => Expr::from(Func::sum(value.cast_as(number.clone()))),
                 Summary::Avg => Expr::from(Func::avg(value.cast_as(number.clone()))),
@@ -666,7 +619,7 @@ where
         let kind = id_kind::<E>(key).unwrap_or(IdKind::Int);
         // A number is read as the widest type, whatever width the column has.
         let id = if kind == IdKind::Int {
-            Expr::col(pointing.as_column_ref()).cast_as(Alias::new(integer(backend)))
+            Expr::col(pointing.as_column_ref()).cast_as(Alias::new(dialect::integer(backend)))
         } else {
             Expr::col(pointing.as_column_ref())
         };
@@ -896,6 +849,7 @@ where
         db: &DatabaseConnection,
         name: &str,
         text: &str,
+        typed: &[Id],
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr> {
@@ -903,12 +857,8 @@ where
         if !text.is_empty() {
             let backend = db.get_database_backend();
             let mut any = Condition::any().add(holds(backend, column::<E>(name)?, text));
-            let typed = match self.id_kind("id") {
-                Some(IdKind::Text) => Id::text(text),
-                kind => kind.and_then(|kind| kind.parse(text.trim_start_matches('#'))),
-            };
-            if let Some(typed) = typed.filter(|id| self.names_record(*id)) {
-                any = any.add(self.is(typed)?);
+            for id in typed.iter().filter(|id| self.names_record(**id)) {
+                any = any.add(self.is(*id)?);
             }
             select = select.filter(any);
         }
@@ -965,7 +915,7 @@ where
         text: &str,
     ) -> Result<u64, DbErr> {
         E::find()
-            .filter(column::<E>(name)?.contains(text))
+            .filter(holds(db.get_database_backend(), column::<E>(name)?, text))
             .count(db)
             .await
     }

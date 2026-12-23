@@ -287,7 +287,7 @@ pub(in crate::adapters::http) async fn field_action(
             record,
         })
         .await
-        .map_err(&refused)?;
+        .map_err(refused)?;
     if !matches!(value, Value::String(_) | Value::Number(_)) {
         return Err(refused(
             admin.lang.messages.t("errors.field_action_value", &[]),
@@ -388,6 +388,7 @@ pub(in crate::adapters::http) async fn options(
             &state.ctx.db,
             &state.station.resources,
             target,
+            true,
             &reach,
             wanted,
         )
@@ -411,6 +412,10 @@ pub(in crate::adapters::http) async fn options(
     };
     let all = &state.station.resources;
     let other = relations::find(all, &target.resource).ok_or(Error::NotFound)?;
+    let named = admin
+        .actor(&state)
+        .sees_column(other, &target.display)
+        .await;
     // Naming what's chosen already isn't choosing.
     let field = owner.field_at(&address);
     let narrowed = match field {
@@ -451,8 +456,9 @@ pub(in crate::adapters::http) async fn options(
         if let Some(condition) = narrowed {
             reach = reach.and(condition);
         }
+        let wanted = Wanted::These(vec![id]);
         let mut choices =
-            relations::choices(&state.ctx.db, all, target, &reach, Wanted::These(vec![id])).await?;
+            relations::choices(&state.ctx.db, all, target, named, &reach, wanted).await?;
         conceal_choices(other, &mut choices);
         return Ok(Json(choices));
     }
@@ -465,7 +471,7 @@ pub(in crate::adapters::http) async fn options(
         ),
         None => Wanted::Matching(asked.q.trim().to_string(), narrowed),
     };
-    let mut choices = relations::choices(&state.ctx.db, all, target, reach, wanted).await?;
+    let mut choices = relations::choices(&state.ctx.db, all, target, named, reach, wanted).await?;
     conceal_choices(other, &mut choices);
     Ok(Json(choices))
 }

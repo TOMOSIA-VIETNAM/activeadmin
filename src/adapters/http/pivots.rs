@@ -41,7 +41,14 @@ pub(super) async fn page(
         .map(|s| s.trim())
         .filter(|text| !text.is_empty())
     {
-        query.search = Some((text.to_owned(), vec![pivot.target.display.clone()]));
+        if pivot.named {
+            query.search = Some((text.to_owned(), vec![pivot.target.display.clone()]));
+        } else {
+            let typed = relations::typed_ids(resource, text);
+            query.search = None;
+            query.search_also.clear();
+            query.rows = query.rows.and(resource.repo.ids_condition(&typed));
+        }
     }
     let db = &state.ctx.db;
     let (rows, total) = resource.repo.list(db, &query).await?;
@@ -60,8 +67,8 @@ pub(super) async fn page(
             let mut values = model.present(attributes.remove(&resource.row_id(row)?)?);
             let declared = values.as_object_mut()?;
             declared.retain(|key, _| model.fields.iter().any(|field| field.key == *key));
-            let mut shown =
-                json!({ "id": row["id"], "label": row[&pivot.target.display], "pivot": values });
+            let label = relations::label_of(resource, row, &pivot.target.display, pivot.named);
+            let mut shown = json!({ "id": row["id"], "label": label, "pivot": values });
             pivot.other.conceal_row(&mut shown);
             Some(shown)
         })
@@ -109,6 +116,7 @@ pub(super) async fn options(
         &state.ctx.db,
         &state.station.resources,
         &pivot.target,
+        pivot.named,
         &reach,
         wanted,
     )

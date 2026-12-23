@@ -4,6 +4,7 @@
 |---|---|
 | [Everything it can do](features.md) | The full feature list, with links, and the production checklist. |
 | [Getting started](getting-started.md) | Install the panel and describe the first resource. |
+| [Databases](databases.md) | Which databases work, and how they differ. |
 | [Resources](resources.md) | Titles, order, layout and the menu. |
 | [Fields](fields.md) | Field types, their options, validations and computed values. |
 | [Relations](relations.md) | `belongs_to`, `has_many` and many-to-many. |

@@ -27,6 +27,7 @@ cli_scaffold:
   join_skipped: "`%{table}`: không tạo many_to_many tới `%{target}` vì bảng đó không có cột name, title hay email để hiển thị"
   cycle: "`%{table}` và các bảng nó trỏ tới trỏ vòng lại nhau: `%{column}` chỉ là số thường"
   register_by_hand: "Hãy tự thêm `mod %{table};` và `.resource(%{table}::resource())` vào src/admin/mod.rs"
+  name_taken: "bỏ qua `%{table}`: src/admin/mod.rs hoặc một tệp cạnh nó đang dùng một import tên `%{table}`, sẽ trùng với `mod %{table};`. Hãy đổi tên import đó (ví dụ thành `%{table}_model`), cập nhật những chỗ dùng nó rồi chạy lại lệnh"
   all_done: "Xong: ghi %{made} resource, giữ nguyên %{skipped}. Khởi động lại server và mở /admin."
 testing:
   jwt_config: "Hãy thiết lập xác thực JWT của Loco trong cấu hình kiểm thử"
@@ -126,6 +127,15 @@ theme:
   light: Sáng
   dark: Tối
   auto: Theo hệ thống
+session:
+  expired_title: "Phiên đăng nhập đã hết hạn"
+  ended_title: "Đã kết thúc đóng vai"
+  ended: "Phiên đóng vai người dùng khác đã kết thúc. Tải lại trang để tiếp tục bằng tài khoản của bạn."
+  leave: "Đăng nhập lại sẽ rời khỏi trang này, những gì chưa lưu sẽ bị mất."
+  unsaved: "Các thay đổi chưa lưu sẽ bị mất khi tải lại trang."
+  stay: "Ở lại trang này"
+  reload: "Tải lại"
+  changed: "Bạn đã đăng nhập, đăng xuất, bắt đầu hoặc dừng đóng vai ở một thẻ khác. Thẻ này không thể lưu thay đổi cho đến khi được tải lại."
 login:
   host_sign_in: Tiếp tục đăng nhập
   host_sign_out_failed: Không thể đăng xuất khỏi ứng dụng.
@@ -198,6 +208,7 @@ jobs:
   failed: "Lỗi: %{label}."
   download: Tải về
   expires: "Tải được đến %{time}"
+  too_many: "Đang có quá nhiều tác vụ chạy nền. Hãy đợi một tác vụ xong rồi thử lại."
 bulk:
   deleted: "Đã xoá %{count}."
   not_deleted: "%{count} mục không xoá được: %{reasons}"
@@ -644,7 +655,7 @@ autosave:
   saved_at: "Đã lưu lúc %{time}"
   failed: "Chưa lưu được. %{reason}"
   manual: "Một số thay đổi không được tự động lưu. Hãy lưu biểu mẫu để giữ lại."
-  signed_out: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở tab khác rồi lưu biểu mẫu."
+  signed_out: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập rồi lưu biểu mẫu."
   offline: "Không kết nối được với máy chủ. Hệ thống sẽ thử lại khi bạn sửa tiếp."
   paused: "Đã tạm dừng tự động lưu."
   published: "Bản ghi này đã xuất bản nên thay đổi không được tự động lưu."
@@ -935,7 +946,7 @@ errors:
   load_failed: "Không tải được trang này"
   view_name: "Hãy đặt tên cho chế độ xem, tối đa 80 ký tự."
   view_query: "Chế độ xem quá dài để lưu."
-  record_held: "%{name} đang sửa bản ghi này. Hãy tiếp quản để lưu."
+  record_held: "%{name} đang sửa bản ghi này. Hãy tiếp quản để sửa hoặc xoá."
   single_exists: "Đã có bản ghi, và chỉ có thể có một."
   confirmation: "Gõ đúng %{text} để xác nhận."
   cursor: "Liên kết đến trang này của danh sách không còn dùng được. Hãy mở lại danh sách để xem từ trang đầu."
@@ -944,6 +955,7 @@ errors:
   too_few_items: "Thêm mục vào %{field}: tối thiểu %{min} mục"
   too_many_items: "Gỡ bớt mục khỏi %{field}: tối đa %{max} mục"
   unknown_block: "%{field} có khối thuộc loại không được hỗ trợ (%{type}). Hãy gỡ khối đó rồi lưu lại."
+  item_readonly: "%{field} chỉ đọc nên không thể thay đổi. Hãy tải lại trang để lấy giá trị hiện tại, hoặc để trống nếu là mục mới."
   key_rows: "%{field} cần một khoá ở mỗi dòng, không trùng nhau"
   too_short: "%{field} phải có ít nhất %{count} ký tự"
   too_long: "%{field} không được quá %{count} ký tự"
@@ -1302,6 +1314,7 @@ record_cli:
   id: "Hãy nhập ID bản ghi dài từ 1 đến 254 byte, không chứa `./` hoặc `../`."
   pagination: "Dùng số nguyên dương cho --page và --per-page."
   url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
+  insecure: "Hãy dùng HTTPS cho STATION_URL. HTTP thường chỉ được dùng với localhost, 127.0.0.1 và ::1, vì yêu cầu có kèm token API."
   token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."
   locale: "Hãy đặt STATION_LOCALE thành mã ngôn ngữ hợp lệ."
   mfa: "STATION_MFA_TOKEN chứa mã xác minh phiên không hợp lệ."
@@ -1313,7 +1326,8 @@ record_cli:
   output: "Không thể ghi phản hồi API ra đầu ra chuẩn."
 
 mcp:
-  usage: "Chạy cargo activeadmin mcp để dùng REST API của Station qua MCP stdio. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  usage: "Chạy cargo activeadmin mcp để dùng REST API của Station qua MCP stdio. Máy chủ chỉ đọc, trừ khi được khởi động với --allow-writes để thêm các công cụ tạo, cập nhật và xoá bản ghi. Đặt STATION_URL và STATION_API_TOKEN trong môi trường của ứng dụng khách."
+  read_only: "Máy chủ MCP này chỉ cho phép đọc. Hãy khởi động lại với --allow-writes để tạo, cập nhật hoặc xoá bản ghi."
   stream: "Không thể chạy phiên MCP của Station."
   instructions: "Dùng station_openapi để xem resource, trường và yêu cầu ghi. Station áp dụng thông tin xác thực REST và quyền của panel cho mỗi lời gọi."
   contract: "Station không trả về tài liệu OpenAPI có đường dẫn resource."

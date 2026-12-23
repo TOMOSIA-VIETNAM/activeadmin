@@ -612,6 +612,8 @@ export default function List({ resource, resources, onError, related, headingInP
     setSearch('');
     setColumnDraft({});
     setFilters({});
+    setConditions([]);
+    setDate('');
     setScope(usualScope(trashed));
     setQuery((c) => ({ ...c, q: '', columnSearch: {}, page: 1 }));
   };
@@ -923,6 +925,7 @@ export default function List({ resource, resources, onError, related, headingInP
                   )}
                 </button>
                 <form
+                  data-filters
                   id={filterPanelId}
                   className={unfolded ? 'flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'hidden'}
                   onSubmit={(e) => {

@@ -400,7 +400,7 @@ async fn a_refused_delete_keeps_the_links() {
 
     let url = format!("{PRODUCTS}/{id}");
     let (status, _) = app.delete(&url).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(app.get(&url).await.1["tags"], json!([red]));
 }
 

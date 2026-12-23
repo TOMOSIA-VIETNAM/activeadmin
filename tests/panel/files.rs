@@ -306,3 +306,20 @@ async fn refuses_an_upload_rule_at_boot() {
         assert!(refused.contains("field `attachment`"), "{refused}");
     }
 }
+
+#[tokio::test]
+async fn a_file_gone_from_the_storage_is_an_error_and_no_empty_download() {
+    let (app, ctx) = documents_with_storage().await;
+    let path = app.upload("report.pdf", b"kept").await;
+    let (_, row) = app
+        .post(DOCUMENTS, json!({ "name": "A", "attachment": path }))
+        .await;
+    ctx.storage
+        .delete(std::path::Path::new(&path))
+        .await
+        .unwrap();
+    let file = format!("{DOCUMENTS}/{}/files/attachment", row["id"]);
+    let (status, headers, _) = app.raw("GET", &file, "staff", Vec::new()).await;
+    assert!(status.is_server_error(), "{status}");
+    assert!(!headers.contains_key("content-disposition"));
+}

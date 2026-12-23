@@ -2,11 +2,12 @@ use std::{borrow::Cow, collections::HashSet};
 
 use axum::{
     extract::FromRequestParts,
-    http::{header, request::Parts, Method},
+    http::{header, request::Parts, HeaderValue, Method},
 };
 
 use super::{error::Error, locale::Lang, request_context, StationState};
 use crate::{
+    authentication::Bearer,
     resource::{relations::Targets, Searched},
     write::Actor,
     Action, Resource, Rows,
@@ -27,6 +28,17 @@ pub(super) struct Admin {
 }
 
 impl Admin {
+    /// `pid` acting for themselves, once it is known they may.
+    pub(super) fn plain(pid: String, lang: Lang) -> Self {
+        Self {
+            pid,
+            lang,
+            impersonator: None,
+            impersonation: None,
+            searched: Searched::default(),
+        }
+    }
+
     /// This user, as what changes records knows them.
     pub(super) fn actor<'a>(&'a self, state: &'a StationState) -> Actor<'a> {
         Actor {
@@ -111,19 +123,8 @@ impl FromRequestParts<StationState> for Signed {
         parts: &mut Parts,
         state: &StationState,
     ) -> Result<Self, Self::Rejection> {
-        if state.station.authenticate.is_some() {
-            let safe = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
-            let allowed_site = parts
-                .headers
-                .get("sec-fetch-site")
-                .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
-            let marked = parts
-                .headers
-                .get("x-station-request")
-                .is_some_and(|value| value == "1");
-            if !allowed_site || (!safe && !marked) {
-                return Err(Error::SessionOrigin);
-            }
+        if state.station.authenticate.is_some() && !from_the_panel(parts) {
+            return Err(Error::SessionOrigin);
         }
         let impersonation = match bearer_token(parts) {
             Some(token) if crate::impersonate::looks_like(token) => {
@@ -135,7 +136,9 @@ impl FromRequestParts<StationState> for Signed {
                     .ok_or(Error::Unauthorized)?;
                 Some(
                     crate::impersonate::valid(key, token)
-                        .filter(|credential| credential.panel == state.station.base())
+                        .filter(|credential| {
+                            credential.panel == state.station.base() && !state.ended.has(credential)
+                        })
                         .ok_or(Error::Unauthorized)?,
                 )
             }
@@ -156,21 +159,22 @@ impl FromRequestParts<StationState> for Signed {
             }
             (identity.pid, session)
         } else {
-            let pid = state
-                .station
-                .bearer
-                .as_ref()
-                .and_then(|bearer| bearer(parts))
-                .ok_or(Error::Unauthorized)?;
-            let credentials = [header::AUTHORIZATION, header::COOKIE]
-                .iter()
-                .filter_map(|name| parts.headers.get(name)?.to_str().ok())
-                .collect::<Vec<_>>()
-                .join("\n");
-            (pid, Some(credentials))
+            let bearer = state.station.bearer.as_ref().ok_or(Error::Unauthorized)?;
+            let pid = bearer(parts).ok_or(Error::Unauthorized)?;
+            let cookie = signing_cookie(parts, bearer, &pid);
+            // The browser adds a cookie to whatever any page asks for.
+            if cookie.is_some() && !parts.method.is_safe() && !from_the_panel(parts) {
+                return Err(Error::SessionOrigin);
+            }
+            (pid, Some(cookie.unwrap_or_else(|| sent(parts))))
         };
         let impersonator = impersonation.as_ref().map(|token| token.admin.as_str());
         let lang = request_context::authorize_as(parts, state, &pid, impersonator).await?;
+        if let Some(token) = &impersonation {
+            if !super::impersonate::still_may(parts, state, token).await? {
+                return Err(Error::Unauthorized);
+            }
+        }
         Ok(Self {
             pid,
             lang,
@@ -181,6 +185,61 @@ impl FromRequestParts<StationState> for Signed {
             impersonation,
         })
     }
+}
+
+/// Whether the request says it was made by a page of this site, or for one that
+/// only reads, by the user themselves.
+fn from_the_panel(parts: &Parts) -> bool {
+    let safe = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
+    let allowed_site = parts
+        .headers
+        .get("sec-fetch-site")
+        .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
+    let marked = parts
+        .headers
+        .get("x-station-request")
+        .is_some_and(|value| value == "1");
+    allowed_site && (safe || marked)
+}
+
+/// The cookie that signs `pid` in, if nothing else in the request does.
+fn signing_cookie(parts: &mut Parts, bearer: &Bearer, pid: &str) -> Option<String> {
+    let headers = parts.headers.clone();
+    parts.headers.remove(header::COOKIE)?;
+    let mut found = None;
+    if bearer(parts).as_deref() != Some(pid) {
+        let cookies = headers.get_all(header::COOKIE);
+        let each = cookies
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(';').map(str::trim));
+        for cookie in each {
+            let Ok(alone) = HeaderValue::from_str(cookie) else {
+                continue;
+            };
+            parts.headers.insert(header::COOKIE, alone);
+            if bearer(parts).as_deref() == Some(pid) {
+                found = Some(cookie.to_owned());
+                break;
+            }
+        }
+        // It takes more than one of them: any change to them is a new sign-in.
+        found = found.or_else(|| {
+            let all: Vec<_> = cookies.iter().filter_map(|v| v.to_str().ok()).collect();
+            Some(all.join(";"))
+        });
+    }
+    parts.headers = headers;
+    found
+}
+
+/// What a request not signed in by a cookie carries to tell its sign-in by.
+fn sent(parts: &Parts) -> String {
+    [header::AUTHORIZATION, header::COOKIE]
+        .iter()
+        .find_map(|name| parts.headers.get(name)?.to_str().ok())
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn token_text(parts: &Parts) -> String {

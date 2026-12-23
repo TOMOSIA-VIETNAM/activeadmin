@@ -2,7 +2,7 @@
 
 pub(crate) mod page_controls;
 pub use page_controls::PageControls;
-mod access;
+pub(crate) mod access;
 mod autosave;
 mod changes;
 mod checks;
@@ -244,14 +244,16 @@ pub struct Resource {
     /// Set by [`Resource::authorize_record`].
     record_rule: Option<access::RecordRule>,
     /// Set by [`Resource::rows`]; `None` means every row.
-    row_rule: Option<access::RowRule>,
+    row_rules: Vec<access::RowRule>,
+    /// What was set twice though only one can be meant.
+    repeated: Option<&'static str>,
     pub(crate) checks: Vec<checks::Check>,
     before_save: Option<hooks::BeforeSave>,
     save_with: Option<hooks::SaveWith>,
     destroy_with: Option<hooks::DeleteHook>,
-    after_save: Option<hooks::AfterSave>,
-    before_delete: Option<hooks::DeleteHook>,
-    after_delete: Option<hooks::DeleteHook>,
+    after_save: Vec<hooks::AfterSave>,
+    before_delete: Vec<hooks::DeleteHook>,
+    after_delete: Vec<hooks::DeleteHook>,
     pub(crate) repo: Arc<dyn Repo>,
     /// Set by [`Resource::primary_key`].
     pub(crate) declared_key: Option<Vec<String>>,
@@ -402,14 +404,15 @@ impl Resource {
             undo_seconds: None,
             rule: None,
             record_rule: None,
-            row_rule: None,
+            row_rules: Vec::new(),
+            repeated: None,
             checks: Vec::new(),
             before_save: None,
             save_with: None,
             destroy_with: None,
-            after_save: None,
-            before_delete: None,
-            after_delete: None,
+            after_save: Vec::new(),
+            before_delete: Vec::new(),
+            after_delete: Vec::new(),
             repo,
             declared_key: None,
             ids: None,

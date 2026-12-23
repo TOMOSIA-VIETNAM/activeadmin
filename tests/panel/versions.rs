@@ -83,6 +83,34 @@ async fn listed(app: &App, user: &str, record: &str) -> Vec<Value> {
 }
 
 #[tokio::test]
+async fn are_not_for_a_record_the_rule_keeps_from_them() {
+    let resource = kept(10).authorize_record(|_, pid, action, record| async move {
+        match pid.as_str() {
+            "bob" => record["name"] != "two",
+            "carol" => action == Action::Read,
+            _ => true,
+        }
+    });
+    let (app, _) = app_with(resource).await;
+    let record = made(&app, "one").await;
+    rename(&app, &record, "two").await;
+    let versions = listed(&app, "ann", &record).await;
+    let first = &versions[1]["id"];
+    let list = format!("{record}/versions");
+    let compare = format!("{list}/compare?from={first}");
+    let restore = format!("{list}/{first}/restore");
+    for (user, method, url) in [
+        ("bob", "GET", &list),
+        ("bob", "GET", &compare),
+        ("carol", "POST", &restore),
+    ] {
+        let (code, refused) = app.as_user(user, method, url, None).await;
+        assert_eq!(code, StatusCode::FORBIDDEN, "{user} {url}: {refused}");
+    }
+    assert_eq!(listed(&app, "carol", &record).await.len(), 2);
+}
+
+#[tokio::test]
 async fn a_version_is_kept_for_each_save_that_changes_something() {
     let (app, _) = app_with(kept(10)).await;
     let record = made(&app, "one").await;

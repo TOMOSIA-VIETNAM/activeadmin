@@ -6,7 +6,7 @@ use std::{future::Future, pin::Pin, sync::Arc};
 use crate::Context;
 
 use super::HasMany;
-use crate::Resource;
+use crate::{resource::access::both, Resource};
 
 /// What someone is trying to do through one association.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,21 +80,25 @@ impl Resource {
         F: Fn(Context, String, AssocAction) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        let rule = AssocRule(Arc::new(move |ctx, pid, action| {
-            Box::pin(rule(ctx, pid, action))
-        }));
-        match self.last_relation {
-            Some(RelationEnd::Many) => {
-                if let Some(current) = self.has_many.last_mut() {
-                    current.rule = Some(rule);
-                }
+        let slot = match self.last_relation {
+            Some(RelationEnd::Many) => self.has_many.last_mut().map(|r| &mut r.rule),
+            Some(RelationEnd::One) => self.has_one.last_mut().map(|r| &mut r.rule),
+            None => {
+                self.misplaced_association = true;
+                None
             }
-            Some(RelationEnd::One) => {
-                if let Some(current) = self.has_one.last_mut() {
-                    current.rule = Some(rule);
-                }
-            }
-            None => self.misplaced_association = true,
+        };
+        if let Some(slot) = slot {
+            let earlier = slot.take();
+            *slot = Some(AssocRule(Arc::new(
+                move |ctx: Context, pid: String, action| {
+                    let earlier = earlier
+                        .as_ref()
+                        .map(|e| (e.0)(ctx.clone(), pid.clone(), action));
+                    let this = rule(ctx, pid, action);
+                    Box::pin(async move { both(earlier, this).await })
+                },
+            )));
         }
         self
     }

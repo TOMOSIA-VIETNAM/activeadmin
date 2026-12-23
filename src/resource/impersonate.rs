@@ -4,7 +4,7 @@ use std::{future::Future, pin::Pin, sync::Arc};
 
 use serde_json::Value;
 
-use super::{Kind, Resource};
+use super::{access::both, Kind, Resource};
 use crate::Context;
 
 pub(crate) type Rule =
@@ -31,8 +31,13 @@ impl Resource {
         F: Fn(Context, String, Value) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.impersonate = Some(Arc::new(move |ctx, pid, record| {
-            Box::pin(check(ctx, pid, record))
+        let earlier = self.impersonate.take();
+        self.impersonate = Some(Arc::new(move |ctx: Context, pid: String, record: Value| {
+            let earlier = earlier
+                .as_ref()
+                .map(|e| e(ctx.clone(), pid.clone(), record.clone()));
+            let this = check(ctx, pid, record);
+            Box::pin(async move { both(earlier, this).await })
         }));
         self
     }

@@ -3,6 +3,7 @@
 use crate::resource::field::{time_of_day, utc};
 use crate::Id;
 use serde_json::{Map, Value};
+use std::collections::HashSet;
 
 use crate::i18n::Messages;
 use crate::resource::{rich_text, Field, Kind, Resource};
@@ -94,6 +95,14 @@ impl Resource {
             }
             // A blank password on an existing record means "keep it".
             if field.kind == Kind::Password && write != Write::Create && is_blank(submitted) {
+                continue;
+            }
+            // An untouched JSON field comes back from the panel with its big
+            // numbers in quotes: the stored value stays.
+            if field.kind == Kind::Json
+                && write != Write::Create
+                && before.is_some_and(|row| only_quoted(submitted, &row[field.key.as_str()]))
+            {
                 continue;
             }
             // These types keep their stored value when a replacement leaves them out.
@@ -228,7 +237,10 @@ impl Field {
                 items.sort();
                 items.join(",")
             }
-            Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), |n| n.to_string()),
+            // Big whole numbers that differ become one and the same as floats.
+            Value::Number(n) if n.is_f64() => {
+                n.as_f64().map_or_else(|| n.to_string(), |n| n.to_string())
+            }
             other => other.to_string(),
         };
         // One moment can be written several ways.
@@ -237,6 +249,34 @@ impl Field {
             return moment(sent) == moment(stored);
         }
         sent == stored || plain(sent) == plain(stored)
+    }
+}
+
+/// Whether `sent` is `stored` with its big numbers in quotes, and no other change.
+fn only_quoted(sent: Option<&Value>, stored: &Value) -> bool {
+    let sent = match sent {
+        Some(Value::String(text)) => serde_json::from_str(text).ok(),
+        other => other.cloned(),
+    };
+    let quoted = quote_big(stored);
+    quoted != *stored && sent == Some(quoted)
+}
+
+/// `value` with the whole numbers beyond 2^53 as strings.
+fn quote_big(value: &Value) -> Value {
+    match value {
+        Value::Number(n)
+            if n.as_i64()
+                .map_or_else(|| n.is_u64(), |n| n.unsigned_abs() > 9_007_199_254_740_991) =>
+        {
+            n.to_string().into()
+        }
+        Value::Array(items) => items.iter().map(quote_big).collect(),
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| (key.clone(), quote_big(value)))
+            .collect(),
+        other => other.clone(),
     }
 }
 
@@ -299,7 +339,7 @@ pub(crate) fn validate_labelled(
     }
 }
 
-fn is_blank(value: Option<&Value>) -> bool {
+pub(super) fn is_blank(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => true,
         Some(Value::String(s)) => s.trim().is_empty(),
@@ -373,9 +413,10 @@ impl Field {
             Some(_) => return Err("errors.invalid"),
         };
         let mut ids = Vec::new();
+        let mut seen = HashSet::new();
         for item in items {
             let id = Id::guess(item).ok_or("errors.invalid")?;
-            if !ids.contains(&id) {
+            if seen.insert(id) {
                 ids.push(id);
             }
         }
@@ -564,6 +605,9 @@ impl Field {
             Kind::Number => match value {
                 Value::Number(_) => Some(value.clone()),
                 Value::String(s) => s.trim().parse::<i64>().ok().map(Value::from).or_else(|| {
+                    if let Ok(n) = s.trim().parse::<u64>() {
+                        return Some(n.into());
+                    }
                     s.trim()
                         .parse::<f64>()
                         .ok()
@@ -595,6 +639,17 @@ mod tests {
         let field = Field::boolean("active");
         assert_eq!(field.coerce(None, false), Ok(Value::Bool(false)));
         assert_eq!(field.coerce(None, true), Ok(Value::Null));
+    }
+
+    #[test]
+    fn knows_json_that_only_had_its_big_numbers_quoted() {
+        let stored = serde_json::json!({ "a": [9_007_199_254_740_993_u64], "b": 1 });
+        let sent = Value::from(r#"{ "a": ["9007199254740993"], "b": 1 }"#);
+        assert!(only_quoted(Some(&sent), &stored));
+        let edited = Value::from(r#"{ "a": ["9007199254740993"], "b": 2 }"#);
+        assert!(!only_quoted(Some(&edited), &stored));
+        let small = serde_json::json!({ "b": 1 });
+        assert!(!only_quoted(Some(&small), &small));
     }
 
     #[test]

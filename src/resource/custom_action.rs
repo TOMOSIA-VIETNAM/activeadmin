@@ -518,7 +518,7 @@ impl CustomAction {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.allowed = Some(Gate::new(check));
+        self.allowed = Some(Gate::after(self.allowed.take(), check));
         self
     }
 
@@ -531,7 +531,10 @@ impl CustomAction {
     /// ```
     #[must_use]
     pub fn only_when(mut self, applies: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
-        self.when = Some(When::new(applies));
+        self.when = Some(match self.when.take() {
+            Some(earlier) => When::new(move |record| earlier.holds(record) && applies(record)),
+            None => When::new(applies),
+        });
         self
     }
 

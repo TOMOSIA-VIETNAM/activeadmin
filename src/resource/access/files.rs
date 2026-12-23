@@ -5,6 +5,7 @@ use std::{fmt, future::Future, pin::Pin, sync::Arc};
 use crate::Context;
 use serde::Serialize;
 
+use super::permission::both;
 use crate::resource::Field;
 
 /// Something a user does with a file in a [`Field::file`] or [`Field::files`].
@@ -60,9 +61,16 @@ impl Field {
         F: Fn(Context, String, FileAction) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.file_rule = Some(FileRule(Arc::new(move |ctx, pid, action| {
-            Box::pin(check(ctx, pid, action))
-        })));
+        let earlier = self.file_rule.take();
+        self.file_rule = Some(FileRule(Arc::new(
+            move |ctx: Context, pid: String, action| {
+                let earlier = earlier
+                    .as_ref()
+                    .map(|e| (e.0)(ctx.clone(), pid.clone(), action));
+                let this = check(ctx, pid, action);
+                Box::pin(async move { both(earlier, this).await })
+            },
+        )));
         self
     }
 

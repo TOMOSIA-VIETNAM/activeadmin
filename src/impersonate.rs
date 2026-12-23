@@ -1,11 +1,16 @@
 //! Signing in as someone else, for a while, then going back.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
+use uuid::Uuid;
 
 /// How long an impersonation token lasts.
 pub(crate) const TOKEN_LIFE: u64 = 60 * 60;
@@ -15,17 +20,16 @@ const PREFIX: &str = "impersonate.";
 /// Who is acting as whom, and which record started it.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub(crate) struct Token {
+    /// Tells this token from any other, to end it alone.
+    pub key: String,
     pub until: u64,
-    #[serde(default = "default_panel")]
+    /// The tenant it began in, the only one it reaches.
+    pub tenant: Option<String>,
     pub panel: String,
     pub admin: String,
     pub target: String,
     pub resource: String,
     pub id: String,
-}
-
-fn default_panel() -> String {
-    crate::station::DEFAULT_PATH.to_string()
 }
 
 fn mac(key: &str, payload: &str) -> Hmac<Sha256> {
@@ -55,38 +59,58 @@ fn same(left: &str, right: &str) -> bool {
         == 0
 }
 
-/// A token that signs `admin` in as `target` until [`TOKEN_LIFE`] from now.
-pub(crate) fn issue(
-    key: &str,
-    panel: &str,
-    admin: &str,
-    target: &str,
-    resource: &str,
-    id: &str,
-) -> String {
-    issue_until(key, panel, admin, target, resource, id, now() + TOKEN_LIFE)
+/// Who asks to act as whom, and from which record.
+pub(crate) struct Start<'a> {
+    pub panel: &'a str,
+    pub tenant: Option<&'a str>,
+    pub admin: &'a str,
+    pub target: &'a str,
+    pub resource: &'a str,
+    pub id: &'a str,
 }
 
-fn issue_until(
-    key: &str,
-    panel: &str,
-    admin: &str,
-    target: &str,
-    resource: &str,
-    id: &str,
-    until: u64,
-) -> String {
+/// A token that signs the admin in as the target until [`TOKEN_LIFE`] from now.
+pub(crate) fn issue(key: &str, start: &Start<'_>) -> String {
+    issue_until(key, start, now() + TOKEN_LIFE)
+}
+
+fn issue_until(key: &str, start: &Start<'_>, until: u64) -> String {
     let token = Token {
+        key: Uuid::new_v4().to_string(),
         until,
-        panel: panel.into(),
-        admin: admin.to_string(),
-        target: target.to_string(),
-        resource: resource.to_string(),
-        id: id.to_string(),
+        tenant: start.tenant.map(str::to_owned),
+        panel: start.panel.into(),
+        admin: start.admin.into(),
+        target: start.target.into(),
+        resource: start.resource.into(),
+        id: start.id.into(),
     };
     let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&token).expect("a token is JSON"));
     let tag = hex(&mac(key, &payload).finalize().into_bytes());
     format!("{PREFIX}{payload}.{tag}")
+}
+
+/// Tokens given up before they expired. Known to this process only.
+#[derive(Default)]
+pub(crate) struct Ended(Mutex<HashMap<String, u64>>);
+
+impl Ended {
+    fn all(&self) -> std::sync::MutexGuard<'_, HashMap<String, u64>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn add(&self, token: &Token) {
+        let mut all = self.all();
+        let now = now();
+        all.retain(|_, until| *until > now);
+        all.insert(token.key.clone(), token.until);
+    }
+
+    pub(crate) fn has(&self, token: &Token) -> bool {
+        self.all().contains_key(&token.key)
+    }
 }
 
 /// The token, if `text` is one this key signed and it hasn't expired.
@@ -119,27 +143,39 @@ pub(crate) fn looks_like(text: &str) -> bool {
 mod tests {
     use super::*;
 
+    const START: Start<'_> = Start {
+        panel: "/admin",
+        tenant: Some("north"),
+        admin: "admin",
+        target: "ann",
+        resource: "users",
+        id: "3",
+    };
+
     #[test]
     fn a_token_is_read_back_until_it_expires() {
-        let token = issue("secret", "/admin", "admin", "ann", "users", "3");
+        let token = issue("secret", &START);
         let read = valid("secret", &token).expect("just issued");
         assert_eq!(read.panel, "/admin");
+        assert_eq!(read.tenant.as_deref(), Some("north"));
         assert_eq!(read.admin, "admin");
         assert_eq!(read.target, "ann");
         assert_eq!(read.resource, "users");
         assert_eq!(read.id, "3");
         assert!(valid("other", &token).is_none());
-        let expired = issue_until(
-            "secret",
-            "/admin",
-            "admin",
-            "ann",
-            "users",
-            "3",
-            now().saturating_sub(1),
-        );
+        let expired = issue_until("secret", &START, now().saturating_sub(1));
         assert!(valid("secret", &expired).is_none());
         assert!(looks_like(&token));
         assert!(!looks_like("aaa.bbb.ccc"));
+    }
+
+    #[test]
+    fn ending_one_leaves_the_others() {
+        let read = |text: String| valid("secret", &text).unwrap();
+        let (one, other) = (read(issue("secret", &START)), read(issue("secret", &START)));
+        let ended = Ended::default();
+        ended.add(&one);
+        assert!(ended.has(&one));
+        assert!(!ended.has(&other));
     }
 }

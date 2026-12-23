@@ -142,9 +142,12 @@ impl Actor<'_> {
                 let Some(list) = resource.field_at(column) else {
                     continue;
                 };
-                let kept = after.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
+                let kept: HashSet<&str> = after
+                    .map_or_else(Vec::new, |row| list.files_under(&row[column], rest))
+                    .into_iter()
+                    .collect();
                 for path in list.files_under(&before[column], rest) {
-                    if kept.contains(&path)
+                    if kept.contains(path)
                         || !resource.is_upload(&address, path)
                         || !done.insert(path)
                     {

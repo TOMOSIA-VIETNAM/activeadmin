@@ -233,11 +233,15 @@ impl Resource {
         messages: &Messages,
         display: &Display,
         columns: &[String],
+        head: bool,
     ) -> String {
         let table = self.table(rows, messages, display, columns);
-        // The mark tells Excel the file is UTF-8.
-        let mut csv = String::from("\u{feff}");
-        push_line(&mut csv, table.head.iter().map(|label| cell(label, true)));
+        let mut csv = String::new();
+        if head {
+            // The mark tells Excel the file is UTF-8.
+            csv.push('\u{feff}');
+            push_line(&mut csv, table.head.iter().map(|label| cell(label, true)));
+        }
         for row in &table.rows {
             push_line(&mut csv, row.iter().map(|c| cell(&c.text, c.is_text)));
         }

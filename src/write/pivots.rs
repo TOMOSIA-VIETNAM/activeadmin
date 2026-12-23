@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use super::{Actor, Failure};
 use crate::{
     resource::{Target, Write},
-    Action, Field, Id, Kind, Resource, Rows,
+    Action, Field, Id, Resource, Rows,
 };
 
 pub(crate) enum PivotWrite {
@@ -26,6 +26,8 @@ pub(crate) struct Pivot<'a> {
     pub row: Value,
     pub field: Field,
     pub target: Target,
+    /// Whether the user may see the column `target` is named by.
+    pub named: bool,
     pub other: Cow<'a, Resource>,
 }
 
@@ -83,25 +85,22 @@ impl<'a> Actor<'a> {
             })
             .cloned()
             .ok_or(Failure::NotFound)?;
-        let mut target = field.target.clone().ok_or(Failure::NotFound)?;
+        let target = field.target.clone().ok_or(Failure::NotFound)?;
         let other = self.resource(&target.resource, Action::Read).await?;
         let whole = self.whole(&other)?;
         // A restricted target column must not be exposed as a searchable label.
-        let declared = whole.fields.iter().any(|field| field.key == target.display);
-        let visible = other.fields.iter().any(|field| {
-            field.key == target.display
-                && field.show_when.is_none()
-                && !matches!(field.kind, Kind::Hidden | Kind::Password)
-        });
-        if declared && !visible {
-            target.display = "id".into();
-        }
+        let conditional = whole
+            .fields
+            .iter()
+            .any(|field| field.key == target.display && field.show_when.is_some());
+        let named = !conditional && self.sees_column(whole, &target.display).await;
         let pivot = Pivot {
             owner,
             owner_id,
             row,
             field,
             target,
+            named,
             other,
         };
         if changing {

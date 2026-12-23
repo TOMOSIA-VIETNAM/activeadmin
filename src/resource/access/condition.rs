@@ -49,7 +49,11 @@ impl Field {
         mut self,
         locked: impl Fn(&Value) -> bool + Send + Sync + 'static,
     ) -> Self {
-        self.lock_when = Some(When::new(locked));
+        // Locked by any of them.
+        self.lock_when = Some(match self.lock_when.take() {
+            Some(earlier) => When::new(move |record| earlier.holds(record) || locked(record)),
+            None => When::new(locked),
+        });
         self
     }
 
@@ -65,7 +69,10 @@ impl Field {
     /// ```
     #[must_use]
     pub fn visible_when(mut self, shown: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
-        self.show_when = Some(When::new(shown));
+        self.show_when = Some(match self.show_when.take() {
+            Some(earlier) => When::new(move |record| earlier.holds(record) && shown(record)),
+            None => When::new(shown),
+        });
         self
     }
 

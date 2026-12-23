@@ -1,5 +1,6 @@
 import type { Field, ListSummaries } from '../../api/api';
 import { locale, t } from '../../lib/i18n';
+import { showNumber } from '../../lib/numbers';
 import { columnVisibility } from './layout';
 
 const views = ['page', 'all'] as const;
@@ -15,7 +16,7 @@ function Figures({ field, data, view }: { field: Field; data: ListSummaries; vie
     return (
       <div key={measure} className="flex justify-between gap-2">
         <dt>{t(`list_summary.${measure}`)}</dt>
-        <dd className="tabular-nums">{value === null ? '—' : value.toLocaleString(locale(), { maximumFractionDigits: 6 })}</dd>
+        <dd className="tabular-nums">{value === null ? '—' : showNumber(value, locale(), { maximumFractionDigits: 6 })}</dd>
       </div>
     );
   });

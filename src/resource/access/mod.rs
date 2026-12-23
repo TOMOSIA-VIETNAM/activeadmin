@@ -10,9 +10,10 @@ mod roles;
 mod rows;
 
 pub(super) use condition::When;
-pub(super) use fields::Gate;
+pub(crate) use fields::Gate;
 pub use files::FileAction;
 pub(super) use files::FileRule;
+pub(crate) use permission::both;
 pub use permission::Action;
 pub(super) use permission::Rule;
 pub(super) use record::RecordRule;

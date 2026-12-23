@@ -68,6 +68,14 @@ export function mayLeave() {
   return true;
 }
 
+/** Whether the page has work that leaving would lose. */
+export const hasUnsaved = () => !!held?.unsaved();
+
+/** The user chose to leave: don't ask again, not even the browser. */
+export function release() {
+  held = undefined;
+}
+
 /** What to say on the page being opened. */
 let carried: NoticeContent = '';
 export const takeMessage = () => {
@@ -159,3 +167,6 @@ export function watchLinks() {
     go(url.pathname + url.search);
   });
 }
+
+/** Heard on the window once the same user has signed in again over the page. */
+export const SIGNED_IN_AGAIN = 'station:signed-in-again';

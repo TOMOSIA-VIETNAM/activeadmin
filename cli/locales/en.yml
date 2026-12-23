@@ -27,6 +27,7 @@ cli_scaffold:
   join_skipped: "`%{table}`: no many_to_many to `%{target}`, which has no name, title or email column to show"
   cycle: "`%{table}` and the tables it points to point back: `%{column}` is a plain number"
   register_by_hand: "Add `mod %{table};` and `.resource(%{table}::resource())` to src/admin/mod.rs yourself"
+  name_taken: "left out `%{table}`: src/admin/mod.rs or a file next to it uses an import named `%{table}`, which `mod %{table};` would collide with. Rename that import (for example to `%{table}_model`), update its uses, then run this again"
   all_done: "Done: %{made} resources written, %{skipped} left as they were. Restart the server and open /admin."
 testing:
   jwt_config: "Set up Loco JWT authentication in the test configuration"
@@ -126,6 +127,15 @@ theme:
   light: Light
   dark: Dark
   auto: System
+session:
+  expired_title: "Your session has expired"
+  ended_title: "Impersonation ended"
+  ended: "Your impersonation has ended. Reload to continue as yourself."
+  leave: "Signing in again leaves this page, so anything not saved will be lost."
+  unsaved: "Your unsaved changes will be lost when the page reloads."
+  stay: "Stay on this page"
+  reload: "Reload"
+  changed: "You signed in or out, or started or stopped impersonating, in another tab. Changes from this tab are blocked until you reload."
 login:
   host_sign_in: Continue to sign in
   host_sign_out_failed: Could not sign out of the application.
@@ -198,6 +208,7 @@ jobs:
   failed: "Failed: %{label}."
   download: Download
   expires: "Available until %{time}"
+  too_many: "Too many tasks are running. Wait for one to finish, then try again."
 bulk:
   deleted: "Deleted %{count}."
   not_deleted: "%{count} couldn't be deleted: %{reasons}"
@@ -644,7 +655,7 @@ autosave:
   saved_at: "Saved at %{time}"
   failed: "Not saved. %{reason}"
   manual: "Some changes aren't saved automatically. Save the form to keep them."
-  signed_out: "Your session has expired. Sign in again in another tab, then save the form."
+  signed_out: "Your session has expired. Sign in, then save the form."
   offline: "Couldn't reach the server. Your next change will try again."
   paused: "Automatic saving is paused."
   published: "This record is published, so changes aren't saved automatically."
@@ -935,7 +946,7 @@ errors:
   load_failed: "This page couldn't be loaded"
   view_name: "Give the view a name of up to 80 characters."
   view_query: "The view is too long to keep."
-  record_held: "%{name} is editing this record. Take it over to save."
+  record_held: "%{name} is editing this record. Take it over to change or delete it."
   single_exists: "There is already a record, and there can only be one."
   confirmation: "Type %{text} exactly to confirm."
   cursor: "This link to a page of the list no longer works. Open the list again to start from the first page."
@@ -944,6 +955,7 @@ errors:
   too_few_items: "Add more items to %{field}: the minimum is %{min}"
   too_many_items: "Remove items from %{field}: the maximum is %{max}"
   unknown_block: "%{field} has a block of a type that isn't available (%{type}). Remove that block and save again."
+  item_readonly: "%{field} is read-only here. Reload the page to get its current value, or leave it blank in a new item."
   key_rows: "%{field} needs a key on every row, each different"
   too_short: "%{field} must be at least %{count} characters"
   too_long: "%{field} must be at most %{count} characters"
@@ -1302,6 +1314,7 @@ record_cli:
   id: "Enter a record ID of 1 to 254 bytes, without `./` or `../`."
   pagination: "Use positive integers for --page and --per-page."
   url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
+  insecure: "Use HTTPS for STATION_URL. Plain HTTP is only allowed for localhost, 127.0.0.1 and ::1, because requests carry the API token."
   token: "Set STATION_API_TOKEN to a valid bearer token."
   locale: "Set STATION_LOCALE to a valid locale code."
   mfa: "STATION_MFA_TOKEN contains an invalid session proof."
@@ -1313,7 +1326,8 @@ record_cli:
   output: "Could not write the API response to standard output."
 
 mcp:
-  usage: "Run cargo activeadmin mcp to serve the Station REST API over MCP stdio. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  usage: "Run cargo activeadmin mcp to serve the Station REST API over MCP stdio. It only reads unless started with --allow-writes, which adds the tools that create, update and delete records. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  read_only: "This MCP server is read-only. Restart it with --allow-writes to create, update or delete records."
   stream: "Could not run the Station MCP session."
   instructions: "Use station_openapi to discover available resources, fields and write requirements. Station applies the configured REST credential and panel policies on every call."
   contract: "Station did not return an OpenAPI document with resource paths."

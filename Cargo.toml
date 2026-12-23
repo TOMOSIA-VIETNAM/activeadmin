@@ -1,6 +1,6 @@
 [package]
 name = "activeadmin"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 publish = true
 license = "MIT OR Apache-2.0"
@@ -94,6 +94,6 @@ hmac = "0.12"
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
 sha1 = "0.10"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core", "worker", "db-sqlite"] }
-sea-orm = { version = "2.0", features = ["sqlx-sqlite", "runtime-tokio-rustls", "macros"] }
+sea-orm = { version = "2.0", features = ["sqlx-sqlite", "sqlx-postgres", "sqlx-mysql", "runtime-tokio-rustls", "macros"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tower = { version = "0.5", features = ["util"] }

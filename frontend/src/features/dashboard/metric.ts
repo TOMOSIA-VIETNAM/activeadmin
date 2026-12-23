@@ -1,3 +1,4 @@
+import { isBig, showNumber } from '../../lib/numbers.ts';
 import type { MetricDisplay } from '../../api/api.ts';
 
 export function formatMetric(value: unknown, locale: string, display?: MetricDisplay): string {
@@ -9,7 +10,7 @@ export function formatMetric(value: unknown, locale: string, display?: MetricDis
   } else if (format?.style === 'compact') {
     options = { notation: 'compact' };
   }
-  const text = typeof value === 'number' ? value.toLocaleString(locale, options) : String(value);
+  const text = typeof value === 'number' || isBig(value) ? showNumber(value, locale, options) : String(value);
   return `${display?.prefix ?? ''}${text}${display?.suffix ?? ''}`;
 }
 

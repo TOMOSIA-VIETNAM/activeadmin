@@ -13,6 +13,7 @@ use std::{fmt, path::Path, sync::Arc, time::Duration};
 use async_trait::async_trait;
 use bytes::Bytes;
 use chrono::{DateTime, Utc};
+use futures_util::{stream::BoxStream, StreamExt};
 
 /// Why a storage call failed, in words fit for a log or an error message.
 #[derive(Debug, Clone)]
@@ -32,6 +33,9 @@ impl fmt::Display for StorageError {
 }
 
 impl std::error::Error for StorageError {}
+
+/// A file's content, read a piece at a time.
+pub type StorageStream = BoxStream<'static, Result<Bytes, StorageError>>;
 
 /// One entry of a folder listing.
 #[derive(Debug, Clone)]
@@ -109,6 +113,13 @@ pub trait StorageDriver: Send + Sync {
     /// Reads the file at `path`.
     async fn download(&self, path: &Path) -> Result<Vec<u8>, StorageError>;
 
+    /// Reads the file at `path` a piece at a time, so that a big one isn't held
+    /// in memory. Left alone, it is read whole by [`download`](Self::download).
+    async fn download_stream(&self, path: &Path) -> Result<StorageStream, StorageError> {
+        let content = self.download(path).await?;
+        Ok(futures_util::stream::iter([Ok(Bytes::from(content))]).boxed())
+    }
+
     /// Deletes the file at `path`.
     async fn delete(&self, path: &Path) -> Result<(), StorageError>;
 
@@ -144,6 +155,11 @@ impl Storage {
     /// Reads the file at `path`.
     pub async fn download(&self, path: &Path) -> Result<Vec<u8>, StorageError> {
         self.0.download(path).await
+    }
+
+    /// Reads the file at `path` a piece at a time.
+    pub async fn download_stream(&self, path: &Path) -> Result<StorageStream, StorageError> {
+        self.0.download_stream(path).await
     }
 
     /// Deletes the file at `path`.

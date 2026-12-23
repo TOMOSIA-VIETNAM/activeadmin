@@ -1,6 +1,6 @@
 //! Deleting, and bringing back what's in the trash.
 
-use sea_orm::TransactionTrait;
+use sea_orm::{DbErr, SqlErr, TransactionTrait};
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
@@ -11,6 +11,7 @@ impl<'a> Actor<'a> {
     /// there, unless `forever`.
     pub(crate) async fn delete(&self, name: &str, id: &str, forever: bool) -> Result<(), Failure> {
         let (target, id, reach, before) = self.doomed(name, id, Action::Delete).await?;
+        self.check_not_held(target, id).await?;
         if target.trash.is_some() && !forever {
             // It's there already.
             if target.trashed(&before) {
@@ -43,8 +44,16 @@ impl<'a> Actor<'a> {
         } else {
             let transaction = self.ctx.db.begin().await?;
             relations::unlink(&transaction, all, target, id).await?;
-            let deleted = target.repo.delete(&transaction, id, &reach).await?;
-            transaction.commit().await?;
+            let deleted = target
+                .repo
+                .delete(&transaction, id, &reach)
+                .await
+                .map_err(still_used)?;
+            if deleted {
+                transaction.commit().await.map_err(still_used)?;
+            } else {
+                transaction.rollback().await?;
+            }
             deleted
         };
         if !deleted {
@@ -182,5 +191,24 @@ impl<'a> Actor<'a> {
             Written::Outside => Err(Failure::OutsideRows),
             Written::NotFound | Written::Stale => Err(Failure::NotFound),
         }
+    }
+}
+
+/// A table the panel doesn't know may point at the record: say so, rather than
+/// that the database failed.
+fn still_used(error: DbErr) -> Failure {
+    let refused = matches!(
+        error.sql_err(),
+        Some(SqlErr::ForeignKeyConstraintViolation(_))
+    )
+        // `ON DELETE RESTRICT` has codes of its own in SQLite and Postgres.
+        || error
+            .to_string()
+            .to_lowercase()
+            .contains("foreign key constraint");
+    if refused {
+        Failure::InUseHidden
+    } else {
+        Failure::Database(error)
     }
 }

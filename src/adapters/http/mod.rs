@@ -11,6 +11,7 @@ mod assistant;
 mod associations;
 mod audit;
 mod auth;
+mod big_numbers;
 mod breadcrumbs;
 mod bulk;
 mod calendar;
@@ -77,6 +78,7 @@ struct StationState {
     jobs: Arc<jobs::Jobs>,
     card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
+    ended: Arc<crate::impersonate::Ended>,
     action_steps: Arc<action_steps::Steps>,
     import_steps: Arc<action_steps::Steps>,
 }
@@ -138,6 +140,7 @@ pub(crate) fn router(
         jobs: Arc::default(),
         card_cache: Arc::default(),
         attempts: Arc::default(),
+        ended: Arc::default(),
         action_steps: Arc::default(),
         import_steps: Arc::default(),
     };
@@ -386,7 +389,10 @@ pub(crate) fn router(
         .route(&format!("{base}/custom.css"), get(assets::style))
         .route_layer(CompressionLayer::new());
     let app = Router::new()
-        .nest(&format!("{base}/api"), api)
+        .nest(
+            &format!("{base}/api"),
+            api.layer(middleware::map_response(big_numbers::keep_digits)),
+        )
         .merge(interface);
     let app = if state.station.rest_api.is_some() {
         app.nest(&format!("{base}{}", rest::PREFIX), rest::router(&state))

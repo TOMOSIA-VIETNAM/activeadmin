@@ -2,6 +2,8 @@ import { apiPath, clusterPath, inEmbed, setResourceClusters } from '../lib/panel
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
+import { hostSession } from '../api/session';
+import SessionOverlay, { type Halt } from './SessionOverlay';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
 import Notifications from '../features/notifications/Notifications';
@@ -33,7 +35,7 @@ import Notice from '../components/Notice';
 import JobsPanel from '../components/JobsPanel';
 import UndoToasts from '../components/UndoToasts';
 import { place } from './place';
-import { canonicalizeResourcePath, href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
+import { canonicalizeResourcePath, href, mayLeave, NAVIGATED, readRoute, release, takeMessage, SIGNED_IN_AGAIN } from './route';
 import Show from '../features/record/Show';
 import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
@@ -79,6 +81,22 @@ export default function App() {
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
   const content = useRef<HTMLElement>(null);
+  const [halt, setHalt] = useState<Halt>();
+  // Set at once, and kept when the dialog is closed to stay: further 401s say nothing new.
+  const halted = useRef(false);
+  // Another tab changed who this one would act as.
+  const [moved, setMoved] = useState(false);
+  // For callbacks that pages keep from their first render.
+  const hasMeta = useRef(false);
+  hasMeta.current = !!meta;
+
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (session.holdsToken(event.key)) setMoved(session.moved());
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
 
   useEffect(() => {
     request<Locale>(apiPath('locale'))
@@ -110,6 +128,9 @@ export default function App() {
   }, []);
 
   const logout = (reason = '') => {
+    halted.current = false;
+    setHalt(undefined);
+    setMoved(false);
     session.clear();
     forgetTrails();
     setResourceClusters();
@@ -136,8 +157,27 @@ export default function App() {
       });
   };
 
+  /** The server no longer takes this session. */
+  const expired = () => {
+    if (halted.current) return;
+    if (session.impersonating()) {
+      // Back to the admin's own session; writes from this page stay blocked.
+      session.endImpersonation();
+      halted.current = true;
+      setHalt('ended');
+    } else if (session.moved()) {
+      // Another tab signed out or stopped impersonating: the notice says so.
+      setMoved(true);
+    } else if (hasMeta.current) {
+      halted.current = true;
+      setHalt(hostSession ? 'host' : 'signin');
+    } else {
+      logout(t('login.expired'));
+    }
+  };
+
   const onError = (e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) logout(t('login.expired'));
+    if (e instanceof ApiError && e.status === 401) expired();
     else setError((e as Error).message);
   };
 
@@ -168,13 +208,15 @@ export default function App() {
       setResourceClusters(loaded.clusters);
       canonicalizeResourcePath();
       setPath(readRoute());
+      session.pin();
+      setMoved(false);
       setMeta(loaded);
     }
     void load().catch((e) => {
       if (!active) return;
       // Not allowed into the panel at all. Elsewhere a 403 is about one
       // action, and the user stays signed in.
-      if (hostAuth && e instanceof ApiError && e.status === 401) logout();
+      if (hostAuth && !session.impersonating() && e instanceof ApiError && e.status === 401) logout();
       else if (e instanceof ApiError && e.status === 403 && e.mfa) setMfa(e.mfa);
       else if (e instanceof ApiError && e.status === 403) logout(e.message);
       else onError(e);
@@ -197,7 +239,31 @@ export default function App() {
       <button type="button" className="btn" onClick={signOut}>{t('actions.sign_out')}</button>
     </main>
   );
-  if (!meta) return <p className="p-6 text-slate-500">{error || t('app.loading')}</p>;
+  const overlay = halt && (
+    <SessionOverlay
+      halt={halt}
+      canStay={!!meta}
+      user={meta?.user ?? null}
+      hostLogin={hostAuth?.login}
+      onResume={() => {
+        halted.current = false;
+        setHalt(undefined);
+        setMoved(false);
+        setError('');
+        window.dispatchEvent(new Event(SIGNED_IN_AGAIN));
+        // A page that never loaded has nothing typed to keep: ask for it again.
+        if (!content.current?.querySelector('form:not([data-filters]), dialog[open], tbody input:checked')) setVisit((v) => v + 1);
+      }}
+      onStay={() => {
+        // The sign-in can be asked for again; an ended impersonation can't be undone.
+        if (halt === 'host') halted.current = false;
+        else setMoved(true);
+        setHalt(undefined);
+      }}
+      onSignOut={() => { release(); signOut(); }}
+    />
+  );
+  if (!meta) return <><p className="p-6 text-slate-500">{error || t('app.loading')}</p>{overlay}</>;
 
   const at = place(path.parts, meta);
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
@@ -311,14 +377,23 @@ export default function App() {
               onSignOut={() => { if (mayLeave()) signOut(); }}
             />
           </header>}
+          {moved && (
+            <div role="alert" className="sticky top-0 z-50 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span>{t('session.changed')}</span>
+              <button type="button" className="btn" onClick={() => location.reload()}>{t('session.reload')}</button>
+            </div>
+          )}
           {meta.impersonating && (
             <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <span>{t('impersonate.banner', { name: meta.impersonating.name })}</span>
               <button type="button" className="btn" onClick={() => {
+                // The page is about to be replaced: a 401 on the way says nothing.
+                halted.current = true;
                 request(apiPath('impersonate/stop'), 'POST')
                   .catch(() => {})
                   .finally(() => {
-                    session.endImpersonation();
+                    // Another tab may have stopped it: then the token is the admin's own.
+                    if (session.impersonating()) session.endImpersonation();
                     location.assign(href());
                   });
               }}>{t('impersonate.stop')}</button>
@@ -338,6 +413,7 @@ export default function App() {
         </div>
       </main>
       {!embedded && meta.layout.back_to_top !== null && <BackToTop threshold={meta.layout.back_to_top} target={content} />}
+      {overlay}
     </div>
     </HotkeySettings.Provider>
   );

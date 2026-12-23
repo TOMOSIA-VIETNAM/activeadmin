@@ -121,7 +121,7 @@ pub(super) async fn download(
             params,
             ids,
         };
-        let job = queue(state.clone(), admin.clone(), resource.clone(), plan);
+        let job = queue(state.clone(), admin.clone(), resource.clone(), plan)?;
         return Ok(queued(&job).into_response());
     }
     // Better to refuse than to hand over part of the data unnoticed.
@@ -204,7 +204,9 @@ fn build(
 ) -> Result<Vec<u8>, Error> {
     let (messages, display) = (&admin.lang.messages, state.station.display());
     Ok(match format {
-        ExportFormat::Csv => resource.csv(rows, messages, &display, columns).into_bytes(),
+        ExportFormat::Csv => resource
+            .csv(rows, messages, &display, columns, true)
+            .into_bytes(),
         ExportFormat::Json => resource.json(rows, columns).into_bytes(),
         ExportFormat::Xlsx => resource
             .xlsx(rows, messages, &display, columns)
@@ -229,7 +231,7 @@ fn queued(job: &Job) -> (axum::http::StatusCode, Json<Value>) {
 }
 
 /// Make the file in the background, and keep it for the user to fetch.
-fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Job {
+fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Result<Job, Error> {
     let label = admin.lang.messages.t(
         "export.job",
         &[("name", &admin.lang.messages.resource_label(&resource))],
@@ -245,7 +247,9 @@ fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> J
                 params,
                 ids,
             } = plan;
-            let mut rows = Vec::new();
+            // Text is written as it's read. A workbook is made of all the rows.
+            let (mut rows, mut text) = (Vec::new(), String::new());
+            let mut read = 0;
             let mut page = 1;
             loop {
                 if progress.cancelled() {
@@ -261,20 +265,39 @@ fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> J
                     .await
                     .map_err(|e| Error::from(e).reason(&admin.lang))?;
                 let count = found.len();
-                rows.extend(
-                    presented(&admin, &state, &resource, found)
-                        .await
-                        .map_err(|e| e.reason(&admin.lang))?,
-                );
+                let found = presented(&admin, &state, &resource, found)
+                    .await
+                    .map_err(|e| e.reason(&admin.lang))?;
+                let (messages, display) = (&admin.lang.messages, state.station.display());
+                match format {
+                    ExportFormat::Xlsx => rows.extend(found),
+                    ExportFormat::Csv => {
+                        text += &resource.csv(&found, messages, &display, &columns, page == 1);
+                    }
+                    ExportFormat::Json => {
+                        let items = resource.json(&found, &columns);
+                        if page == 1 {
+                            text.push('[');
+                        } else if count > 0 {
+                            text.push(',');
+                        }
+                        text += &items[1..items.len() - 1];
+                    }
+                }
+                read += count as u64;
                 progress.set_total(total as usize);
                 progress.add_done(count);
-                if count == 0 || rows.len() as u64 >= total.min(MOST_IN_BACKGROUND) {
+                if count == 0 || read >= total.min(MOST_IN_BACKGROUND) {
                     break;
                 }
                 page += 1;
             }
-            let body = build(&admin, &state, &resource, format, &columns, &rows)
-                .map_err(|e| e.reason(&admin.lang))?;
+            let body = match format {
+                ExportFormat::Csv => text.into_bytes(),
+                ExportFormat::Json => (text + "]").into_bytes(),
+                ExportFormat::Xlsx => build(&admin, &state, &resource, format, &columns, &rows)
+                    .map_err(|e| e.reason(&admin.lang))?,
+            };
             Ok(Some(body))
         }
     };

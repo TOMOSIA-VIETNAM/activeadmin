@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 use super::{auth::Admin, error::Error, StationState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
-    resource::relations::{AssocAction, HasMany},
+    resource::relations::{label_of, typed_ids, AssocAction, HasMany},
     Action, Id, Kind, Resource,
 };
 
@@ -131,7 +131,14 @@ pub(super) async fn options(
         let text = search.q.as_deref().unwrap_or_default().trim();
         child
             .repo
-            .matching(db, title, text, limit + 1, &offered)
+            .matching(
+                db,
+                title,
+                text,
+                &typed_ids(&child, text),
+                limit + 1,
+                &offered,
+            )
             .await?
     };
     let more = matches.len() as u64 > limit;
@@ -147,7 +154,8 @@ pub(super) async fn options(
                 .all(|locked| locked.key != field.key)
             && field.show_when.as_ref().is_none_or(|when| when.holds(&row))
         {
-            let mut choice = json!({ "id": row["id"], "label": row[title] });
+            let label = label_of(&child, &row, title, true);
+            let mut choice = json!({ "id": row["id"], "label": label });
             child.conceal_row(&mut choice);
             choices.push(choice);
         }

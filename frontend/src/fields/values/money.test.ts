@@ -27,3 +27,9 @@ test('refuses what could be read two ways, or is too precise', () => {
 test('shows money in the language asked for', () => {
   assert.equal(showMoney(1250, 'USD', 2, 'en-US'), '$12.50');
 });
+
+test('keeps every digit of a big amount', () => {
+  assert.equal(toUnits('90071992547409.93', 2), '9007199254740993');
+  assert.equal(toMajor('-9007199254740993', 2), '-90071992547409.93');
+  assert.equal(showMoney('9007199254740993', 'USD', 2, 'en-US'), '$90,071,992,547,409.93');
+});

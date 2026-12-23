@@ -3,9 +3,11 @@
 
 use std::{
     collections::HashMap,
+    io::Write,
+    path::{Path as FsPath, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -25,6 +27,9 @@ use crate::{
 const KEEP: Duration = Duration::from_secs(60 * 60);
 /// The most jobs kept, running or not.
 const MOST: usize = 200;
+/// The most jobs running at once: for one user, and in all.
+const MOST_RUNNING_EACH: usize = 5;
+const MOST_RUNNING: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -107,9 +112,18 @@ impl Jobs {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    fn add(&self, job: Job) -> Arc<AtomicBool> {
+    /// Keep `job`, and return what cancels it. Refused while too many are running.
+    fn add(&self, job: Job) -> Result<Arc<AtomicBool>, Error> {
         let cancel = Arc::new(AtomicBool::new(false));
         let mut all = self.all();
+        let running = || all.iter().filter(|e| e.job.finished_at.is_none());
+        let theirs = running().filter(|e| e.job.pid == job.pid).count();
+        if theirs >= MOST_RUNNING_EACH || running().count() >= MOST_RUNNING {
+            return Err(Error::Request(
+                StatusCode::TOO_MANY_REQUESTS,
+                "jobs.too_many",
+            ));
+        }
         let old = now().saturating_sub(KEEP.as_secs());
         all.retain(|e| e.job.finished_at.is_none_or(|at| at >= old));
         // Over the limit, the oldest of those that have finished go first.
@@ -124,7 +138,7 @@ impl Jobs {
             cancel: cancel.clone(),
             path: None,
         });
-        cancel
+        Ok(cancel)
     }
 
     fn change(&self, id: &str, how: impl FnOnce(&mut Job)) {
@@ -179,7 +193,7 @@ pub(super) fn start(
     resource: Resource,
     action: CustomAction,
     plan: Plan,
-) -> Job {
+) -> Result<Job, Error> {
     let Plan {
         ids,
         parent,
@@ -206,7 +220,7 @@ pub(super) fn start(
         file: None,
     };
     let (id, jobs) = (job.id.clone(), state.jobs.clone());
-    let cancel = jobs.add(job.clone());
+    let cancel = jobs.add(job.clone())?;
     let size = action.chunk.unwrap_or(ids.len()).max(1);
     tokio::spawn(async move {
         let mut cancelled = false;
@@ -283,7 +297,7 @@ pub(super) fn start(
             job.finished_at = Some(now());
         });
     });
-    job
+    Ok(job)
 }
 
 /// `GET`: this user's jobs, the newest first.
@@ -325,9 +339,34 @@ impl Progress {
     }
 }
 
-/// Where the files are kept: nothing else is in it.
-fn dir() -> std::path::PathBuf {
-    std::env::temp_dir().join("station-exports")
+/// Where the files are kept: nothing else is in it. A name of this process's
+/// own, which nobody else on the machine can have made first.
+fn dir() -> &'static FsPath {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        std::env::temp_dir().join(format!("station-exports-{}", uuid::Uuid::new_v4()))
+    })
+}
+
+/// Write `bytes` to a new file in `dir`, both for this process's user only.
+fn keep(dir: &FsPath, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    let mut folder = std::fs::DirBuilder::new();
+    let mut file = std::fs::OpenOptions::new();
+    file.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+        folder.mode(0o700);
+        file.mode(0o600);
+    }
+    // Made again if something has cleared the temporary directory.
+    match folder.create(dir) {
+        Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => return Err(error),
+        _ => {}
+    }
+    let path = dir.join(name);
+    file.open(&path)?.write_all(bytes)?;
+    Ok(path)
 }
 
 /// Run `make`, which builds the bytes of a file called `name` (`None` if it
@@ -340,7 +379,7 @@ pub(super) fn start_file<F, Fut>(
     label: String,
     name: String,
     make: F,
-) -> Job
+) -> Result<Job, Error>
 where
     F: FnOnce(Progress) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = Result<Option<Vec<u8>>, String>> + Send + 'static,
@@ -363,7 +402,7 @@ where
         file: None,
     };
     let (id, jobs) = (job.id.clone(), state.jobs.clone());
-    let cancel = jobs.add(job.clone());
+    let cancel = jobs.add(job.clone())?;
     let progress = Progress {
         jobs: jobs.clone(),
         id: id.clone(),
@@ -374,12 +413,11 @@ where
         let made = tokio::spawn(make(progress)).await;
         let stored = match made {
             Ok(Ok(Some(bytes))) => {
-                let path = dir().join(&id);
-                let written = async {
-                    tokio::fs::create_dir_all(dir()).await?;
-                    tokio::fs::write(&path, bytes).await
-                };
-                written.await.map(|()| path).map_err(|e| e.to_string())
+                let file = id.clone();
+                match tokio::task::spawn_blocking(move || keep(dir(), &file, &bytes)).await {
+                    Ok(written) => written.map_err(|e| e.to_string()),
+                    Err(_) => Err("stopped unexpectedly".to_string()),
+                }
             }
             Ok(Ok(None)) => {
                 jobs.change(&id, |job| {
@@ -421,7 +459,7 @@ where
             }
         }
     });
-    job
+    Ok(job)
 }
 
 /// `GET`: the file a job of this user's made, until it expires.
@@ -452,4 +490,22 @@ pub(super) async fn file(
         ],
         bytes,
     ))
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    #[test]
+    fn files_are_for_this_user_only_and_never_overwritten() {
+        let dir = std::env::temp_dir().join(format!("station-test-{}", uuid::Uuid::new_v4()));
+        let mode = |path: &FsPath| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        let first = keep(&dir, "a", b"one").unwrap();
+        assert_eq!((mode(&dir), mode(&first)), (0o700, 0o600));
+        assert!(keep(&dir, "a", b"two").is_err());
+        assert!(keep(&dir, "b", b"two").is_ok());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
