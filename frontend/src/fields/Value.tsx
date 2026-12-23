@@ -56,5 +56,10 @@ function Single({ field, row, recordUrl, large, interactive = true }: ValueProps
   if (show) {
     return <Custom redraw={row} draw={(el) => show(el, value, { field, record: row })} fallback={String(value)} />;
   }
-  return shows[field.kind]?.({ field, row, value, recordUrl, large, interactive }) ?? <>{String(value)}</>;
+  const props = { field, row, value, recordUrl, large, interactive };
+  const shown = shows[field.kind]?.(props);
+  if (shown) return shown;
+  // A computed field has no kind of its own to show by, so a true or false reads as Yes or No, as a boolean does.
+  if (typeof value === 'boolean') return shows.boolean?.(props) ?? <>{String(value)}</>;
+  return <>{String(value)}</>;
 }
