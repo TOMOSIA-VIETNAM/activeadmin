@@ -92,7 +92,7 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 
 [フォームガイド](docs/forms.md#after-saving)では、保存後の遷移先や連続作成について説明しています。
 
-動作するアプリの例は [loco_admin](https://github.com/TOMOSIA-VIETNAM/loco_admin) を参照してください。
+Loco アプリを動くパネルにするまでの手順は [はじめに](docs/getting-started.md) を参照してください。
 
 ## アクションのテスト
 

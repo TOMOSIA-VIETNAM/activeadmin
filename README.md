@@ -128,7 +128,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 The [form guide](docs/forms.md#after-saving) covers save destinations and
 creating records one after another.
 
-See [loco_admin](https://github.com/tungnt1203/loco_admin) for a working app.
+[Getting started](docs/getting-started.md) adds the panel to a Loco app and shows the first resource.
 
 ## Before deploying to production
 
