@@ -23,6 +23,8 @@ type Props = {
   exclude?: string[];
   /** Keep an action dialog open after its toolbar popover closes. */
   portal?: boolean;
+  /** Draw a single action that has an icon as just the icon, with its label as a tooltip, to save room in a table row. */
+  compact?: boolean;
   /** The chosen rows, where each says which actions run on it. */
   rows?: Row[];
   /** Called after a successful run, with the message to show. */
@@ -54,7 +56,7 @@ export function ActionLabel({ action }: { action: CustomAction }) {
 }
 
 /** A single action is a button. Multiple actions share a popup. */
-export default function Actions({ resource, parent, ids = [], standalone, confirm, view, only, actionKey, exclude, portal, rows, onDone, onError, last }: Props) {
+export default function Actions({ resource, parent, ids = [], standalone, confirm, view, only, actionKey, exclude, portal, compact, rows, onDone, onError, last }: Props) {
   const { choose: openAction, running, form } = useActionFlow(onError, onDone);
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -89,7 +91,19 @@ export default function Actions({ resource, parent, ids = [], standalone, confir
 
   return (
     <>
-      {offered.length === 1 && (
+      {offered.length === 1 && compact && first.icon && (
+        <button
+          type="button"
+          className={`btn-icon ${first.destructive ? 'text-red-600 hover:bg-red-50 hover:text-red-700' : ''}`}
+          disabled={disabled}
+          aria-label={first.label}
+          title={first.label}
+          onClick={() => choose(first)}
+        >
+          <MenuIcon icon={first.icon} />
+        </button>
+      )}
+      {offered.length === 1 && !(compact && first.icon) && (
         <button
           type="button"
           className={first.destructive ? 'btn-danger' : 'btn'}
