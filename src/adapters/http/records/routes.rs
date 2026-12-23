@@ -41,7 +41,7 @@ pub(in crate::adapters::http) async fn destinations<'a>(
                     &rows,
                 )
                 .await?;
-            for id in found.iter().filter_map(|row| Id::from_json(&row["id"])) {
+            for id in found.iter().filter_map(|row| child.row_id(row)) {
                 resolved
                     .entry(id)
                     .and_modify(|route| *route = None)
@@ -76,11 +76,11 @@ pub(super) async fn attach(
     let ids = rows
         .iter()
         .filter(|row| !source.trashed(row))
-        .filter_map(|row| Id::from_json(&row["id"]))
+        .filter_map(|row| source.row_id(row))
         .collect();
     let own = destinations(admin, state, source, ids).await?;
     for row in rows.iter_mut() {
-        if let Some(name) = Id::from_json(&row["id"]).and_then(|id| own.get(&id)) {
+        if let Some(name) = source.row_id(row).and_then(|id| own.get(&id)) {
             row["_record_resource"] = (*name).into();
         }
     }
@@ -101,14 +101,14 @@ pub(super) async fn attach(
         // The label lookup has already checked the relationship's own target and row scope.
         let ids = rows
             .iter()
-            .flat_map(|row| linked_ids(row, &field.key))
+            .flat_map(|row| linked_ids(row, target, &field.key))
             .collect();
         let links = destinations(admin, state, target, ids).await?;
         if links.is_empty() {
             continue;
         }
         for row in rows.iter_mut() {
-            let names: serde_json::Map<String, Value> = linked_ids(row, &field.key)
+            let names: serde_json::Map<String, Value> = linked_ids(row, target, &field.key)
                 .filter_map(|id| links.get(&id).map(|name| (id.to_string(), (*name).into())))
                 .collect();
             if !names.is_empty() {
@@ -119,7 +119,8 @@ pub(super) async fn attach(
     Ok(())
 }
 
-fn linked_ids<'a>(row: &'a Value, field: &str) -> impl Iterator<Item = Id> + 'a {
+fn linked_ids<'a>(row: &'a Value, target: &Resource, field: &str) -> impl Iterator<Item = Id> + 'a {
+    let kind = target.id_kind();
     let value = &row[field];
     let values = if row["_labels"].get(field).is_none() {
         &[]
@@ -128,5 +129,5 @@ fn linked_ids<'a>(row: &'a Value, field: &str) -> impl Iterator<Item = Id> + 'a 
             .as_array()
             .map_or_else(|| std::slice::from_ref(value), Vec::as_slice)
     };
-    values.iter().filter_map(Id::from_json)
+    values.iter().filter_map(move |value| kind.read(value))
 }

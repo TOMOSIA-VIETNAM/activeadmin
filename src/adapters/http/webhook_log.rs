@@ -84,7 +84,7 @@ pub(super) async fn show(
                 "url": attempt["url"],
                 "event": attempt["event"],
                 "resource": name,
-                "record": shown_record(&readable[name][0].resource, record),
+                "record": readable[name][0].resource.shown(record),
                 "exists": exists,
                 "attempt": attempt["attempt"],
                 "status": attempt["status"],
@@ -105,12 +105,4 @@ pub(super) async fn show(
         }
     }
     Ok(Json(json!({ "entries": entries, "next": next })))
-}
-
-fn shown_record(resource: &crate::Resource, id: Id) -> Value {
-    if resource.ids.is_some() {
-        resource.address(id).into()
-    } else {
-        id.into()
-    }
 }

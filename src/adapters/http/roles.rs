@@ -252,7 +252,7 @@ pub(super) async fn create(
         .await?
         .ok_or(Error::Forbidden)?;
     roles.forget();
-    if let Some(id) = Id::from_json(&made["id"]) {
+    if let Some(id) = roles.repo.read_id("id", &made) {
         note(&state, &admin, id, "create", Some(changes(None, &row))).await;
     }
     Ok((StatusCode::CREATED, Json(made)))
@@ -266,7 +266,11 @@ pub(super) async fn replace(
     Json(input): Json<Input>,
 ) -> Result<Json<Value>, Error> {
     let roles = guard(&admin, &state).await?;
-    let id: Id = id.parse().map_err(|_| Error::NotFound)?;
+    let id = roles
+        .repo
+        .id_kind("id")
+        .and_then(|kind| kind.parse(&id))
+        .ok_or(Error::NotFound)?;
     if input.name.trim().is_empty() {
         return Err(problem(&admin, "name", "roles.name_blank"));
     }
@@ -298,7 +302,11 @@ pub(super) async fn remove(
 ) -> Result<StatusCode, Error> {
     use sea_orm::TransactionTrait;
     let roles = guard(&admin, &state).await?;
-    let id: Id = id.parse().map_err(|_| Error::NotFound)?;
+    let id = roles
+        .repo
+        .id_kind("id")
+        .and_then(|kind| kind.parse(&id))
+        .ok_or(Error::NotFound)?;
     let before = roles
         .repo
         .find(&state.ctx.db, id, &Rows::All)

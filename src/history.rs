@@ -80,7 +80,7 @@ pub(crate) async fn record(
         let folded = latest.first().and_then(|entry| {
             let ours = entry["action"] == event.action && entry["user_pid"] == event.user_pid;
             let before = changes_of(entry).filter(|_| ours)?;
-            let id = Id::from_json(&entry["id"])?;
+            let id = repo.read_id("id", entry)?;
             (before.get(SESSION)? == session).then_some(())?;
             Some((id, fold(before, changes)?))
         });
@@ -165,13 +165,13 @@ async fn stored(
     repo: &dyn Repo,
     db: &DatabaseConnection,
     table: String,
-    id: Id,
+    record: Id,
     limit: u64,
 ) -> Result<Vec<Value>, DbErr> {
     let id: sea_orm::Value = if repo.is_text("subject_id") {
-        id.to_string().into()
+        record.to_string().into()
     } else {
-        id.into()
+        record.into()
     };
     let query = Query {
         page: 1,
@@ -189,7 +189,17 @@ async fn stored(
         // The caller has checked the user may see the record.
         rows: Rows::All,
     };
-    repo.rows(db, &query, 0, limit).await
+    let mut entries = repo.rows(db, &query, 0, limit).await?;
+    entries.retain(|entry| about(entry, record));
+    Ok(entries)
+}
+
+/// Whether an entry is about this very record. A column whose collation
+/// ignores case also finds `a` when asked for `A`.
+fn about(entry: &Value, record: Id) -> bool {
+    record
+        .as_str()
+        .is_none_or(|text| entry["subject_id"] == text)
 }
 
 /// A batch of the viewer's recent events on resources they can read.
@@ -278,7 +288,7 @@ pub(crate) async fn find(
     record: Id,
     event: i64,
 ) -> Result<Option<Value>, DbErr> {
-    let record: sea_orm::Value = if repo.is_text("subject_id") {
+    let subject: sea_orm::Value = if repo.is_text("subject_id") {
         record.to_string().into()
     } else {
         record.into()
@@ -294,13 +304,13 @@ pub(crate) async fn find(
         filters: vec![
             ("id".into(), Filter::Equals(event.into())),
             ("subject_table".into(), Filter::Equals(table.into())),
-            ("subject_id".into(), Filter::Equals(record)),
+            ("subject_id".into(), Filter::Equals(subject)),
         ],
         scope: None,
         rows: Rows::All,
     };
     let found = read(repo.rows(db, &query, 0, 1).await?);
-    Ok(found.into_iter().next())
+    Ok(found.into_iter().find(|entry| about(entry, record)))
 }
 
 /// A change your app made outside the panel, to put in the history beside

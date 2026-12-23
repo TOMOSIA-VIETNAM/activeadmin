@@ -95,6 +95,7 @@ use crate::resource::{
 };
 use computed::Computer;
 use constraints::Constraints;
+pub(crate) use constraints::Unique;
 use format::{Formats, Parser};
 use password::Hasher;
 use rules::Rules;

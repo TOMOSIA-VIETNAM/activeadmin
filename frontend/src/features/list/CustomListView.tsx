@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { List } from '../../api/api';
 import { href } from '../../app/route';
 import { locale, t } from '../../lib/i18n';
+import { segment } from '../../lib/ids.ts';
 
 export default function CustomListView({ kind, resource, data, children }: {
   kind: string;
@@ -21,7 +22,7 @@ export default function CustomListView({ kind, resource, data, children }: {
     try {
       clean = component.render(el, structuredClone(rows), {
         page, total, total_pages, more, resource, locale: language,
-        href: (id) => href(`${resource}/${encodeURIComponent(id)}`),
+        href: (id) => href(`${resource}/${segment(id)}`),
       });
       setFailed(false);
     } catch (error) {

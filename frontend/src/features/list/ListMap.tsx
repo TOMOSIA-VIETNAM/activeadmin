@@ -5,6 +5,7 @@ import { type Resource, type Row, shortId } from '../../api/api';
 import { go, href } from '../../app/route';
 import { t } from '../../lib/i18n';
 import { osmCopyright, osmTiles } from '../../lib/mapTiles';
+import { segment } from '../../lib/ids.ts';
 
 export default function ListMap({ resource, rows }: { resource: Resource; rows: Row[] }) {
   const element = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ export default function ListMap({ resource, rows }: { resource: Resource; rows: 
     for (const { id, target, point, label } of points) {
       const name = label || `#${shortId(id)}`;
       const pin = marker(point, { icon, title: name }).addTo(layer);
-      const open = () => go(href(`${target ?? resource.name}/${encodeURIComponent(id)}`));
+      const open = () => go(href(`${target ?? resource.name}/${segment(id)}`));
       const control = pin.getElement();
       control?.setAttribute('aria-label', t('list.map_open', { name }));
       control?.addEventListener('keydown', (event) => {

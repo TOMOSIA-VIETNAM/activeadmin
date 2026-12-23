@@ -36,9 +36,9 @@ struct Child<'a> {
 }
 
 enum Change<'a> {
-    Create(New<'a>),
-    Update(Planned<'a>),
-    Delete(Deletion<'a>),
+    Create(Box<New<'a>>),
+    Update(Box<Planned<'a>>),
+    Delete(Box<Deletion<'a>>),
 }
 
 struct Deletion<'a> {
@@ -60,7 +60,7 @@ impl<'a> Actor<'a> {
         let mut children = self.plan_children(&parent.resource, None, nested).await?;
         let transaction = self.ctx.db.begin().await?;
         let row = self.create_in(&mut parent, &transaction).await?;
-        let id = Id::from_json(&row["id"]).ok_or(Failure::NotFound)?;
+        let id = parent.whole.row_id(&row).ok_or(Failure::NotFound)?;
         let written = self.write_children(id, &mut children, &transaction).await?;
         transaction.commit().await?;
         self.finish_children(children, written).await?;
@@ -152,8 +152,12 @@ impl<'a> Actor<'a> {
             if removed > limit || group.rows.len() - removed > limit {
                 return Err(self.nested_error(&group_path, "nested.limit"));
             }
-            for (index, input) in group.rows.into_iter().enumerate() {
+            for (index, mut input) in group.rows.into_iter().enumerate() {
                 let path = format!("{group_path}.{index}");
+                if let Some(id) = input.id {
+                    let id = allowed.cast(id);
+                    input.id = Some(id.ok_or_else(|| self.nested_error(&path, "nested.invalid"))?);
+                }
                 if (input.delete && !may_destroy) || (input.id.is_none() && !may_create) {
                     return Err(Failure::NotAllowed);
                 }
@@ -206,11 +210,12 @@ impl<'a> Actor<'a> {
             };
             let plan = self.plan_create(name, &input.values, pending).await?;
             if let Some(parent) = parent {
-                if plan.input.get(key).and_then(Id::from_json) != Some(parent) {
+                let chosen = plan.input.get(key);
+                if chosen.and_then(|value| plan.resource.repo.id_as(key, value)) != Some(parent) {
                     return Err(Failure::RecordNotAllowed);
                 }
             }
-            return Ok(Change::Create(plan));
+            return Ok(Change::Create(Box::new(plan)));
         };
         let parent = parent.ok_or(Failure::NotFound)?;
         let child = self.resource(name, Action::Read).await?;
@@ -219,7 +224,7 @@ impl<'a> Actor<'a> {
             return self
                 .plan_child_delete(name, key, parent, &address)
                 .await
-                .map(Change::Delete);
+                .map(|plan| Change::Delete(Box::new(plan)));
         }
         let child = self.resource(name, Action::Read).await?;
         let reach = self
@@ -235,16 +240,16 @@ impl<'a> Actor<'a> {
         let mut plan = self
             .plan_update(name, &address, &input.values, Write::Patch, None)
             .await?;
-        if Id::from_json(&plan.before[key]) != Some(parent)
+        if plan.resource.repo.read_id(key, &plan.before) != Some(parent)
             || plan
                 .input
                 .get(key)
-                .is_some_and(|value| Id::from_json(value) != Some(parent))
+                .is_some_and(|value| plan.resource.repo.id_as(key, value) != Some(parent))
         {
             return Err(Failure::RecordNotAllowed);
         }
         plan.expected.push((key.to_string(), parent.into()));
-        Ok(Change::Update(plan))
+        Ok(Change::Update(Box::new(plan)))
     }
 
     async fn plan_child_delete(
@@ -255,7 +260,7 @@ impl<'a> Actor<'a> {
         id: &str,
     ) -> Result<Deletion<'a>, Failure> {
         let (resource, id, reach, before) = self.doomed(name, id, Action::Delete).await?;
-        if Id::from_json(&before[key]) != Some(parent) || resource.trashed(&before) {
+        if resource.repo.read_id(key, &before) != Some(parent) || resource.trashed(&before) {
             return Err(Failure::NotFound);
         }
         self.check_not_held(resource, id).await?;
@@ -345,10 +350,10 @@ impl<'a> Actor<'a> {
         for (child, row) in children.into_iter().zip(rows) {
             match child.plan {
                 Change::Create(plan) => {
-                    self.finish_create(plan, row).await?;
+                    self.finish_create(*plan, row).await?;
                 }
                 Change::Update(plan) => {
-                    self.finish_update(plan, row).await?;
+                    self.finish_update(*plan, row).await?;
                 }
                 Change::Delete(plan) => {
                     if plan.resource.trash.is_some() {

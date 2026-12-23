@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { segment } from '../../lib/ids.ts';
 import KeyHint from '../../components/KeyHint';
 import { endpoint, type Id, type List, request, type Resource } from '../../api/api';
 import { around, movedUp, remember, type Step, type Trail } from '../list/browse';
@@ -42,7 +43,7 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
       cursors: list.cursors,
       ids,
     });
-    go(`${href(resource.name)}/${target}`);
+    go(`${href(resource.name)}/${segment(target)}`);
   };
 
   /** Open `id`, now that it's on `page`. */
@@ -61,7 +62,7 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
         ids: list.rows.map((r) => r.id),
       });
     }
-    go(`${href(resource.name)}/${target}`);
+    go(`${href(resource.name)}/${segment(target)}`);
   };
 
   const move = async (step: Step, forward: boolean) => {

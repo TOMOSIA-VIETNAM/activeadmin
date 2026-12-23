@@ -73,7 +73,7 @@ export default function RowActions({ resource, parent, row, base, view, trail, b
       )}
       {resource.duplicate && (
         <Tip text={t('actions.duplicate')} className={wideAction}>
-          <a href={withTrail(`${base}/new?copy=${row.id}`, trail)} className="btn-icon" aria-label={`${t('actions.duplicate')} #${shortId(row.id)}`}>
+          <a href={withTrail(`${base}/new?copy=${encodeURIComponent(row.id)}`, trail)} className="btn-icon" aria-label={`${t('actions.duplicate')} #${shortId(row.id)}`}>
             <Icon name="copy" />
           </a>
         </Tip>

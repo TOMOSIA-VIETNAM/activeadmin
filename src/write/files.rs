@@ -7,7 +7,7 @@ use super::{Actor, Failure};
 use crate::{
     direct_uploads::{is_direct_path, Scope},
     resource::repeater::{every_field, split_address},
-    Field, FileAction, Id, Resource,
+    Field, FileAction, Resource,
 };
 
 impl Actor<'_> {
@@ -55,7 +55,7 @@ impl Actor<'_> {
                                 pid: self.pid.to_owned(),
                                 resource: resource.name.clone(),
                                 field: address.clone(),
-                                record: before.and_then(|row| Id::from_json(&row["id"])),
+                                record: before.and_then(|row| resource.row_id(row)),
                             },
                         ))
             }) {

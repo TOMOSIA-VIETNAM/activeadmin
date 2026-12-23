@@ -42,6 +42,7 @@ import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import { blankRequired, errorsAfter, type Step } from './steps';
 import { useWizard } from './useWizard';
 import Slots from '../slots/Slots';
+import { segment, splitIds } from '../../lib/ids.ts';
 
 const FormSteps = lazy(() => import('./FormSteps'));
 
@@ -144,7 +145,7 @@ function fromAddress(field: Field, text: string): unknown {
       return addTags([], text, field.only_suggestions ? field.suggestions : undefined);
     case 'many_to_many':
       // Ids as the server sends them, so the boxes tick.
-      return text.split(',').filter(Boolean);
+      return splitIds(text);
     default:
       return text;
   }
@@ -338,7 +339,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   const savedPage = (record: Row) => {
     const destination = id ? resource.after_update : resource.after_create;
-    const show = context?.path ?? `${base}/${record.id}`;
+    const show = context?.path ?? `${base}/${segment(record.id)}`;
     // There's no list, and one record to come back to.
     if (resource.singleton) return base;
     if (destination === 'index') return listPage(resource.name);

@@ -3,6 +3,7 @@ import { href } from '../../app/route';
 import { moment } from '../../fields';
 import { t } from '../../lib/i18n';
 import { recentRuns } from './recentRuns';
+import { segment } from '../../lib/ids.ts';
 
 const knownActions = new Set(['create', 'update', 'delete', 'restore', 'force_delete', 'action']);
 
@@ -12,7 +13,7 @@ export default function RecentActions({ items, empty }: { items: RecentAction[];
       {recentRuns(items).map(({ item: { key, record, title, resource, resource_label, action, label, at }, times }) => (
         <li key={key} className="flex flex-wrap justify-between gap-x-3 py-2">
           <div className="min-w-0">
-            <a href={href(`${resource}/${record}`)} className="font-medium text-brand-700 underline-offset-2 hover:underline">
+            <a href={href(`${resource}/${segment(record)}`)} className="font-medium text-brand-700 underline-offset-2 hover:underline">
               {title ?? `#${shortId(record)}`}
             </a>
             <p className="text-slate-500">

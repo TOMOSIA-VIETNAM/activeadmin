@@ -1,6 +1,7 @@
 // Which page of the panel an address asks for.
 import type { Meta, Resource } from '../api/api';
 import { clusterPath } from '../lib/panelPath.ts';
+import { fromSegment } from '../lib/ids.ts';
 
 export type RecordParent = { name: string; id: string; key: string };
 
@@ -84,10 +85,10 @@ export function place(parts: string[], meta: Known): Place {
     const nested = child?.nested_in;
     if (extra.length || (suffix !== undefined && suffix !== 'edit') || !second || !third ||
         nested?.resource !== name || !resource.has_many?.some((r) => r.resource === third && r.key === nested.key)) return NOT_FOUND;
-    return { page: suffix === 'edit' ? 'edit' : 'show', name: third, id, parent: { name, id: second, key: nested.key } };
+    return { page: suffix === 'edit' ? 'edit' : 'show', name: third, id: fromSegment(id), parent: { name, id: fromSegment(second), key: nested.key } };
   }
   if (second === undefined) return home(name);
-  if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: second };
+  if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: fromSegment(second) };
   if (second === 'action') return { page: 'action', name, key: third };
-  return third === 'edit' && second !== 'new' ? { page: 'edit', name, id: second } : NOT_FOUND;
+  return third === 'edit' && second !== 'new' ? { page: 'edit', name, id: fromSegment(second) } : NOT_FOUND;
 }

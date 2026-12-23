@@ -325,6 +325,8 @@ pub(super) async fn meta(
             let columns: Vec<_> = std::iter::once(json!({ "key": "id", "label": "ID" }))
                 .chain(
                     r.exported()
+                        // A declared `id` field is already there.
+                        .filter(|f| f.key != "id")
                         .map(|f| json!({ "key": f.key, "label": messages.field_label(r, f) })),
                 )
                 .collect();

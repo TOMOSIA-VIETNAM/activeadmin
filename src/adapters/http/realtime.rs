@@ -120,7 +120,7 @@ async fn visible(
                     .await?;
                 for row in found {
                     let may = resource.allows_record(&state.ctx, &admin.pid, Action::Read, &row);
-                    if let (true, Some(id)) = (may.await, Id::from_json(&row["id"])) {
+                    if let (true, Some(id)) = (may.await, resource.row_id(&row)) {
                         seen.insert(id);
                     }
                 }
@@ -213,7 +213,8 @@ impl Feed {
                 continue;
             }
             let rows = admin.rows(state, resource).await;
-            let ids: Vec<Id> = ids.into_iter().filter(|id| resource.takes(*id)).collect();
+            // A relay hands them over without their kind.
+            let ids: Vec<Id> = ids.into_iter().filter_map(|id| resource.cast(id)).collect();
             let seen = match visible(admin, state, resource, &rows, &ids).await {
                 Ok(seen) => seen,
                 // Rather than let the change go unsaid.
@@ -236,7 +237,7 @@ impl Feed {
             }
             if !told.is_empty() {
                 told.sort_unstable();
-                let told: Vec<Value> = told.into_iter().map(|id| resource.shown_id(id)).collect();
+                let told: Vec<Value> = told.into_iter().map(|id| resource.shown(id)).collect();
                 changes.push(json!({ "resource": watched.name, "ids": told }));
             }
         }

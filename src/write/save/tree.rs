@@ -33,8 +33,9 @@ impl Planned<'_> {
     /// The record this edit puts the tree node under, if it's another one.
     pub(super) fn reparents(&self) -> Option<Id> {
         let tree = self.whole.tree.as_ref()?;
-        let parent = Id::from_json(self.input.get(&tree.parent)?)?;
-        (Id::from_json(&self.before[&tree.parent]) != Some(parent)).then_some(parent)
+        let repo = &self.whole.repo;
+        let parent = repo.id_as(&tree.parent, self.input.get(&tree.parent)?)?;
+        (repo.read_id(&tree.parent, &self.before) != Some(parent)).then_some(parent)
     }
 }
 
@@ -51,7 +52,8 @@ impl<'a> Actor<'a> {
             return;
         };
         if input.get(&tree.parent).is_some_and(|sent| {
-            !sent.is_null() && Id::from_json(sent) == Id::from_json(&before[&tree.parent])
+            !sent.is_null()
+                && whole.repo.id_as(&tree.parent, sent) == whole.repo.read_id(&tree.parent, before)
         }) {
             expected.push((tree.parent.clone(), before[&tree.parent].clone()));
         }
@@ -129,7 +131,7 @@ impl<'a> Actor<'a> {
         &self,
         name: &str,
         id: &str,
-        movement: MoveNode,
+        mut movement: MoveNode,
     ) -> Result<(), Failure> {
         let resource = self.resource(name, Action::Read).await?;
         let Some(tree) = resource.tree.clone() else {
@@ -142,6 +144,16 @@ impl<'a> Actor<'a> {
             return Err(Failure::NotAllowed);
         }
         let id = resource.id(id).ok_or(Failure::NotFound)?;
+        for other in [
+            &mut movement.parent,
+            &mut movement.from,
+            &mut movement.before,
+            &mut movement.after,
+        ] {
+            if let Some(sent) = *other {
+                *other = Some(resource.cast(sent).ok_or(Failure::NotFound)?);
+            }
+        }
         let visible = self.tree_rows(&resource, &movement.scope).await?;
         let db = &self.ctx.db;
         let row = resource
@@ -149,7 +161,7 @@ impl<'a> Actor<'a> {
             .find(db, id, &visible)
             .await?
             .ok_or(Failure::NotFound)?;
-        let current = Id::from_json(&row[&tree.parent]);
+        let current = resource.repo.read_id(&tree.parent, &row);
         let shown = match current {
             Some(parent) => resource
                 .repo
@@ -204,7 +216,7 @@ impl<'a> Actor<'a> {
             });
             let count = resource.repo.count(db, &query).await?;
             let mut rows = resource.repo.rows(db, &query, 0, count).await?;
-            let is = |row: &Value, id: Id| Id::from_json(&row["id"]) == Some(id);
+            let is = |row: &Value, id: Id| resource.row_id(row) == Some(id);
             rows.retain(|other| !is(other, id));
             let place = |anchor: Id| rows.iter().position(|other| is(other, anchor));
             let at = match (movement.before, movement.after) {
@@ -223,7 +235,7 @@ impl<'a> Actor<'a> {
                 input.insert(order.to_owned(), number(position));
             }
             for (index, position) in others {
-                let other = Id::from_json(&rows[index]["id"]).ok_or(Failure::Stale)?;
+                let other = resource.row_id(&rows[index]).ok_or(Failure::Stale)?;
                 let old = rows[index][order].clone();
                 siblings.push((other, order.to_owned(), old, number(position)));
             }
@@ -243,7 +255,7 @@ impl<'a> Actor<'a> {
         if input.iter().any(|(key, value)| !written(&plan, key, value)) {
             return Err(Failure::RecordNotAllowed);
         }
-        if Id::from_json(&plan.before[&tree.parent]) != current {
+        if plan.resource.repo.read_id(&tree.parent, &plan.before) != current {
             return Err(Failure::Stale);
         }
         for column in input.keys() {
@@ -255,7 +267,7 @@ impl<'a> Actor<'a> {
         for (other, column, old, new) in siblings {
             let input = Map::from_iter([(column.clone(), new.clone())]);
             let mut plan = self
-                .plan_update(name, &other.to_string(), &input, Write::Patch, None)
+                .plan_update(name, &resource.address(other), &input, Write::Patch, None)
                 .await?;
             if plan.before[&column] != old {
                 return Err(Failure::Stale);
@@ -336,7 +348,7 @@ fn busy(error: DbErr) -> Failure {
 fn written(plan: &Planned<'_>, key: &str, value: &Value) -> bool {
     plan.input
         .get(key)
-        .is_some_and(|held| held == value || Id::from_json(held) == Id::from_json(value))
+        .is_some_and(|held| held == value || Id::guess(held) == Id::guess(value))
 }
 
 fn whole(value: &Value) -> Option<i128> {

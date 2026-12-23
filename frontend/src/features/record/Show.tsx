@@ -43,6 +43,7 @@ import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import Slots from '../slots/Slots';
 import UpdatesBar from '../realtime/UpdatesBar';
 import { useRealtime } from '../realtime/useRealtime';
+import { segment } from '../../lib/ids.ts';
 
 type Props = {
   resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void;
@@ -214,7 +215,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
                 </button>
               ),
               back: pane
-                ? <a href={`${base}/${id}`} className="btn">{t('split_view.open_record')}</a>
+                ? <a href={`${base}/${segment(id)}`} className="btn">{t('split_view.open_record')}</a>
                 : <a href={back} className="btn"><Icon name="back" />{t(nested ? 'actions.back_parent' : 'actions.back')}</a>,
               neighbors: !pane && trail && !related.parent && <Neighbors resource={resource} id={id} trail={trail} onError={onError} />,
               divider: <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />,
@@ -251,7 +252,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
                 />
               ),
               duplicate: row && !row._trashed && resource.duplicate && (
-                <a href={withTrail(`${base}/new?copy=${id}`, related.trail)} className="btn">
+                <a href={withTrail(`${base}/new?copy=${encodeURIComponent(id)}`, related.trail)} className="btn">
                   <Icon name="copy" />{t('actions.duplicate')}
                 </a>
               ),
@@ -260,7 +261,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
                   <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
                 </button>
               ) : (
-                <a data-hotkey="edit" href={nested ? `${nested.path}/edit` : withTrail(`${base}/${id}/edit`, related.trail)} className="btn-primary">
+                <a data-hotkey="edit" href={nested ? `${nested.path}/edit` : withTrail(`${base}/${segment(id)}/edit`, related.trail)} className="btn-primary">
                   <Icon name="edit" />{t('actions.edit')} <KeyHint action="edit" />
                 </a>
               )),
@@ -317,7 +318,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
               <List
                 resource={child}
                 resources={resources}
-                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, parentLabel: heading, trail: [...related.trail, `${resource.name}/${id}/${key}`], attachable: attachable && !row._trashed, can }}
+                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, parentLabel: heading, trail: [...related.trail, `${resource.name}/${segment(id)}/${key}`], attachable: attachable && !row._trashed, can }}
                 headingInPanel={lazy}
                 onError={onError}
               />

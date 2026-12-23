@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type Choice, request, shortId } from '../../api/api';
+import { joinIds } from '../../lib/ids.ts';
 
 /** The most the server offers at once (`CHOICES` in `resource/relations/mod.rs`). */
 export const AT_ONCE = 50;
@@ -61,7 +62,7 @@ export function useMatches(url: string, text: string, onError: (e: unknown) => v
 export function useNamed(url: string, ids: string[], known: Choice[], onError: (e: unknown) => void) {
   const [named, setNamed] = useState<Choice[]>([]);
   const has = (id: string) => [...named, ...known].some((c) => String(c.id) === id);
-  const missing = ids.filter((id) => !has(id)).join(',');
+  const missing = joinIds(ids.filter((id) => !has(id)));
 
   useEffect(() => {
     if (!missing) return;

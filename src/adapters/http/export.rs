@@ -1,5 +1,6 @@
 //! Downloading a list as a file.
 
+use crate::id::listed;
 use std::collections::HashMap;
 
 use axum::{
@@ -70,7 +71,13 @@ pub(super) async fn download(
         .and_then(|scope| resource.columns_of_scope(scope))
         .unwrap_or_else(|| {
             std::iter::once("id")
-                .chain(resource.exported().map(|f| f.key.as_str()))
+                // A declared `id` field is already there.
+                .chain(
+                    resource
+                        .exported()
+                        .map(|f| f.key.as_str())
+                        .filter(|key| *key != "id"),
+                )
                 .collect()
         });
     if available.is_empty() {
@@ -94,7 +101,7 @@ pub(super) async fn download(
     let ids = match params.get("ids").filter(|ids| !ids.is_empty()) {
         None => None,
         Some(picked) => {
-            let ids: Option<Vec<_>> = picked.split(',').map(|id| resource.id(id)).collect();
+            let ids: Option<Vec<_>> = listed(picked).map(|id| resource.id(&id)).collect();
             Some(
                 ids.filter(|ids| !ids.is_empty() && ids.len() <= MOST_PICKED)
                     .ok_or(Error::BadSelection)?,

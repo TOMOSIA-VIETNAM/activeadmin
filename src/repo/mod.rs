@@ -11,7 +11,7 @@ use sea_orm::{
 };
 use serde_json::{Map, Value};
 
-use crate::{resource::HiddenValue, Action, Id, Rows, Summary};
+use crate::{id::IdKind, resource::HiddenValue, Action, Id, Rows, Summary};
 
 #[derive(Clone)]
 pub(crate) struct Query {
@@ -117,6 +117,18 @@ pub(crate) trait Repo: Send + Sync {
     }
     fn is_uuid(&self, column: &str) -> bool {
         matches!(self.column_type(column), Some(ColumnType::Uuid))
+    }
+    /// What kind of id `column` holds, if it can hold one.
+    fn id_kind(&self, column: &str) -> Option<IdKind> {
+        IdKind::of(&self.column_type(column)?)
+    }
+    /// `value` as the id `column` would hold.
+    fn id_as(&self, column: &str, value: &Value) -> Option<Id> {
+        self.id_kind(column)?.read(value)
+    }
+    /// The id in `column` of a row of this table.
+    fn read_id(&self, column: &str, row: &Value) -> Option<Id> {
+        self.id_kind(column)?.read(&row[column])
     }
     fn hidden_value(&self, column: &str) -> Option<HiddenValue> {
         if self.integer_range(column).is_some() {

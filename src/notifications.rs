@@ -179,7 +179,7 @@ impl Notifications {
             values.insert("id".into(), uuid::Uuid::new_v4().to_string().into());
         }
         let row = self.repo.create(&ctx.db, values, &Rows::All).await?;
-        row.and_then(|row| Id::from_json(&row["id"]))
+        row.and_then(|row| self.repo.read_id("id", &row))
             .ok_or_else(|| DbErr::Custom("could not store notification".into()))
     }
 

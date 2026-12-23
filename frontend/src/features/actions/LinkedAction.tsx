@@ -4,6 +4,7 @@ import PageTitle from '../../components/PageTitle';
 import { t } from '../../lib/i18n';
 import { NotFoundPage } from '../../pages/ErrorPage';
 import useActionFlow from './useActionFlow';
+import { splitIds } from '../../lib/ids.ts';
 
 export default function LinkedAction({ resource, actionKey, query, onError }: {
   resource: Resource;
@@ -12,7 +13,7 @@ export default function LinkedAction({ resource, actionKey, query, onError }: {
   onError: (error: unknown) => void;
 }) {
   const action = resource.actions.find(candidate => candidate.key === actionKey && !candidate.association);
-  const ids = new URLSearchParams(query).get('ids')?.split(',').filter(Boolean) ?? [];
+  const ids = splitIds(new URLSearchParams(query).get('ids') ?? '');
   const valid = action && (action.standalone ? ids.length === 0 : ids.length > 0);
   const back = href(resource.name);
   const { form, running, choose } = useActionFlow(onError, notice => go(back, notice), undefined,

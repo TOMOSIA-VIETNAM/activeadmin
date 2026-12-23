@@ -21,6 +21,7 @@ import RecordPicture from '../record/RecordPicture';
 import { type Reorder, useRowReorder } from './RowReorder';
 import RowMenu, { useMouse } from './RowMenu';
 import { relatedRecordPath } from '../record/relatedTrail';
+import { segment } from '../../lib/ids.ts';
 
 type Props = {
   resource: Resource;
@@ -118,7 +119,7 @@ export default function Rows({
   const expansionId = useId();
   const [expanded, setExpanded] = useState<Set<Id>>(() => new Set());
   const expandable = resource.expand_row || resource.has_many.some(relation => relation.expandable_on_index);
-  const panelId = (row: Row) => `${expansionId}-${row.id}`;
+  const panelId = (row: Row) => `${expansionId}-${encodeURIComponent(row.id)}`;
   const expandedPanel = (row: Row) => expandable && !row._trashed && expanded.has(row.id) && (
     <ExpandedRow id={panelId(row)} {...{ row, resource, resources, trail, onError }} />
   );
@@ -161,7 +162,7 @@ export default function Rows({
   const mouse = useMouse();
   const base = href(resource.name);
   const rowUrl = (row: Row) => row._record_resource
-    ? href(`${row._record_resource}/${row.id}`)
+    ? href(`${row._record_resource}/${segment(row.id)}`)
     : relatedRecordPath(resource, row.id, trail);
   const picture = (row: Row, kind: 'avatar' | 'cover', className: string) => {
     const image = row._images?.[kind];

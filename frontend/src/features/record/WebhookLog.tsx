@@ -6,6 +6,7 @@ import Skeleton from '../../components/Skeleton';
 import { moment } from '../../fields';
 import { t } from '../../lib/i18n';
 import { apiPath } from '../../lib/panelPath';
+import { segment } from '../../lib/ids.ts';
 
 type Attempt = {
   id: number;
@@ -35,7 +36,7 @@ function Line({ entry, resource }: { entry: Attempt; resource: Resource | undefi
           </span>{' · '}
           {entry.event}{' · '}
           {entry.exists ? (
-            <a className="text-brand-700 hover:underline" href={href(`${entry.resource}/${entry.record}`)}>{record}</a>
+            <a className="text-brand-700 hover:underline" href={href(`${entry.resource}/${segment(entry.record)}`)}>{record}</a>
           ) : (
             <span className="text-slate-500">{record} ({t('audit.gone')})</span>
           )}

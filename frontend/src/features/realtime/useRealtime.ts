@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Id } from '../../api/api';
+import { joinIds, splitIds } from '../../lib/ids.ts';
 import { realtimeOffered } from '../../lib/realtime';
 import type { Heard } from './connection';
 
@@ -17,14 +18,14 @@ export function useRealtime(
 ) {
   const latest = useRef(heard);
   latest.current = heard;
-  const key = ids?.join();
+  const key = ids && joinIds(ids);
   useEffect(() => {
     if (!realtimeOffered() || key === undefined) return;
     let gone = false;
     let stop: (() => void) | undefined;
     void import('./connection').then(({ watch }) => {
       if (gone) return;
-      const watched = { resource, ids: key ? key.split(',') : [], asOf: asOf.current };
+      const watched = { resource, ids: splitIds(key), asOf: asOf.current };
       stop = watch({ ...watched, heard: (told) => latest.current(told) });
     });
     return () => {

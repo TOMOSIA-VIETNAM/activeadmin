@@ -11,6 +11,7 @@ import RecordSelect from '../../fields/widgets/RecordSelect';
 import { nameOf } from '../../fields/values/choices';
 import { t } from '../../lib/i18n';
 import Pager from '../list/Pager';
+import { segment } from '../../lib/ids.ts';
 
 type LinkedRow = Choice & { pivot: Record<string, unknown> };
 type Page = Omit<List, 'rows' | 'total_pages'> & { rows: LinkedRow[]; fields: Field[]; editable: boolean; total_pages: number };
@@ -62,7 +63,7 @@ export default function AssociationTable({ field, resource, target, id, onError 
     label: t('related_panel.detach'),
     text: t('association_table.confirm_detach', { record: nameOf(row) }),
     onYes: () => {
-      request(`${url}/members/${encodeURIComponent(row.id)}`, 'DELETE')
+      request(`${url}/members/${segment(row.id)}`, 'DELETE')
         .then(() => done(t('related_panel.detached')), onError);
     },
   });
@@ -107,7 +108,7 @@ export default function AssociationTable({ field, resource, target, id, onError 
                   {data.rows.map((row) => (
                     <tr key={row.id}>
                       <th scope="row" className="px-3 py-2 font-medium">
-                        <a className="text-brand-700 hover:underline" href={href(`${target.name}/${encodeURIComponent(row.id)}`)}>{nameOf(row)}</a>
+                        <a className="text-brand-700 hover:underline" href={href(`${target.name}/${segment(row.id)}`)}>{nameOf(row)}</a>
                       </th>
                       {data.fields.map((attribute) => <td key={attribute.key} className="px-3 py-2">
                         <Value field={attribute} row={{ id: row.id, ...row.pivot }} recordUrl={url} />
@@ -159,7 +160,7 @@ function MemberForm({ url, row, fields, onClose, onDone, onError }: {
     if (saving || (!row && !record)) return;
     setSaving(true);
     setError(undefined);
-    const target = row ? `${url}/members/${encodeURIComponent(row.id)}` : `${url}/members`;
+    const target = row ? `${url}/members/${segment(row.id)}` : `${url}/members`;
     request(target, row ? 'PATCH' : 'POST', row ? values : { id: record, values })
       .then(onDone, failed).finally(() => setSaving(false));
   };

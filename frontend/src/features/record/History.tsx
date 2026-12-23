@@ -15,6 +15,7 @@ import { moment } from '../../fields';
 import { t, locale } from '../../lib/i18n';
 import useConfirm from '../../components/useConfirm';
 import { CommentForm, CommentLine, useRecordComments } from './Comments';
+import { joinIds } from '../../lib/ids.ts';
 
 export type Entry = {
   id: Id;
@@ -77,7 +78,7 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
       const ids = [...new Set(rest.length ? changed.flatMap((side) => valuesUnder(list, side, rest)) : changed.flat(1))]
         .filter((id) => typeof id === 'number' || typeof id === 'string');
       for (let at = 0; at < ids.length; at += AT_ONCE) {
-        const wanted = new URLSearchParams({ ids: ids.slice(at, at + AT_ONCE).join(',') });
+        const wanted = new URLSearchParams({ ids: joinIds(ids.slice(at, at + AT_ONCE)) });
         request<Choice[]>(`${endpoint(resource)}/options/${address}?${wanted}`)
           .then((found) =>
             setNames((known) => new Map([...known, ...found.map((c) => [`${address}:${c.id}`, nameOf(c)] as const)])),

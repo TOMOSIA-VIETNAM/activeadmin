@@ -1265,6 +1265,9 @@ impl Station {
                     .collect();
             }
         }
+        for resource in &mut self.resources {
+            resource.settle_typed_id();
+        }
         for locale in &self.locales {
             let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
             self.translations.insert(locale.clone(), Arc::new(messages));

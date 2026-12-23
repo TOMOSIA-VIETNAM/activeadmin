@@ -1,6 +1,10 @@
 //! The SeaORM implementation of [`Repo`] and [`Links`].
 
-use std::{collections::HashMap, marker::PhantomData, str::FromStr};
+use std::{
+    collections::{HashMap, HashSet},
+    marker::PhantomData,
+    str::FromStr,
+};
 
 use async_trait::async_trait;
 use sea_orm::{
@@ -13,7 +17,7 @@ use sea_orm::{
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Id, Rows, Summary};
+use crate::{id::IdKind, Id, Rows, Summary};
 
 use super::{
     keyset::{self, Key},
@@ -59,18 +63,31 @@ async fn one<E, C>(db: &C, id: Id, rows: &Rows) -> Result<Option<E::Model>, DbEr
 where
     E: EntityTrait,
     E::Column: FromStr,
-    E::Model: Send + Sync,
+    E::Model: Serialize + Send + Sync,
     C: ConnectionTrait,
 {
     let select = E::find().filter(column::<E>("id")?.eq(id));
-    within(select, rows).one(db).await
+    match within(select, rows).one(db).await? {
+        // Only a string id can find a row it doesn't name.
+        Some(model) if id.as_str().is_some() => {
+            Ok(is_named(&to_json(&model)?, id).then_some(model))
+        }
+        found => Ok(found),
+    }
 }
 
-fn is_uuid_column<E: EntityTrait>(name: &str) -> bool
+/// Whether `row` is the very one asked for. A database whose collation ignores
+/// case, or trailing spaces, also finds `a` when asked for `A`.
+fn is_named(row: &Value, id: Id) -> bool {
+    id.as_str()
+        .is_none_or(|text| row["id"].as_str() == Some(text))
+}
+
+fn id_kind<E: EntityTrait>(name: &str) -> Option<IdKind>
 where
     E::Column: FromStr,
 {
-    E::Column::from_str(name).is_ok_and(|c| matches!(c.def().get_column_type(), ColumnType::Uuid))
+    IdKind::of(E::Column::from_str(name).ok()?.def().get_column_type())
 }
 
 /// The type a database casts to for a whole number.
@@ -114,13 +131,14 @@ where
     Ok(figure.cast_as(Alias::new(kind)))
 }
 
-/// The column that tells which rows are newest. Random UUIDs don't.
+/// The column that tells which rows are newest. Random UUIDs and string ids
+/// don't.
 fn age<E: EntityTrait>() -> Result<E::Column, DbErr>
 where
     E::Column: FromStr,
 {
     match E::Column::from_str("created_at") {
-        Ok(created) if is_uuid_column::<E>("id") => Ok(created),
+        Ok(created) if id_kind::<E>("id") != Some(IdKind::Int) => Ok(created),
         _ => column::<E>("id"),
     }
 }
@@ -449,12 +467,12 @@ where
         let float = sum.is_some_and(|column| self.is_float(column));
         let total = total::<E>(backend, sum, float)?;
         let pointing = column::<E>(key)?;
-        let uuid = is_uuid_column::<E>(key);
-        // Read as the widest type, whatever width the column has.
-        let id = if uuid {
-            Expr::col(pointing.as_column_ref())
-        } else {
+        let kind = id_kind::<E>(key).unwrap_or(IdKind::Int);
+        // A number is read as the widest type, whatever width the column has.
+        let id = if kind == IdKind::Int {
             Expr::col(pointing.as_column_ref()).cast_as(Alias::new(integer(backend)))
+        } else {
+            Expr::col(pointing.as_column_ref())
         };
         let found = within(E::find(), rows)
             .select_only()
@@ -465,10 +483,13 @@ where
             .into_query();
         let mut figures = Vec::new();
         for row in db.query_all(&found).await? {
-            let id = if uuid {
-                Id::Uuid(row.try_get("", "id")?)
-            } else {
-                Id::Int(row.try_get("", "id")?)
+            let id = match kind {
+                IdKind::Int => Some(Id::Int(row.try_get("", "id")?)),
+                IdKind::Uuid => Some(Id::Uuid(row.try_get("", "id")?)),
+                IdKind::Text => Id::text(&row.try_get::<String>("", "id")?),
+            };
+            let Some(id) = id else {
+                continue;
             };
             let total = if float {
                 Value::from(row.try_get::<f64>("", "total")?)
@@ -643,11 +664,31 @@ where
     ) -> Result<Vec<Value>, DbErr> {
         let id = column::<E>("id")?;
         let mut select = within(E::find(), rows).order_by(age::<E>()?, Order::Desc);
+        // Only string ids can match a row they don't name.
+        let wanted: Option<HashSet<Id>> = ids
+            .as_ref()
+            .filter(|ids| ids.iter().any(|id| id.as_str().is_some()))
+            .map(|ids| ids.iter().copied().collect());
         select = match ids {
             Some(ids) => select.filter(id.is_in(ids)),
             None => select.limit(limit),
         };
-        select.all(db).await?.iter().map(to_json).collect()
+        let rows: Vec<Value> = select
+            .all(db)
+            .await?
+            .iter()
+            .map(to_json)
+            .collect::<Result<_, _>>()?;
+        Ok(match wanted {
+            Some(wanted) => rows
+                .into_iter()
+                .filter(|row| {
+                    self.read_id("id", row)
+                        .is_some_and(|id| wanted.contains(&id))
+                })
+                .collect(),
+            None => rows,
+        })
     }
 
     async fn matching(
@@ -663,8 +704,11 @@ where
         if !text.is_empty() {
             let backend = db.get_database_backend();
             let mut any = Condition::any().add(holds(backend, column::<E>(name)?, text));
-            let typed = text.trim_start_matches('#').parse::<Id>();
-            if let Some(typed) = typed.ok().filter(|t| t.is_uuid() == self.is_uuid("id")) {
+            let typed = match id_kind::<E>("id") {
+                Some(IdKind::Text) => Id::text(text),
+                kind => kind.and_then(|kind| kind.parse(text.trim_start_matches('#'))),
+            };
+            if let Some(typed) = typed {
                 any = any.add(id.eq(typed));
             }
             select = select.filter(any);
@@ -732,7 +776,8 @@ where
         }
         let row = to_json(&active.insert(transaction).await?)?;
         if !matches!(rows, Rows::All) {
-            let id = Id::from_json(&row["id"])
+            let id = id_kind::<E>("id")
+                .and_then(|kind| kind.read(&row["id"]))
                 .ok_or_else(|| DbErr::Custom("the new row has no id".into()))?;
             if one::<E, _>(transaction, id, rows).await?.is_none() {
                 return Ok(None);
@@ -759,6 +804,9 @@ where
             return Ok(Written::NotFound);
         };
         let before = to_json(&model)?;
+        if !is_named(&before, id) {
+            return Ok(Written::NotFound);
+        }
         if expected.iter().any(|(name, value)| before[name] != *value) {
             return Ok(Written::Stale);
         }
@@ -785,15 +833,19 @@ where
     ) -> Result<Vec<(Id, Option<Id>)>, DbErr> {
         let id = column::<E>("id")?;
         // In one order, so that two of these can't hold what the other wants.
-        let mut select = E::find().filter(id.is_in(ids)).order_by(id, Order::Asc);
+        let mut select = E::find()
+            .filter(id.is_in(ids.iter().copied()))
+            .order_by(id, Order::Asc);
         if lock {
             select = select.lock_exclusive();
         }
         let mut found = Vec::new();
         for model in select.all(db).await? {
             let row = to_json(&model)?;
-            if let Some(id) = Id::from_json(&row["id"]) {
-                found.push((id, Id::from_json(&row[name])));
+            let id = id_kind::<E>("id").and_then(|kind| kind.read(&row["id"]));
+            if let Some(id) = id.filter(|id| ids.contains(id)) {
+                let parent = id_kind::<E>(name).and_then(|kind| kind.read(&row[name]));
+                found.push((id, parent));
             }
         }
         Ok(found)
@@ -804,10 +856,21 @@ where
         let Some(model) = select.one(db).await? else {
             return Ok(false);
         };
+        if id.as_str().is_some() && !is_named(&to_json(&model)?, id) {
+            return Ok(false);
+        }
         let active: A = model.into_active_model();
         active.delete(db).await?;
         Ok(true)
     }
+}
+
+/// The id in one of a join table's columns.
+fn link_id<E: EntityTrait>(column: &str, row: &Value) -> Option<Id>
+where
+    E::Column: FromStr,
+{
+    id_kind::<E>(column)?.read(&row[column])
 }
 
 pub(crate) struct SeaLinks<E, A> {
@@ -837,8 +900,8 @@ where
         for row in &rows {
             let row = to_json(row)?;
             if let (Some(owner), Some(other)) = (
-                Id::from_json(&row[&self.owner]),
-                Id::from_json(&row[&self.other]),
+                link_id::<E>(&self.owner, &row),
+                link_id::<E>(&self.other, &row),
             ) {
                 pairs.push((owner, other));
             }
@@ -896,7 +959,7 @@ where
         let mut attributes = HashMap::new();
         for row in &rows {
             let row = to_json(row)?;
-            if let Some(id) = Id::from_json(&row[&self.other]) {
+            if let Some(id) = link_id::<E>(&self.other, &row) {
                 attributes.insert(id, row);
             }
         }

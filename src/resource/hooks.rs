@@ -6,7 +6,7 @@ use crate::Context;
 use serde_json::{Map, Value};
 
 use super::{Errors, Resource};
-use crate::Id;
+use crate::{id::IdKind, Id};
 
 /// A record about to be saved, as [`Resource::before_save`] gets it.
 #[non_exhaustive]
@@ -22,6 +22,7 @@ pub struct Saving {
     /// What was typed into each [`virtual_input`](crate::Field::virtual_input),
     /// by field key. When editing, only what was sent.
     pub inputs: Map<String, Value>,
+    id_kind: IdKind,
     refused: Errors,
 }
 
@@ -34,7 +35,9 @@ impl Saving {
     /// The record being edited, or `None` for a new one.
     #[must_use]
     pub fn id(&self) -> Option<Id> {
-        self.before.as_ref().and_then(|b| Id::from_json(&b["id"]))
+        self.before
+            .as_ref()
+            .and_then(|before| self.id_kind.read(&before["id"]))
     }
 
     /// Don't save: `message` is wrong with `field`, and is shown under it. As
@@ -282,6 +285,7 @@ impl Resource {
             before: before.cloned(),
             values: values.clone(),
             inputs: inputs.clone(),
+            id_kind: self.id_kind(),
             refused: Errors::default(),
         };
         Some(save(saving).await)
@@ -305,6 +309,7 @@ impl Resource {
             before: before.cloned(),
             values,
             inputs: inputs.clone(),
+            id_kind: self.id_kind(),
             refused: Errors::default(),
         };
         let saving = hook(saving).await.map_err(Refused::ByApp)?;

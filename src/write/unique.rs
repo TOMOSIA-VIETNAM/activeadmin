@@ -4,7 +4,7 @@ use sea_orm::{DbErr, SqlErr};
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
-use crate::{Id, Resource};
+use crate::{id::IdKind, Id, Resource};
 
 impl Actor<'_> {
     /// Refuse values another record already holds. `values` is what's about to
@@ -65,6 +65,13 @@ impl Actor<'_> {
         error: DbErr,
     ) -> Failure {
         let Some(SqlErr::UniqueConstraintViolation(said)) = error.sql_err() else {
+            // A string id that neither the user nor the app gave.
+            if resource.id_kind() == IdKind::Text
+                && !values.iter().any(|column| column == "id")
+                && missing_id(&error.to_string())
+            {
+                return self.id_error(resource, "errors.required");
+            }
             return Failure::Database(error);
         };
         // Which of the written columns it names: one declared unique if there
@@ -99,6 +106,14 @@ impl Actor<'_> {
             .unwrap_or_default();
         self.messages.t("errors.taken", &[("field", &label)]).into()
     }
+}
+
+/// Whether a database refused a row for having no `id`.
+fn missing_id(message: &str) -> bool {
+    ["NOT NULL", "not-null", "default value"]
+        .iter()
+        .any(|sign| message.contains(sign))
+        && names(message, "id")
 }
 
 /// Whether a database's message mentions `column`: as `table.column` in

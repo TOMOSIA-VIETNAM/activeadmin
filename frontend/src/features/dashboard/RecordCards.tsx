@@ -4,6 +4,7 @@ import Icon from '../../components/Icon';
 import { locale, t } from '../../lib/i18n';
 import { href } from '../../app/route';
 import { Value } from '../../fields/Value';
+import { segment } from '../../lib/ids.ts';
 
 const spacing = {
   tight: 'py-1.5',
@@ -15,7 +16,7 @@ function RecordLink({ resource, id, children }: { resource: string; id: Id; chil
   const name = t('dashboard.open_record', { id: shortId(id) });
   return (
     <a
-      href={href(`${resource}/${id}`)}
+      href={href(`${resource}/${segment(id)}`)}
       aria-label={children == null ? name : undefined}
       className="font-medium text-brand-600 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
     >

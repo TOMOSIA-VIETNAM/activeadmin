@@ -15,14 +15,14 @@ use crate::adapters::http::{
     auth::Admin, error::Error, request_context::RequestState, StationState,
 };
 use crate::resource::{relations, Write};
-use crate::{Id, Resource};
+use crate::{id::Segment, Id, Resource};
 
 #[derive(Deserialize)]
 pub(in crate::adapters::http) struct Address {
     parent: String,
-    owner: String,
+    owner: Segment,
     child: String,
-    id: String,
+    id: Segment,
 }
 
 impl Address {

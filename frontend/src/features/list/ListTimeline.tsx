@@ -4,6 +4,7 @@ import { href } from '../../app/route';
 import { dayText, instantOf, zone } from '../../lib/datetime';
 import { locale, t } from '../../lib/i18n';
 import { timelineGroups } from './timeline';
+import { segment } from '../../lib/ids.ts';
 
 export default function ListTimeline({ resource, rows, empty }: {
   resource: Resource; rows: Row[]; empty: ReactNode;
@@ -32,7 +33,7 @@ export default function ListTimeline({ resource, rows, empty }: {
                   <span aria-hidden className="absolute start-[-1.3rem] top-3 size-2 rounded-full bg-brand-500" />
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <a className="font-medium text-brand-700 hover:underline wrap-anywhere"
-                      href={href(`${row._record_resource ?? resource.name}/${row.id}`)}>{label}</a>
+                      href={href(`${row._record_resource ?? resource.name}/${segment(row.id)}`)}>{label}</a>
                     {day && time && typeof at === 'string' && (
                       <time dateTime={at} className="text-xs text-slate-600">{time.format(instantOf(at))}</time>
                     )}

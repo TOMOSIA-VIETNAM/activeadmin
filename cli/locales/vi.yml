@@ -20,7 +20,7 @@ cli_scaffold:
   users_left: "bỏ qua `users`, bảng đăng nhập: thêm bằng `cargo activeadmin resource users` nếu quản trị viên cần quản lý nó"
   all_none: "Không tìm thấy model nào trong %{dir}/."
   unreadable: "bỏ qua %{table}: %{error}"
-  no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên hoặc UUID"
+  no_id: "bỏ qua `%{table}`: cần cột `id` kiểu số nguyên, UUID hoặc chuỗi"
   skipped: "bỏ qua %{file}: đã có (dùng --force để ghi đè)"
   join: "`%{table}` chỉ nối `%{a}` và `%{b}`: cả hai có trường many_to_many và bảng này không có resource riêng"
   join_skipped: "`%{table}`: không tạo many_to_many tới `%{target}` vì bảng đó không có cột name, title hay email để hiển thị"
@@ -905,6 +905,7 @@ errors:
   database: Lỗi cơ sở dữ liệu
   storage: Không truy cập được kho lưu file
   locked: "Không thể sửa %{field} ở bản ghi này"
+  unusable_id: "%{field} quá dài hoặc có ký tự không dùng được"
   through_moved: "Không thể sửa %{field} cùng lúc với %{link}: hãy lưu một cái trước, rồi đến cái kia"
   through_unavailable: "Không thể sửa %{field}: không có %{link} nào để sửa"
   file_upload_not_allowed: "Bạn không được thêm file vào %{field}"
@@ -1239,7 +1240,7 @@ record_cli:
     Đặt STATION_URL và STATION_API_TOKEN trước khi gửi yêu cầu.
     Dùng STATION_LOCALE để chọn ngôn ngữ và STATION_MFA_TOKEN cho MFA.
   resource: "Tên resource chỉ được chứa chữ cái ASCII, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
-  id: "Hãy nhập ID bản ghi là số nguyên hoặc UUID."
+  id: "Hãy nhập ID bản ghi dài từ 1 đến 254 byte, không chứa `./` hoặc `../`."
   pagination: "Dùng số nguyên dương cho --page và --per-page."
   url: "Hãy đặt STATION_URL thành URL gốc đầy đủ của REST API v1 qua HTTP hoặc HTTPS."
   token: "Hãy đặt STATION_API_TOKEN thành bearer token hợp lệ."

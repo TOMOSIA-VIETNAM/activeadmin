@@ -1,6 +1,7 @@
 //! Showing what has happened to a record.
 
 use crate::adapters::http::request_context::RequestState;
+use crate::id::Segment;
 use crate::Id;
 use axum::{extract::Path, Json};
 use serde_json::{json, Map, Value};
@@ -147,7 +148,8 @@ pub(super) async fn hide_unseen_links(
                 continue;
             };
             for side in sides.iter_mut().filter_map(Value::as_array_mut) {
-                let ids: Vec<Id> = side.iter().filter_map(Id::from_json).collect();
+                let kind = other.id_kind();
+                let ids: Vec<Id> = side.iter().filter_map(|id| kind.read(id)).collect();
                 let wanted = ids.len() as u64;
                 let seen = other
                     .repo
@@ -188,7 +190,7 @@ pub(super) fn action_label<'a>(
 pub(super) async fn show(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let repo = state.station.history.as_ref().ok_or(Error::NotFound)?;
@@ -277,7 +279,7 @@ pub(super) fn conceal_changes(resource: &Resource, changes: &mut Value) {
 pub(super) async fn revert(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, event)): Path<(String, String, String)>,
+    Path((name, id, event)): Path<(String, Segment, String)>,
 ) -> Result<Json<Value>, Error> {
     let event = event_id(&state, &event).ok_or(Error::NotFound)?;
     let row = admin.actor(&state).revert(&name, &id, event).await?;

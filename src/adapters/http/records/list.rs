@@ -1,5 +1,6 @@
 //! Listing rows: a resource's list, a record's related lists, and what they total.
 
+use crate::id::Segment;
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
@@ -55,7 +56,7 @@ pub(in crate::adapters::http) async fn list(
 pub(in crate::adapters::http) async fn related(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
     let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
@@ -71,7 +72,7 @@ pub(in crate::adapters::http) async fn related(
 pub(in crate::adapters::http) async fn related_one(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
     let relation = parent
@@ -107,12 +108,12 @@ pub(in crate::adapters::http) async fn related_one(
     query.filters.push(restrict.clone());
     let row = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?.pop();
     if let Some(row) = row {
-        let id = Id::from_json(&row["id"]).ok_or(Error::NotFound)?;
+        let id = resource.row_id(&row).ok_or(Error::NotFound)?;
         let address = resource.address(id);
         let Json(record) = show(
             admin,
             RequestState(state),
-            Path((child, address)),
+            Path((child, Segment::plain(address))),
             Query(ShowOptions::default()),
         )
         .await?;
@@ -194,7 +195,7 @@ pub(in crate::adapters::http) async fn facets(
 pub(in crate::adapters::http) async fn related_facets(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
     let (resource, _) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
@@ -237,7 +238,7 @@ async fn count_field(
 pub(in crate::adapters::http) async fn related_distribution(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key, field)): Path<(String, String, String, String, String)>,
+    Path((name, id, child, key, field)): Path<(String, Segment, String, String, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
     let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
@@ -331,7 +332,7 @@ pub(in crate::adapters::http) async fn related_owner<'a>(
 pub(in crate::adapters::http) async fn nested_rows(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
     let options = parent
@@ -439,10 +440,7 @@ async fn page_of(
     let summaries = if summary_fields.is_empty() {
         None
     } else {
-        let ids: Vec<_> = rows
-            .iter()
-            .filter_map(|row| crate::Id::from_json(&row["id"]))
-            .collect();
+        let ids: Vec<_> = rows.iter().filter_map(|row| resource.row_id(row)).collect();
         let page = resource
             .repo
             .summaries(&state.ctx.db, &query, summary_fields, Some(&ids))

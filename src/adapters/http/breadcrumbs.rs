@@ -1,5 +1,6 @@
 //! Resolve a parent in a has-many navigation trail using normal read rules.
 
+use crate::id::Segment;
 use axum::{
     extract::{Path, Query},
     Json,
@@ -9,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::relations::AssocAction, Action, Id};
+use crate::{resource::relations::AssocAction, Action};
 
 #[derive(Deserialize)]
 pub(super) struct Child {
@@ -19,7 +20,7 @@ pub(super) struct Child {
 pub(super) async fn parent(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
     Query(query): Query<Child>,
 ) -> Result<Json<Value>, Error> {
     let parent = admin.resource(&state, &name, Action::Read).await?;
@@ -47,7 +48,7 @@ pub(super) async fn parent(
             .find(&state.ctx.db, child_id, &reach)
             .await?
             .ok_or(Error::NotFound)?;
-        if Id::from_json(&row[&key]) != Some(id) {
+        if parent.id_kind().read(&row[&key]) != Some(id) {
             return Err(Error::NotFound);
         }
     } else if !admin.may(&state, &child, Action::Create).await

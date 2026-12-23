@@ -1,5 +1,6 @@
 //! Describe the operations and fields this caller may reach.
 
+use crate::id::IdKind;
 use axum::Json;
 use serde_json::{json, Map, Value};
 
@@ -67,7 +68,7 @@ pub(super) async fn document(
             },
         });
         let mut item = json!({
-            "parameters": [{ "name": "id", "in": "path", "required": true, "schema": id() }],
+            "parameters": [{ "name": "id", "in": "path", "required": true, "schema": id(&resource) }],
             "get": { "tags": tags, "responses": responses(messages, "200", "rest_api.openapi.record", Some(&show)) },
         });
         for (action, operation) in [
@@ -133,12 +134,15 @@ pub(super) async fn document(
     })))
 }
 
-fn id() -> Value {
-    json!({ "oneOf": [{ "type": "integer" }, { "type": "string", "format": "uuid" }] })
+fn id(resource: &Resource) -> Value {
+    match resource.id_kind() {
+        IdKind::Text => json!({ "type": "string", "minLength": 1, "maxLength": 254 }),
+        _ => json!({ "oneOf": [{ "type": "integer" }, { "type": "string", "format": "uuid" }] }),
+    }
 }
 
 fn record(resource: &Resource, view: View, client: &Client) -> Value {
-    let mut properties = Map::from_iter([("id".to_string(), id())]);
+    let mut properties = Map::from_iter([("id".to_string(), id(resource))]);
     for field in resource.fields.iter().filter(|field| readable(field, view)) {
         let title = client.admin.lang.messages.field_label(resource, field);
         properties.insert(field.key.clone(), json!({ "title": title }));

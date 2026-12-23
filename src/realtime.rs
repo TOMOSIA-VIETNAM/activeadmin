@@ -172,8 +172,8 @@ impl Realtime {
 
     /// Announce that your own code created, changed or deleted record `id` of
     /// the resource called `resource`. What the panel and the REST API change
-    /// is announced already. In a panel with tenants, use
-    /// [`changed_in`](Realtime::changed_in).
+    /// is announced already. Give a string id with [`Id::text`]. In a panel
+    /// with tenants, use [`changed_in`](Realtime::changed_in).
     pub fn changed(&self, resource: &str, id: impl Into<Id>) {
         self.publish(None, resource, id.into(), None);
     }

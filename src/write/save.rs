@@ -9,6 +9,7 @@ use super::{
     Actor, Failure,
 };
 use crate::{
+    id::IdKind,
     repo::Written,
     resource::{
         relations::{self, HasMany},
@@ -136,20 +137,20 @@ impl<'a> Actor<'a> {
         };
         let mut input = self.checked(&form, sent, Write::Create, None).await?;
         self.check_files(&form, &input, None).await?;
-        let links = take_links(whole, &mut input);
+        let links = take_links(&self.station.resources, whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         // What another record holds isn't for a new one to set.
         drop_through(&resource, &mut input);
         if let Some(kind) = &whole.discriminator {
             input.insert(kind.column.clone(), kind.value.as_str().into());
         }
-        let input = resource
+        let mut input = resource
             .saving(self.ctx, self.pid, None, input, &inputs)
             .await
             .map_err(|e| self.refused(&resource, e))?;
+        self.check_new_id(whole, &mut input)?;
         self.check_type(whole, &input)?;
         self.check_unique(whole, &input, None).await?;
-        let mut input = input;
         if let Some(kind) = &whole.discriminator {
             input.insert(kind.column.clone(), kind.value.as_str().into());
         }
@@ -182,17 +183,19 @@ impl<'a> Actor<'a> {
             .await
             .map_err(|error| self.write_failed(plan.whole, &columns, error))?
             .ok_or(Failure::OutsideRows)?;
-        self.links_in(transaction, &row, &mut plan.links).await?;
+        self.links_in(transaction, plan.whole, &row, &mut plan.links)
+            .await?;
         Ok(row)
     }
 
     async fn links_in(
         &self,
         transaction: &DatabaseTransaction,
+        owner: &Resource,
         row: &Value,
         links: &mut Links<'_>,
     ) -> Result<(), Failure> {
-        let id = Id::from_json(&row["id"]).ok_or(Failure::NotFound)?;
+        let id = owner.row_id(row).ok_or(Failure::NotFound)?;
         for (field, ids) in links.drain(..) {
             let link = field.link.as_ref().ok_or(Failure::NotFound)?;
             let changed = link.0.set_in(transaction, id, &ids).await?;
@@ -232,7 +235,7 @@ impl<'a> Actor<'a> {
             ..
         } = plan;
         let row = self.save_links(whole, row, links).await?;
-        if let Some(id) = Id::from_json(&row["id"]) {
+        if let Some(id) = whole.row_id(&row) {
             self.note(&resource, id, "create", None).await;
             self.keep_version(whole, id, None, &row, None).await;
             if let Some(action) = published {
@@ -373,8 +376,8 @@ impl<'a> Actor<'a> {
         let mut rows = Vec::new();
         for plan in &mut plans {
             let row = self.update_in(plan, &transaction).await?;
-            let previous = Id::from_json(&plan.before[key]);
-            let current = Id::from_json(&row[key]);
+            let previous = plan.resource.repo.read_id(key, &plan.before);
+            let current = plan.resource.repo.read_id(key, &row);
             if previous != current {
                 if let Some(previous) = previous {
                     self.association_callback(
@@ -465,7 +468,7 @@ impl<'a> Actor<'a> {
             }
         }
         if let Some(UpdateScope::Link(key, parent)) = scope {
-            if parent.is_some_and(|parent| Id::from_json(&before[key]) != Some(parent)) {
+            if parent.is_some_and(|parent| base.repo.read_id(key, &before) != Some(parent)) {
                 return Err(Failure::NotFound);
             }
             if !base.fields.iter().any(|field| {
@@ -489,7 +492,7 @@ impl<'a> Actor<'a> {
         if let Some(UpdateScope::Nested(key, parent)) = scope {
             if input
                 .remove(key)
-                .is_some_and(|value| Id::from_json(&value) != Some(parent))
+                .is_some_and(|value| resource.repo.id_as(key, &value) != Some(parent))
             {
                 return Err(Failure::RecordNotAllowed);
             }
@@ -509,13 +512,14 @@ impl<'a> Actor<'a> {
         self.check_files(&resource, &input, Some(&before)).await?;
         self.unsuited_unseen(&resource, whole, &input, &before)
             .await?;
-        let links = take_links(whole, &mut input);
+        let links = take_links(&self.station.resources, whole, &mut input);
         let inputs = take_virtual(&resource, &mut input);
         let edits = self.take_through(&resource, sent, &mut input, &before)?;
-        let input = resource
+        let mut input = resource
             .saving(self.ctx, self.pid, Some(&before), input, &inputs)
             .await
             .map_err(|e| self.refused(&resource, e))?;
+        self.check_same_id(whole, &mut input, &before)?;
         self.check_type(whole, &input)?;
         if let Some(UpdateScope::Link(key, _)) = scope {
             if input.get(key).or_else(|| before.get(key)) != sent.get(key) {
@@ -525,14 +529,13 @@ impl<'a> Actor<'a> {
         if let Some(UpdateScope::Nested(key, parent)) = scope {
             if input
                 .get(key)
-                .is_some_and(|value| Id::from_json(value) != Some(parent))
+                .is_some_and(|value| resource.repo.id_as(key, value) != Some(parent))
             {
                 return Err(Failure::RecordNotAllowed);
             }
         }
         self.check_unique(whole, &input, Some((id, &before)))
             .await?;
-        let mut input = input;
         let published = self
             .publishing(whole, sent, &mut input, Some(&before))
             .await?;
@@ -660,7 +663,8 @@ impl<'a> Actor<'a> {
             Written::Outside => return Err(Failure::OutsideRows),
             Written::Stale => return Err(Failure::Stale),
         };
-        self.links_in(transaction, &row, &mut plan.links).await?;
+        self.links_in(transaction, plan.whole, &row, &mut plan.links)
+            .await?;
         Ok(row)
     }
 
@@ -708,6 +712,7 @@ impl<'a> Actor<'a> {
         saved: Result<Id, String>,
     ) -> Result<Value, Failure> {
         let id = saved.map_err(Failure::Rejected)?;
+        let id = resource.cast(id).ok_or(Failure::NotFound)?;
         let reach = self.rows(resource).await;
         let row = resource.repo.find(&self.ctx.db, id, &reach).await?;
         row.ok_or_else(|| {
@@ -736,8 +741,9 @@ impl<'a> Actor<'a> {
                     return !field.same_location(parsed.as_ref().unwrap_or(sent), before);
                 }
                 if let Some(reference) = &field.reference {
+                    let sent = parsed.clone().unwrap_or_else(|| sent.clone());
                     return !field.unchanged(
-                        parsed.as_ref().unwrap_or(sent),
+                        &resource.typed_reference(field, sent),
                         &reference.value_at(field, before),
                     );
                 }
@@ -878,7 +884,8 @@ impl<'a> Actor<'a> {
         resource: &Resource,
         input: &Map<String, Value>,
     ) -> Result<(), Failure> {
-        let checked = self.checked(resource, input, Write::Create, None).await?;
+        let mut checked = self.checked(resource, input, Write::Create, None).await?;
+        self.check_new_id(resource, &mut checked)?;
         self.check_files(resource, &checked, None).await
     }
 
@@ -907,6 +914,7 @@ impl<'a> Actor<'a> {
             relations::keep_unseen(&self.ctx.db, all, resource, &targets, before, &mut input)
                 .await?;
         }
+        self.type_links(resource, &mut input);
         resource.store_locations(&mut input);
         resource.store_references(&mut input);
         // The app's rules about the record as a whole, once it makes sense.
@@ -915,6 +923,84 @@ impl<'a> Actor<'a> {
             return Err(Failure::Invalid(resource.explain(errors, self.messages)));
         }
         Ok(input)
+    }
+
+    /// Write the ids chosen for each many-to-many as its target holds them.
+    /// One that can't be an id there is left, to be refused as missing.
+    fn type_links(&self, resource: &Resource, input: &mut Map<String, Value>) {
+        for field in resource.fields.iter().filter(|field| field.link.is_some()) {
+            let Some(kind) = field
+                .target
+                .as_ref()
+                .and_then(|target| relations::find(&self.station.resources, &target.resource))
+                .map(Resource::id_kind)
+            else {
+                continue;
+            };
+            if let Some(Value::Array(ids)) = input.get_mut(&field.key) {
+                for id in ids {
+                    if let Some(typed) = kind.read(id) {
+                        *id = typed.into();
+                    }
+                }
+            }
+        }
+    }
+
+    /// A string id typed for a new record, or set by a hook, has to be one the
+    /// panel can use. A blank one is left for the app to fill in.
+    fn check_new_id(
+        &self,
+        resource: &Resource,
+        input: &mut Map<String, Value>,
+    ) -> Result<(), Failure> {
+        if resource.id_kind() != IdKind::Text {
+            return Ok(());
+        }
+        let Some(value) = input.get("id") else {
+            return Ok(());
+        };
+        if value.is_null() || value == "" {
+            input.remove("id");
+            return Ok(());
+        }
+        let usable = value
+            .as_str()
+            .is_some_and(|id| Id::text(id).is_some() && !id.chars().any(char::is_control));
+        if usable {
+            Ok(())
+        } else {
+            Err(self.id_error(resource, "errors.unusable_id"))
+        }
+    }
+
+    /// A string id stays what it was when the record was created.
+    fn check_same_id(
+        &self,
+        resource: &Resource,
+        input: &mut Map<String, Value>,
+        before: &Value,
+    ) -> Result<(), Failure> {
+        if resource.id_kind() != IdKind::Text {
+            return Ok(());
+        }
+        match input.remove("id") {
+            Some(id) if id != before["id"] => Err(self.id_error(resource, "errors.locked")),
+            _ => Ok(()),
+        }
+    }
+
+    pub(super) fn id_error(&self, resource: &Resource, message: &str) -> Failure {
+        let label = resource
+            .fields
+            .iter()
+            .find(|field| field.key == "id")
+            .map_or_else(
+                || "ID".to_string(),
+                |field| self.messages.field_label(resource, field),
+            );
+        let message = self.messages.t(message, &[("field", &label)]);
+        Failure::Invalid(Map::from_iter([("id".to_string(), message.into())]))
     }
 
     fn check_type(&self, resource: &Resource, input: &Map<String, Value>) -> Result<(), Failure> {
@@ -943,7 +1029,7 @@ impl<'a> Actor<'a> {
         mut row: Value,
         links: Links<'_>,
     ) -> Result<Value, Failure> {
-        if let Some(id) = Id::from_json(&row["id"]) {
+        if let Some(id) = resource.row_id(&row) {
             for (field, ids) in links {
                 let link = field.link.as_ref().ok_or(Failure::NotFound)?;
                 link.0.set(&self.ctx.db, id, &ids).await?;
@@ -965,14 +1051,24 @@ fn take_virtual(resource: &Resource, input: &mut Map<String, Value>) -> Map<Stri
 }
 
 /// Pull the many-to-many ids out of validated input: they aren't columns.
-fn take_links<'a>(resource: &'a Resource, input: &mut Map<String, Value>) -> Links<'a> {
+fn take_links<'a>(
+    resources: &[Resource],
+    resource: &'a Resource,
+    input: &mut Map<String, Value>,
+) -> Links<'a> {
     resource
         .fields
         .iter()
         .filter_map(|field| {
             field.link.as_ref()?;
             let value = input.remove(&field.key)?;
-            let ids = value.as_array()?.iter().filter_map(Id::from_json).collect();
+            let target = relations::find(resources, &field.target.as_ref()?.resource)?;
+            let kind = target.id_kind();
+            let ids = value
+                .as_array()?
+                .iter()
+                .filter_map(|id| kind.read(id))
+                .collect();
             Some((field, ids))
         })
         .collect()

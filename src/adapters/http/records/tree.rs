@@ -1,5 +1,6 @@
 //! One level of a tree at a time, and moving records about it.
 
+use crate::id::Segment;
 use std::collections::HashMap;
 
 use axum::{
@@ -50,10 +51,7 @@ pub(in crate::adapters::http) async fn level(
     let more = rows.len() as u64 > LEVEL;
     rows.truncate(LEVEL as usize);
 
-    let ids: Vec<Id> = rows
-        .iter()
-        .filter_map(|r| Id::from_json(&r["id"]))
-        .collect();
+    let ids: Vec<Id> = rows.iter().filter_map(|r| resource.row_id(r)).collect();
     let below: HashMap<Id, Value> = if ids.is_empty() {
         HashMap::new()
     } else {
@@ -71,7 +69,7 @@ pub(in crate::adapters::http) async fn level(
         .into_iter()
         .map(|row| {
             let id = row["id"].clone();
-            let children = Id::from_json(&id).and_then(|id| below.get(&id));
+            let children = resource.id_kind().read(&id).and_then(|id| below.get(&id));
             let version = resource.lock.as_ref().map(|lock| row[lock].clone());
             let shown = present(resource, row, View::Index);
             let mut node = json!({
@@ -95,7 +93,7 @@ pub(in crate::adapters::http) async fn level(
 pub(in crate::adapters::http) async fn move_node(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id)): Path<(String, String)>,
+    Path((name, id)): Path<(String, Segment)>,
     Json(mut movement): Json<Value>,
 ) -> Result<StatusCode, Error> {
     let resource = admin.resource(&state, &name, Action::Update).await?;

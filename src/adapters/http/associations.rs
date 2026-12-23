@@ -1,5 +1,6 @@
 //! Attaching existing child records from a parent's related list.
 
+use crate::id::{listed, Segment};
 use std::borrow::Cow;
 
 use axum::{
@@ -24,7 +25,7 @@ use crate::{
 #[derive(Deserialize)]
 pub(super) struct Association {
     name: String,
-    id: String,
+    id: Segment,
     child: String,
     key: String,
 }
@@ -121,10 +122,9 @@ pub(super) async fn options(
         .unwrap_or("id");
     let db = &state.ctx.db;
     let mut matches = if let Some(ids) = search.ids {
-        let ids = ids
-            .split(',')
+        let ids = listed(&ids)
             .take(limit as usize)
-            .filter_map(|id| child.id(id))
+            .filter_map(|id| child.id(&id))
             .collect();
         child.repo.pick(db, Some(ids), limit, &offered).await?
     } else {
@@ -158,7 +158,7 @@ pub(super) async fn options(
 pub(super) async fn change(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key, member)): Path<(String, String, String, String, String)>,
+    Path((name, id, child, key, member)): Path<(String, Segment, String, String, Segment)>,
     method: Method,
 ) -> Result<StatusCode, Error> {
     let relation = Association {
@@ -175,7 +175,12 @@ pub(super) async fn change(
     let (parent, _, association) = relation.editable(&admin, &state, action).await?;
     admin
         .actor(&state)
-        .change_links(&association, &[member], parent, method == Method::PUT)
+        .change_links(
+            &association,
+            &[member.to_string()],
+            parent,
+            method == Method::PUT,
+        )
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -189,7 +194,7 @@ pub(super) struct Members {
 pub(super) async fn attach_many(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, child, key)): Path<(String, String, String, String)>,
+    Path((name, id, child, key)): Path<(String, Segment, String, String)>,
     Json(members): Json<Members>,
 ) -> Result<StatusCode, Error> {
     let mut ids = Vec::new();

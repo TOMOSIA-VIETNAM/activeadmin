@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records};
 use crate::adapters::http::request_context::RequestState;
-use crate::{repo::Filter, Action, Id, Kind, Resource, Tone, View};
+use crate::{repo::Filter, Action, Kind, Resource, Tone, View};
 
 const MAX_EVENTS: usize = 500;
 const BATCH: u64 = 250;
@@ -166,7 +166,7 @@ fn event(
     let id = visible["id"]
         .as_str()
         .map(str::to_string)
-        .or_else(|| Id::from_json(&visible["id"]).map(|id| id.to_string()))?;
+        .or_else(|| resource.row_id(visible).map(|id| id.to_string()))?;
     let title = resource
         .title
         .as_ref()

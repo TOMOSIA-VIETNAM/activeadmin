@@ -1,5 +1,6 @@
 //! The table of records linked through a many-to-many field.
 
+use crate::id::{listed, Segment};
 use std::collections::HashMap;
 
 use axum::{
@@ -21,7 +22,7 @@ use crate::{
 pub(super) async fn page(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, key)): Path<(String, String, String)>,
+    Path((name, id, key)): Path<(String, Segment, String)>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, Error> {
     let actor = admin.actor(&state);
@@ -46,7 +47,7 @@ pub(super) async fn page(
     let (rows, total) = resource.repo.list(db, &query).await?;
     let ids = rows
         .iter()
-        .filter_map(|row| Id::from_json(&row["id"]))
+        .filter_map(|row| resource.row_id(row))
         .collect::<Vec<_>>();
     let mut attributes = table.0.attributes(db, pivot.owner_id, &ids).await?;
     let model = pivot
@@ -56,7 +57,7 @@ pub(super) async fn page(
     let rows = rows
         .iter()
         .filter_map(|row| {
-            let mut values = model.present(attributes.remove(&Id::from_json(&row["id"])?)?);
+            let mut values = model.present(attributes.remove(&resource.row_id(row)?)?);
             let declared = values.as_object_mut()?;
             declared.retain(|key, _| model.fields.iter().any(|field| field.key == *key));
             let mut shown =
@@ -86,7 +87,7 @@ pub(super) struct Search {
 pub(super) async fn options(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, key)): Path<(String, String, String)>,
+    Path((name, id, key)): Path<(String, Segment, String)>,
     Query(search): Query<Search>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let actor = admin.actor(&state);
@@ -97,9 +98,9 @@ pub(super) async fn options(
         .and(pivot.membership(false)?);
     let wanted = match search.ids {
         Some(ids) => Wanted::These(
-            ids.split(',')
+            listed(&ids)
                 .take(relations::MAX_NAMED)
-                .filter_map(|id| pivot.other.id(id))
+                .filter_map(|id| pivot.other.id(&id))
                 .collect(),
         ),
         None => Wanted::Matching(search.q.unwrap_or_default().trim().to_owned(), None),
@@ -128,7 +129,7 @@ pub(super) struct Attachment {
 pub(super) async fn attach(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, key)): Path<(String, String, String)>,
+    Path((name, id, key)): Path<(String, Segment, String)>,
     Json(mut body): Json<Value>,
 ) -> Result<StatusCode, Error> {
     let actor = admin.actor(&state);
@@ -137,10 +138,11 @@ pub(super) async fn attach(
         pivot.other.reveal_ids(std::slice::from_mut(target));
     }
     let input: Attachment = serde_json::from_value(body).map_err(|_| Error::BadSelection)?;
+    let target = pivot.other.cast(input.id).ok_or(Error::BadSelection)?;
     actor
         .change_pivot(
             &pivot,
-            &pivot.other.address(input.id),
+            &pivot.other.address(target),
             PivotWrite::Attach(input.values),
         )
         .await?;
@@ -150,7 +152,7 @@ pub(super) async fn attach(
 pub(super) async fn edit(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, key, target)): Path<(String, String, String, String)>,
+    Path((name, id, key, target)): Path<(String, Segment, String, Segment)>,
     Json(input): Json<Map<String, Value>>,
 ) -> Result<StatusCode, Error> {
     let actor = admin.actor(&state);
@@ -164,7 +166,7 @@ pub(super) async fn edit(
 pub(super) async fn detach(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, key, target)): Path<(String, String, String, String)>,
+    Path((name, id, key, target)): Path<(String, Segment, String, Segment)>,
 ) -> Result<StatusCode, Error> {
     let actor = admin.actor(&state);
     let pivot = actor.pivot(&name, &key, &id, true).await?;

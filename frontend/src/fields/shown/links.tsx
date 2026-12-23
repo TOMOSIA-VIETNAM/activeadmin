@@ -4,11 +4,12 @@ import { t } from '../../lib/i18n';
 import { href } from '../../app/route';
 import { selectedReference } from '../values/reference';
 import type { Show } from './types';
+import { segment } from '../../lib/ids.ts';
 
 const link = 'text-brand-600 hover:underline';
 
 const associationHref = (field: string, row: Row, target: string, id: unknown) =>
-  href(`${row._association_resources?.[field]?.[String(id)] ?? target}/${encodeURIComponent(String(id))}`);
+  href(`${row._association_resources?.[field]?.[String(id)] ?? target}/${segment(String(id))}`);
 
 export const belongsTo: Show = ({ field, row, value, interactive }) => {
   // No target: the user may not see what this points to.
@@ -24,7 +25,7 @@ export const belongsToAny: Show = ({ field, row, value, interactive }) => {
   const name = row._labels?.[field.key] ?? `#${item.id}`;
   const target = field.reference?.targets.find((target) => target.resource === item.type);
   if (!interactive || !target) return <>{name}</>;
-  return <a href={href(`${target.resource}/${encodeURIComponent(String(item.id))}`)} className={link}>{name}</a>;
+  return <a href={href(`${target.resource}/${segment(String(item.id))}`)} className={link}>{name}</a>;
 };
 
 export const recordLink: Show = ({ field, row, value, interactive }) => {
