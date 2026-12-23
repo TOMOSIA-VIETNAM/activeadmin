@@ -340,6 +340,41 @@ async fn five_wrong_codes_in_a_row_lock_the_user_out() {
 }
 
 #[tokio::test]
+async fn codes_sent_at_once_count_one_by_one() {
+    let panel = panel(false).await;
+    let mut ann = SignIn::of("ann", 3600);
+    let (secret, codes) = turn_on(&panel, &mut ann).await;
+    let next = SignIn::of("ann", 3601);
+    // The same code, from the app and then a recovery one, is taken once.
+    for right in [code(&secret, 1), codes[0].clone()] {
+        let verify = || {
+            let body = json!({ "code": right });
+            panel.call(&next, "POST", "/admin/api/mfa/verify", Some(body))
+        };
+        let (a, b, c) = tokio::join!(verify(), verify(), verify());
+        let taken = [&a, &b, &c]
+            .iter()
+            .filter(|r| r.0 == StatusCode::OK)
+            .count();
+        assert_eq!(taken, 1, "{a:?} {b:?} {c:?}");
+    }
+
+    let panel = self::panel(false).await;
+    let mut ann = SignIn::of("ann", 3600);
+    turn_on(&panel, &mut ann).await;
+    let wrong = || {
+        let body = json!({ "code": "123456" });
+        panel.call(&next, "POST", "/admin/api/mfa/verify", Some(body))
+    };
+    let answers = futures_util::future::join_all((0..12).map(|_| wrong())).await;
+    let tried = answers
+        .iter()
+        .filter(|r| r.0 != StatusCode::TOO_MANY_REQUESTS)
+        .count();
+    assert_eq!(tried, 5);
+}
+
+#[tokio::test]
 async fn when_required_nothing_works_before_it_is_set_up() {
     let panel = panel(true).await;
     let mut ann = SignIn::of("ann", 3600);

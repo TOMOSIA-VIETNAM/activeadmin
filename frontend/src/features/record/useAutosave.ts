@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, request, type Row } from '../../api/api';
+import { SIGNED_IN_AGAIN } from '../../app/route';
 import { timeText } from '../../lib/datetime';
 import { locale, t } from '../../lib/i18n';
 import { newSession, retryAfter } from './autosave';
@@ -40,6 +41,7 @@ export function useAutosave(props: Props) {
   const refused = useRef<string>(undefined);
   // Times in a row the server couldn't be reached, or couldn't answer.
   const tries = useRef(0);
+  const expired = useRef(false);
   const key = JSON.stringify(props.changes);
 
   const failed = (error: unknown, sent: string) => {
@@ -48,7 +50,10 @@ export function useAutosave(props: Props) {
     if ([401, 403, 404, 409].includes(code)) setStopped(true);
     else if (passing) tries.current += 1;
     else refused.current = sent;
-    if (code === 401) latest.current.onExpired(error);
+    if (code === 401) {
+      expired.current = true;
+      latest.current.onExpired(error);
+    }
     if (code === 409) {
       setStatus({ state: 'paused' });
       return latest.current.onConflict();
@@ -85,16 +90,26 @@ export function useAutosave(props: Props) {
     return () => clearTimeout(timer);
   }, [key, props.after, props.held, stopped, round]);
 
+  const resume = () => {
+    refused.current = undefined;
+    tries.current = 0;
+    expired.current = false;
+    setStopped(false);
+    setStatus({ state: 'idle' });
+  };
+
+  // What was typed is saved once the user is back.
+  useEffect(() => {
+    const back = () => { if (expired.current) resume(); };
+    window.addEventListener(SIGNED_IN_AGAIN, back);
+    return () => window.removeEventListener(SIGNED_IN_AGAIN, back);
+  }, []);
+
   return {
     /** Done once no request is under way. */
     settle: () => running.current ?? Promise.resolve(),
     /** Start again, on a record loaded afresh. */
-    resume: () => {
-      refused.current = undefined;
-      tries.current = 0;
-      setStopped(false);
-      setStatus({ state: 'idle' });
-    },
+    resume,
     // Undoing what was refused leaves nothing to report.
     failed: status.state === 'failed' && key !== '{}',
     message:

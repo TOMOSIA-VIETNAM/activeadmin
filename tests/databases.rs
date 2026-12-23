@@ -11,7 +11,7 @@ use std::{
 };
 
 use activeadmin::{
-    Context, Environment, Field, Pagination, Resource, Station, Storage, StorageDriver,
+    Context, Environment, Field, Identity, Pagination, Resource, Station, Storage, StorageDriver,
     StorageError, StorageKind, StoredFile, Summary,
 };
 use async_trait::async_trait;
@@ -21,7 +21,11 @@ use axum::{
     Router,
 };
 use bytes::Bytes;
-use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, EntityTrait, Schema};
+use hmac::{Hmac, Mac};
+use sea_orm::{
+    sea_query::Index, ConnectOptions, ConnectionTrait, Database, DatabaseConnection, EntityTrait,
+    Schema,
+};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
@@ -61,6 +65,82 @@ mod goods {
         pub labels: Option<Json>,
         pub files: Option<Json>,
         pub shelf_id: Option<i64>,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
+/// The other shelves a good is on.
+mod goods_shelves {
+    use sea_orm::entity::prelude::*;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+    #[sea_orm(table_name = "goods_shelves")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub good_id: i64,
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub shelf_id: i64,
+    }
+
+    /// Only an audited shelf, one whose id an audit has too, can be linked:
+    /// a refusal that only the database knows of.
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {
+        #[sea_orm(
+            belongs_to = "super::audits::Entity",
+            from = "Column::ShelfId",
+            to = "super::audits::Column::Id"
+        )]
+        Audit,
+    }
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
+mod admin_changes {
+    use sea_orm::entity::prelude::*;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+    #[sea_orm(table_name = "admin_changes")]
+    pub struct Model {
+        #[sea_orm(primary_key)]
+        pub id: i64,
+        pub subject_table: String,
+        pub subject_id: i64,
+        pub action: String,
+        pub user_pid: String,
+        pub changes: Option<Json>,
+        #[sea_orm(default_expr = "Expr::current_timestamp()")]
+        pub created_at: DateTimeUtc,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
+mod admin_mfa {
+    use sea_orm::entity::prelude::*;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
+    #[sea_orm(table_name = "admin_mfa")]
+    pub struct Model {
+        #[sea_orm(primary_key)]
+        pub id: i64,
+        #[sea_orm(unique)]
+        pub pid: String,
+        pub secret: String,
+        pub enabled: bool,
+        pub recovery_codes: Json,
+        pub last_step: Option<i64>,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
@@ -186,10 +266,22 @@ async fn host() -> Host {
         schema.create_table_from_entity(shelves::Entity),
         schema.create_table_from_entity(goods::Entity),
         schema.create_table_from_entity(audits::Entity),
+        schema.create_table_from_entity(goods_shelves::Entity),
         schema.create_table_from_entity(admin_locks::Entity),
+        schema.create_table_from_entity(admin_changes::Entity),
+        schema.create_table_from_entity(admin_mfa::Entity),
     ] {
         own.db.execute(&table).await.unwrap();
     }
+    // As the generated migration has it.
+    let one_lock = Index::create()
+        .name("one_lock_a_record")
+        .table(admin_locks::Entity)
+        .col(admin_locks::Column::Resource)
+        .col(admin_locks::Column::RecordId)
+        .unique()
+        .to_owned();
+    own.db.execute(&one_lock).await.unwrap();
     let goods = Resource::new::<goods::Entity, goods::ActiveModel>("goods", "Goods")
         .field(Field::text("name").searchable().sortable().filterable())
         .field(
@@ -210,6 +302,12 @@ async fn host() -> Host {
         .field(Field::tags("labels"))
         .field(Field::files("files"))
         .field(Field::belongs_to("shelf_id", "shelves", "name").filterable())
+        .field(Field::many_to_many::<
+            goods_shelves::Entity,
+            goods_shelves::ActiveModel,
+        >(
+            "also_on", "shelves", "name", ("good_id", "shelf_id")
+        ))
         .per_page(3)
         .lockable(Duration::from_secs(300));
     let paged = Resource::new::<goods::Entity, goods::ActiveModel>("paged", "Paged")
@@ -233,8 +331,11 @@ async fn host() -> Host {
         .resource(shelves)
         .resource(paged)
         .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
+        .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+        .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
         .authenticate(|_: Context, headers: HeaderMap| async move {
-            headers.get("x-user")?.to_str().ok().map(str::to_string)
+            let user = headers.get("x-user")?.to_str().ok()?;
+            Some(Identity::session(user, "one session"))
         })
         .auth_paths("/sign-in", "/sign-out")
         .authorize(|_, _| async { true })
@@ -256,7 +357,11 @@ impl Host {
     ) -> (StatusCode, Value) {
         let request = Request::builder()
             .method(method)
-            .uri(format!("{API}/{url}"))
+            .uri(if url.starts_with('/') {
+                url.to_string()
+            } else {
+                format!("{API}/{url}")
+            })
             .header("x-user", user)
             .header("x-station-request", "1")
             .header(header::CONTENT_TYPE, kind)
@@ -522,5 +627,134 @@ async fn only_one_of_two_people_gets_the_lock() {
     // Taking it again moves the time it ends.
     let (again, body) = host.call("ann", "POST", &url, json, Vec::new()).await;
     assert!(again.is_success(), "{body}");
+    host.end().await;
+}
+
+#[tokio::test]
+async fn two_people_at_once_make_one_lock() {
+    let host = host().await;
+    for n in 1..=5_i64 {
+        let row = host.create("goods", good("Lamp", n)).await;
+        let url = format!("goods/{}/lock", row["id"]);
+        let take = |user| host.call(user, "POST", &url, "application/json", Vec::new());
+        let (ann, bob) = tokio::join!(take("ann"), take("bob"));
+        for (status, body) in [&ann, &bob] {
+            assert!(!status.is_server_error(), "{status} {body}");
+        }
+        let held = admin_locks::Entity::find().all(&host.own.db).await.unwrap();
+        assert_eq!(held.len() as i64, n, "{ann:?} {bob:?}");
+    }
+    host.end().await;
+}
+
+#[tokio::test]
+async fn a_change_is_undone_unless_another_came_after_it() {
+    let host = host().await;
+    let mut body = good("Lamp", 1);
+    body["labels"] = json!(["a", "b"]);
+    body["weight"] = json!(0.1);
+    body["at"] = "2026-02-28T10:30:00Z".into();
+    let row = host.create("goods", body).await;
+    let url = format!("goods/{}", row["id"]);
+    let change = json!({ "labels": ["c"], "weight": 2.7, "at": "2026-03-01T08:00:00Z" });
+    let (status, body) = host.send("PATCH", &url, change).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let latest = || async {
+        let entries = host.get(&format!("{url}/history")).await;
+        assert_eq!(entries[0]["revertible"], true, "{entries}");
+        format!("{url}/history/{}/revert", entries[0]["id"])
+    };
+    let undo = latest().await;
+    let (status, body) = host.send("POST", &undo, json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let read = host.get(&url).await;
+    assert_eq!(read["labels"], json!(["a", "b"]));
+    assert_eq!(read["weight"], 0.1);
+
+    host.send("PATCH", &url, json!({ "labels": ["d"] })).await;
+    let undo = latest().await;
+    host.send("PATCH", &url, json!({ "labels": ["e"] })).await;
+    let (status, _) = host.send("POST", &undo, json!({})).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(host.get(&url).await["labels"], json!(["e"]));
+    host.end().await;
+}
+
+#[tokio::test]
+async fn links_are_saved_with_the_record_or_not_at_all() {
+    let host = host().await;
+    let one = host.create("shelves", json!({ "name": "One" })).await;
+    let two = host.create("shelves", json!({ "name": "Two" })).await;
+    let audit = audits::ActiveModel {
+        id: sea_orm::Set(one["id"].as_i64().unwrap()),
+        shelf_id: sea_orm::Set(one["id"].as_i64().unwrap()),
+    };
+    audits::Entity::insert(audit)
+        .exec(&host.own.db)
+        .await
+        .unwrap();
+    let mut body = good("Lamp", 1);
+    body["also_on"] = json!([one["id"]]);
+    let row = host.create("goods", body).await;
+    let url = format!("goods/{}", row["id"]);
+    assert_eq!(host.get(&url).await["also_on"], json!([one["id"]]));
+
+    // The database refuses the second shelf, after the name was written.
+    let change = json!({ "name": "Changed", "also_on": [one["id"], two["id"]] });
+    let (status, body) = host.send("PATCH", &url, change).await;
+    assert!(!status.is_success(), "{status} {body}");
+    let read = host.get(&url).await;
+    assert_eq!(read["name"], "Lamp");
+    assert_eq!(read["also_on"], json!([one["id"]]));
+
+    let (status, body) = host.send("PATCH", &url, json!({ "also_on": [] })).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(host.get(&url).await["also_on"], json!([]));
+    host.end().await;
+}
+
+/// What an authenticator app shows now.
+fn code(secret: &str) -> String {
+    let (mut buffer, mut bits, mut key) = (0u32, 0, Vec::new());
+    for c in secret.bytes() {
+        let value = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+            .iter()
+            .position(|a| *a == c);
+        buffer = (buffer << 5) | value.unwrap() as u32;
+        bits += 5;
+        if bits >= 8 {
+            key.push((buffer >> (bits - 8)) as u8);
+            bits -= 8;
+        }
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let mut mac = Hmac::<sha1::Sha1>::new_from_slice(&key).unwrap();
+    mac.update(&(now.unwrap().as_secs() / 30).to_be_bytes());
+    let hash = mac.finalize().into_bytes();
+    let at = (hash[19] & 15) as usize;
+    let number = u32::from_be_bytes([hash[at] & 127, hash[at + 1], hash[at + 2], hash[at + 3]]);
+    format!("{:06}", number % 1_000_000)
+}
+
+#[tokio::test]
+async fn a_recovery_code_sent_twice_at_once_is_used_once() {
+    let host = host().await;
+    let mfa = |step: &str| format!("/admin/api/mfa/{step}");
+    let (status, setup) = host.send("POST", &mfa("setup"), json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{setup}");
+    let right = json!({ "code": code(setup["secret"].as_str().unwrap()) });
+    let (status, done) = host.send("POST", &mfa("enable"), right).await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+
+    let recovery = json!({ "code": done["recovery_codes"][0] });
+    let path = mfa("verify");
+    let verify = || host.send("POST", &path, recovery.clone());
+    let (one, two) = tokio::join!(verify(), verify());
+    let taken = [&one, &two]
+        .iter()
+        .filter(|answer| answer.0 == StatusCode::OK)
+        .count();
+    assert_eq!(taken, 1, "{one:?} {two:?}");
     host.end().await;
 }

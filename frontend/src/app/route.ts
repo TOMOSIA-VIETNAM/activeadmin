@@ -167,3 +167,6 @@ export function watchLinks() {
     go(url.pathname + url.search);
   });
 }
+
+/** Heard on the window once the same user has signed in again over the page. */
+export const SIGNED_IN_AGAIN = 'station:signed-in-again';

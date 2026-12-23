@@ -25,7 +25,8 @@
 
 - Roles are kept apart by tenant, and an impersonation reaches only the tenant
   it began in. The admin's right to it is checked on every request, and stopping
-  it ends the token.
+  it ends the token on the server process that stopped it: another process may
+  accept it until its hour is over.
 - Two-step sign-in can't be changed while impersonating, and tries are counted
   before they are checked.
 - The record rule is checked before taking an edit lock and on history and
@@ -55,8 +56,8 @@
 - An expired session keeps the open form, and asks to sign in over it. A tab says
   so when another one changed who is signed in.
 - A form takes no typing while it's being saved, autosave tries again after a
-  server or network fault, and Esc asks before closing a new record with typing
-  in it. **Clear filters** clears the date and the conditions too.
+  server or network fault, Esc asks before closing a new record with typing
+  in it, and autosave goes on once the user has signed in again. **Clear filters** clears the date and the conditions too.
 - `resource users` makes an app that compiles, generators read `r#` names, and
   `install` leaves the inner docs and attributes of `lib.rs` first.
 

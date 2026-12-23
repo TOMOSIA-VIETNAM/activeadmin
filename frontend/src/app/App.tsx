@@ -35,7 +35,7 @@ import Notice from '../components/Notice';
 import JobsPanel from '../components/JobsPanel';
 import UndoToasts from '../components/UndoToasts';
 import { place } from './place';
-import { canonicalizeResourcePath, href, mayLeave, NAVIGATED, readRoute, release, takeMessage } from './route';
+import { canonicalizeResourcePath, href, mayLeave, NAVIGATED, readRoute, release, takeMessage, SIGNED_IN_AGAIN } from './route';
 import Show from '../features/record/Show';
 import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
@@ -250,6 +250,7 @@ export default function App() {
         setHalt(undefined);
         setMoved(false);
         setError('');
+        window.dispatchEvent(new Event(SIGNED_IN_AGAIN));
         // A page that never loaded has nothing typed to keep: ask for it again.
         if (!content.current?.querySelector('form:not([data-filters]), dialog[open], tbody input:checked')) setVisit((v) => v + 1);
       }}
