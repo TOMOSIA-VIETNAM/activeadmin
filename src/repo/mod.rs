@@ -499,6 +499,7 @@ pub(crate) trait Links: Send + Sync {
     async fn count_to(&self, db: &DatabaseConnection, other: Id) -> Result<u64, DbErr>;
 }
 
+mod dialect;
 mod keyset;
 mod sea;
 mod source;

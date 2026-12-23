@@ -208,6 +208,7 @@ jobs:
   failed: "Lỗi: %{label}."
   download: Tải về
   expires: "Tải được đến %{time}"
+  too_many: "Đang có quá nhiều tác vụ chạy nền. Hãy đợi một tác vụ xong rồi thử lại."
 bulk:
   deleted: "Đã xoá %{count}."
   not_deleted: "%{count} mục không xoá được: %{reasons}"

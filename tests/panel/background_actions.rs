@@ -288,3 +288,29 @@ async fn open_panels_are_told_of_a_background_batch() {
     }
     assert_eq!(told, [format!("products/{id}")]);
 }
+
+#[tokio::test]
+async fn one_user_can_only_run_so_many_jobs_at_once() {
+    let gate = Arc::new(tokio::sync::Semaphore::new(0));
+    let held = gate.clone();
+    let action = CustomAction::new("wait", "Wait", move |_, _| {
+        let held = held.clone();
+        async move {
+            let _ = held.acquire().await;
+            Ok("Done".to_string())
+        }
+    })
+    .in_background();
+    let app = app_with(products_resource().action(action)).await;
+    let body = json!({ "ids": products(&app, 1).await });
+    for _ in 0..5 {
+        let (status, reply) = app.post(&url("wait"), body.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{reply}");
+    }
+    let (status, reply) = app.post(&url("wait"), body.clone()).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{reply}");
+    gate.close();
+    finished(&app).await;
+    let (status, reply) = app.post(&url("wait"), body).await;
+    assert_eq!(status, StatusCode::OK, "{reply}");
+}

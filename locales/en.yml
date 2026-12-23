@@ -208,6 +208,7 @@ jobs:
   failed: "Failed: %{label}."
   download: Download
   expires: "Available until %{time}"
+  too_many: "Too many tasks are running. Wait for one to finish, then try again."
 bulk:
   deleted: "Deleted %{count}."
   not_deleted: "%{count} couldn't be deleted: %{reasons}"

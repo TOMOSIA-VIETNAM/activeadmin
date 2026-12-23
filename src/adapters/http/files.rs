@@ -4,7 +4,7 @@ use crate::id::Segment;
 use std::{fmt::Write as _, path::Path as StoragePath};
 
 use axum::{
-    body::Bytes,
+    body::{Body, Bytes},
     extract::{Path, Query, State},
     http::{header, StatusCode},
     response::IntoResponse,

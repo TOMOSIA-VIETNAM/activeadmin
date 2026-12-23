@@ -552,7 +552,7 @@ fn queue(
         locale: admin.lang.code.to_string(),
         label,
     };
-    let job = jobs::start(state, admin, resource.clone(), action.clone(), plan);
+    let job = jobs::start(state, admin, resource.clone(), action.clone(), plan)?;
     Ok(Json(json!({
         "message": message,
         "skipped": shown(resource, &refused),

@@ -27,6 +27,9 @@ use crate::{
 const KEEP: Duration = Duration::from_secs(60 * 60);
 /// The most jobs kept, running or not.
 const MOST: usize = 200;
+/// The most jobs running at once: for one user, and in all.
+const MOST_RUNNING_EACH: usize = 5;
+const MOST_RUNNING: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -109,9 +112,18 @@ impl Jobs {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    fn add(&self, job: Job) -> Arc<AtomicBool> {
+    /// Keep `job`, and return what cancels it. Refused while too many are running.
+    fn add(&self, job: Job) -> Result<Arc<AtomicBool>, Error> {
         let cancel = Arc::new(AtomicBool::new(false));
         let mut all = self.all();
+        let running = || all.iter().filter(|e| e.job.finished_at.is_none());
+        let theirs = running().filter(|e| e.job.pid == job.pid).count();
+        if theirs >= MOST_RUNNING_EACH || running().count() >= MOST_RUNNING {
+            return Err(Error::Request(
+                StatusCode::TOO_MANY_REQUESTS,
+                "jobs.too_many",
+            ));
+        }
         let old = now().saturating_sub(KEEP.as_secs());
         all.retain(|e| e.job.finished_at.is_none_or(|at| at >= old));
         // Over the limit, the oldest of those that have finished go first.
@@ -126,7 +138,7 @@ impl Jobs {
             cancel: cancel.clone(),
             path: None,
         });
-        cancel
+        Ok(cancel)
     }
 
     fn change(&self, id: &str, how: impl FnOnce(&mut Job)) {
@@ -181,7 +193,7 @@ pub(super) fn start(
     resource: Resource,
     action: CustomAction,
     plan: Plan,
-) -> Job {
+) -> Result<Job, Error> {
     let Plan {
         ids,
         parent,
@@ -208,7 +220,7 @@ pub(super) fn start(
         file: None,
     };
     let (id, jobs) = (job.id.clone(), state.jobs.clone());
-    let cancel = jobs.add(job.clone());
+    let cancel = jobs.add(job.clone())?;
     let size = action.chunk.unwrap_or(ids.len()).max(1);
     tokio::spawn(async move {
         let mut cancelled = false;
@@ -285,7 +297,7 @@ pub(super) fn start(
             job.finished_at = Some(now());
         });
     });
-    job
+    Ok(job)
 }
 
 /// `GET`: this user's jobs, the newest first.
@@ -367,7 +379,7 @@ pub(super) fn start_file<F, Fut>(
     label: String,
     name: String,
     make: F,
-) -> Job
+) -> Result<Job, Error>
 where
     F: FnOnce(Progress) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = Result<Option<Vec<u8>>, String>> + Send + 'static,
@@ -390,7 +402,7 @@ where
         file: None,
     };
     let (id, jobs) = (job.id.clone(), state.jobs.clone());
-    let cancel = jobs.add(job.clone());
+    let cancel = jobs.add(job.clone())?;
     let progress = Progress {
         jobs: jobs.clone(),
         id: id.clone(),
@@ -447,7 +459,7 @@ where
             }
         }
     });
-    job
+    Ok(job)
 }
 
 /// `GET`: the file a job of this user's made, until it expires.

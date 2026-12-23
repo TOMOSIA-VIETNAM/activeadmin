@@ -121,7 +121,7 @@ pub(super) async fn download(
             params,
             ids,
         };
-        let job = queue(state.clone(), admin.clone(), resource.clone(), plan);
+        let job = queue(state.clone(), admin.clone(), resource.clone(), plan)?;
         return Ok(queued(&job).into_response());
     }
     // Better to refuse than to hand over part of the data unnoticed.
@@ -229,7 +229,7 @@ fn queued(job: &Job) -> (axum::http::StatusCode, Json<Value>) {
 }
 
 /// Make the file in the background, and keep it for the user to fetch.
-fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Job {
+fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Result<Job, Error> {
     let label = admin.lang.messages.t(
         "export.job",
         &[("name", &admin.lang.messages.resource_label(&resource))],
