@@ -98,10 +98,10 @@ pub use resource::SaveDestination;
 pub use resource::SearchRequest;
 pub use resource::Summary;
 pub use resource::{
-    Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Breakpoint,
-    CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions, Deletion,
-    Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext, FieldCard,
-    FileAction, Kind, Language, LocationStorage, Pagination, Panel, Protocol, Resource,
+    Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Block,
+    Breakpoint, CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions,
+    Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext,
+    FieldCard, FileAction, Kind, Language, LocationStorage, Pagination, Panel, Protocol, Resource,
     RowControls, Rows, Saved, Saving, Sidebar, Step, Tab, Target, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};

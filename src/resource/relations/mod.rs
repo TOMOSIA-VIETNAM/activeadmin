@@ -23,7 +23,7 @@ use sea_orm::{Condition, DatabaseConnection, DatabaseTransaction, DbErr};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
-use crate::resource::repeater::{every_field, split_address, values_under};
+use crate::resource::repeater::{every_field, split_address};
 use crate::resource::{preorder, Field, Kind, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
 
@@ -340,8 +340,11 @@ async fn label_items(
         if hidden.contains(target.resource.as_str()) {
             continue;
         }
+        let Some(list) = owner.field_at(column) else {
+            continue;
+        };
         let held = |row: &Value| -> Vec<Id> {
-            values_under(&row[column], rest)
+            list.values_under(&row[column], rest)
                 .into_iter()
                 .filter_map(Id::from_json)
                 .filter(|id| other.takes(*id))

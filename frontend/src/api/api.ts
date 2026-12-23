@@ -12,7 +12,7 @@ export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: T
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 /** What a value of a `status` field says: still going, done, went wrong, or none of those. */
 export type State = 'loading' | 'success' | 'failed' | 'neutral';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
+export type Kind = 'blocks' | 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -41,10 +41,12 @@ export type Field = {
   language?: string;
   /** The only keys a `key_value` field has. */
   fixed_keys?: string[];
-  /** The fields of each item of a `repeater`. */
+  /** The fields of each item of a `repeater`, or the types of block of `blocks`, each with its own. */
   items?: Field[];
   /** The item field whose value heads an item. */
   item_title?: string;
+  /** The picture of a type of block. */
+  icon?: string;
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;

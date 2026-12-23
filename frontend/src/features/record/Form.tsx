@@ -307,7 +307,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setTitle(titleOf(resource, copy!, row));
     const loaded = editable(fields, row);
     const copied = fields.filter((f) => !f.direct_upload && resource.duplicate!.includes(f.key));
-    const value = (f: Field) => (f.items ? withoutDirectUploads(f.items, loaded[f.key]) : loaded[f.key]);
+    const value = (f: Field) => (f.items ? withoutDirectUploads(f, loaded[f.key]) : loaded[f.key]);
     opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, value(f)])) };
     setValues(opened.current);
   };
@@ -637,7 +637,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   uploadRecord={id}
                   savedUrl={
                     // A list's files are asked for one by one, whatever else changed.
-                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || values[f.key] === saved[f.key])
+                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || f.kind === 'blocks' || values[f.key] === saved[f.key])
                       ? `${endpoint(resource, source)}/files/${f.key}`
                       : undefined
                   }

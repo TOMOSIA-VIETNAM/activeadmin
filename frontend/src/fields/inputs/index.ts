@@ -56,6 +56,7 @@ export const takes: Record<Kind, Take> = {
   markdown,
   key_value: keyValue,
   repeater,
+  blocks: repeater,
   aggregate: text,
   range,
   stars: starsInput,

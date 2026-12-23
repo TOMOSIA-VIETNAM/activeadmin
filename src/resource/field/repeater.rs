@@ -1,19 +1,21 @@
 //! A list of items, each a small group of fields, kept as a JSON array of
-//! objects in one column.
+//! objects in one column. The items of [`blocks`](super::blocks) choose which
+//! group, and everything here serves both.
 
-use std::collections::HashSet;
+use std::{borrow::Cow, cell::RefCell, collections::HashSet};
 
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 use super::constraints::Complaint;
 use crate::i18n::Messages;
 use crate::resource::{Field, Kind, Resource};
 
-/// How many repeaters may be inside one another, the outermost included.
+/// How many lists may be inside one another, the outermost included.
 const MAX_DEPTH: usize = 3;
 
-/// What a repeater's items are, sent to the interface with the field.
+/// What a list's items are, sent to the interface with the field. For
+/// `blocks`, the fields are the blocks, each with fields of its own.
 #[derive(Clone, Debug, Default, Serialize)]
 pub(crate) struct Items {
     /// The fields of each item.
@@ -22,6 +24,9 @@ pub(crate) struct Items {
     /// Which of them heads an item.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) item_title: Option<String>,
+    /// The picture of a block.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) icon: Option<String>,
 }
 
 impl Field {
@@ -71,20 +76,33 @@ impl Field {
     /// [`bad_items`](Self::bad_items) for a list `depth` lists deep.
     fn bad_items_at(&self, depth: usize) -> Option<String> {
         let items = &self.look.list.fields;
-        if self.kind != Kind::Repeater {
-            return self
-                .look
-                .list
-                .item_title
-                .is_some()
-                .then(|| "only a `repeater` has an `item_title`".into());
+        if self.look.list.item_title.is_some() && !matches!(self.kind, Kind::Repeater | Kind::Block)
+        {
+            return Some("only a `repeater` or a `Block` has an `item_title`".into());
+        }
+        if self.kind != Kind::Blocks && items.iter().any(|item| item.kind == Kind::Block) {
+            return Some("only `blocks` has a `block`".into());
+        }
+        if !self.is_list() {
+            return None;
         }
         if depth > MAX_DEPTH {
-            return Some(format!("`repeater` fields can be {MAX_DEPTH} deep at most"));
+            return Some(format!(
+                "`repeater` and `blocks` fields can be {MAX_DEPTH} deep at most"
+            ));
+        }
+        if self.kind == Kind::Blocks {
+            return self.bad_blocks(depth);
         }
         if items.is_empty() {
             return Some("a `repeater` needs fields for its items".into());
         }
+        self.bad_parts(depth)
+    }
+
+    /// Why the fields of one item of a list, or of one block, can't work.
+    pub(crate) fn bad_parts(&self, depth: usize) -> Option<String> {
+        let items = &self.look.list.fields;
         if let Some(title) = self
             .look
             .list
@@ -136,6 +154,7 @@ impl Field {
                     | Kind::Files
                     | Kind::RichText
                     | Kind::Repeater
+                    | Kind::Blocks
             );
         let unsupported = [
             (self.has_column_look(), "customize an index column"),
@@ -152,13 +171,11 @@ impl Field {
                 self.searchable_individually,
                 "use `searchable_individually`",
             ),
+            (self.see.is_some(), "use `visible_if`; put it on the list"),
+            (self.edit.is_some(), "use `editable_if`; put it on the list"),
             (
-                self.see.is_some(),
-                "use `visible_if`; put it on the repeater",
-            ),
-            (
-                self.edit.is_some(),
-                "use `editable_if`; put it on the repeater",
+                !self.on_show || !self.on_form,
+                "use `hide_on_show` or `hide_on_form`; put it on the list",
             ),
             (!self.depends_on.is_empty(), "use `depends_on`"),
             (self.can_create, "use `can_create`"),
@@ -220,12 +237,82 @@ impl Field {
             .any(|item| such(item) || item.any_item(such))
     }
 
-    /// The paths of the files this field, at `rest` of its address, holds in
+    /// Its value is a list of items.
+    pub(crate) fn is_list(&self) -> bool {
+        matches!(self.kind, Kind::Repeater | Kind::Blocks)
+    }
+
+    /// The field of its items, or the block, called `key`.
+    pub(crate) fn part(&self, key: &str) -> Option<&Field> {
+        self.look.list.fields.iter().find(|f| f.key == key)
+    }
+
+    /// The field that `rest` of an address leads to from this one.
+    pub(crate) fn part_at(&self, rest: &str) -> Option<&Field> {
+        rest.split('.')
+            .filter(|key| !key.is_empty())
+            .try_fold(self, Field::part)
+    }
+
+    /// What `value`, this column's, holds at `rest` of an address, and where:
+    /// `links` with `url` gives each item's, as `links.0.url`. With `blocks`
+    /// the address names the block and then its field, as `image.src`, which
+    /// is found in the `data` of every item of that type. With nothing left of
+    /// the address, `value` itself.
+    pub(crate) fn placed_under<'a>(
+        &self,
+        value: &'a Value,
+        rest: &str,
+    ) -> Vec<(String, &'a Value)> {
+        let mut list = self;
+        let mut found = vec![(self.key.clone(), value)];
+        let mut keys = rest.split('.').filter(|key| !key.is_empty());
+        while let Some(mut key) = keys.next() {
+            let mut block = None;
+            if list.kind == Kind::Blocks {
+                let (Some(chosen), Some(part)) = (list.part(key), keys.next()) else {
+                    return Vec::new();
+                };
+                (block, list, key) = (Some(key), chosen, part);
+            }
+            let Some(next) = list.part(key) else {
+                return Vec::new();
+            };
+            found = found
+                .into_iter()
+                .flat_map(|(path, value)| {
+                    let items = value.as_array().into_iter().flatten().enumerate();
+                    items.filter_map(move |(at, item)| {
+                        let item = match block {
+                            Some(name) => item.get("data").filter(|_| item["type"] == name)?,
+                            None => item,
+                        };
+                        Some((format!("{path}.{at}.{key}"), item.get(key)?))
+                    })
+                })
+                .collect();
+            list = next;
+        }
+        found
+    }
+
+    /// [`placed_under`](Self::placed_under), without saying where.
+    pub(crate) fn values_under<'a>(&self, value: &'a Value, rest: &str) -> Vec<&'a Value> {
+        self.placed_under(value, rest)
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect()
+    }
+
+    /// The paths of the files held at `rest` of this column's address in
     /// `value`, the column's.
     pub(crate) fn files_under<'a>(&self, value: &'a Value, rest: &str) -> Vec<&'a str> {
-        values_under(value, rest)
+        let Some(part) = self.part_at(rest) else {
+            return Vec::new();
+        };
+        self.values_under(value, rest)
             .into_iter()
-            .flat_map(|value| self.files_in(value))
+            .flat_map(|value| part.files_in(value))
             .collect()
     }
 }
@@ -252,48 +339,22 @@ pub(crate) fn split_address(address: &str) -> (&str, &str) {
     address.split_once('.').unwrap_or((address, ""))
 }
 
-/// What `value`, the one of `column`, holds at `rest` of an address, and where:
-/// `links` with `url` gives each item's, as `links.0.url`. With nothing left of
-/// the address, `value` itself.
-pub(crate) fn placed_under<'a>(
-    column: &str,
-    value: &'a Value,
-    rest: &str,
-) -> Vec<(String, &'a Value)> {
-    let mut found = vec![(column.to_string(), value)];
-    for key in rest.split('.').filter(|key| !key.is_empty()) {
-        found = found
-            .into_iter()
-            .flat_map(|(path, value)| {
-                let items = value.as_array().into_iter().flatten().enumerate();
-                items.filter_map(move |(at, item)| {
-                    Some((format!("{path}.{at}.{key}"), item.get(key)?))
-                })
-            })
-            .collect();
-    }
-    found
-}
-
-/// [`placed_under`], without saying where.
-pub(crate) fn values_under<'a>(value: &'a Value, rest: &str) -> Vec<&'a Value> {
-    placed_under("", value, rest)
-        .into_iter()
-        .map(|(_, value)| value)
-        .collect()
-}
-
 impl Resource {
     /// The field at `address`: one of the resource's, or of the items of one.
     pub(crate) fn field_at(&self, address: &str) -> Option<&Field> {
         if let Some(field) = self.fields.iter().find(|f| f.key == address) {
             return Some(field);
         }
-        let mut keys = address.split('.');
-        let first = keys.next()?;
-        keys.try_fold(self.fields.iter().find(|f| f.key == first)?, |list, key| {
-            list.look.list.fields.iter().find(|f| f.key == key)
-        })
+        let (column, rest) = split_address(address);
+        self.fields.iter().find(|f| f.key == column)?.part_at(rest)
+    }
+
+    /// The fields of the items of every list, however deep.
+    pub(crate) fn item_fields(&self) -> impl Iterator<Item = &Field> {
+        every_field(&self.fields)
+            .into_iter()
+            .filter(|(address, field)| address.contains('.') && field.kind != Kind::Block)
+            .map(|(_, field)| field)
     }
 
     /// The items sent for `field`, each checked by its own fields. On failure,
@@ -308,10 +369,13 @@ impl Resource {
         nullable: bool,
         messages: &Messages,
     ) -> Result<Value, Map<String, Value>> {
+        let restored = RefCell::default();
         let place = Place {
             address: field.key.clone(),
             path: field.key.clone(),
+            column: field,
             stored,
+            restored: &restored,
         };
         self.check_level(&place, field, sent, nullable, messages)
     }
@@ -351,26 +415,52 @@ impl Resource {
         let mut kept = Vec::with_capacity(list.len());
         let mut errors = Map::new();
         for (at, item) in list.iter().enumerate() {
-            let Some(item) = item.as_object() else {
+            let Some(sent) = item.as_object() else {
                 errors.extend(refuse("errors.invalid".into()));
                 continue;
             };
-            let mut clean = Map::new();
-            for part in &field.look.list.fields {
-                let place = Place {
-                    address: format!("{}.{}", place.address, part.key),
-                    path: format!("{}.{at}.{}", place.path, part.key),
-                    stored: place.stored,
-                };
-                let value = item.get(&part.key).or(part.default.as_ref());
-                match self.check_part(&place, part, value, messages) {
-                    Ok(value) => {
-                        clean.insert(part.key.clone(), value);
-                    }
+            let path = format!("{}.{at}", place.path);
+            if field.kind == Kind::Repeater {
+                let (address, parts) = (&place.address, &field.look.list.fields);
+                match self.check_item_fields(place, address, &path, parts, sent, messages) {
+                    Ok(clean) => kept.push(Value::Object(clean)),
                     Err(found) => errors.extend(found),
                 }
+                continue;
             }
-            kept.push(Value::Object(clean));
+            let name = sent.get("type").and_then(Value::as_str).unwrap_or_default();
+            // A reference stands for a stored block, which stays as it is, even
+            // if its type has been declared again since it was shown.
+            let declared = field.part(name).filter(|_| !sent.contains_key("ref"));
+            let Some(block) = declared else {
+                match place.restore(field, item) {
+                    Some(stored) => kept.push(stored.clone()),
+                    None if name.is_empty() => errors.extend(refuse("errors.invalid".into())),
+                    None => {
+                        let label = messages.address_label(self, &place.address, field);
+                        let kind: String = name.chars().take(60).collect();
+                        errors.extend(said(messages.t(
+                            "errors.unknown_block",
+                            &[("field", &label), ("type", &kind)],
+                        )));
+                    }
+                }
+                continue;
+            };
+            let data = match sent.get("data") {
+                None | Some(Value::Null) => Cow::Owned(Map::new()),
+                Some(Value::Object(data)) => Cow::Borrowed(data),
+                Some(_) => {
+                    errors.extend(refuse("errors.invalid".into()));
+                    continue;
+                }
+            };
+            let address = format!("{}.{name}", place.address);
+            let parts = &block.look.list.fields;
+            match self.check_item_fields(place, &address, &path, parts, &data, messages) {
+                Ok(clean) => kept.push(json!({ "type": name, "data": clean })),
+                Err(found) => errors.extend(found),
+            }
         }
         if !errors.is_empty() {
             return Err(errors);
@@ -384,6 +474,39 @@ impl Resource {
         }
     }
 
+    /// The fields of one item, whose own are at `address` and `path`.
+    fn check_item_fields(
+        &self,
+        place: &Place<'_>,
+        address: &str,
+        path: &str,
+        parts: &[Field],
+        sent: &Map<String, Value>,
+        messages: &Messages,
+    ) -> Result<Map<String, Value>, Map<String, Value>> {
+        let mut clean = Map::new();
+        let mut errors = Map::new();
+        for part in parts {
+            let place = Place {
+                address: format!("{address}.{}", part.key),
+                path: format!("{path}.{}", part.key),
+                ..*place
+            };
+            let value = sent.get(&part.key).or(part.default.as_ref());
+            match self.check_part(&place, part, value, messages) {
+                Ok(value) => {
+                    clean.insert(part.key.clone(), value);
+                }
+                Err(found) => errors.extend(found),
+            }
+        }
+        if errors.is_empty() {
+            Ok(clean)
+        } else {
+            Err(errors)
+        }
+    }
+
     /// One field of one item.
     fn check_part(
         &self,
@@ -392,7 +515,7 @@ impl Resource {
         value: Option<&Value>,
         messages: &Messages,
     ) -> Result<Value, Map<String, Value>> {
-        if part.kind == Kind::Repeater {
+        if part.is_list() {
             return self.check_level(place, part, value, false, messages);
         }
         // A checkbox is never blank: untouched means "no".
@@ -404,7 +527,7 @@ impl Resource {
                 let rest = split_address(&place.address).1;
                 let held = place
                     .stored
-                    .map_or_else(Vec::new, |column| part.files_under(column, rest));
+                    .map_or_else(Vec::new, |column| place.column.files_under(column, rest));
                 let strays = part
                     .files_in(&value)
                     .iter()
@@ -423,9 +546,37 @@ impl Resource {
 }
 
 /// Where a field of a list being checked is: its address among the fields, and
-/// the path to it in what was sent. `stored` is what the column holds now.
+/// the path to it in what was sent. `column` is the field of the whole list,
+/// `stored` what it holds now.
 struct Place<'a> {
     address: String,
     path: String,
+    column: &'a Field,
     stored: Option<&'a Value>,
+    /// The stored blocks already taken back, so each is kept once.
+    restored: &'a RefCell<HashSet<*const Value>>,
+}
+
+impl<'a> Place<'a> {
+    /// The stored block `sent` stands for, among those of the list `field`:
+    /// any of them by its reference, else only one whose type is no longer
+    /// declared.
+    fn restore(&self, field: &Field, sent: &Value) -> Option<&'a Value> {
+        let rest = split_address(&self.address).1;
+        let stored = self.column.values_under(self.stored?, rest);
+        let found = stored
+            .into_iter()
+            .filter_map(Value::as_array)
+            .flatten()
+            .find(|stored| {
+                (sent.get("ref").is_some() || !field.declares(stored))
+                    && field.stands_for(sent, stored)
+                    && !self
+                        .restored
+                        .borrow()
+                        .contains(&std::ptr::from_ref(*stored))
+            })?;
+        self.restored.borrow_mut().insert(std::ptr::from_ref(found));
+        Some(found)
+    }
 }

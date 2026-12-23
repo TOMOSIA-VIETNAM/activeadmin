@@ -91,6 +91,10 @@ impl Resource {
                     stored => field.option_value(stored).into_owned(),
                 },
             };
+            let mut value = value;
+            if field.is_list() {
+                field.keep_declared(&mut value);
+            }
             shown.insert(field.key.clone(), value);
         }
         self.mark_conditions(&record, &mut shown);

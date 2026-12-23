@@ -242,17 +242,17 @@ impl Field {
         {
             return Some("only text can have a length or a pattern".into());
         }
-        if self.kind == Kind::Repeater && rules.step.is_some() {
-            return Some("a `repeater` has no `step`".into());
+        if self.is_list() && rules.step.is_some() {
+            return Some("a `repeater` or `blocks` has no `step`".into());
         }
         if !matches!(
             self.kind,
-            Kind::Number | Kind::Money | Kind::Repeater | Kind::Range | Kind::Stars
+            Kind::Number | Kind::Money | Kind::Repeater | Kind::Blocks | Kind::Range | Kind::Stars
         ) && (rules.min.is_some() || rules.max.is_some() || rules.step.is_some())
         {
             return Some(
-                "only a number or money can have a `min`, `max` or `step` (a repeater, \
-                 a `min` and `max`)"
+                "only a number or money can have a `min`, `max` or `step` (a repeater \
+                 or blocks, a `min` and `max`)"
                     .into(),
             );
         }

@@ -200,8 +200,15 @@ impl Resource {
                             };
                         }
                         let text = match value {
-                            Value::Array(items) if f.kind == Kind::Repeater => {
-                                items_words(f, &f.key, items, row, hidden, messages, display)
+                            Value::Array(items) if f.is_list() => {
+                                let written = Written {
+                                    resource: self,
+                                    row,
+                                    hidden,
+                                    messages,
+                                    display,
+                                };
+                                written.items(f, &f.key, items)
                             }
                             _ => f.written_amount(value, row).unwrap_or_else(|| {
                                 words(f, value, &row["_labels"][&f.key], messages, display)
@@ -364,33 +371,54 @@ fn words(
     }
 }
 
-/// Items for a spreadsheet: `label: Docs, url: /docs; label: Blog`, each
-/// value as it would read on its own, a list inside in brackets. `row` is the
-/// record, for the names of what items point to.
-fn items_words(
-    list: &Field,
-    address: &str,
-    items: &[Value],
-    row: &Value,
+/// What writing the items of a record's lists takes. `row` is the record, for
+/// the names of what items point to.
+struct Written<'a> {
+    resource: &'a Resource,
+    row: &'a Value,
     hidden: bool,
-    messages: &Messages,
-    display: &Display,
-) -> String {
-    let written = |item: &Value| {
-        let fields = list.look.list.fields.iter();
+    messages: &'a Messages,
+    display: &'a Display,
+}
+
+impl Written<'_> {
+    /// Items for a spreadsheet: `label: Docs, url: /docs; label: Blog`, each
+    /// value as it would read on its own, a list inside in brackets. A block is
+    /// headed by the name of its type: `Heading (text: Hi)`.
+    fn items(&self, list: &Field, address: &str, items: &[Value]) -> String {
+        let written = |item: &Value| {
+            if list.kind != Kind::Blocks {
+                return self.parts(list, address, item);
+            }
+            let Some(block) = list.block_of(item) else {
+                let kind = item["type"].as_str().unwrap_or_default();
+                return self
+                    .messages
+                    .t("values.unavailable_block", &[("type", kind)]);
+            };
+            let address = format!("{address}.{}", block.key);
+            let label = self.messages.address_label(self.resource, &address, block);
+            match self.parts(block, &address, &item["data"]) {
+                parts if parts.is_empty() => label,
+                parts => format!("{label} ({parts})"),
+            }
+        };
+        items.iter().map(written).collect::<Vec<_>>().join("; ")
+    }
+
+    /// The fields of one item.
+    fn parts(&self, of: &Field, address: &str, item: &Value) -> String {
+        let fields = of.look.list.fields.iter();
         let parts = fields
-            .filter(|part| !(hidden && points(part.kind)))
+            .filter(|part| !(self.hidden && points(part.kind)))
             .filter_map(|part| {
                 let value = &item[&part.key];
                 let address = format!("{address}.{}", part.key);
                 let text = match value {
-                    Value::Array(items) if part.kind == Kind::Repeater => {
-                        let inner =
-                            items_words(part, &address, items, row, hidden, messages, display);
-                        if inner.is_empty() {
-                            inner
-                        } else {
-                            format!("[{inner}]")
+                    Value::Array(items) if part.is_list() => {
+                        match self.items(part, &address, items) {
+                            inner if inner.is_empty() => inner,
+                            inner => format!("[{inner}]"),
                         }
                     }
                     _ => part.written_amount(value, item).unwrap_or_else(|| {
@@ -399,15 +427,14 @@ fn items_words(
                             .map(|id| id.to_string())
                             .or_else(|| value.as_str().map(str::to_string))
                             .filter(|_| part.kind == Kind::BelongsTo)
-                            .map_or(&Value::Null, |id| &row["_labels"][&address][id]);
-                        words(part, value, label, messages, display)
+                            .map_or(&Value::Null, |id| &self.row["_labels"][&address][id]);
+                        words(part, value, label, self.messages, self.display)
                     }),
                 };
                 (!text.is_empty()).then(|| format!("{}: {text}", part.key))
             });
         parts.collect::<Vec<_>>().join(", ")
-    };
-    items.iter().map(written).collect::<Vec<_>>().join("; ")
+    }
 }
 
 /// Whether a value is the id of another record.

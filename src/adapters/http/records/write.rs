@@ -307,7 +307,10 @@ pub(in crate::adapters::http) async fn options(
         if let Some(row) = &row {
             let typed = owner.typed_parents(&field, &params);
             if !rest.is_empty() {
-                field.keep_under(&row[column], rest);
+                let list = owner.field_at(column).ok_or(Error::NotFound)?;
+                for held in list.values_under(&row[column], rest) {
+                    field.keep_value(held);
+                }
             } else if owner.moved(&typed, row).iter().all(|f| f.key != field.key) {
                 field.keep(row);
             }

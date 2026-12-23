@@ -6,9 +6,9 @@ use serde_json::{Map, Value};
 use crate::{
     resource::{
         relations,
-        repeater::{every_field, placed_under, split_address, values_under},
+        repeater::{every_field, split_address},
     },
-    Action, Field, Id, Resource, Rows, Target,
+    Action, Id, Resource, Rows, Target,
 };
 
 use super::Actor;
@@ -154,14 +154,17 @@ impl Actor<'_> {
             let (false, Some(target)) = (rest.is_empty(), &field.target) else {
                 continue;
             };
-            let writable = resource.field_at(column).is_some_and(Field::writable);
-            let Some(value) = input.get(column).filter(|_| writable) else {
+            let Some(list) = resource.field_at(column).filter(|list| list.writable()) else {
+                continue;
+            };
+            let Some(value) = input.get(column) else {
                 continue;
             };
             let Some(other) = relations::find(&self.station.resources, &target.resource) else {
                 continue;
             };
-            let mut chosen: Vec<(String, Id)> = placed_under(column, value, rest)
+            let mut chosen: Vec<(String, Id)> = list
+                .placed_under(value, rest)
                 .into_iter()
                 .filter_map(|(path, value)| Some((path, Id::from_json(value)?)))
                 .collect();
@@ -175,7 +178,8 @@ impl Actor<'_> {
             // What some item already pointed at may stay, as a field of the
             // record may.
             if let (Some(before), true) = (before, limited) {
-                let held: HashSet<Id> = values_under(&before[column], rest)
+                let held: HashSet<Id> = list
+                    .values_under(&before[column], rest)
                     .into_iter()
                     .filter_map(Id::from_json)
                     .collect();

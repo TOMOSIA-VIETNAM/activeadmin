@@ -60,6 +60,7 @@ export const shows: Record<Kind, Show | undefined> = {
   markdown,
   key_value: keyValue,
   repeater,
+  blocks: repeater,
   aggregate,
   status,
   range,

@@ -41,6 +41,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Range
             | Kind::Stars
@@ -93,6 +95,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::ExternalImage
             | Kind::BooleanGroup
             | Kind::CheckboxList
@@ -136,6 +140,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -185,6 +191,8 @@ impl Kind {
             | Kind::Files
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview
@@ -234,6 +242,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -280,6 +290,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Json
             | Kind::RichText
             | Kind::ManyToMany
@@ -311,6 +323,8 @@ impl Kind {
             | Kind::Json
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Stamp
             | Kind::Range
             | Kind::Preview
@@ -360,6 +374,7 @@ impl Kind {
             | Kind::Files
             | Kind::MultiSelect
             | Kind::Repeater
+            | Kind::Blocks
             | Kind::Range
             | Kind::BooleanGroup
             | Kind::CheckboxList
@@ -386,6 +401,7 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::KeyValue
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -426,6 +442,7 @@ impl Kind {
             | Kind::File
             | Kind::Files
             | Kind::Repeater
+            | Kind::Blocks
             | Kind::Color
             | Kind::Country
             | Kind::BooleanGroup
@@ -435,6 +452,7 @@ impl Kind {
             | Kind::Json
             | Kind::ManyToMany
             | Kind::KeyValue
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview

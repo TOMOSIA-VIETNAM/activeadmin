@@ -73,7 +73,8 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
     for (const [field, [column, ...rest]] of links(resource.fields, [])) {
       const address = [column, ...rest].join('.');
       const changed = (entries ?? []).flatMap((e) => [e.changes[column] ?? []].flat(1));
-      const ids = [...new Set(rest.length ? changed.flatMap((side) => valuesUnder(side, rest)) : changed.flat(1))]
+      const list = resource.fields.find((f) => f.key === column)!;
+      const ids = [...new Set(rest.length ? changed.flatMap((side) => valuesUnder(list, side, rest)) : changed.flat(1))]
         .filter((id) => typeof id === 'number' || typeof id === 'string');
       for (let at = 0; at < ids.length; at += AT_ONCE) {
         const wanted = new URLSearchParams({ ids: ids.slice(at, at + AT_ONCE).join(',') });
@@ -109,9 +110,10 @@ export function words(field: Field, value: unknown, named: Named, record: Record
   }
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
-  if (field.kind === 'repeater') {
-    const part = (p: Field, v: unknown, item: Record<string, unknown>) => words({ ...p, key: `${field.key}.${p.key}` }, v, named, item);
-    return itemsText(value, field.items ?? [], part) || '—';
+  if (field.kind === 'repeater' || field.kind === 'blocks') {
+    const part = (p: Field, v: unknown, item: Record<string, unknown>, type?: string) =>
+      words({ ...p, key: [field.key, type, p.key].filter(Boolean).join('.') }, v, named, item);
+    return itemsText(field, value, part, (type) => t('values.unavailable_block', { type })) || '—';
   }
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
