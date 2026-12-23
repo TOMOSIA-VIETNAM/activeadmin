@@ -12,6 +12,7 @@ impl Resource {
         self.check_columns()?;
         self.check_discriminator()?;
         self.check_reorder()?;
+        self.check_tree()?;
         self.check_list()?;
         self.check_fields()?;
         self.check_preview()?;

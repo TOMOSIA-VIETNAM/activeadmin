@@ -185,6 +185,7 @@ mod thumbnails;
 mod time;
 mod translations;
 mod trash;
+mod tree;
 mod undoable_delete;
 mod user_columns;
 mod user_profile;

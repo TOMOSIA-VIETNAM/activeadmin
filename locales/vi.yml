@@ -310,6 +310,23 @@ row_tone:
   success: Thành công
   warning: Cảnh báo
   danger: Nguy hiểm
+tree:
+  title: Dạng cây
+  expand: "Mở rộng %{record}"
+  collapse: "Thu gọn %{record}"
+  drag: "Kéo để di chuyển %{record}"
+  drop_top: Thả vào đây để chuyển lên cấp cao nhất
+  move_to: "Chuyển đến…"
+  move_up: Chuyển lên
+  move_down: Chuyển xuống
+  move_record: "Chuyển %{record}"
+  top_level: Cấp cao nhất
+  move: Chuyển
+  moved: Đã chuyển bản ghi.
+  show_more: Xem thêm
+  flat: Kết quả khớp được liệt kê không theo dạng cây. Hãy xoá tìm kiếm, bộ lọc và sắp xếp để xem lại dạng cây.
+  cycle: Không thể đặt bản ghi vào chính nó hoặc vào một bản ghi cấp dưới của nó.
+  invalid: Không thể đặt bản ghi vào vị trí này.
 reorder:
   drag: "Kéo để di chuyển bản ghi #%{id}"
   up: "Di chuyển bản ghi #%{id} lên"

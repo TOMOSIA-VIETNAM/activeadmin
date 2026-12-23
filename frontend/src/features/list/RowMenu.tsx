@@ -21,7 +21,14 @@ export function useMouse() {
  * under the button rather than over the row, so a click meant for the checkbox
  * or a second click on the button can't land on one of them.
  */
-export default function RowMenu({ id, right, children }: { id: Id; right: boolean; children: ReactNode }) {
+export default function RowMenu({ id, right, shown, tab, children }: {
+  id: Id;
+  right: boolean;
+  /** In sight without hovering over the row. */
+  shown?: boolean;
+  tab?: number;
+  children: ReactNode;
+}) {
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -60,10 +67,11 @@ export default function RowMenu({ id, right, children }: { id: Id; right: boolea
       <button
         ref={trigger}
         type="button"
+        tabIndex={tab}
         popoverTarget={menuId}
         aria-label={label}
         aria-expanded={open}
-        className={`btn-icon mx-auto ${open ? 'bg-slate-100' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'}`}
+        className={`btn-icon mx-auto ${open ? 'bg-slate-100' : shown ? '' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'}`}
       >
         <span aria-hidden="true">⋯</span>
       </button>

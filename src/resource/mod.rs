@@ -22,6 +22,7 @@ pub(crate) use field::hidden::HiddenValue;
 mod hooks;
 mod list;
 pub(crate) use list::import as csv_import;
+pub(crate) use list::tree::preorder;
 mod lock;
 mod media;
 mod prefill;
@@ -128,6 +129,7 @@ pub struct Resource {
     pub(crate) calendar: Option<list::calendar::Calendar>,
     pub(crate) timeline: Option<String>,
     pub(crate) kanban: Option<list::kanban::Kanban>,
+    pub(crate) tree: Option<list::tree::Tree>,
     pub(crate) comments: Option<access::Gate>,
     pub(crate) csv_import: Option<Vec<String>>,
     pub(crate) map: Option<list::MapSource>,
@@ -317,6 +319,7 @@ impl Resource {
             calendar: None,
             timeline: None,
             kanban: None,
+            tree: None,
             comments: None,
             csv_import: None,
             map: None,

@@ -398,9 +398,21 @@ pub(in crate::adapters::http) async fn options(
                 }
                 record = Some(chosen);
             }
-            owner
+            let narrowed = owner
                 .offered(field, &state.ctx, &admin.pid, record.as_ref())
-                .await
+                .await;
+            // A record can't go under itself or what's already below it.
+            let itself = asked.record.as_deref().and_then(|id| owner.id(id));
+            match itself.filter(|_| owner.tree.as_ref().is_some_and(|t| t.parent == field.key)) {
+                Some(id) => {
+                    let mut condition = owner.not_under(&state.ctx.db, id).await?;
+                    if let Some(narrowed) = narrowed {
+                        condition = condition.add(narrowed);
+                    }
+                    Some(condition)
+                }
+                None => narrowed,
+            }
         }
         _ => None,
     };

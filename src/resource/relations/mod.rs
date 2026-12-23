@@ -24,12 +24,15 @@ use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 use crate::resource::repeater::{every_field, split_address, values_under};
-use crate::resource::{Field, Kind, Resource, Rows, Target};
+use crate::resource::{preorder, Field, Kind, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
 
 /// Choices offered at once. With more records than this, the interface asks
 /// the user to type. `frontend/src/fields/values/choices.ts` knows the number too.
 const CHOICES: u64 = 50;
+/// The most records of a tree listed whole, indented. A bigger tree is offered
+/// like any other list, and searched.
+const TREE_CHOICES: u64 = 500;
 /// Most choices that can be asked for by id.
 pub(crate) const MAX_NAMED: usize = 500;
 
@@ -111,6 +114,11 @@ pub(crate) async fn choices(
             if let Some(condition) = narrowed {
                 offered = offered.and(condition);
             }
+            if text.is_empty() {
+                if let Some(tree) = tree_choices(db, other, column, &offered).await? {
+                    return Ok(tree);
+                }
+            }
             other
                 .repo
                 .matching(db, column, &text, CHOICES, &offered)
@@ -122,6 +130,33 @@ pub(crate) async fn choices(
         .iter()
         .map(|row| json!({ "id": row["id"], "label": row[&target.display] }))
         .collect())
+}
+
+/// The `{id, label, depth}` choices of a tree small enough to list whole.
+async fn tree_choices(
+    db: &DatabaseConnection,
+    other: &Resource,
+    display: &str,
+    offered: &Rows,
+) -> Result<Option<Vec<Value>>, DbErr> {
+    let Some(tree) = &other.tree else {
+        return Ok(None);
+    };
+    let mut query = other.everything();
+    query.rows = offered.clone();
+    query.sort = other.tree_sort();
+    let rows = other.repo.rows(db, &query, 0, TREE_CHOICES + 1).await?;
+    if rows.len() as u64 > TREE_CHOICES {
+        return Ok(None);
+    }
+    Ok(Some(
+        preorder(&rows, &tree.parent)
+            .into_iter()
+            .map(|(at, depth)| {
+                json!({ "id": rows[at]["id"], "label": rows[at][display], "depth": depth })
+            })
+            .collect(),
+    ))
 }
 
 /// Put each row's linked ids under its many-to-many fields.

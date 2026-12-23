@@ -446,6 +446,17 @@ pub(super) async fn meta(
                 "movable": field.writable() && !field.lock_on_edit,
             });
         }
+        if let Some(field) = r.tree_parent() {
+            let ordered = r.tree.as_ref().and_then(|tree| tree.order.as_ref());
+            metadata["tree"] = json!({
+                "parent": field.key,
+                "movable": update && field.writable() && !field.lock_on_edit,
+                "ordered": ordered.is_some_and(|key| {
+                    r.fields.iter().any(|f| &f.key == key && f.writable() && !f.lock_on_edit)
+                }),
+                "default": r.default_view_type.as_deref() == Some("tree"),
+            });
+        }
         if r.map.is_some() {
             metadata["map"] = json!({ "default": r.default_map });
         }

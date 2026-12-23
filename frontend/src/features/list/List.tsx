@@ -56,6 +56,7 @@ import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } fr
 
 const ListCalendar = lazy(() => import('./ListCalendar'));
 const ListMap = lazy(() => import('./ListMap'));
+const TreeView = lazy(() => import('./TreeView'));
 
 type Props = {
   resource: Resource;
@@ -84,11 +85,12 @@ export default function List({ resource, resources, onError, related, headingInP
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const custom = resource.custom_views?.items ?? [];
-  const defaultLayout = resource.custom_views?.default ?? (resource.split_view?.default ? 'split' : resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
+  const defaultLayout = resource.custom_views?.default ?? (resource.tree?.default ? 'tree' : resource.split_view?.default ? 'split' : resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
   const [layout, setLayout] = useState(() => {
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
       || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban)
+      || (requested === 'tree' && resource.tree)
       || (requested === 'split' && resource.split_view) || (requested === 'timeline' && resource.timeline)
       || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
@@ -128,6 +130,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const board = offerKanban && layout === 'kanban';
   const offerCalendar = !!resource.calendar && !related && !trashed;
   const calendar = offerCalendar && layout === 'calendar';
+  const offerTree = !!resource.tree && !related && !trashed;
   // The year, month or day a list with a date bar is narrowed to.
   const [date, setDate] = useState(() => (resource.date_hierarchy ? (start.get('date') ?? '') : ''));
   // What the filters are set to before being touched; the trash shows everything.
@@ -250,7 +253,12 @@ export default function List({ resource, resources, onError, related, headingInP
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
   const parent = related && { resource: related.from, id: related.id, key: related.key };
-  const selectable = !board && !calendar && !split && !timeline && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
+  // A tree shows every record in its place; what narrows or reorders them
+  // lists the matches flat.
+  const tree = offerTree && layout === 'tree';
+  const treeView = tree && !query.q && !query.sort && !date && !conditions.length &&
+    !Object.values(query.columnSearch).some(Boolean) && !Object.values(filters).some(Boolean);
+  const selectable = !board && !calendar && !split && !timeline && !treeView && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -318,7 +326,7 @@ export default function List({ resource, resources, onError, related, headingInP
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || resource.timeline || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || resource.timeline || resource.tree || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (group !== usualGroup) kept.set('group', group);
@@ -394,7 +402,7 @@ export default function List({ resource, resources, onError, related, headingInP
         }
         displayedPage = next.page;
         setData(next);
-        if (background && resource.calendar) setCalendarRefreshes((value) => value + 1);
+        if (background && (resource.calendar || resource.tree)) setCalendarRefreshes((value) => value + 1);
         setPicked((chosen) => refresh(chosen, next.rows));
         // For going through these from a record's page.
         if (!related) {
@@ -640,6 +648,7 @@ export default function List({ resource, resources, onError, related, headingInP
   if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
   if (offerCalendar) layouts.push({ key: 'calendar', label: t('calendar_view.title') });
   if (offerKanban) layouts.push({ key: 'kanban', label: t('kanban.title') });
+  if (offerTree) layouts.push({ key: 'tree', label: t('tree.title') });
   if (!related && !trashed) layouts.push(...custom);
   const customView = !related && !trashed && custom.find((item) => item.key === layout);
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
@@ -775,11 +784,11 @@ export default function List({ resource, resources, onError, related, headingInP
                   setPicked([]);
                 }
                 setLayout(key);
-                if (key === 'kanban' || key === 'calendar' || (offerSplit && key === 'split')) setPicked([]);
+                if (key === 'kanban' || key === 'calendar' || key === 'tree' || (offerSplit && key === 'split')) setPicked([]);
               }}>{label}</button>)}
           </div>
         ) : undefined}
-        columnsMenu={mayChoose && !grid && !board && !calendar && !split && !timeline ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        columnsMenu={mayChoose && !grid && !board && !calendar && !split && !timeline && !treeView ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -947,8 +956,13 @@ export default function List({ resource, resources, onError, related, headingInP
             <ListMap resource={resource} rows={data.rows} />
           </Suspense>
         )}
-        {!board && !calendar && !timeline && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
-        {loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
+        {!board && !calendar && !timeline && !treeView && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
+        {tree && !treeView && <p role="status" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">{t('tree.flat')}</p>}
+        {treeView ? (
+          <Suspense fallback={<ListSkeleton cards={false} columns={2} />}>
+            <TreeView resource={resource} scope={scope} version={version + calendarRefreshes} hidden={hidden} onMoved={refreshAfterAction} onError={onError} />
+          </Suspense>
+        ) : loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
           <Suspense fallback={<ListSkeleton cards />}>
             <ListCalendar resource={resource} filters={params().toString()} hidden={hidden}
               version={version + calendarRefreshes} onError={onError} />
@@ -965,7 +979,7 @@ export default function List({ resource, resources, onError, related, headingInP
             {displayRows}
           </CustomListView>
         ) : displayRows}
-        {data && !calendar && (
+        {data && !calendar && !treeView && (
           <Pager
             resource={resource}
             infinite={infinite}

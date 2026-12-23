@@ -62,6 +62,63 @@ Use a writable number field backed by an integer column other than the ID.
 Keep the column free of unique constraints so positions can be exchanged.
 Reordering works with the panel's built-in save path.
 
+## Tree view
+
+For records that nest, such as categories, give the resource a `belongs_to`
+field that points at itself and name it:
+
+```rust
+categories::resource()
+    .field(Field::text("name"))
+    .field(Field::belongs_to("parent_id", "categories", "name"))
+    .field(Field::number("position").default(0))
+    .tree("parent_id")
+    .tree_order("position")
+```
+
+The list gets a **Tree** view beside the table; add
+`.default_view_type("tree")` to open on it. Records are named by the
+resource's `title`. The top level loads first and a record's children when it
+is opened, 100 at a time, with **Show more** for the rest.
+
+**Order.** `tree_order` names a writable number field on an integer column; it
+orders the records under one parent. Without it the tree follows the list's
+default sort and only the parent can be changed. A move writes as few
+positions as it can: none when there is a gap, else those up to the next gap.
+Records with equal or missing positions are numbered afresh. `tree` can't be
+combined with `reorderable`, `save_with`, a singleton or a custom source.
+
+**Moving.** Drag a record by its handle onto another to put it under that one,
+or, with `tree_order`, between two. From its `⋯` menu, **Move to…** picks the
+new parent and **Move up** and **Move down** change the order, all with the
+keyboard too. Arrow keys walk the tree, open and close it; Enter opens a
+record.
+
+A move needs `Update` on the record and on every record whose position changes,
+and a parent field they may write. It runs the usual hooks, goes in the history
+and saves parent and position together. No way of saving, the edit form and the
+API included, puts a record under itself or one of its descendants.
+
+**What people see.** `rows`, tenants, scopes, the trash and
+[left out records](#leave-records-out) apply. A record whose parent they can't
+see is shown at the top level, without saying which parent it has; reordering
+it there leaves that parent as it is. Records hidden from them keep their
+positions, so their order among the ones shown can tie.
+
+While the list is searched, filtered or sorted by a column, the Tree view lists
+the matches as a flat table and says so: a match can lie anywhere in the tree.
+A scope narrows the tree itself, and a record whose parent is outside the scope
+shows at the top.
+
+**Dropdowns.** A `belongs_to` pointing at a tree lists its records indented,
+in tree order, and the parent field of a record leaves out
+that record and everything under it. With more than 500 records to offer, the
+dropdown is an ordinary one to search.
+
+The tree is stored as the parent column alone (an adjacency list), so it needs
+no extra columns and stays right when your own code changes parents. Add an
+index on the parent column of a large table.
+
 ## Record previews
 
 Add a preview button to a resource list and mark the fields it shows:

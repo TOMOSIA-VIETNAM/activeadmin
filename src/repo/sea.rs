@@ -721,6 +721,29 @@ where
         Ok(Written::Saved(row))
     }
 
+    async fn parents(
+        &self,
+        db: &DatabaseTransaction,
+        name: &str,
+        ids: Vec<Id>,
+        lock: bool,
+    ) -> Result<Vec<(Id, Option<Id>)>, DbErr> {
+        let id = column::<E>("id")?;
+        // In one order, so that two of these can't hold what the other wants.
+        let mut select = E::find().filter(id.is_in(ids)).order_by(id, Order::Asc);
+        if lock {
+            select = select.lock_exclusive();
+        }
+        let mut found = Vec::new();
+        for model in select.all(db).await? {
+            let row = to_json(&model)?;
+            if let Some(id) = Id::from_json(&row["id"]) {
+                found.push((id, Id::from_json(&row[name])));
+            }
+        }
+        Ok(found)
+    }
+
     async fn delete(&self, db: &DatabaseTransaction, id: Id, rows: &Rows) -> Result<bool, DbErr> {
         let select = within(E::find().filter(column::<E>("id")?.eq(id)), rows).lock_exclusive();
         let Some(model) = select.one(db).await? else {

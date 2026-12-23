@@ -300,6 +300,8 @@ pub(crate) fn router(
         .route("/resources/{name}/{id}/expansion", get(records::expansion))
         .route("/resources/{name}/{id}/tabs/{index}", get(records::tab))
         .route("/resources/{name}/reorder", post(records::reorder))
+        .route("/resources/{name}/tree", get(records::level))
+        .route("/resources/{name}/{id}/move", post(records::move_node))
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/parent",
             get(breadcrumbs::parent),

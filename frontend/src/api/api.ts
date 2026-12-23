@@ -241,6 +241,7 @@ export type Resource = {
   comments?: boolean;
   importable?: boolean;
   kanban?: { field: string; movable: boolean };
+  tree?: { parent: string; movable: boolean; ordered: boolean; default: boolean };
   show_controls?: PageControl[];
   index_controls?: PageControl[];
   edit_controls?: PageControl[];
@@ -474,7 +475,8 @@ export type Row = {
   /** Who is editing the record, if someone else is. */
   _held_by?: string;
 } & Record<string, unknown>;
-export type Choice = { id: Id; label: string; group?: string };
+/** `depth` is how far down its tree a record is, when choices come as one. */
+export type Choice = { id: Id; label: string; group?: string; depth?: number };
 export type Summary = 'sum' | 'avg' | 'count' | 'min' | 'max';
 export type ListSummaries = Record<string, Partial<Record<Summary, { page: number | null; all: number | null }>>>;
 

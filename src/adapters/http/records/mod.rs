@@ -4,6 +4,7 @@
 mod list;
 mod routes;
 mod show;
+mod tree;
 mod write;
 
 pub(super) use list::{
@@ -14,6 +15,7 @@ pub(super) use routes::destinations;
 pub(super) use show::{
     add_labels, expansion, present, preview, project, readable, show, single, tab,
 };
+pub(super) use tree::{level, move_node};
 pub(super) use write::{
     check_step, create, derive_field, field_action, modify, options, remove, reorder, replace,
     restore, saved,

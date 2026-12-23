@@ -359,6 +359,17 @@ pub(crate) trait Repo: Send + Sync {
     ) -> Result<Written, DbErr> {
         no_sql_backend()
     }
+    /// What `column` of each of these rows points at, whoever may see them,
+    /// holding the rows until the transaction ends if `lock`.
+    async fn parents(
+        &self,
+        _db: &DatabaseTransaction,
+        _column: &str,
+        _ids: Vec<Id>,
+        _lock: bool,
+    ) -> Result<Vec<(Id, Option<Id>)>, DbErr> {
+        no_sql_backend()
+    }
     /// In a transaction, so what's removed along with the row comes back if
     /// the database refuses.
     async fn delete(
