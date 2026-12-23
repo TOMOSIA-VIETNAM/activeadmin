@@ -24,23 +24,33 @@ export function changed(values: Values, usual: Values): [string, string][] {
     .filter(([key, value]) => value !== (usual[key] ?? ''));
 }
 
-/** What a filter waits on, by the filter's key. */
-export type Waits = Record<string, { key: string; values: string[] } | null | undefined>;
+/** What a filter waits on, by the filter's key; `many` when the other takes several. */
+export type Waits = Record<string, { key: string; values: string[]; many?: boolean }>;
+
+type When = { key: string; values: string[] } | null | undefined;
 
 /** The filters that wait, by key, of a resource's columns and filters of its own. */
-export function waitsOf(fields: { key: string; filter_when?: Waits[string] }[], custom: { key: string; when: Waits[string] }[]): Waits {
-  return Object.fromEntries([
+export function waitsOf(
+  fields: { key: string; filter_when?: When; filter_many?: boolean }[],
+  custom: { key: string; when?: When; many?: boolean }[],
+): Waits {
+  const many = new Set([...fields.filter((f) => f.filter_many), ...custom.filter((f) => f.many)].map((f) => f.key));
+  const all = [
     ...fields.map((f) => [f.key, f.filter_when] as const),
     ...custom.map((f) => [f.key, f.when] as const),
-  ].filter(([, when]) => when));
+  ];
+  return Object.fromEntries(
+    all.flatMap(([key, when]) => (when ? [[key, { ...when, many: many.has(when.key) }]] : [])),
+  );
 }
 
-/** Whether the filter `key` is shown, given what the filters are set to. */
+/** Whether the filter `key`, or a range's end of it, is shown, given what the filters are set to. */
 export function isShown(waits: Waits, key: string, values: Values): boolean {
-  const when = waits[key];
+  const when = waits[key.split('.')[0]];
   if (!when) return true;
+  const set = values[when.key] ?? '';
   // One that takes several counts if any of them is wanted.
-  return (values[when.key] ?? '').split(',').some((one) => one !== '' && when.values.includes(one));
+  return (when.many ? set.split(',') : [set]).some((one) => one !== '' && when.values.includes(one));
 }
 
 /**
@@ -49,15 +59,22 @@ export function isShown(waits: Waits, key: string, values: Values): boolean {
  */
 export function shownOnly(waits: Waits, values: Values): Values {
   const kept = { ...values };
-  const base = (key: string) => key.split('.')[0];
   for (let again = true; again; ) {
     again = false;
     for (const key of Object.keys(kept)) {
-      if (kept[key] && !isShown(waits, base(key), kept)) {
+      if (kept[key] && !isShown(waits, key, kept)) {
         delete kept[key];
         again = true;
       }
     }
   }
   return kept;
+}
+
+/**
+ * What the address has to say: what differs from `usual`, but nothing of a
+ * filter that isn't shown, which has no value to keep.
+ */
+export function noted(waits: Waits, values: Values, usual: Values): [string, string][] {
+  return changed(values, usual).filter(([key, value]) => value !== '' || isShown(waits, key, values));
 }

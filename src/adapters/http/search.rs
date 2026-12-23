@@ -48,13 +48,24 @@ async fn within(
     let reach = admin.rows(state, resource).await;
     let params = HashMap::from([("q".to_string(), text.to_string())]);
     let mut query = records::list_query(&admin.lang, resource, &params, reach.clone())?;
-    admin
+    // A search engine that fails takes away its own results, not the others'.
+    let failed = match admin
         .actor(state)
         .through_query(resource, &mut query)
-        .await?;
+        .await
+        .map_err(Error::from)
+    {
+        Ok(()) => None,
+        Err(error @ Error::SearchUnavailable) => Some(error.reason(&admin.lang)),
+        Err(error) => return Err(error),
+    };
     // One over, to say there are more without counting them.
     let repo = &resource.repo;
-    let mut rows = repo.rows(&state.ctx.db, &query, 0, SHOWN + 1).await?;
+    let mut rows = match failed {
+        // Its search matches nothing until the engine has answered.
+        Some(_) => Vec::new(),
+        None => repo.rows(&state.ctx.db, &query, 0, SHOWN + 1).await?,
+    };
     let more = rows.len() as u64 > SHOWN;
     rows.truncate(SHOWN as usize);
 
@@ -68,7 +79,7 @@ async fn within(
             rows.truncate(SHOWN as usize);
         }
     }
-    if rows.is_empty() {
+    if rows.is_empty() && failed.is_none() {
         return Ok(None);
     }
     let routes = records::destinations(
@@ -90,12 +101,16 @@ async fn within(
             hit
         })
         .collect();
-    Ok(Some(json!({
+    let mut group = json!({
         "resource": resource.name,
         "label": admin.lang.messages.resource_label(resource),
         "results": results,
         "more": more,
-    })))
+    });
+    if let Some(failed) = failed {
+        group["error"] = failed.into();
+    }
+    Ok(Some(group))
 }
 
 /// What to call a record: its title column, else the first thing searched.

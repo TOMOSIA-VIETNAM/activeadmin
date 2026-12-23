@@ -4,7 +4,7 @@ use activeadmin::{Field, Resource, Station};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
-use crate::support::{app_with, context, item, products, App, PRODUCTS};
+use crate::support::{app_with, category, context, item, page, products, App, PRODUCTS};
 
 /// `name` is set once, a published product's `price` stays, and `status` is
 /// only worth showing when published.
@@ -133,4 +133,32 @@ async fn refuses_a_condition_that_cannot_work() {
         .expect_err("mounted")
         .to_string();
     assert!(refused.contains("`name`"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_field_hidden_on_a_record_does_not_name_what_it_points_to() {
+    let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name"))
+        .field(Field::number("price"))
+        .field(Field::text("status"))
+        .field(
+            Field::belongs_to("category_id", "categories", "name")
+                .visible_when(|p| p["status"] == "published"),
+        )
+        .exportable();
+    let app = app_with(resource).await;
+    let category = category(&app, "Apples").await;
+    let body = json!({ "name": "A", "price": 1, "status": "published", "category_id": category });
+    let (status, row) = app.post(PRODUCTS, body).await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    let url = format!("{PRODUCTS}/{}", row["id"]);
+    assert_eq!(app.get(&url).await.1["_labels"]["category_id"], "Apples");
+
+    app.patch(&url, json!({ "status": "draft" })).await;
+    for url in [url.as_str(), PRODUCTS] {
+        let (_, body) = app.get(url).await;
+        assert!(!body.to_string().contains("Apples"), "{url}: {body}");
+    }
+    let (_, csv) = page(&app, &format!("{PRODUCTS}/export")).await;
+    assert_eq!(csv.lines().nth(1), Some("1,A,1,draft,"), "{csv}");
 }

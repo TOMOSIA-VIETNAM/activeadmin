@@ -14,8 +14,11 @@ use crate::adapters::http::{
     auth::Admin, dashboard, error::Error, locale::Lang, totals, StationState,
 };
 use crate::{
-    resource::relations::{self, AssocAction},
-    Action, Id, Resource, ResourceCardContext, Rows, View,
+    resource::{
+        relations::{self, AssocAction},
+        CursorError,
+    },
+    Action, Id, Pagination, Resource, ResourceCardContext, Rows, View,
 };
 
 pub(in crate::adapters::http) async fn list(
@@ -38,8 +41,11 @@ pub(in crate::adapters::http) async fn list(
         &state,
         resource,
         query,
-        show_cards,
-        layout_data,
+        PageAsked {
+            cursor: params.get("cursor").map(String::as_str),
+            cards: show_cards,
+            layout_data,
+        },
         &summary_fields,
     )
     .await
@@ -54,7 +60,12 @@ pub(in crate::adapters::http) async fn related(
 ) -> Result<Json<Value>, Error> {
     let (child, query) = related_query(&admin, &state, &name, &id, &child, &key, &params).await?;
     let summary_fields = summaries_requested(&child, &params, Some(&key));
-    page_of(&admin, &state, &child, query, false, false, &summary_fields).await
+    let asked = PageAsked {
+        cursor: params.get("cursor").map(String::as_str),
+        cards: false,
+        layout_data: false,
+    };
+    page_of(&admin, &state, &child, query, asked, &summary_fields).await
 }
 
 pub(in crate::adapters::http) async fn related_one(
@@ -147,8 +158,8 @@ pub(in crate::adapters::http) async fn distribution(
 }
 
 /// For each field with `facets`, how many rows each of its choices leaves.
-/// The field's own filter is left out; search, scope, the other filters,
-/// `rows` and what this person may see all still apply.
+/// The field's own filter is left out, and any that waits on it; search, scope,
+/// the other filters, `rows` and what this person may see all still apply.
 pub(in crate::adapters::http) async fn facets(
     admin: Admin,
     RequestState(state): RequestState,
@@ -160,13 +171,15 @@ pub(in crate::adapters::http) async fn facets(
         return Err(Error::NotFound);
     }
     let rows = admin.rows(&state, &resource).await;
+    // Refused as the list would be, before anything is left out.
+    list_query(&admin.lang, &resource, &params, rows.clone())?;
     let fields: Vec<(String, u64)> = resource
         .facet_fields()
         .map(|field| (field.key.clone(), field.facet_limit()))
         .collect();
     let mut counts = serde_json::Map::new();
     for (key, limit) in fields {
-        let others = Resource::without_own_filter(&params, &key);
+        let others = resource.without_filter(&params, &key);
         let query = list_query(&admin.lang, &resource, &others, rows.clone())?;
         counts.insert(
             key.clone(),
@@ -190,7 +203,7 @@ pub(in crate::adapters::http) async fn related_facets(
         .collect();
     let mut counts = serde_json::Map::new();
     for (field_key, limit) in fields {
-        let others = Resource::without_own_filter(&params, &field_key);
+        let others = resource.without_filter(&params, &field_key);
         let (resource, query) =
             related_query(&admin, &state, &name, &id, &child, &key, &others).await?;
         counts.insert(
@@ -385,15 +398,27 @@ pub(in crate::adapters::http) fn list_query(
     Ok(query)
 }
 
+/// What a list's page holds besides the rows the query finds.
+struct PageAsked<'a> {
+    cursor: Option<&'a str>,
+    cards: bool,
+    /// What the grid, board and map are drawn from.
+    layout_data: bool,
+}
+
 async fn page_of(
     admin: &Admin,
     state: &StationState,
     resource: &Resource,
     mut query: crate::repo::Query,
-    show_cards: bool,
-    layout_data: bool,
+    asked: PageAsked<'_>,
     summary_fields: &[(&str, crate::Summary)],
 ) -> Result<Json<Value>, Error> {
+    let PageAsked {
+        cursor,
+        cards: show_cards,
+        layout_data,
+    } = asked;
     prepare_query(admin, state, resource, &mut query).await?;
     let counts = if resource.count_scopes {
         Some(scope_counts(state, resource, &mut query).await?)
@@ -401,7 +426,12 @@ async fn page_of(
         None
     };
     let (page, per_page) = (query.page, query.per_page);
-    let (mut rows, total, more) = fetch_page(state, resource, &query).await?;
+    let Fetched {
+        mut rows,
+        total,
+        more,
+        cursors,
+    } = fetch_page(admin, state, resource, &query, cursor).await?;
     let summaries = if summary_fields.is_empty() {
         None
     } else {
@@ -467,6 +497,9 @@ async fn page_of(
         "total_pages": total.map(|total| total.div_ceil(per_page).max(1)),
         "more": more,
     });
+    if let Some(cursors) = cursors {
+        body["cursors"] = cursors.json();
+    }
     if let Some(summaries) = summaries {
         body["summaries"] = summaries.into();
     }
@@ -494,14 +527,66 @@ pub(in crate::adapters::http) async fn prepare_query(
     Ok(())
 }
 
+/// A page of a list.
+pub(in crate::adapters::http) struct Fetched {
+    pub rows: Vec<Value>,
+    /// `None` on a list that isn't counted.
+    pub total: Option<u64>,
+    pub more: bool,
+    /// On a list paged by cursor.
+    pub cursors: Option<Cursors>,
+}
+
+/// Where the pages next to this one start.
+pub(in crate::adapters::http) struct Cursors {
+    pub next: Option<String>,
+    pub previous: Option<String>,
+}
+
+impl Cursors {
+    pub(in crate::adapters::http) fn json(&self) -> Value {
+        json!({ "next": self.next, "previous": self.previous })
+    }
+}
+
+/// `cursor` is only read by a list paged by cursor, `query.page` only by others.
 pub(in crate::adapters::http) async fn fetch_page(
+    admin: &Admin,
     state: &StationState,
     resource: &Resource,
     query: &crate::repo::Query,
-) -> Result<(Vec<Value>, Option<u64>, bool), Error> {
+    cursor: Option<&str>,
+) -> Result<Fetched, Error> {
     let (page, per_page) = (query.page, query.per_page);
-    // A countless list asks for one row over, to know if there's a next page.
-    if resource.countless {
+    if resource.seeks(query) {
+        // `mount` has refused a station without one.
+        let key = state.station.signing_key.as_deref().unwrap_or_default();
+        let found = resource
+            .cursor_page(&state.ctx.db, query, cursor, key)
+            .await
+            .map_err(|error| match error {
+                CursorError::Invalid => {
+                    let message = admin.lang.messages.t("errors.cursor", &[]);
+                    Error::Invalid(
+                        [("cursor".to_string(), message.into())]
+                            .into_iter()
+                            .collect(),
+                    )
+                }
+                CursorError::Database(error) => error.into(),
+            })?;
+        Ok(Fetched {
+            more: found.next.is_some(),
+            rows: found.rows,
+            total: None,
+            cursors: Some(Cursors {
+                next: found.next,
+                previous: found.previous,
+            }),
+        })
+    } else if resource.pagination != Pagination::Numbered {
+        // A countless list asks for one row over, to know if there's a next
+        // page.
         let offset = (page - 1).saturating_mul(per_page);
         let repo = &resource.repo;
         let mut rows = repo
@@ -509,10 +594,20 @@ pub(in crate::adapters::http) async fn fetch_page(
             .await?;
         let more = rows.len() as u64 > per_page;
         rows.truncate(per_page as usize);
-        Ok((rows, None, more))
+        Ok(Fetched {
+            rows,
+            total: None,
+            more,
+            cursors: None,
+        })
     } else {
         let (rows, total) = resource.repo.list(&state.ctx.db, query).await?;
-        Ok((rows, Some(total), page < total.div_ceil(per_page)))
+        Ok(Fetched {
+            rows,
+            total: Some(total),
+            more: page < total.div_ceil(per_page),
+            cursors: None,
+        })
     }
 }
 

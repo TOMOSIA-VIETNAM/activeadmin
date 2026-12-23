@@ -727,25 +727,133 @@ a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
 - `min` and `max` count items. A list with none is refused if the field is
   `required`, which is inferred from the column as for any field; use
   `.optional()` to allow none on a `NOT NULL` column (it stores `[]`).
-- An item's fields can be `text`, `textarea`, `email`, `number`, `boolean`,
-  `select` (also `.multiple()`), `date`, `time`, `datetime`, `tags`, `code` and
-  `markdown`, with the rules they have anywhere else (`required`, `max_len`,
-  `pattern`, `validate`...). What an item sends that none of its fields names is
-  dropped.
+- An item's fields can be `text`, `textarea`, `email`, `number`, `money`,
+  `boolean`, `select` (also `.multiple()`), `select_from`, `belongs_to`,
+  `date`, `time`, `datetime`, `tags`, `code`, `markdown`, `rich_text`, `file`,
+  `files`, `repeater` and `blocks`, with the rules they have anywhere else (`required`,
+  `max_len`, `pattern`, `accept`, `choices_where`, `validate`...). What an item
+  sends that none of its fields names is dropped.
 - Items fold away with their arrow. `item_title("label")` heads each with the
   value of that field, instead of its number; an item with a message is never
   folded.
 - A message is shown under the field of its item. Over the API it is keyed
-  `links.2.url`: the field, the item's position (from 0) and its field.
+  `links.2.url`: the field, the item's position (from 0) and its field, and so
+  on inward, as `links.2.tags.0.url`.
 - An item field's label, help, placeholder and choices are translated under the
   list's name: `resources.products.fields.links.label`,
   `resources.products.help.links.label`, and so on.
 
-`mount` refuses a repeater on a column that isn't JSON, one without fields,
-repeated or blank item keys, an item field of another kind, an item field
-that is `unique`, computed or takes its choices from the app, and an
-`item_title` that names no item field.
+#### Files, records and lists inside items
+
+```rust
+Field::repeater("shots", [
+    Field::file("photo").accept(&["image/*"]),
+    Field::money("price").currency_in("currency"),
+    Field::select("currency", &[("VND", "VND"), ("USD", "USD")]),
+    Field::belongs_to("owner_id", "users", "name"),
+    Field::repeater("tags", [Field::text("word")]),
+])
+```
+
+A field of an item is reached by the keys that lead to it, joined by dots:
+`shots.photo`, `shots.tags.word`. That is its upload address
+(`/uploads/shots.photo`, and `/uploads/shots.photo/direct` with
+[direct uploads](files-and-rich-text.md)), where its choices come from
+(`/options/shots.owner_id`), where its files are downloaded from
+(`/{id}/files/shots.photo?path=...`), and its key under `fields` in your
+locales.
+
+- **Lists inside lists**, `repeater` or `blocks`, go three deep, the outermost
+  included.
+- **Files** follow the rules of a file field of the record: `accept`,
+  `max_size`, `authorize_files` (put it on the item's field), `direct_upload`,
+  thumbnails, and the sweep of unused uploads. A file goes once no record holds
+  it, so putting items in another order keeps them all, and removing an item
+  removes its files. A save refused for a file says so under the list.
+- **Records and choices** are checked on the server: `rows`, the trash,
+  `choices_where` and `select_from` apply as on the record. What an item
+  already held may stay, whichever position it moves to. A record pointed at
+  only from inside a list isn't counted when it is deleted; the item then shows
+  its id.
+- **Formatted text** is cleaned as on the record, pictures included.
+- A list holding files can't be bulk edited, prefilled, kept in
+  [versions](records.md#versions) or taken back from the history. One holding
+  formatted text can't be bulk edited or taken back either.
+- A copy made with "duplicate" leaves direct uploads behind.
+
+`mount` refuses a repeater on a column that isn't JSON, one without fields or
+more than three deep, item keys that are repeated, blank or hold `.` or `/`,
+an item field of another kind, an `item_title` that names no item field, and on
+an item field: `unique`, computed, `visible_if`, `editable_if`, `hide_on_show`
+and `hide_on_form` (put them on the repeater), `depends_on`, `can_create`, and `readonly` on money, records,
+choices from the app, files, formatted text or a list.
+
 For a list of plain values use `tags`; for any other JSON, `json`.
+
+### Blocks
+
+A list of blocks of several types, each with fields of its own, such as the
+parts of a page. It is kept in one JSON column as an array of
+`{"type": "heading", "data": {"text": "Hello"}}`:
+
+```rust
+Field::blocks("content")
+    .block("heading", [Field::text("text").required()])
+    .block("image", [Field::file("src").accept(&["image/*"])])
+```
+
+In the form, **Add block** opens a menu of the types; the **+** between two
+blocks adds one there. Blocks are copied, folded, removed, and put in order by
+dragging or with the arrows. The record's page shows them one after another,
+each under the name of its type; a CSV reads
+`Heading (text: Hello); Image (src: ...)`. It is hidden from the list.
+
+A list of fields is a block as it is. `Block::new` also gives it a label (else
+its name in words), an icon, as resources take, and a field to head it with:
+
+```rust
+use activeadmin::Block;
+
+Field::blocks("content")
+    .block(
+        "quote",
+        Block::new([Field::textarea("text"), Field::text("by")])
+            .label("Pull quote")
+            .icon("message")
+            .item_title("by"),
+    )
+    .min(1)
+    .max(20)
+```
+
+A copy of a block, like a copy of a record, leaves behind files uploaded
+straight to storage (`direct_upload`).
+
+A block's fields are those an item of a [repeater](#repeater) takes, a
+`repeater` or further `blocks` included, and everything said there about files,
+records, choices and formatted text holds. `min`, `max` and `validate` are
+about the whole list.
+
+- A field is reached by the block and its key: `content.image.src` is its
+  upload address, where it is downloaded from, and its key under `fields` in
+  your locales. The label of a type of block is under `blocks`:
+  `resources.pages.blocks.content.image`.
+- A message is keyed by the list, the block's position and the field, as
+  `content.2.src`. Over the API, a block of an unknown type is refused with a
+  422 under `content`.
+- **A type you stop declaring** does not lose what is stored. Its blocks are
+  sent as `{"type": "video", "unavailable": true, "ref": "..."}`, without their
+  data: nothing says any longer who may read it. The form shows them as
+  unavailable, where they can be moved or removed. Sending that object back
+  keeps the stored block as it was; a copy of the record leaves it out, and it
+  can't be added again. Declare the type again to get it back. Its files are
+  not deleted when it is removed.
+- A field you stop declaring inside a block is no longer sent either, and the
+  next save drops it.
+
+`mount` refuses `blocks` without a block, a block without fields, names that are
+repeated, blank or hold `.` or `/`, a column that isn't JSON, and in a block
+whatever it refuses in an item of a repeater.
 
 ### Tags
 
@@ -930,7 +1038,8 @@ in, use [`editable_if`](permissions.md#fields-per-user).
 
 **Hiding is not a permission.** `visible_when` leaves the field off the record's
 page, its edit form and its cell in the list; `hide_if_blank` off the record's
-page. The value is still sent, searched, sorted and exported. To keep it from
+page. The value is still sent, searched, sorted and exported, but a record it points
+to isn't named, and its export cell is left empty. To keep it from
 people, use [`visible_if`](permissions.md#fields-per-user).
 
 ## Your own wording and clean-up

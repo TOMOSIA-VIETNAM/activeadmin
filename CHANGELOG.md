@@ -19,5 +19,8 @@ frontend to write. The README and `docs/` list what it does.
 - `cargo activeadmin` (the `activeadmin-cli` crate): `install`, `resource` and the
   other generators work inside a Loco app. `records` and `mcp` work from any
   directory.
+- Webhooks: `Station::webhook` sends Standard Webhooks requests when records
+  are created, changed or deleted, with retries through a Loco worker and a
+  delivery log. See `docs/webhooks.md`.
 - Plugins: the `Plugin` trait, field and view renderers and styles. See
   `docs/plugins.md`.

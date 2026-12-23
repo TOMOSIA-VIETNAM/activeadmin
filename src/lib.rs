@@ -57,6 +57,8 @@ mod tenant;
 pub use adapters::loco::testing;
 mod versions;
 mod views;
+#[cfg_attr(not(feature = "loco"), allow(dead_code))]
+mod webhooks;
 mod write;
 
 pub use appearance::Appearance;
@@ -94,16 +96,19 @@ pub use resource::GridCard;
 pub use resource::MapLocation;
 pub use resource::PageControls;
 pub use resource::SaveDestination;
+pub use resource::SearchRequest;
 pub use resource::Summary;
 pub use resource::{
-    Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Breakpoint,
-    CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions, Deletion,
-    Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext, FieldCard,
-    FileAction, Kind, Language, LocationStorage, Panel, Protocol, Resource, RowControls, Rows,
-    Saved, Saving, Sidebar, Tab, Target, Tone, View, Width,
+    Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Block,
+    Breakpoint, CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions,
+    Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext,
+    FieldCard, FileAction, Kind, Language, LocationStorage, Pagination, Panel, Protocol, Resource,
+    RowControls, Rows, Saved, Saving, Sidebar, Step, Tab, Target, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;
 pub use station::Density as CardDensity;
 pub use station::{Density, Station};
 pub use tenant::Tenant;
+#[cfg(feature = "loco")]
+pub use webhooks::{Event, Webhook};

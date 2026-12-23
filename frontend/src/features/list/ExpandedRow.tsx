@@ -67,8 +67,8 @@ function Details({ url, onError }: { url: string; onError: Props['onError'] }) {
 function Children({ url, child, foreignKey, trail, onError }: {
   url: string; child: Resource; foreignKey: string; trail: string[]; onError: Props['onError'];
 }) {
-  const [{ page, perPage }, setPaging] = useState({ page: 1, perPage: String(child.per_page) });
-  const state = useExpansionData<List>(`${url}?page=${page}&per_page=${perPage}`, onError);
+  const [{ page, perPage, cursor }, setPaging] = useState({ page: 1, perPage: String(child.per_page), cursor: '' });
+  const state = useExpansionData<List>(`${url}?page=${page}&per_page=${perPage}${cursor && `&cursor=${cursor}`}`, onError);
   const fields = child.fields.filter(field => field.on_index && field.key !== foreignKey &&
     !['heading', 'preview', 'hidden', 'password'].includes(field.kind));
   return (
@@ -104,8 +104,9 @@ function Children({ url, child, foreignKey, trail, onError }: {
             </tbody>
           </table>
           <Pager resource={{ ...child, infinite_scroll: false }} data={state.data} perPage={perPage}
-            onPage={next => setPaging({ page: next, perPage })}
-            onPerPage={size => setPaging({ page: 1, perPage: size })} />
+            onPage={next => setPaging({ page: next, perPage, cursor: '' })}
+            onCursor={next => setPaging({ page: 1, perPage, cursor: next })}
+            onPerPage={size => setPaging({ page: 1, perPage: size, cursor: '' })} />
         </div>
       )}
     </section>

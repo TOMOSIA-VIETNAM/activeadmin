@@ -16,6 +16,110 @@ overwrite after an edit conflict. Cancel or press Escape to keep editing.
 This setting applies to the resource's forms. API clients and inline edits
 use their existing save behavior.
 
+## Autosave
+
+`autosave` saves the Edit form by itself once the user has stopped typing for
+the given time. **Save** keeps working as before.
+
+```rust
+posts::resource().autosave(Duration::from_secs(3))
+```
+
+Beside the buttons the form says **Saving…**, then **Saved at 10:42**, or why
+it couldn't save. Leaving the page asks first only if something isn't saved.
+
+- Only the Edit page (and a `singleton`'s page) saves by itself: not a new
+  record, a dialog, the split view or bulk edit.
+- Each autosave is an ordinary update of the fields that changed, sent with the
+  record's version. `authorize`, `rows`, field rules, validations and
+  [edit conflicts](#edit-conflicts) apply. A refused value is shown under its
+  field and isn't sent again until something changes; meanwhile the other
+  changes aren't saved either. After a conflict, or once the user is signed out
+  or no longer allowed, it stops.
+- Passwords and [virtual inputs](records.md#inputs-that-arent-saved) are saved
+  only by **Save**.
+- With [drafts](#drafts-and-publishing), only a draft saves by itself. A
+  published record is live, so it changes only with **Save**.
+- With [steps](#steps), autosave saves what has changed without waiting for
+  the step to be checked.
+- It waits while a file is uploading and while someone else holds the
+  [edit lock](#who-is-editing-a-record).
+
+**What runs on every autosave**: `before_save`, `after_save`, `save_with`, link
+hooks and [`updated` webhooks](webhooks.md), as for any save. Keep them quick
+and safe to repeat. A file taken off a record is deleted as soon as that is
+saved, and **Cancel** doesn't take back what was already saved.
+
+**History and versions**: what one person changes while the form is open is
+[one history entry](records.md#history), from the first value of each field to
+the last, and one [version](records.md#versions). Reloading the page, or a
+change by someone else in between, starts a new one.
+
+`mount` refuses a zero delay, `autosave` with `confirm_on_save` or with nested
+forms, and a form with no field it could save.
+
+## Steps
+
+Split a long form into steps that are filled in one at a time:
+
+```rust
+products::resource()
+    .step("Basics", [Field::text("name").required(), Field::textarea("description")])
+    .step("Pricing", [Field::number("price"), Field::number("cost")])
+```
+
+The form shows its steps with **Back** and **Next**. **Next** asks the server to
+check the step, and nothing is written until **Save** on the last one, which
+checks everything again and saves once, with hooks and history as usual. A
+refused save opens the first step with an error. The open step is in the
+address, so the browser's Back and Forward move between steps without losing
+what's typed. On the record's page, each step is a
+[panel](resources.md#panels-and-tabs), and [`section_nav`](resources.md#section-navigation)
+lists them there; the form's own list of steps takes its place.
+
+`step_with` takes a `Step` with the display options of a panel: `key` (for a
+stable address such as `#sm-step-pricing`), `description`, `card`,
+`visible_if` and `visible_when`:
+
+```rust,ignore
+use activeadmin::{Field, Step};
+
+products::resource().step_with(
+    Step::new("Pricing")
+        .key("pricing")
+        .description("Amounts before tax")
+        .visible_if(|_ctx, pid| async move { is_manager(&pid).await })
+        .fields([Field::number("price")]),
+)
+```
+
+A step with nothing for this user to fill in is skipped. `visible_when`, on a
+step or a field, looks at the saved record, so it skips steps only when editing.
+
+- **New and duplicated records** go step by step: later steps open once the
+  ones before have passed, and changing an earlier field means passing its step
+  again. **Save** is on the last step; before it, **⌘S** means **Next**.
+- **Saved records** open any step in any order, and **Save** is on all of them.
+  **Next** still checks the step.
+- **Quick create** and adding a related record show the same steps in the
+  dialog, without changing the address.
+- Records [edited along with this one](relations.md) appear on the last step.
+
+**Next** applies permissions, row rules, field rules, references and
+uniqueness. It runs no hooks, so what `before_save` refuses is said on saving.
+A [`validate`](fields.md#rules-across-fields) rule gets a whole record, so on a new one it runs
+on **Next** only once every field of the later steps has a value, and otherwise
+on saving. A value that's `unique_within` a field of a later step is checked
+when that step is.
+
+`mount` refuses a field on the form that is in no step (tabs, panels, cards and
+the sidebar may hold only what the form doesn't show), a step with nothing to
+show, `page_header` with steps, and a field that `depends_on` one of a later
+step.
+
+Translate step names and descriptions as for panels, under
+`resources.products.sections` and `resources.products.section_descriptions`.
+
 ## Long lists
 
 A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a

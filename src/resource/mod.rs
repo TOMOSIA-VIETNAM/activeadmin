@@ -3,6 +3,7 @@
 pub(crate) mod page_controls;
 pub use page_controls::PageControls;
 mod access;
+mod autosave;
 mod changes;
 mod checks;
 mod custom_action;
@@ -23,6 +24,7 @@ mod hooks;
 pub(crate) mod impersonate;
 mod list;
 pub(crate) use list::import as csv_import;
+pub(crate) use list::tree::preorder;
 mod lock;
 mod media;
 mod prefill;
@@ -60,19 +62,23 @@ pub(crate) use field::{
     validate_labelled, FieldOrder, Tally, Through, Write, MAX_BYTES,
 };
 pub use field::{
-    Align, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind, Language,
-    LocationStorage, Protocol, Target, Tone, View, Width,
+    Align, Block, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind,
+    Language, LocationStorage, Protocol, Target, Tone, View, Width,
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
+pub(crate) use list::CursorError;
+pub use list::Pagination;
 pub use list::{
-    Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, Summary,
+    Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, SearchRequest,
+    Summary,
 };
+pub(crate) use list::{Searched, SEARCH_UNAVAILABLE};
 pub(crate) use list::{MAX_PER_PAGE, MAX_SORT};
 pub use relations::{AssocAction, Choosing};
 pub(crate) use relations::{HasMany, Link};
 pub use save_destination::SaveDestination;
-pub use section::{FieldCard, Panel, Sidebar, Tab};
+pub use section::{FieldCard, Panel, Sidebar, Step, Tab};
 
 /// One admin page over a table or custom source. Records have an integer or
 /// UUID `id`. Several resources may share a table.
@@ -127,6 +133,7 @@ pub struct Resource {
     pub(crate) calendar: Option<list::calendar::Calendar>,
     pub(crate) timeline: Option<String>,
     pub(crate) kanban: Option<list::kanban::Kanban>,
+    pub(crate) tree: Option<list::tree::Tree>,
     pub(crate) comments: Option<access::Gate>,
     pub(crate) csv_import: Option<Vec<String>>,
     pub(crate) map: Option<list::MapSource>,
@@ -153,6 +160,10 @@ pub struct Resource {
     list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
     /// Set by [`Resource::search_with`].
     search_with: Option<list::SearchWith>,
+    /// Set by [`Resource::search_ids`].
+    search_ids: Option<list::SearchIds>,
+    /// Set by [`Resource::search_timeout`].
+    search_timeout: Option<std::time::Duration>,
     /// Set by [`Resource::hide_from_menu`].
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
@@ -179,6 +190,8 @@ pub struct Resource {
     pub(crate) export_background: bool,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
+    /// Set by [`Resource::autosave`].
+    pub(crate) autosave: Option<std::time::Duration>,
     /// Set by [`Resource::confirm_on_save`].
     pub(crate) confirm_on_save: bool,
     /// Set by [`Resource::duplicate_except`].
@@ -193,8 +206,8 @@ pub struct Resource {
     /// The station's page size and choices, set at `mount`.
     pub(crate) usual_page_size: u64,
     pub(crate) page_steps: Vec<u64>,
-    /// Set by [`Resource::countless`].
-    pub(crate) countless: bool,
+    /// Set by [`Resource::pagination`].
+    pub(crate) pagination: Pagination,
     /// Set by [`Resource::group_by`] and [`Resource::default_group`].
     pub(crate) group_by: Vec<String>,
     pub(crate) default_group: Option<String>,
@@ -222,7 +235,7 @@ pub struct Resource {
     record_rule: Option<access::RecordRule>,
     /// Set by [`Resource::rows`]; `None` means every row.
     row_rule: Option<access::RowRule>,
-    checks: Vec<checks::Check>,
+    pub(crate) checks: Vec<checks::Check>,
     before_save: Option<hooks::BeforeSave>,
     save_with: Option<hooks::SaveWith>,
     destroy_with: Option<hooks::DeleteHook>,
@@ -314,6 +327,7 @@ impl Resource {
             calendar: None,
             timeline: None,
             kanban: None,
+            tree: None,
             comments: None,
             csv_import: None,
             map: None,
@@ -336,6 +350,8 @@ impl Resource {
             hidden_from_menu: false,
             list_where: None,
             search_with: None,
+            search_ids: None,
+            search_timeout: None,
             default_scope: None,
             without_all: false,
             count_scopes: false,
@@ -351,6 +367,7 @@ impl Resource {
             export_formats: vec![ExportFormat::Csv],
             export_background: false,
             duplicable: false,
+            autosave: None,
             confirm_on_save: false,
             not_copied: Vec::new(),
             prefilled: Vec::new(),
@@ -359,7 +376,7 @@ impl Resource {
             per_page: None,
             usual_page_size: list::PER_PAGE,
             page_steps: list::PAGE_SIZES.to_vec(),
-            countless: false,
+            pagination: Pagination::Numbered,
             infinite_scroll: false,
             group_by: Vec::new(),
             default_group: None,

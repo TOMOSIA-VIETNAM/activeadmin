@@ -3,9 +3,18 @@ use std::collections::{HashMap, HashSet};
 use sea_orm::DbErr;
 use serde_json::{Map, Value};
 
-use crate::{resource::relations, Action, Id, Resource, Target};
+use crate::{
+    resource::{
+        relations,
+        repeater::{every_field, split_address},
+    },
+    Action, Id, Resource, Rows, Target,
+};
 
 use super::Actor;
+
+/// Keeps a lookup below the database's limit of bound values.
+const BATCH: usize = 10_000;
 
 impl Actor<'_> {
     pub(crate) async fn reference_target(&self, target: &Target) -> Option<&Resource> {
@@ -127,6 +136,86 @@ impl Actor<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Errors, by item, for what a `belongs_to` among the fields of items
+    /// points to that isn't on offer. One query for each field, however many
+    /// items there are.
+    pub(super) async fn item_reference_errors(
+        &self,
+        resource: &Resource,
+        input: &Map<String, Value>,
+        before: Option<&Value>,
+        targets: &relations::Targets<'_>,
+    ) -> Result<Map<String, Value>, DbErr> {
+        let mut errors = Map::new();
+        for (address, field) in every_field(&resource.fields) {
+            let (column, rest) = split_address(&address);
+            let (false, Some(target)) = (rest.is_empty(), &field.target) else {
+                continue;
+            };
+            let Some(list) = resource.field_at(column).filter(|list| list.writable()) else {
+                continue;
+            };
+            let Some(value) = input.get(column) else {
+                continue;
+            };
+            let Some(other) = relations::find(&self.station.resources, &target.resource) else {
+                continue;
+            };
+            let mut chosen: Vec<(String, Id)> = list
+                .placed_under(value, rest)
+                .into_iter()
+                .filter_map(|(path, value)| Some((path, Id::from_json(value)?)))
+                .collect();
+            if chosen.is_empty() {
+                continue;
+            }
+            let condition = resource.offered(field, self.ctx, self.pid, before).await;
+            let reach = targets.get(target.resource.as_str());
+            let mut offered = other.listed(other.live(reach.unwrap_or(&Rows::None)));
+            let limited = !matches!(offered, Rows::All) || condition.is_some();
+            // What some item already pointed at may stay, as a field of the
+            // record may.
+            if let (Some(before), true) = (before, limited) {
+                let held: HashSet<Id> = list
+                    .values_under(&before[column], rest)
+                    .into_iter()
+                    .filter_map(Id::from_json)
+                    .collect();
+                chosen.retain(|(_, id)| !held.contains(id));
+            }
+            if let Some(condition) = condition {
+                offered = offered.and(condition);
+            }
+            // A number can't be looked up among UUIDs, nor the other way round.
+            let wanted: HashSet<Id> = chosen
+                .iter()
+                .map(|(_, id)| *id)
+                .filter(|id| other.takes(*id))
+                .collect();
+            let mut found = HashSet::new();
+            for batch in wanted.into_iter().collect::<Vec<_>>().chunks(BATCH) {
+                let rows = other
+                    .repo
+                    .pick(
+                        &self.ctx.db,
+                        Some(batch.to_vec()),
+                        batch.len() as u64,
+                        &offered,
+                    )
+                    .await?;
+                found.extend(rows.iter().filter_map(|row| Id::from_json(&row["id"])));
+            }
+            let label = self.messages.address_label(resource, &address, field);
+            for (path, _) in chosen.into_iter().filter(|(_, id)| !found.contains(id)) {
+                let message = self
+                    .messages
+                    .t("errors.missing_reference", &[("field", &label)]);
+                errors.insert(path, message.into());
+            }
+        }
+        Ok(errors)
     }
 
     pub(super) async fn reference_errors(

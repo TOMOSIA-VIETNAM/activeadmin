@@ -42,8 +42,9 @@ export default function RecordSelect(props: Props) {
       <option value="">{none}</option>
       {/* Keep the saved value selectable even if it isn't in the list. */}
       {value && !first?.some((c) => String(c.id) === value) && <option value={value}>{name(value)}</option>}
+      {/* An option takes no padding, but it keeps these spaces. */}
       {first?.map((c) => (
-        <option key={c.id} value={c.id}>{nameOf(c)}</option>
+        <option key={c.id} value={c.id}>{'\u00a0\u00a0\u00a0'.repeat(c.depth ?? 0) + nameOf(c)}</option>
       ))}
     </select>
   );
@@ -71,7 +72,7 @@ function Search({ id, url, value, onChange, none, className, label, onError, fir
       }}
       text={text}
       onText={setText}
-      matches={matches?.map((c) => ({ value: String(c.id), label: nameOf(c) }))}
+      matches={matches?.map((c) => ({ value: String(c.id), label: nameOf(c), depth: c.depth }))}
     />
   );
 }

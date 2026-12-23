@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { type Choice, endpoint, type Field, fileName, type Id, request, type Resource, shortId } from '../../api/api';
 import { AT_ONCE, nameOf } from '../../fields/values/choices';
 import { pairsText } from '../../fields/values/keyvalue';
-import { itemsText } from '../../fields/values/repeater';
+import { itemsText, valuesUnder } from '../../fields/values/repeater';
 import { rangeText } from '../../fields/values/slider';
 import { translationsOf } from '../../fields/values/translations';
 import { moment } from '../../fields';
@@ -67,14 +67,20 @@ export function useNames(resource: Resource, entries: Entry[] | undefined): Name
 
   useEffect(() => {
     // No target: not a link, or one the user may not follow.
-    for (const field of resource.fields.filter((f) => f.target)) {
-      const ids = [...new Set((entries ?? []).flatMap((e) => [e.changes[field.key] ?? []].flat(2)))]
+    // A field of a list's items is named by the keys that lead to it.
+    const links = (fields: Field[], above: string[]): [Field, string[]][] =>
+      fields.flatMap((f) => [...(f.target ? [[f, [...above, f.key]] as [Field, string[]]] : []), ...links(f.items ?? [], [...above, f.key])]);
+    for (const [field, [column, ...rest]] of links(resource.fields, [])) {
+      const address = [column, ...rest].join('.');
+      const changed = (entries ?? []).flatMap((e) => [e.changes[column] ?? []].flat(1));
+      const list = resource.fields.find((f) => f.key === column)!;
+      const ids = [...new Set(rest.length ? changed.flatMap((side) => valuesUnder(list, side, rest)) : changed.flat(1))]
         .filter((id) => typeof id === 'number' || typeof id === 'string');
       for (let at = 0; at < ids.length; at += AT_ONCE) {
         const wanted = new URLSearchParams({ ids: ids.slice(at, at + AT_ONCE).join(',') });
-        request<Choice[]>(`${endpoint(resource)}/options/${field.key}?${wanted}`)
+        request<Choice[]>(`${endpoint(resource)}/options/${address}?${wanted}`)
           .then((found) =>
-            setNames((known) => new Map([...known, ...found.map((c) => [`${field.key}:${c.id}`, nameOf(c)] as const)])),
+            setNames((known) => new Map([...known, ...found.map((c) => [`${address}:${c.id}`, nameOf(c)] as const)])),
           )
           // The ids still say what changed.
           .catch(() => {});
@@ -104,7 +110,11 @@ export function words(field: Field, value: unknown, named: Named, record: Record
   }
   // Tags are words already; other lists are ids.
   if (field.kind === 'tags' && Array.isArray(value)) return value.length ? value.join(', ') : '—';
-  if (field.kind === 'repeater') return itemsText(value) || '—';
+  if (field.kind === 'repeater' || field.kind === 'blocks') {
+    const part = (p: Field, v: unknown, item: Record<string, unknown>, type?: string) =>
+      words({ ...p, key: [field.key, type, p.key].filter(Boolean).join('.') }, v, named, item);
+    return itemsText(field, value, part, (type) => t('values.unavailable_block', { type })) || '—';
+  }
   if (Array.isArray(value)) return value.length ? value.map((id: Id) => named(field, id)).join(', ') : '—';
   switch (field.kind) {
     case 'datetime':

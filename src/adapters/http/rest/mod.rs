@@ -20,7 +20,7 @@ use super::{
     auth::Admin, error::Error, locale::Lang, records, request_context, totals, StationState,
 };
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::relations, Action, Field, Resource, RestToken, View};
+use crate::{resource::relations, Action, Field, Pagination, Resource, RestToken, View};
 
 pub(super) const PREFIX: &str = "/api/v1";
 
@@ -125,6 +125,7 @@ impl Client {
 struct PageQuery {
     page: Option<u64>,
     per_page: Option<u64>,
+    cursor: Option<String>,
 }
 
 async fn list(
@@ -137,8 +138,13 @@ async fn list(
     let invalid = || Error::Request(StatusCode::BAD_REQUEST, "rest_api.invalid_query");
     let Query(query) = query.map_err(|_| invalid())?;
     let mut params = HashMap::new();
+    // One way of paging or the other, whichever the resource has.
+    let by_cursor = resource.pagination == Pagination::Cursor;
+    if query.cursor.is_some() && !by_cursor {
+        return Err(invalid());
+    }
     if let Some(page) = query.page {
-        if page == 0 {
+        if page == 0 || (by_cursor && page > 1) {
             return Err(invalid());
         }
         params.insert("page".to_string(), page.to_string());
@@ -149,21 +155,31 @@ async fn list(
         }
         params.insert("per_page".to_string(), size.to_string());
     }
+    let cursor = query.cursor;
     let admin = &client.admin;
     let rows = admin.rows(&state, &resource).await;
     let mut query = records::list_query(&admin.lang, &resource, &params, rows)?;
     records::prepare_query(admin, &state, &resource, &mut query).await?;
-    let (mut rows, total, more) = records::fetch_page(&state, &resource, &query).await?;
+    let records::Fetched {
+        mut rows,
+        total,
+        more,
+        cursors,
+    } = records::fetch_page(admin, &state, &resource, &query, cursor.as_deref()).await?;
     relations::load_links(&state.ctx.db, &resource, &mut rows).await?;
     hydrate(admin, &state, &resource, &mut rows).await?;
-    Ok(Json(json!({
+    let mut body = json!({
         "rows": rows.into_iter().map(|row| records::project(&resource, row, View::Index)).collect::<Vec<_>>(),
         "page": query.page,
         "per_page": query.per_page,
         "total": total,
         "total_pages": total.map(|count| count.div_ceil(query.per_page).max(1)),
         "more": more,
-    })))
+    });
+    if let Some(cursors) = cursors {
+        body["cursors"] = cursors.json();
+    }
+    Ok(Json(body))
 }
 
 async fn show(

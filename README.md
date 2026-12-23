@@ -16,6 +16,7 @@ admin panel, without writing any frontend.
 - [Computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) orders rows in the database
 - [Field options](docs/fields.md#options-for-booleans-text-dates-and-selects) configure calendars, booleans, HTML text, and enum choices
 - [Array fields](docs/fields.md#arrays) display records in paged tables
+- [Block builder](docs/fields.md#blocks) for content made of blocks of several types
 - [Area fields](docs/fields.md#areas) draw and display GeoJSON boundaries
 - [Location fields](docs/fields.md#locations) store coordinates and display maps
 - [Computed record links](docs/fields.md#computed-record-links) lead to related records
@@ -103,13 +104,15 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
 | [Files and rich text](docs/files-and-rich-text.md) | Upload limits, direct uploads to object storage, formatted text and pictures. |
 | [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
+| [Tree view](docs/lists.md#tree-view) | Show nested records as a tree, move them by drag and drop or from a menu, and pick a parent from an indented dropdown. |
 | [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |
-| [Lists and search](docs/lists.md) | Search, filters, scopes, grid, map, custom layouts, [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), [expandable rows](docs/lists.md#expand-rows), [row grouping](docs/lists.md#group-rows), [infinite scrolling](docs/lists.md#load-more-instead-of-pages), [list loading](docs/lists.md#list-loading-and-association-queries), [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
+| [Lists and search](docs/lists.md) | Search, [an external search engine](docs/lists.md#use-a-search-engine), filters, scopes, grid, map, custom layouts, [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), [expandable rows](docs/lists.md#expand-rows), [row grouping](docs/lists.md#group-rows), [infinite scrolling](docs/lists.md#load-more-instead-of-pages), [cursor pagination](docs/lists.md#cursor-pagination), [list loading](docs/lists.md#list-loading-and-association-queries), [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
 | [CSV import](docs/lists.md#import-records-from-csv) | Map columns, preview validation errors and create records through the panel writer. |
-| [Forms](docs/forms.md) | Record forms and [standalone page forms](docs/forms.md#standalone-page-forms) with validation, prefill and subnavigation. |
+| [Forms](docs/forms.md) | Record forms, [autosave](docs/forms.md#autosave), [forms in steps](docs/forms.md#steps) and [standalone page forms](docs/forms.md#standalone-page-forms) with validation, prefill and subnavigation. |
 | [Actions and bulk changes](docs/actions.md) | [Multi-step inputs](docs/actions.md#multi-step-actions-and-inputs), [related lists and action links](docs/actions.md#run-from-a-related-list-or-link), [icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Record collaboration](docs/records.md#record-comments-and-timeline) | Post comments and read record history in one authorized timeline. |
+| [Webhooks](docs/webhooks.md) | Tell other systems about created, changed and deleted records, with Standard Webhooks signatures, retries and a delivery log. |
 | [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, [signing in as someone else](docs/permissions.md#signing-in-as-someone-else), and which records and fields they see. |
 | [Record CLI](docs/rest-api.md#command-line-client) | List, read, create, update and delete records from a terminal or script. |
 | [Notifications](docs/notifications.md) | Deliver persistent notices to the panel inbox from app code. |

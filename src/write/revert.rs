@@ -19,6 +19,7 @@ fn takes_back(field: &Field) -> bool {
         && field.through.is_none()
         && field.reference.is_none()
         && !field.holds_files()
+        && !field.any_item(|item| item.holds_files() || item.kind == Kind::RichText)
         && !matches!(field.kind, Kind::Password | Kind::Location | Kind::RichText)
 }
 

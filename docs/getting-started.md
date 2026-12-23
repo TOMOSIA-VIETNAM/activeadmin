@@ -158,7 +158,7 @@ let router = Station::new("My App")
     .authenticate(session_user) // async fn(Context, HeaderMap) -> Option<Identity>
     .auth_paths("/sign-in", "/sign-out")
     .authorize(is_admin)
-    .signing_key(secret) // only with `mfa`
+    .signing_key(secret) // with `mfa` or cursor pagination
     .mount_with(router, ctx)?;
 ```
 

@@ -13,7 +13,9 @@ import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { absorbed, outdated, pending, same } from './autosave';
+import { useAutosave } from './useAutosave';
+import { type FormEvent, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type ActionParent, ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
 import AffixButton from './AffixButton';
 import FieldError from '../../components/FieldError';
@@ -27,7 +29,7 @@ import { Input, Value } from '../../fields';
 import { recordMessage, t } from '../../lib/i18n';
 import { recordFailure } from './recordFailure';
 import { listPage } from '../list/listUrl';
-import { withoutItemErrors } from '../../fields/values/repeater';
+import { withoutDirectUploads, withoutItemErrors } from '../../fields/values/repeater';
 import FieldGrid from './FieldGrid';
 import HasOnePanels from './HasOnePanels';
 import { rowClass } from './layout';
@@ -35,7 +37,11 @@ import Sections, { PanelsAbove } from './Sections';
 import { follow, go, guard, href } from '../../app/route';
 import { formTrail, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
+import { blankRequired, errorsAfter, type Step } from './steps';
+import { useWizard } from './useWizard';
 import Slots from '../slots/Slots';
+
+const FormSteps = lazy(() => import('./FormSteps'));
 
 type Props = {
   resource: Resource;
@@ -174,14 +180,6 @@ const SIZES: Partial<Record<Field['kind'], string>> = {
 const sizeOf = (field: Field) =>
   componentFor(field)?.edit || (field.kind === 'select' && field.radio) ? undefined : SIZES[field.kind];
 
-/** A value as it'd be saved, so typing something and undoing it isn't a change. */
-const same = (value: unknown) => {
-  if (value === null || value === undefined || value === false || value === '') return '';
-  // The order things were ticked in doesn't matter.
-  if (Array.isArray(value)) return value.map(String).sort().join();
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
-};
-
 const readOnlyPreview = (field: Field) => field.kind === 'record_link' || (field.kind === 'array' && field.readonly);
 
 const differs = (from: Record<string, unknown>, to: Record<string, unknown>) =>
@@ -250,7 +248,10 @@ export default function Form({ resource, resources, query, id, start, onError, e
       record: id,
       values,
     })
-      .then(({ value }) => setValues((c) => (c ? { ...c, [field.key]: value } : c)))
+      .then(({ value }) => {
+        wizard?.changed(field.key);
+        setValues((c) => (c ? { ...c, [field.key]: value } : c));
+      })
       .catch((e: unknown) => {
         if (e instanceof ApiError && e.status === 422) setErrors((c) => ({ ...c, ...e.fields }));
         else onError(e);
@@ -264,6 +265,20 @@ export default function Form({ resource, resources, query, id, start, onError, e
     f.kind === 'hidden' && !hidden.includes(f.key) && !locked.includes(f.key),
   );
 
+  const wizard = useWizard({
+    resource,
+    fields: shown,
+    status: id ? saved?._sections : undefined,
+    ready: !!values,
+    free: !!id,
+    linked: !embedded,
+  });
+  // The field to take the user to; a new object each time, for the same one again.
+  const [toFocus, setToFocus] = useState<{ key: string }>();
+  // A step of the form is being checked.
+  const [checking, setChecking] = useState(false);
+  // A new record is saved from its last step.
+  const canSave = !wizard || wizard.free || wizard.last;
   // The form as it was opened, to tell whether leaving would lose anything.
   const opened = useRef(values);
   const done = useRef(false);
@@ -273,6 +288,9 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && (nested.payload.length > 0
     || (!!opened.current && !!values && differs(opened.current, values)));
+  // Kept up with a save that lands between renders.
+  const current = useRef(values);
+  current.current = values;
   const guardNavigation = !embedded || !!id;
   useEffect(() => guardNavigation ? guard(() => unsaved.current()) : undefined, [guardNavigation]);
 
@@ -289,7 +307,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
     setTitle(titleOf(resource, copy!, row));
     const loaded = editable(fields, row);
     const copied = fields.filter((f) => !f.direct_upload && resource.duplicate!.includes(f.key));
-    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, loaded[f.key]])) };
+    const value = (f: Field) => (f.items ? withoutDirectUploads(f, loaded[f.key]) : loaded[f.key]);
+    opened.current = { ...defaults(fields), ...Object.fromEntries(copied.map((f) => [f.key, value(f)])) };
     setValues(opened.current);
   };
 
@@ -324,27 +343,148 @@ export default function Form({ resource, resources, query, id, start, onError, e
     return `${base}/new${query ? `?${query}` : ''}`;
   };
 
+  /** What's in the form, as the server takes it. */
+  const written = () => {
+    const values = current.current;
+    const unchanged = (f: Field) =>
+      (f.kind === 'file' || f.kind === 'files' || f.kind === 'location' || f.kind === 'belongs_to_any') &&
+      saved && values?.[f.key] === saved[f.key];
+    const body = { ...values };
+    delete body._discreet;
+    delete body._sections;
+    for (const field of resource.fields) {
+      if (readOnlyPreview(field)) delete body[field.key];
+    }
+    for (const f of fields.filter((f) => unchanged(f) || f.derivation || locked.includes(f.key))) delete body[f.key];
+    return body;
+  };
+
+  /** Take the user to the first of the `refused` fields. */
+  const focusRefused = (refused: Record<string, string>) => {
+    wizard?.showErrors(refused);
+    const first = shown.find((f) => refused[f.key]);
+    if (first) setToFocus({ key: first.key });
+  };
+  // Once the step is drawn, and then its tab: what's hidden takes no focus.
+  useEffect(() => {
+    if (!toFocus) return;
+    const soon = setTimeout(() => {
+      const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(controlId(toFocus.key))}`);
+      input?.scrollIntoView({ block: 'center' });
+      input?.focus({ preventScroll: true });
+    });
+    return () => clearTimeout(soon);
+  }, [toFocus]);
+
+  /** Show why the server said no, under the fields or below the form. */
+  const showRefused = (error: ApiError, errors: Record<string, string>, failure: 'create_failed' | 'update_failed') => {
+    // What isn't about an input on this form is said below it.
+    const unseen = Object.entries(errors).filter(([key]) => !shown.some((f) => f.key === key));
+    const detail = Object.keys(error.fields).length ? unseen.map(([, message]) => message).join(', ') : error.message;
+    setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
+  };
+
+  /** Fetch a record that changed meanwhile, to say what's different. */
+  const fetchTheirs = () =>
+    request<Row>(endpoint(resource, id))
+      .then(setTheirs)
+      .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
+
+  // Only the Edit page saves by itself, and never what is live already.
+  const automatic = id && !embedded ? resource.autosave : undefined;
+  const automaticKeys = fields.map((f) => f.key).filter((key) => automatic?.fields.includes(key));
+  const saveable = !!automatic && !done.current && !!values && !!saved && !saved._trashed && !live
+    && (saved._can ?? resource.can).update;
+  const changes = saveable ? pending(written(), opened.current!, automaticKeys) : {};
+  // Changed, but only Save takes it: a password, say.
+  const manual = saveable && fields.some((f) =>
+    !automaticKeys.includes(f.key) && same(values![f.key]) !== same(opened.current![f.key]));
+
+  // What was refused and has since been put right says nothing any more.
+  const waiting = Object.keys(changes);
+  const waited = useRef(waiting);
+  useEffect(() => {
+    const before = waited.current;
+    waited.current = waiting;
+    setErrors((old) => outdated(old, before, waiting));
+  }, [waiting.join()]);
+
+  const absorb = (sent: Record<string, unknown>, row: Row) => {
+    const fresh = editable(fields, row);
+    const keys = fields.map((f) => f.key);
+    const before = opened.current!;
+    const merge = (now: Record<string, unknown>) => absorbed(now, before, sent, fresh, keys, row._locked);
+    const next = merge(current.current!);
+    opened.current = next.baseline;
+    current.current = next.values;
+    setValues((now) => now && merge(now).values);
+    // A write answers without what only the record's page asks for.
+    setSaved((old) => ({ ...old!, _hidden: undefined, _locked: undefined, ...row }));
+    if (row._title) setTitle(titleOf(resource, id!, row));
+    setErrors((old) => outdated(old, Object.keys(sent), []));
+    setRefusal('');
+  };
+
+  const autosave = useAutosave({
+    url: id ? endpoint(resource, id) : '',
+    after: saveable ? automatic.after : undefined,
+    changes,
+    held: saving || checking || uploads > 0 || !!pressing || !!quickCreate || actionFlow.running
+      || !!theirs || lock.heldBy !== undefined,
+    version: () => current.current?._version,
+    onSaved: absorb,
+    onRefused: (error) => setErrors(error.fields),
+    onConflict: fetchTheirs,
+  });
+
+  /** Have the server check the open step, and go on if it passes. */
+  const next = (step: Step) => {
+    if (!values || checking || saving || uploads > 0) return;
+    const failure = id ? 'update_failed' : 'create_failed';
+    const later = (current: Record<string, string>) => errorsAfter(wizard!.steps, step, current);
+    setRefusal('');
+    setTheirs(undefined);
+    const blank = blankRequired(step.fields, values, locked, !!id);
+    if (blank.length) {
+      const found = Object.fromEntries(blank.map((f) => [f.key, t('errors.required', { field: f.label })]));
+      setErrors((current) => ({ ...later(current), ...found }));
+      focusRefused(found);
+      return;
+    }
+    setErrors(later);
+    setChecking(true);
+    const record = id ? `?record=${encodeURIComponent(id)}` : '';
+    autosave.settle()
+      .then(() => request(`${endpoint(resource)}/steps/${step.index}${record}`, 'POST', written()))
+      .then(() => {
+        if (wizard!.isOn(step)) wizard!.pass(step);
+      })
+      .catch((e) => {
+        if (!wizard!.isOn(step)) return;
+        if (id && e instanceof ApiError && e.status === 409) return fetchTheirs();
+        if (!(e instanceof ApiError && e.status === 422)) return onError(recordFailure(resource.name, failure, e));
+        setErrors((current) => ({ ...later(current), ...e.fields }));
+        focusRefused(e.fields);
+        // What's wrong with the step's own fields is said under them.
+        if (!step.fields.some((f) => e.fields[f.key])) showRefused(e, e.fields, failure);
+      })
+      .finally(() => setChecking(false));
+  };
+
   /** Save what's in the form over `version` of the record. */
-  const save = (version?: unknown, another = false, publish?: boolean) => {
+  const save = async (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
     embedded?.onSaving?.(true);
     setErrors({});
     nested.showErrors({});
     setRefusal('');
     setTheirs(undefined);
-    const unchanged = (f: Field) =>
-      (f.kind === 'file' || f.kind === 'files' || f.kind === 'location' || f.kind === 'belongs_to_any') &&
-      saved && values?.[f.key] === saved[f.key];
-    const body = { ...values };
+    // An autosave under way moves the record's version on.
+    await autosave.settle();
+    const body: Record<string, unknown> = written();
     if (nested.payload.length) body._nested = nested.payload;
-    delete body._discreet;
-    delete body._sections;
-    for (const field of resource.fields) {
-      if (readOnlyPreview(field)) delete body[field.key];
-    }
-    if (version !== undefined) body._version = version;
     if (publish !== undefined) body._publish = publish;
-    for (const f of fields.filter((f) => unchanged(f) || f.derivation || locked.includes(f.key))) delete body[f.key];
+    if (version !== undefined) body._version = version;
     request<Row>(endpoint(resource, id), id ? 'PUT' : 'POST', body)
       .then((row) => {
         done.current = true;
@@ -357,32 +497,16 @@ export default function Form({ resource, resources, query, id, start, onError, e
         }
       })
       .catch((e) => {
-        // Changed meanwhile: fetch it, to say what's different.
-        if (id && e instanceof ApiError && e.status === 409) {
-          return request<Row>(endpoint(resource, id))
-            .then(setTheirs)
-            .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
-        }
+        // Changed meanwhile.
+        if (id && e instanceof ApiError && e.status === 409) return fetchTheirs();
         const failure = id ? 'update_failed' : 'create_failed';
         if (!(e instanceof ApiError && e.status === 422)) {
           return onError(recordFailure(resource.name, failure, e));
         }
         const parentErrors = nested.showErrors(e.fields);
-        const wrong = Object.entries(parentErrors);
         setErrors(parentErrors);
-        // Take them to the first thing to put right, once its tab is open.
-        const first = shown.find((f) => e.fields[f.key]);
-        if (first) {
-          setTimeout(() => {
-            const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(controlId(first.key))}`);
-            input?.scrollIntoView({ block: 'center' });
-            input?.focus({ preventScroll: true });
-          });
-        }
-        // What isn't about an input on this form is said below it.
-        const unseen = wrong.filter(([key]) => !shown.some((f) => f.key === key));
-        const detail = Object.keys(e.fields).length ? unseen.map(([, message]) => message).join(', ') : e.message;
-        setRefusal([recordMessage(resource.name, failure), detail].filter(Boolean).join(' '));
+        focusRefused(e.fields);
+        showRefused(e, parentErrors, failure);
       })
       .finally(() => {
         setSaving(false);
@@ -404,6 +528,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Enter on a step before the last means Next.
+    if (!canSave) return next(wizard!.current);
     const asked = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
     const another = !id && asked === 'another';
     confirmSave(undefined, another, asked === 'publish' ? true : asked === 'unpublish' ? false : undefined);
@@ -498,9 +624,10 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   controlId={controlId(f.key)}
                   record={values}
                   value={values[f.key]}
-                  onChange={(v) =>
+                  onChange={(v) => {
+                    if (values[f.key] !== v) wizard?.changed(f.key);
                     setValues((c) => (c?.[f.key] === v ? c : clearDependents(fields.filter((other) => !locked.includes(other.key)), { ...c, [f.key]: v }, f.key)))
-                  }
+                  }}
                   onQuickCreate={embedded && !id ? undefined : (name, choicesUrl, select) => {
                     const target = resources.find((resource) => resource.name === name && resource.can.create);
                     if (target) setQuickCreate({ resource: target, field: f.key, choicesUrl, select });
@@ -509,12 +636,13 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   uploadUrl={`${endpoint(resource)}/uploads/${f.key}`}
                   uploadRecord={id}
                   savedUrl={
-                    source && saved && (f.kind === 'files' || values[f.key] === saved[f.key])
+                    // A list's files are asked for one by one, whatever else changed.
+                    source && saved && (f.kind === 'files' || f.kind === 'repeater' || f.kind === 'blocks' || values[f.key] === saved[f.key])
                       ? `${endpoint(resource, source)}/files/${f.key}`
                       : undefined
                   }
                   errors={errors}
-                  onReshape={() => setErrors((e) => withoutItemErrors(f.key, e))}
+                  onReshape={(path) => setErrors((e) => withoutItemErrors(path, e))}
                   onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
                   onError={onError}
                 />
@@ -582,9 +710,16 @@ export default function Form({ resource, resources, query, id, start, onError, e
             {!embedded && pageTitle}
           </>}
           {values && <Slots resource={resource} place="form_before_fields" subject={id ? (saved ?? values) : values} />}
-          <Sections {...sections} errors={errors} />
+          {wizard ? (
+            <Suspense fallback={<p role="status" className="text-sm text-slate-500">{t('app.loading')}</p>}>
+              <FormSteps resource={resource} wizard={wizard} render={renderFields} errors={errors} busy={checking || saving} />
+            </Suspense>
+          ) : <Sections {...sections} errors={errors} />}
           {values && <Slots resource={resource} place="form_after_fields" subject={id ? (saved ?? values) : values} />}
-          <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
+          {/* With steps, records edited along with this one come on the last. */}
+          <div hidden={!!wizard && !wizard.last} className="empty:hidden">
+            <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
+          </div>
           {theirs && (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
@@ -599,6 +734,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                   onClick={() => {
                     show(theirs);
                     setTheirs(undefined);
+                    autosave.resume();
                   }}
                 >
                   {t('conflict.reload')}
@@ -615,6 +751,14 @@ export default function Form({ resource, resources, query, id, start, onError, e
             </p>
           )}
           <div className={`flex flex-wrap justify-end gap-2 ${embedded ? 'sticky bottom-0 bg-white py-1' : 'sticky bottom-0 border-t border-slate-200 bg-slate-50 py-3'}`}>
+            {automatic && (
+              <p role="status" className={`me-auto min-w-0 basis-full self-center text-sm wrap-anywhere sm:basis-0 sm:grow ${autosave.failed ? 'text-red-700' : 'text-slate-500'}`}>
+                {live ? t('autosave.published') : <>
+                  {autosave.message}
+                  {manual && <span className="block text-slate-500">{t('autosave.manual')}</span>}
+                </>}
+              </p>
+            )}
             <PageToolbar
               controls={embedded ? undefined : resource.edit_controls}
               defaults={['cancel', 'save', 'publish', 'save_another']}
@@ -622,20 +766,20 @@ export default function Form({ resource, resources, query, id, start, onError, e
                 cancel: embedded
                   ? <button type="button" className="btn" disabled={saving} onClick={embedded.onCancel}>{t('actions.cancel')}</button>
                   : !resource.singleton && <a href={back} className="btn">{t('actions.cancel')}</a>,
-                save: (
+                save: canSave && (
                   <button data-hotkey="save" type="submit"
                     className={`btn-primary ${embedded || !resource.edit_controls ? 'order-last' : ''}`}
                     disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
                     {resource.drafts && !live ? t('drafts.save_draft') : t('actions.save')} <KeyHint action="save" />
                   </button>
                 ),
-                publish: resource.drafts?.can_publish && (
+                publish: canSave && resource.drafts?.can_publish && (
                   <button type="submit" value={live ? 'unpublish' : 'publish'} className="btn"
                     disabled={saving || uploads > 0 || nested.blocked || lock.heldBy !== undefined}>
                     {live ? t('drafts.unpublish') : t('drafts.publish')}
                   </button>
                 ),
-                save_another: !embedded && !id && !resource.singleton && (
+                save_another: canSave && !embedded && !id && !resource.singleton && (
                   <button type="submit" value="another" className="btn" disabled={saving || uploads > 0 || nested.blocked}>
                     {t('form.save_and_create_another')}
                   </button>
@@ -654,6 +798,21 @@ export default function Form({ resource, resources, query, id, start, onError, e
                 );
               }}
             />
+            {wizard?.previous && (
+              <button type="button" className={`btn ${canSave ? '' : 'order-last'}`} disabled={checking || saving}
+                onClick={() => wizard.open(wizard.previous)}>
+                {t('actions.back')}
+              </button>
+            )}
+            {wizard && !wizard.last && (
+              // On a new record it's the form's button, so Enter presses it.
+              <button key="next" type={wizard.free ? 'button' : 'submit'} data-hotkey={wizard.free ? undefined : 'save'}
+                className={wizard.free ? 'btn' : 'btn-primary order-last'}
+                disabled={checking || saving || uploads > 0}
+                onClick={wizard.free ? () => next(wizard.current) : undefined}>
+                {t('wizard.next')}
+              </button>
+            )}
           </div>
         </form>
       )}

@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::display::Display;
 use crate::i18n::Messages;
-use crate::resource::{area, array, key_value, repeater, rich_text, Field, Kind, Resource};
+use crate::resource::{area, array, key_value, rich_text, Field, Kind, Resource};
 
 /// A file format a list can be downloaded in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
@@ -182,6 +182,16 @@ impl Resource {
                             };
                         }
                         let value = &row[&f.key];
+                        // Who a hidden field points to isn't written.
+                        let hidden = row["_hidden"]
+                            .as_array()
+                            .is_some_and(|keys| keys.iter().any(|key| key == &f.key));
+                        if hidden && points(f.kind) {
+                            return Cell {
+                                text: String::new(),
+                                is_text: true,
+                            };
+                        }
                         // The app's own words are text, whatever the value was.
                         if let Some(text) = row["_formatted"][&f.key].as_str() {
                             return Cell {
@@ -189,10 +199,23 @@ impl Resource {
                                 is_text: true,
                             };
                         }
-                        Cell {
-                            text: f.written_amount(value, row).unwrap_or_else(|| {
+                        let text = match value {
+                            Value::Array(items) if f.is_list() => {
+                                let written = Written {
+                                    resource: self,
+                                    row,
+                                    hidden,
+                                    messages,
+                                    display,
+                                };
+                                written.items(f, &f.key, items)
+                            }
+                            _ => f.written_amount(value, row).unwrap_or_else(|| {
                                 words(f, value, &row["_labels"][&f.key], messages, display)
                             }),
+                        };
+                        Cell {
+                            text,
                             is_text: matches!(f.kind, Kind::Stars | Kind::RecordLink)
                                 || !value.is_number(),
                         }
@@ -344,9 +367,82 @@ fn words(
             .join("; "),
         (Kind::RichText, Value::String(html)) => rich_text::plain_text(html),
         (Kind::KeyValue, Value::Object(pairs)) => key_value::as_text(pairs),
-        (Kind::Repeater, Value::Array(items)) => repeater::as_text(items),
         _ => plain(value),
     }
+}
+
+/// What writing the items of a record's lists takes. `row` is the record, for
+/// the names of what items point to.
+struct Written<'a> {
+    resource: &'a Resource,
+    row: &'a Value,
+    hidden: bool,
+    messages: &'a Messages,
+    display: &'a Display,
+}
+
+impl Written<'_> {
+    /// Items for a spreadsheet: `label: Docs, url: /docs; label: Blog`, each
+    /// value as it would read on its own, a list inside in brackets. A block is
+    /// headed by the name of its type: `Heading (text: Hi)`.
+    fn items(&self, list: &Field, address: &str, items: &[Value]) -> String {
+        let written = |item: &Value| {
+            if list.kind != Kind::Blocks {
+                return self.parts(list, address, item);
+            }
+            let Some(block) = list.block_of(item) else {
+                let kind = item["type"].as_str().unwrap_or_default();
+                return self
+                    .messages
+                    .t("values.unavailable_block", &[("type", kind)]);
+            };
+            let address = format!("{address}.{}", block.key);
+            let label = self.messages.address_label(self.resource, &address, block);
+            match self.parts(block, &address, &item["data"]) {
+                parts if parts.is_empty() => label,
+                parts => format!("{label} ({parts})"),
+            }
+        };
+        items.iter().map(written).collect::<Vec<_>>().join("; ")
+    }
+
+    /// The fields of one item.
+    fn parts(&self, of: &Field, address: &str, item: &Value) -> String {
+        let fields = of.look.list.fields.iter();
+        let parts = fields
+            .filter(|part| !(self.hidden && points(part.kind)))
+            .filter_map(|part| {
+                let value = &item[&part.key];
+                let address = format!("{address}.{}", part.key);
+                let text = match value {
+                    Value::Array(items) if part.is_list() => {
+                        match self.items(part, &address, items) {
+                            inner if inner.is_empty() => inner,
+                            inner => format!("[{inner}]"),
+                        }
+                    }
+                    _ => part.written_amount(value, item).unwrap_or_else(|| {
+                        let label = value
+                            .as_i64()
+                            .map(|id| id.to_string())
+                            .or_else(|| value.as_str().map(str::to_string))
+                            .filter(|_| part.kind == Kind::BelongsTo)
+                            .map_or(&Value::Null, |id| &self.row["_labels"][&address][id]);
+                        words(part, value, label, self.messages, self.display)
+                    }),
+                };
+                (!text.is_empty()).then(|| format!("{}: {text}", part.key))
+            });
+        parts.collect::<Vec<_>>().join(", ")
+    }
+}
+
+/// Whether a value is the id of another record.
+fn points(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::BelongsTo | Kind::BelongsToAny | Kind::RecordLink | Kind::ManyToMany
+    )
 }
 
 /// Quote as CSV needs. A spreadsheet runs text starting like a formula, so

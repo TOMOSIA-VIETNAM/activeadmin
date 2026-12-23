@@ -44,7 +44,9 @@ mod tenancy;
 mod totals;
 mod versions;
 mod views;
+mod webhook_log;
 
+use crate::resource::repeater::every_field;
 use std::{collections::HashMap, sync::Arc};
 
 use crate::Context;
@@ -102,7 +104,8 @@ pub(crate) fn router(
     let biggest = station
         .resources
         .iter()
-        .flat_map(|r| &r.fields)
+        .flat_map(|r| every_field(&r.fields))
+        .map(|(_, field)| field)
         .filter(|field| !field.direct_upload)
         .filter_map(|f| f.max_size)
         .fold(MAX_BYTES, u64::max);
@@ -157,6 +160,7 @@ pub(crate) fn router(
             get(records::list).post(records::create),
         )
         .route("/resources/{name}/single", get(records::single))
+        .route("/resources/{name}/steps/{step}", post(records::check_step))
         .route(
             "/resources/{name}/views",
             get(views::list).post(views::create),
@@ -217,6 +221,7 @@ pub(crate) fn router(
         .route("/resources/{name}/date_hierarchy", get(hierarchy::show))
         .route("/resources/{name}/calendar", get(calendar::show))
         .route("/history", get(audit::show))
+        .route("/webhook-deliveries", get(webhook_log::show))
         .route("/resources/{name}/{id}/history", get(history::show))
         .route(
             "/resources/{name}/{id}/comments",
@@ -301,6 +306,8 @@ pub(crate) fn router(
         .route("/resources/{name}/{id}/expansion", get(records::expansion))
         .route("/resources/{name}/{id}/tabs/{index}", get(records::tab))
         .route("/resources/{name}/reorder", post(records::reorder))
+        .route("/resources/{name}/tree", get(records::level))
+        .route("/resources/{name}/{id}/move", post(records::move_node))
         .route(
             "/resources/{name}/{id}/has_many/{child}/{key}/parent",
             get(breadcrumbs::parent),

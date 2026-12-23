@@ -41,6 +41,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Range
             | Kind::Stars
@@ -93,6 +95,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::ExternalImage
             | Kind::BooleanGroup
             | Kind::CheckboxList
@@ -136,6 +140,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -185,6 +191,8 @@ impl Kind {
             | Kind::Files
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview
@@ -234,6 +242,8 @@ impl Kind {
             | Kind::RichText
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -280,6 +290,8 @@ impl Kind {
             | Kind::Markdown
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Json
             | Kind::RichText
             | Kind::ManyToMany
@@ -311,6 +323,8 @@ impl Kind {
             | Kind::Json
             | Kind::KeyValue
             | Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
             | Kind::Stamp
             | Kind::Range
             | Kind::Preview
@@ -360,6 +374,7 @@ impl Kind {
             | Kind::Files
             | Kind::MultiSelect
             | Kind::Repeater
+            | Kind::Blocks
             | Kind::Range
             | Kind::BooleanGroup
             | Kind::CheckboxList
@@ -386,6 +401,7 @@ impl Kind {
             | Kind::Code
             | Kind::Markdown
             | Kind::KeyValue
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Color
@@ -403,7 +419,7 @@ impl Kind {
     }
 
     /// It can be a field of an item of a repeater: it takes a value of its own
-    /// and needs nothing from the record around it.
+    /// and needs no column of its own.
     pub(crate) fn can_be_in_an_item(self) -> bool {
         match self {
             Kind::Text
@@ -411,8 +427,10 @@ impl Kind {
             | Kind::Email
             | Kind::Gravatar
             | Kind::Number
+            | Kind::Money
             | Kind::Boolean
             | Kind::Select
+            | Kind::BelongsTo
             | Kind::Date
             | Kind::Time
             | Kind::Datetime
@@ -420,21 +438,21 @@ impl Kind {
             | Kind::MultiSelect
             | Kind::Code
             | Kind::Markdown
+            | Kind::RichText
+            | Kind::File
+            | Kind::Files
+            | Kind::Repeater
+            | Kind::Blocks
             | Kind::Color
             | Kind::Country
             | Kind::BooleanGroup
             | Kind::CheckboxList => true,
-            Kind::Money
-            | Kind::BelongsTo
-            | Kind::Computed
+            Kind::Computed
             | Kind::Password
             | Kind::Json
             | Kind::ManyToMany
-            | Kind::File
-            | Kind::Files
-            | Kind::RichText
             | Kind::KeyValue
-            | Kind::Repeater
+            | Kind::Block
             | Kind::Aggregate
             | Kind::Stamp
             | Kind::Preview

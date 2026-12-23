@@ -233,11 +233,28 @@ impl Messages {
     /// The label of `item`, one of the fields of the items of the repeater
     /// `list`: `resources.{resource}.fields.{list}.{item}`.
     pub fn item_label(&self, resource: &Resource, list: &Field, item: &Field) -> String {
-        let key = format!(
-            "resources.{}.fields.{}.{}",
-            resource.name, list.key, item.key
-        );
-        self.get_or(&key, &item.label)
+        self.address_label(resource, &format!("{}.{}", list.key, item.key), item)
+    }
+
+    /// The label of `field`, at `address` among the fields of `resource`: a
+    /// field of items is worded under the keys that lead to it.
+    pub(crate) fn address_label(
+        &self,
+        resource: &Resource,
+        address: &str,
+        field: &Field,
+    ) -> String {
+        if address == field.key {
+            return self.field_label(resource, field);
+        }
+        // A type of block has keys of its own: under `fields`, its address
+        // holds the words of its fields.
+        let group = match field.kind {
+            crate::Kind::Block => "blocks",
+            _ => "fields",
+        };
+        let key = format!("resources.{}.{group}.{address}", resource.name);
+        self.get_or(&key, &field.label)
     }
 
     /// `resources.{resource}.sections.{label}`, else the name written in code.
@@ -826,6 +843,25 @@ mod tests {
     }
 
     #[test]
+    fn blocks_and_their_fields_are_translated() {
+        let mut vi = Messages::default();
+        for (key, text) in [
+            ("blocks.content.image", "Hình ảnh"),
+            ("fields.content.image.src", "Tệp"),
+        ] {
+            vi.0.insert(format!("resources.parcels.{key}"), text.to_string());
+        }
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::blocks("content").block("image", [Field::file("src")]);
+        let block = &vi.field(&resource, &field).look.list.fields[0];
+        assert_eq!(
+            (block.key.as_str(), block.label.as_str()),
+            ("image", "Hình ảnh")
+        );
+        assert_eq!(block.look.list.fields[0].label, "Tệp");
+    }
+
+    #[test]
     fn an_items_label_is_the_same_on_the_form_and_in_its_error() {
         let mut vi = Messages::default();
         vi.0.insert(
@@ -840,7 +876,7 @@ mod tests {
             .clone();
         let sent = serde_json::json!([{ "url": "" }]);
         let errors = resource
-            .check_items(&field, Some(&sent), true, &vi)
+            .check_items(&field, Some(&sent), None, true, &vi)
             .unwrap_err();
         assert_eq!(shown, "Địa chỉ");
         assert_eq!(errors["links.0.url"], format!("{shown} trống"));

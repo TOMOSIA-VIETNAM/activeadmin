@@ -7,6 +7,7 @@ import Actions, { actionsOn } from '../actions/Actions';
 import FilterChips from './FilterChips';
 import Heading from './Heading';
 import { type Grown, heldPages, joinPages } from './infinite';
+import { cursorFor, loadPages, type Place, START } from './cursor';
 import Pager from './Pager';
 import Rows from './Rows';
 import ListSkeleton from './ListSkeleton';
@@ -42,7 +43,7 @@ import TrashButtons from './TrashButtons';
 import { href, mayLeave } from '../../app/route';
 import { clicked, readOrder, writeOrder } from './sort';
 import { groupedOrder } from './grouping';
-import { appliedCount, changed, shownOnly, type Values, waitsOf } from './filtering';
+import { appliedCount, changed, noted, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
 import Slots from '../slots/Slots';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
@@ -56,6 +57,7 @@ import { type Chosen, choosable, recallChosen, rememberChosen, shownColumns } fr
 
 const ListCalendar = lazy(() => import('./ListCalendar'));
 const ListMap = lazy(() => import('./ListMap'));
+const TreeView = lazy(() => import('./TreeView'));
 
 type Props = {
   resource: Resource;
@@ -84,11 +86,12 @@ export default function List({ resource, resources, onError, related, headingInP
   // A list inside a record's page leaves the address to the record.
   const [start] = useState(() => (related ? new URLSearchParams() : readList()));
   const custom = resource.custom_views?.items ?? [];
-  const defaultLayout = resource.custom_views?.default ?? (resource.split_view?.default ? 'split' : resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
+  const defaultLayout = resource.custom_views?.default ?? (resource.tree?.default ? 'tree' : resource.split_view?.default ? 'split' : resource.map?.default ? 'map' : resource.grid?.default ? 'grid' : 'table');
   const [layout, setLayout] = useState(() => {
     const requested = start.get('view');
     return requested === 'table' || (requested === 'grid' && resource.grid) || (requested === 'map' && resource.map)
       || (requested === 'calendar' && resource.calendar) || (requested === 'kanban' && resource.kanban)
+      || (requested === 'tree' && resource.tree)
       || (requested === 'split' && resource.split_view) || (requested === 'timeline' && resource.timeline)
       || custom.some((item) => item.key === requested)
       ? requested : defaultLayout;
@@ -117,6 +120,8 @@ export default function List({ resource, resources, onError, related, headingInP
     sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
+  // Where a list paged by cursor is, in place of a page number.
+  const [place, setPlace] = useState<Place>(() => ({ cursor: start.get('cursor') ?? '' }));
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
   const offerSplit = !!resource.split_view && !related && !trashed;
   const split = offerSplit && layout === 'split';
@@ -128,6 +133,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const board = offerKanban && layout === 'kanban';
   const offerCalendar = !!resource.calendar && !related && !trashed;
   const calendar = offerCalendar && layout === 'calendar';
+  const offerTree = !!resource.tree && !related && !trashed;
   // The year, month or day a list with a date bar is narrowed to.
   const [date, setDate] = useState(() => (resource.date_hierarchy ? (start.get('date') ?? '') : ''));
   // What the filters are set to before being touched; the trash shows everything.
@@ -139,16 +145,18 @@ export default function List({ resource, resources, onError, related, headingInP
     const own = resource.filters.map((f) => [f.key, f.default] as const);
     return Object.fromEntries([...fields, ...own].filter((one): one is [string, string] => one[1] !== null));
   };
-  const [chosen, setFilters] = useState<Values>(() => ({
+  // A filter that waits on another one that isn't set is not there, so it
+  // holds no value.
+  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
+  const [filters, setShownFilters] = useState<Values>(() => shownOnly(waits, {
     // A link from a count asks for no defaults, to show what was counted.
     ...(start.get('defaults') === '0' ? {} : usualFilters(trashed)),
     ...Object.fromEntries(
       [...start].filter(([key]) => key.startsWith('f.')).map(([key, value]) => [key.slice(2), value]),
     ),
   }));
-  // A filter that waits on another one that isn't set is not there: its value is left out.
-  const waits = useMemo(() => waitsOf(resource.fields, resource.filters), [resource]);
-  const filters = useMemo(() => shownOnly(waits, chosen), [waits, chosen]);
+  const setFilters = (next: Values | ((current: Values) => Values)) =>
+    setShownFilters((current) => shownOnly(waits, typeof next === 'function' ? next(current) : next));
   const [conditions, setConditions] = useState<DynamicCondition[]>(() =>
     resource.dynamic_filters ? readConditions(start) : [],
   );
@@ -221,7 +229,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : mayChoose ? shownColumns(indexColumns, columnChoice, resource) : indexColumns;
   const showIdentifier = scopedColumns?.includes('id') ?? true;
   const noColumns = scopedColumns !== undefined && !showIdentifier && columns.length === 0;
-  const searchable = resource.fields.some((f) => f.searchable);
+  const searchable = resource.searches;
   const filterable = resource.fields.filter((f) => f.filterable && f.key !== related?.key);
   const narrowed = scope !== usualScope(trashed) || query.q !== '' || Object.values(query.columnSearch).some(Boolean) || Object.values(filters).some(Boolean);
   const base = href(resource.name);
@@ -248,7 +256,12 @@ export default function List({ resource, resources, onError, related, headingInP
   const bin = { restore: resource.can.update, delete: canDelete };
   const bulk = resource.bulk.length > 0;
   const parent = related && { resource: related.from, id: related.id, key: related.key };
-  const selectable = !board && !calendar && !split && !timeline && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
+  // A tree shows every record in its place; what narrows or reorders them
+  // lists the matches flat.
+  const tree = offerTree && layout === 'tree';
+  const treeView = tree && !query.q && !query.sort && !date && !conditions.length &&
+    !Object.values(query.columnSearch).some(Boolean) && !Object.values(filters).some(Boolean);
+  const selectable = !board && !calendar && !split && !timeline && !treeView && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
@@ -263,7 +276,8 @@ export default function List({ resource, resources, onError, related, headingInP
   // Uncounted lists only say how many match once they've all been asked for.
   const matching = data?.total ?? found;
   const offerAll =
-    allSelected && !!data && (data.page > 1 || data.more) && (matching === undefined || picked.length < matching);
+    allSelected && !!data && (data.page > 1 || data.more || !!data.cursors?.previous) &&
+    (matching === undefined || picked.length < matching);
   // Some of what's picked is out of sight.
   const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
 
@@ -308,6 +322,20 @@ export default function List({ resource, resources, onError, related, headingInP
     return all;
   };
 
+  // Another search, filter or order starts from the first page again.
+  const listOf = () => {
+    const asked = params();
+    asked.delete('page');
+    return asked.toString();
+  };
+  const list = listOf();
+  if (place.cursor && place.list !== list) {
+    setPlace(place.list === undefined ? { ...place, list } : START);
+  }
+  // Rows loaded one after another start at the first: no cursor places them.
+  const cursor = infinite ? '' : cursorFor(place, list);
+  const goTo = (next: string) => setPlace({ cursor: next, list });
+
   const chartField = hidden.size ? undefined : columns.find((field) => field.key === distribution && field.summarizable);
   const chartUrl = chartField && `${related?.url ?? endpoint(resource)}/summary/${encodeURIComponent(chartField.key)}?${params()}`;
 
@@ -316,23 +344,24 @@ export default function List({ resource, resources, onError, related, headingInP
     // Only what differs from how the list starts, to keep the address short.
     const kept = new URLSearchParams();
     if (query.q) kept.set('q', query.q);
-    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || resource.timeline || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
+    if ((resource.grid || resource.map || resource.kanban || resource.calendar || resource.split_view || resource.timeline || resource.tree || custom.length) && layout && layout !== defaultLayout) kept.set('view', layout);
     for (const [key, value] of Object.entries(query.columnSearch)) kept.set(`s.${key}`, value);
     if (query.sort) kept.set('sort', query.sort);
     if (group !== usualGroup) kept.set('group', group);
     if (query.page > 1) kept.set('page', String(query.page));
+    if (cursor) kept.set('cursor', cursor);
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
     if (date) kept.set('date', date);
-    for (const [key, value] of changed(filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
+    for (const [key, value] of noted(waits, filters, usualFilters(trashed))) kept.set(`f.${key}`, value);
     writeConditions(kept, conditions, (condition) => (needsValue(condition.op) ? condition.value : ''));
     return kept;
   };
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, conditions, scope, trashed, date, layout, group]);
+  }, [query, filters, conditions, scope, trashed, date, layout, group, cursor]);
 
   useEffect(() => {
     let stale = false;
@@ -344,13 +373,18 @@ export default function List({ resource, resources, onError, related, headingInP
     const base = related?.url ?? endpoint(resource);
     if (!related) asked.set('cards', '1');
     if (columns.some((field) => field.summaries?.length)) asked.set('summaries', '1');
+    if (cursor) asked.set('cursor', cursor);
     const url = `${base}?${asked}`;
+    asked.delete('cursor');
     asked.delete('cards');
     asked.delete('summaries');
     const shown = address().toString();
     asked.delete('page');
     const listKey = `${version}:${asked}`;
-    const pageUrl = (n: number) => (n === query.page ? url : url.replace(/([?&])page=\d+/, `$1page=${n}`));
+    const pageUrl = (n: number, next: string) => {
+      const numbered = url.replace(/([?&])page=\d+/, `$1page=${n}`);
+      return next ? `${numbered}&cursor=${next}` : numbered;
+    };
     setRefreshStatus('on');
 
     const load = async (background: boolean) => {
@@ -369,11 +403,9 @@ export default function List({ resource, resources, onError, related, headingInP
         let lastRows: number;
         if (infinite && query.page > 1) {
           const kept = background ? [] : heldPages(grown.current, listKey, query.page);
-          const fresh = await Promise.all(
-            Array.from({ length: query.page - kept.length }, (_, i) => request<Page>(pageUrl(kept.length + i + 1))),
-          );
+          const fresh = await loadPages(kept, query.page, (n, next) => request<Page>(pageUrl(n, next)));
           const pages = [...kept, ...fresh];
-          lastRows = fresh[fresh.length - 1].rows.length;
+          lastRows = pages[pages.length - 1].rows.length;
           next = joinPages(pages);
           if (!stale) grown.current = { key: listKey, pages };
         } else {
@@ -384,6 +416,11 @@ export default function List({ resource, resources, onError, related, headingInP
         // An older response or a refresh arriving during editing can't replace the list.
         if (stale || (background && !canRefresh())) return;
         setRefreshStatus('on');
+        // Nothing is left where the cursor points.
+        if (lastRows === 0 && cursor) {
+          setPlace(START);
+          return;
+        }
         if (lastRows === 0 && next.page > 1) {
           // Uncounted, the last page is unknown: step back if this one emptied.
           const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
@@ -392,12 +429,14 @@ export default function List({ resource, resources, onError, related, headingInP
         }
         displayedPage = next.page;
         setData(next);
-        if (background && resource.calendar) setCalendarRefreshes((value) => value + 1);
+        if (background && (resource.calendar || resource.tree)) setCalendarRefreshes((value) => value + 1);
         setPicked((chosen) => refresh(chosen, next.rows));
         // For going through these from a record's page.
         if (!related) {
           remember(resource.name, {
-            query: asked.toString(),
+            query: cursor ? `${asked}&cursor=${cursor}` : asked.toString(),
+            // Rows loaded one after another start at the first: none before.
+            cursors: next.cursors && (infinite ? { ...next.cursors, previous: null } : next.cursors),
             address: shown,
             // Rows loaded one page after another are one long page to step through.
             page: infinite ? 1 : next.page,
@@ -416,6 +455,11 @@ export default function List({ resource, resources, onError, related, headingInP
         }
       } catch (error) {
         if (stale) return;
+        // A link to a page that is no longer one: show the first instead.
+        if (cursor && error instanceof ApiError && error.fields.cursor) {
+          setPlace(START);
+          return;
+        }
         denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
         if (background && !denied) {
           setRefreshStatus('failed');
@@ -440,7 +484,7 @@ export default function List({ resource, resources, onError, related, headingInP
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite, cursor]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -450,7 +494,9 @@ export default function List({ resource, resources, onError, related, headingInP
   }, [query.q, query.columnSearch, filters, conditions, scope, trashed, date]);
 
   // Until a column is clicked, the list is in the resource's own order.
-  const order = query.sort ? readOrder(query.sort) : resource.sort;
+  // Searched with an engine, the rows follow no column until one is chosen.
+  const byRank = resource.ranked && query.q.trim() !== '';
+  const order = query.sort ? readOrder(query.sort) : byRank ? [] : resource.sort;
   const sortable = (key: string) => resource.fields.some((f) => f.key === key && f.sortable);
   // Those with a heading to say so.
   const marked = order.filter((o) => columns.some((f) => f.sortable && f.key === o.key));
@@ -467,8 +513,9 @@ export default function List({ resource, resources, onError, related, headingInP
     asked.set('per_page', String(PAGE_SIZE));
     const from = listing.current;
     setGathering(true);
-    everyRow((page) => {
+    everyRow((page, next) => {
       asked.set('page', String(page));
+      if (next) asked.set('cursor', next);
       return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
     }, reach)
       // Unless what's listed changed meanwhile.
@@ -485,7 +532,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
   const filterBy = (key: string, value: string) => {
-    if (resource.defer_filters) return setDraft((c) => ({ ...c, [key]: value }));
+    if (resource.defer_filters) return setDraft((c) => shownOnly(waits, { ...c, [key]: value }));
     setFilters((c) => ({ ...c, [key]: value }));
     setQuery((c) => ({ ...c, page: 1 }));
   };
@@ -537,7 +584,7 @@ export default function List({ resource, resources, onError, related, headingInP
     setTrashed(shown);
     if (resource.default_scope) setScope(usualScope(shown));
     // Filters left alone follow along; ones the user set stay.
-    if (changed(filters, usualFilters(!shown)).length === 0) setFilters(usualFilters(shown));
+    if (changed(filters, shownOnly(waits, usualFilters(!shown))).length === 0) setFilters(usualFilters(shown));
     say('');
     setData(undefined);
     setQuery((c) => ({ ...c, page: 1 }));
@@ -636,6 +683,7 @@ export default function List({ resource, resources, onError, related, headingInP
   if (offerMap) layouts.push({ key: 'map', label: t('list.view_map') });
   if (offerCalendar) layouts.push({ key: 'calendar', label: t('calendar_view.title') });
   if (offerKanban) layouts.push({ key: 'kanban', label: t('kanban.title') });
+  if (offerTree) layouts.push({ key: 'tree', label: t('tree.title') });
   if (!related && !trashed) layouts.push(...custom);
   const customView = !related && !trashed && custom.find((item) => item.key === layout);
   const cards = grid || (!wide && resource.mobile_card != null && (layouts.length === 1 || mapView));
@@ -771,11 +819,11 @@ export default function List({ resource, resources, onError, related, headingInP
                   setPicked([]);
                 }
                 setLayout(key);
-                if (key === 'kanban' || key === 'calendar' || (offerSplit && key === 'split')) setPicked([]);
+                if (key === 'kanban' || key === 'calendar' || key === 'tree' || (offerSplit && key === 'split')) setPicked([]);
               }}>{label}</button>)}
           </div>
         ) : undefined}
-        columnsMenu={mayChoose && !grid && !board && !calendar && !split && !timeline ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
+        columnsMenu={mayChoose && !grid && !board && !calendar && !split && !timeline && !treeView ? <ColumnsMenu resource={resource} columns={indexColumns} chosen={columnChoice} onChange={chooseColumns} /> : undefined}
         onDone={refreshAfterAction}
         onError={onError}
       />
@@ -943,8 +991,13 @@ export default function List({ resource, resources, onError, related, headingInP
             <ListMap resource={resource} rows={data.rows} />
           </Suspense>
         )}
-        {!board && !calendar && !timeline && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
-        {loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
+        {!board && !calendar && !timeline && !treeView && noColumns && <p role="status" className="px-3 py-2 text-sm text-slate-600">{t('list.no_scope_columns')}</p>}
+        {tree && !treeView && <p role="status" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">{t('tree.flat')}</p>}
+        {treeView ? (
+          <Suspense fallback={<ListSkeleton cards={false} columns={2} />}>
+            <TreeView resource={resource} scope={scope} version={version + calendarRefreshes} hidden={hidden} onMoved={refreshAfterAction} onError={onError} />
+          </Suspense>
+        ) : loading && !data && !calendar ? <ListSkeleton cards={cards || board} columns={columns.length} /> : calendar ? (
           <Suspense fallback={<ListSkeleton cards />}>
             <ListCalendar resource={resource} filters={params().toString()} hidden={hidden}
               version={version + calendarRefreshes} onError={onError} />
@@ -961,7 +1014,7 @@ export default function List({ resource, resources, onError, related, headingInP
             {displayRows}
           </CustomListView>
         ) : displayRows}
-        {data && !calendar && (
+        {data && !calendar && !treeView && (
           <Pager
             resource={resource}
             infinite={infinite}
@@ -970,6 +1023,7 @@ export default function List({ resource, resources, onError, related, headingInP
             perPage={query.per_page}
             onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
             onPage={(page) => setQuery((c) => ({ ...c, page }))}
+            onCursor={goTo}
           />
         )}
       </div>

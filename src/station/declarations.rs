@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::kernel::error::{Error, Result};
+use crate::resource::repeater::every_field;
 
 use super::{Station, RESERVED};
 use crate::history;
@@ -27,7 +28,8 @@ impl Station {
             },
         );
         for resource in &self.resources {
-            for field in resource.fields.iter().filter(|field| field.direct_upload) {
+            let fields = every_field(&resource.fields).into_iter();
+            for (address, field) in fields.filter(|(_, field)| field.direct_upload) {
                 let message = if !field.holds_files()
                     || !field.writable()
                     || field.column.is_some()
@@ -44,19 +46,13 @@ impl Station {
                 return Err(Error::Message(format!(
                     "admin resource `{}`: {}",
                     resource.name,
-                    messages.t(message, &[("field", &field.key)])
+                    messages.t(message, &[("field", &address)])
                 )));
             }
             if let Some(field) = resource
                 .actions
                 .iter()
                 .flat_map(|action| &action.fields)
-                .chain(
-                    resource
-                        .fields
-                        .iter()
-                        .flat_map(|field| &field.look.list.fields),
-                )
                 .find(|field| field.direct_upload)
             {
                 return Err(Error::Message(format!(
@@ -90,6 +86,12 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        self.check_webhooks()?;
+        if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
+            return Err(Error::Message(
+                "admin `webhook` needs `Station::mount`, in a Loco app".into(),
+            ));
+        }
         if let Some(repo) = &self.comments {
             Self::check_table(&crate::comments::TABLE, &**repo)?;
             if !repo
@@ -735,6 +737,26 @@ impl Station {
         }
     }
 
+    pub(crate) fn check_webhooks(&self) -> Result<()> {
+        if let Some(wrong) = crate::webhooks::wrong(&self.webhooks, self.webhook_retries) {
+            return Err(Error::Message(format!("admin station: {wrong}")));
+        }
+        let Some(deliveries) = &self.webhook_deliveries else {
+            for (set, what) in [
+                (!self.webhooks.is_empty(), "webhook"),
+                (self.declares_webhook_log(), "webhook_log"),
+            ] {
+                if set {
+                    return Err(Error::Message(format!(
+                        "admin `{what}` needs `Station::webhook_deliveries`"
+                    )));
+                }
+            }
+            return Ok(());
+        };
+        Self::check_table(&crate::webhooks::TABLE, &**deliveries)
+    }
+
     /// The recent-actions card needs history, and a UUID id needs room in it.
     fn check_history(&self) -> Result<()> {
         if self.history.is_none() {
@@ -798,7 +820,8 @@ impl Station {
             }
         }
         if let Some(key) = &resource.default_view_type {
-            if !offered.contains(key) || resource.default_grid || resource.default_map {
+            let offered = offered.contains(key) || (key == "tree" && resource.tree.is_some());
+            if !offered || resource.default_grid || resource.default_map {
                 return Err(format!(
                     "default view type `{key}` needs an enabled view and must be the only default"
                 ));
@@ -914,7 +937,10 @@ impl Station {
                 return Err(format!("field `{}`: can_create needs an editable belongs_to targeting a resource with a New form", field.key));
             }
         }
-        for target in resource.fields.iter().filter_map(|f| f.target.as_ref()) {
+        let targets = every_field(&resource.fields)
+            .into_iter()
+            .filter_map(|(_, f)| f.target.as_ref());
+        for target in targets {
             if relations::find(&self.resources, &target.resource).is_some_and(|r| r.repo.custom()) {
                 return Err(format!(
                     "custom resource `{}` cannot be a database association target",

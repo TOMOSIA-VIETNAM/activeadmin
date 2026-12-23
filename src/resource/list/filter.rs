@@ -29,6 +29,11 @@ const DYNAMIC: &str = "df.";
 /// How many such conditions one list accepts.
 const MAX_CONDITIONS: usize = 8;
 
+/// The filter a parameter is for: `price` of `price.from`.
+fn filter_key(rest: &str) -> &str {
+    rest.split_once('.').map_or(rest, |(key, _)| key)
+}
+
 /// Reads a filter's text as a column value, or `None` if it makes no sense.
 type Parser = fn(&Field, &str) -> Option<Value>;
 
@@ -105,6 +110,8 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Json
         | Kind::KeyValue
         | Kind::Repeater
+        | Kind::Blocks
+        | Kind::Block
         | Kind::ManyToMany
         | Kind::File
         | Kind::Files
@@ -205,29 +212,8 @@ impl Resource {
                 continue;
             }
             // What it waits on isn't set, so it isn't there to be set.
-            let waits = |when: &Option<FilterWhen>| {
-                when.as_ref().is_some_and(|w| {
-                    !w.holds(
-                        params
-                            .get(&format!("{PREFIX}{}", w.key))
-                            .map(String::as_str),
-                    )
-                })
-            };
-            let key_of = rest.split_once('.').map_or(rest, |(key, _)| key);
-            let hidden = self
-                .filters
-                .iter()
-                .find(|f| f.key == key_of)
-                .map(|f| &f.when)
-                .or_else(|| {
-                    self.fields
-                        .iter()
-                        .find(|f| f.key == key_of)
-                        .map(|f| &f.filter_when)
-                })
-                .is_some_and(waits);
-            if hidden {
+            let key_of = filter_key(rest);
+            if self.waiting(key_of, params) {
                 let label = self.filters.iter().find(|f| f.key == key_of).map_or_else(
                     || {
                         self.fields
@@ -464,21 +450,66 @@ impl Resource {
         }
     }
 
+    /// What the filter `key`, a column's or one of the app's own, waits on.
+    fn wait_of(&self, key: &str) -> Option<&FilterWhen> {
+        match self.filters.iter().find(|f| f.key == key) {
+            Some(custom) => custom.when.as_ref(),
+            None => self
+                .fields
+                .iter()
+                .find(|f| f.key == key)?
+                .filter_when
+                .as_ref(),
+        }
+    }
+
+    /// Whether the filter `key` takes several values, separated by `,`.
+    fn takes_many(&self, key: &str) -> bool {
+        match self.filters.iter().find(|f| f.key == key) {
+            Some(custom) => custom.many,
+            None => self.fields.iter().any(|f| f.key == key && f.filter_many),
+        }
+    }
+
+    /// Whether the filter `key` is hidden: what it waits on (`shown_when`)
+    /// isn't set to a wanted value in `params`.
+    fn waiting(&self, key: &str, params: &HashMap<String, String>) -> bool {
+        self.wait_of(key).is_some_and(|when| {
+            let other = params.get(&format!("{PREFIX}{}", when.key));
+            !when.holds(other.map(String::as_str), self.takes_many(&when.key))
+        })
+    }
+
+    /// `params` without the filter `key`, nor any that is hidden without it.
+    pub(crate) fn without_filter(
+        &self,
+        params: &HashMap<String, String>,
+        key: &str,
+    ) -> HashMap<String, String> {
+        let mut others = params.clone();
+        others.remove(&format!("{PREFIX}{key}"));
+        // What waits on one that goes has to go too.
+        loop {
+            let hidden: Vec<String> = others
+                .keys()
+                .filter(|name| {
+                    name.strip_prefix(PREFIX)
+                        .is_some_and(|rest| self.waiting(filter_key(rest), &others))
+                })
+                .cloned()
+                .collect();
+            if hidden.is_empty() {
+                return others;
+            }
+            for name in hidden {
+                others.remove(&name);
+            }
+        }
+    }
+
     /// Filters that wait on another one (`shown_when`) that isn't there, can't
     /// be told apart from a range, or waits on them in turn.
     fn wrong_waits(&self) -> Option<String> {
-        let waits = |key: &str| -> Option<(&str, &FilterWhen)> {
-            self.filters
-                .iter()
-                .find(|f| f.key == key)
-                .and_then(|f| f.when.as_ref().map(|w| (f.key.as_str(), w)))
-                .or_else(|| {
-                    self.fields
-                        .iter()
-                        .find(|f| f.key == key)
-                        .and_then(|f| f.filter_when.as_ref().map(|w| (f.key.as_str(), w)))
-                })
-        };
         let all = self
             .filters
             .iter()
@@ -508,16 +539,39 @@ impl Resource {
                     "filter `{key}` is `shown_when` `{other}` with a blank or no value"
                 ));
             }
+            if self.takes_many(other) && when.values.iter().any(|v| v.contains(',')) {
+                return Some(format!(
+                    "filter `{key}` is `shown_when` `{other}`, which takes several, so no value \
+                     can hold a `,`"
+                ));
+            }
+            // Choices from `select_from` aren't known until someone asks.
+            let impossible = |value: &String| {
+                let own = self.filters.iter().find(|f| &f.key == other);
+                match (own, field) {
+                    (Some(own), _) => own.source.is_none() && !own.takes(value),
+                    (None, Some(field)) => {
+                        field.source.is_none() && self.column_filter(field, None, value).is_none()
+                    }
+                    (None, None) => false,
+                }
+            };
+            if let Some(value) = when.values.iter().find(|v| impossible(v)) {
+                return Some(format!(
+                    "filter `{key}` is `shown_when` `{other}` with `{value}`, which that filter \
+                     doesn't take"
+                ));
+            }
             // Waiting on one's own wait, in a circle, would never show any.
             let mut at = other.as_str();
             for _ in 0..=self.fields.len() + self.filters.len() {
-                match waits(at) {
-                    Some((_, next)) if next.key == key => {
+                match self.wait_of(at) {
+                    Some(next) if next.key == key => {
                         return Some(format!(
                             "filters `{key}` and `{other}` wait on each other with `shown_when`"
                         ));
                     }
-                    Some((_, next)) => at = next.key.as_str(),
+                    Some(next) => at = next.key.as_str(),
                     None => break,
                 }
             }

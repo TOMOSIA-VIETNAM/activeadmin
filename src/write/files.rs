@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use super::{Actor, Failure};
 use crate::{
     direct_uploads::{is_direct_path, Scope},
+    resource::repeater::{every_field, split_address},
     FileAction, Id, Resource,
 };
 
@@ -21,18 +22,20 @@ impl Actor<'_> {
         before: Option<&Value>,
     ) -> Result<(), Failure> {
         let mut errors = Map::new();
-        for field in resource.fields.iter().filter(|f| f.holds_files()) {
-            let Some(value) = input.get(&field.key) else {
+        for (address, field) in every_field(&resource.fields) {
+            if !field.holds_files() {
+                continue;
+            }
+            let (column, rest) = split_address(&address);
+            let (Some(value), Some(list)) = (input.get(column), resource.field_at(column)) else {
                 continue;
             };
-            let held = before.map_or_else(Vec::new, |row| field.files_in(&row[&field.key]));
-            let sent = field.files_in(value);
-            let hidden = before.is_some_and(|row| {
-                field
-                    .show_when
-                    .as_ref()
-                    .is_some_and(|when| !when.holds(row))
-            });
+            // Over the whole list, so putting items in another order changes
+            // no files.
+            let held = before.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
+            let sent = list.files_under(value, rest);
+            let hidden = before
+                .is_some_and(|row| list.show_when.as_ref().is_some_and(|when| !when.holds(row)));
             let message = if field.denies(FileAction::Delete)
                 && held.iter().any(|path| !sent.contains(path))
             {
@@ -51,7 +54,7 @@ impl Actor<'_> {
                                 tenant: self.tenant.map(str::to_owned),
                                 pid: self.pid.to_owned(),
                                 resource: resource.name.clone(),
-                                field: field.key.clone(),
+                                field: address.clone(),
                                 record: before.and_then(|row| Id::from_json(&row["id"])),
                             },
                         ))
@@ -60,9 +63,10 @@ impl Actor<'_> {
             } else {
                 continue;
             };
-            let label = self.messages.field_label(resource, field);
+            let label = self.messages.address_label(resource, &address, field);
+            // Said by the list: the item that held a file may be gone.
             errors.insert(
-                field.key.clone(),
+                column.to_string(),
                 self.messages.t(message, &[("field", &label)]).into(),
             );
         }

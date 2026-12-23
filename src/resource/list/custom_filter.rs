@@ -26,13 +26,17 @@ impl FilterWhen {
         }
     }
 
-    /// Whether `other`, what the other filter is set to (several values
-    /// separated by `,`), holds one of the values.
-    pub(crate) fn holds(&self, other: Option<&str>) -> bool {
-        other
-            .unwrap_or_default()
-            .split(',')
-            .any(|one| !one.is_empty() && self.values.iter().any(|v| v == one))
+    /// Whether `other`, what the other filter is set to, holds one of the
+    /// values. With `many`, it is several values separated by `,`; otherwise
+    /// a `,` is part of the one value.
+    pub(crate) fn holds(&self, other: Option<&str>, many: bool) -> bool {
+        let other = other.unwrap_or_default();
+        let wanted = |one: &str| !one.is_empty() && self.values.iter().any(|v| v == one);
+        if many {
+            other.split(',').any(wanted)
+        } else {
+            wanted(other)
+        }
     }
 }
 
@@ -191,7 +195,7 @@ impl CustomFilter {
     /// [`multi_select`](CustomFilter::multi_select) with choices the app works
     /// out, as [`select_from`](CustomFilter::select_from) does. `condition` is
     /// given those picked, at least one, each among the choices offered to that
-    /// user. A value can't hold a `,`, and there is no
+    /// user. A choice whose value holds a `,` is not offered, and there is no
     /// [`default`](CustomFilter::default).
     ///
     /// ```ignore
@@ -258,7 +262,13 @@ impl CustomFilter {
     /// Ask the app for the choices, as user `pid` gets them.
     pub(crate) async fn fill_choices(&mut self, ctx: &Context, pid: &str) {
         if let Some(source) = &self.source {
-            self.choices = Some(source.offered(ctx, pid, None).await);
+            let mut choices = source.offered(ctx, pid, None).await;
+            // Picked ones are sent separated by `,`, so one holding a `,`
+            // would be read as others.
+            if self.many {
+                choices.retain(|choice| !choice.value.contains(','));
+            }
+            self.choices = Some(choices);
         }
     }
 

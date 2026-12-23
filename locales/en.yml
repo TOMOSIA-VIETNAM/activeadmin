@@ -314,6 +314,23 @@ row_tone:
   success: Success
   warning: Warning
   danger: Danger
+tree:
+  title: Tree
+  expand: "Expand %{record}"
+  collapse: "Collapse %{record}"
+  drag: "Drag to move %{record}"
+  drop_top: Drop here to move to the top level
+  move_to: "Move to…"
+  move_up: Move up
+  move_down: Move down
+  move_record: "Move %{record}"
+  top_level: Top level
+  move: Move record
+  moved: Record moved.
+  show_more: Show more
+  flat: Matching records are listed without the tree. Clear the search, filters and sorting to see the tree again.
+  cycle: A record can't be placed under itself or one of its own descendants.
+  invalid: This record could not be placed there.
 reorder:
   drag: "Drag to move record #%{id}"
   up: "Move record #%{id} up"
@@ -459,6 +476,12 @@ related_panel:
 callout:
   dismiss: "Dismiss"
 
+wizard:
+  next: "Next"
+  progress: "Progress"
+  completed: "Completed"
+  has_errors: "Needs attention"
+  position: "Step %{number} of %{total}"
 section_nav:
   title: On this page
 record_tabs:
@@ -504,6 +527,14 @@ form:
   move_up: "Move item %{n} up"
   move_down: "Move item %{n} down"
   drag_item: "Drag item %{n} to move it"
+  add_block: Add block
+  insert_block: "Insert block before block %{n}"
+  duplicate_block: "Duplicate block %{n}"
+  remove_block: "Remove block %{n}"
+  move_block_up: "Move block %{n} up"
+  move_block_down: "Move block %{n} down"
+  drag_block: "Drag block %{n} to move it"
+  block_unavailable: This type of block is no longer available. It stays as it is unless you remove it.
   markdown_write: Write
   markdown_preview: Preview
   markdown_empty: Nothing to preview
@@ -520,6 +551,15 @@ form:
   remove_file: Remove
   edit_record: "Edit: %{title}"
   duplicate_title: "Duplicate: %{title}"
+autosave:
+  saving: "Saving…"
+  saved_at: "Saved at %{time}"
+  failed: "Not saved. %{reason}"
+  manual: "Some changes aren't saved automatically. Save the form to keep them."
+  signed_out: "Your session has expired. Sign in again in another tab, then save the form."
+  offline: "Couldn't reach the server. Your next change will try again."
+  paused: "Automatic saving is paused."
+  published: "This record is published, so changes aren't saved automatically."
 conflict:
   title: Someone else changed this record while you were editing it
   changed: "They changed: %{fields}"
@@ -619,6 +659,14 @@ audit:
     restore: "Restored"
     force_delete: "Deleted forever"
     revert: "Undone"
+webhooks:
+  title: "Webhook deliveries"
+  empty: "No deliveries yet. They appear here after a webhook is sent."
+  delivered: "Delivered"
+  failed: "Failed"
+  attempt: "Attempt %{number}"
+  response: "Response"
+  more: "Show older attempts"
 editor:
   attachFiles: Insert a picture
   tooBig: Pictures must be under 10 MB
@@ -727,6 +775,8 @@ values:
   opens_new_tab: "Opens in a new tab"
   true_label: "Yes"
   item_count: "%{count} items"
+  unavailable_block: "%{type} (unavailable)"
+  block_count: "%{count} blocks"
   false_label: "No"
   state_loading: "In progress"
   state_success: "Succeeded"
@@ -757,6 +807,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  autosave_published: "This record is published, so changes aren't saved automatically. Save the form to keep them."
   context_unavailable: "The panel could not prepare this request. Try again."
   discriminator: "The resource sets %{field} to its own record type."
   locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."
@@ -794,10 +845,12 @@ errors:
   record_held: "%{name} is editing this record. Take it over to save."
   single_exists: "There is already a record, and there can only be one."
   confirmation: "Type %{text} exactly to confirm."
+  cursor: "This link to a page of the list no longer works. Open the list again to start from the first page."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"
-  too_few_items: "%{field} needs %{min} or more items"
-  too_many_items: "%{field} can have %{max} items at most"
+  too_few_items: "Add more items to %{field}: the minimum is %{min}"
+  too_many_items: "Remove items from %{field}: the maximum is %{max}"
+  unknown_block: "%{field} has a block of a type that isn't available (%{type}). Remove that block and save again."
   key_rows: "%{field} needs a key on every row, each different"
   too_short: "%{field} must be at least %{count} characters"
   too_long: "%{field} must be at most %{count} characters"
@@ -830,6 +883,7 @@ errors:
   card_failed: Couldn't load this card
   page_failed: Couldn't load this page
   source_unavailable: The record source could not complete this request.
+  search_unavailable: "Search is temporarily unavailable. Try again later, or clear the search to see all records."
   slot_failed: Couldn't draw this
   bad_selection: Choose between 1 and 500 items
   too_many_rows: "Too many to export: narrow the list to %{max} items or fewer"
@@ -1104,6 +1158,9 @@ plurals:
     item_count:
       one: "%{count} item"
       other: "%{count} items"
+    block_count:
+      one: "%{count} block"
+      other: "%{count} blocks"
 
 plugins:
   invalid_name: "Plugin name %{name} must start with an ASCII lowercase letter and use only lowercase letters, digits, hyphens or underscores."

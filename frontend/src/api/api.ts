@@ -12,7 +12,7 @@ export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: T
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 /** What a value of a `status` field says: still going, done, went wrong, or none of those. */
 export type State = 'loading' | 'success' | 'failed' | 'neutral';
-export type Kind = 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
+export type Kind = 'blocks' | 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
 
 export type Field = {
   /** A `rich_text` field that pictures can be put into. */
@@ -41,10 +41,12 @@ export type Field = {
   language?: string;
   /** The only keys a `key_value` field has. */
   fixed_keys?: string[];
-  /** The fields of each item of a `repeater`. */
+  /** The fields of each item of a `repeater`, or the types of block of `blocks`, each with its own. */
   items?: Field[];
   /** The item field whose value heads an item. */
   item_title?: string;
+  /** The picture of a type of block. */
+  icon?: string;
   /** What a `key_value` field heads its columns. */
   key_label?: string;
   value_label?: string;
@@ -242,6 +244,7 @@ export type Resource = {
   impersonate?: boolean;
   importable?: boolean;
   kanban?: { field: string; movable: boolean };
+  tree?: { parent: string; movable: boolean; ordered: boolean; default: boolean };
   show_controls?: PageControl[];
   index_controls?: PageControl[];
   edit_controls?: PageControl[];
@@ -256,6 +259,10 @@ export type Resource = {
   /** What an empty list says, in place of the usual words. */
   /** Filters apply on pressing Apply, not at each change. */
   defer_filters: boolean;
+  /** Whether the search box has anything to ask. */
+  searches: boolean;
+  /** Whether a search puts the best match first, until a column is sorted by. */
+  ranked: boolean;
   /** A person can add conditions on the filterable fields. */
   dynamic_filters: boolean;
   refresh_every_ms?: number | null;
@@ -279,7 +286,7 @@ export type Resource = {
   row_controls?: { placement: 'left' | 'right'; floating: boolean; on_hover: boolean };
   row_actions?: string[];
   /** Panels and tabs that group the fields. */
-  sections: ({ label: string; tab: boolean; side: boolean; start?: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
+  sections: ({ label: string; tab: boolean; side: boolean; step?: boolean; start?: boolean; key?: string; description?: string; loading?: 'lazy' | 'manual' } | null)[];
   section_nav?: boolean;
   /** The titles of cards that fields sit in, inside a section. */
   field_cards?: ({ label: string; description: string | null } | null)[];
@@ -308,6 +315,8 @@ export type Resource = {
   drafts?: { status: string; can_publish: boolean };
   /** Records can be locked while they are edited, for this many seconds without a sign of life. */
   lock_seconds?: number;
+  /** The Edit form saves these fields by itself, this many milliseconds after the last change. */
+  autosave?: { after: number; fields: string[] };
   /** Each user may put the columns of the list in their own order. */
   reorderable_columns?: boolean;
   /** Integer field this user can use to reorder records. */
@@ -368,7 +377,7 @@ export type PanelLayout = {
   container_width: 'sm' | 'md' | 'lg' | 'full';
   back_to_top: number | null;
 };
-export type Meta = { notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
+export type Meta = { notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };
@@ -471,7 +480,8 @@ export type Row = {
   /** Who is editing the record, if someone else is. */
   _held_by?: string;
 } & Record<string, unknown>;
-export type Choice = { id: Id; label: string; group?: string };
+/** `depth` is how far down its tree a record is, when choices come as one. */
+export type Choice = { id: Id; label: string; group?: string; depth?: number };
 export type Summary = 'sum' | 'avg' | 'count' | 'min' | 'max';
 export type ListSummaries = Record<string, Partial<Record<Summary, { page: number | null; all: number | null }>>>;
 
@@ -482,6 +492,8 @@ export type List = {
   total: number | null;
   page: number;
   total_pages: number | null;
+  /** On a list paged by cursor: where the pages next to this one start. */
+  cursors?: { next: string | null; previous: string | null };
   /** Whether there is a next page. */
   more: boolean;
   /** Rows per tab, by scope; "All" is under ''. */

@@ -182,6 +182,9 @@ impl Actor<'_> {
         resource: &Resource,
         query: &mut Query,
     ) -> Result<(), DbErr> {
+        resource
+            .apply_search_ids(query, self.ctx, self.pid, self.tenant, self.searched)
+            .await?;
         let table = resource.repo.table();
         for (key, _) in &query.sort {
             let Some(field) = resource.fields.iter().find(|field| {

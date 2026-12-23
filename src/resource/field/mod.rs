@@ -29,6 +29,7 @@ mod format;
 mod heading;
 mod location;
 pub use location::LocationStorage;
+pub(crate) mod blocks;
 pub(crate) mod hidden;
 mod hints;
 pub(crate) mod key_value;
@@ -45,6 +46,7 @@ mod radio;
 mod record_link;
 pub(crate) mod reference;
 pub(crate) mod repeater;
+pub use blocks::Block;
 pub(crate) mod rich_text;
 mod rules;
 mod slider;
@@ -139,6 +141,10 @@ pub enum Kind {
     KeyValue,
     /// [`Field::repeater`].
     Repeater,
+    /// [`Field::blocks`].
+    Blocks,
+    /// One type of block of [`Field::blocks`]; never a field of a resource.
+    Block,
     /// [`Field::count`] or [`Field::sum`].
     Aggregate,
     /// [`Field::status`].

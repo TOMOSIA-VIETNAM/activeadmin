@@ -443,3 +443,57 @@ async fn rejects_unsupported_storage_and_non_file_declarations_at_mount() {
         .unwrap_err();
     assert!(error.to_string().contains("writable file field"), "{error}");
 }
+
+#[tokio::test]
+async fn a_direct_upload_of_an_item_is_bound_to_its_own_field() {
+    use crate::repeater_fields::albums;
+
+    let storage = TestStorage::new("https://files.example.test");
+    let ctx = context().await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity))
+        .await
+        .unwrap();
+    let mut ctx = Context::from(&ctx);
+    ctx.storage = Storage::new(storage.clone());
+    let item = || {
+        Field::file("scan")
+            .accept(&["application/pdf"])
+            .direct_upload()
+    };
+    let resource = Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
+        .field(Field::text("name"))
+        .field(Field::repeater(
+            "shots",
+            [item(), Field::repeater("more", [item()])],
+        ));
+    let router = panel()
+        .resource(resource)
+        .mount_with(Router::new(), ctx)
+        .unwrap();
+    let albums = "/admin/api/resources/albums";
+    let begin = format!("{albums}/uploads/shots.more.scan/direct");
+    let request = json!({ "filename": "a.pdf", "size": 8 });
+    let (status, _, grant) = call(&router, "POST", &begin, "admin", request).await;
+    assert_eq!(status, StatusCode::OK, "{grant}");
+    storage.store(&staging(&grant), 8, Bytes::from_static(b"%PDF-1.7"));
+    let done = format!("{begin}/complete");
+    let complete = json!({ "token": grant["token"] });
+    let (status, _, verified) = call(&router, "POST", &done, "admin", complete).await;
+    assert_eq!(status, StatusCode::OK, "{verified}");
+    let path = verified["path"].as_str().unwrap();
+    assert!(path.starts_with("station/albums/shots.more.scan/direct-"));
+
+    // Not for the field beside it, nor for someone else.
+    for (user, shots) in [
+        ("admin", json!([{ "scan": path }])),
+        ("staff", json!([{ "more": [{ "scan": path }] }])),
+    ] {
+        let body = json!({ "name": "A", "shots": shots });
+        let (status, _, failure) = call(&router, "POST", albums, user, body).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{failure}");
+    }
+    let body = json!({ "name": "A", "shots": [{ "more": [{ "scan": path }] }] });
+    let (status, _, saved) = call(&router, "POST", albums, "admin", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{saved}");
+}

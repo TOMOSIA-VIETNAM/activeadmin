@@ -326,7 +326,7 @@ impl Resource {
             .actions
             .iter()
             .flat_map(|action| &action.fields)
-            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .chain(self.item_fields())
         {
             if let Some(wrong) = field.bad_extended_options(None) {
                 return Err(format!("field `{}`: {wrong}", field.key));

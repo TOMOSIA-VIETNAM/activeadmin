@@ -19,8 +19,10 @@ export type InputProps = {
   savedUrl?: string;
   /** The form's messages, for a field that has parts of its own. */
   errors?: Record<string, string>;
-  /** Told when a field's parts are added, removed or moved. */
-  onReshape?: () => void;
+  /** Where in `errors` the field's own message is, when that isn't under its key. */
+  path?: string;
+  /** Told when a field's parts are added, removed or moved, with the path of their list. */
+  onReshape?: (path: string) => void;
   /** Told when an upload starts and ends, so the form can wait for it. */
   onBusy?: (busy: boolean) => void;
   onError: (e: unknown) => void;

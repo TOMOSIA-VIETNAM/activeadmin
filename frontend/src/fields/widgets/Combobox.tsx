@@ -2,7 +2,7 @@ import { Fragment, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useSt
 import Icon from '../../components/Icon';
 import { t } from '../../lib/i18n';
 
-export type Option = { value: string; label: string; group?: string };
+export type Option = { value: string; label: string; group?: string; depth?: number };
 
 type Props = {
   id: string;
@@ -155,6 +155,7 @@ export default function Combobox(props: Props) {
                   choose(o.value);
                 }}
                 onMouseEnter={() => setAt(i)}
+                style={o.depth ? { paddingInlineStart: `${o.depth + 0.75}rem` } : undefined}
               >
                 {o.label}
               </li>

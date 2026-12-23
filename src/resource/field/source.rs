@@ -10,6 +10,7 @@ use crate::Context;
 use serde::Serializer;
 use serde_json::Value;
 
+use super::repeater::every_field;
 use crate::resource::{Choice, Choosing, Field, Kind, Resource};
 
 /// `(group, value, label)`.
@@ -159,7 +160,12 @@ impl Field {
 
     /// Offer what `record` already holds too, so saving it again is accepted.
     pub(crate) fn keep(&mut self, record: &Value) {
-        let held = match &record[&self.key] {
+        self.keep_value(&record[&self.key]);
+    }
+
+    /// [`keep`](Self::keep), given the value held.
+    pub(crate) fn keep_value(&mut self, value: &Value) {
+        let held = match value {
             Value::Array(items) => items.iter().filter_map(Value::as_str).collect(),
             value => value.as_str().into_iter().collect::<Vec<_>>(),
         };
@@ -167,6 +173,20 @@ impl Field {
             if !value.is_empty() && !self.options.iter().any(|o| o.value == value) {
                 self.options.push(Choice::new(value, value));
             }
+        }
+    }
+
+    /// Offer what any item of `value`, that of `column`, holds, for the
+    /// choices among the fields of the items.
+    fn keep_items(&mut self, column: &Field, value: &Value, under: &str) {
+        for item in &mut self.look.list.fields {
+            let rest = format!("{under}{}", item.key);
+            if item.source.is_some() {
+                for held in column.values_under(value, &rest) {
+                    item.keep_value(held);
+                }
+            }
+            item.keep_items(column, value, &format!("{rest}."));
         }
     }
 
@@ -187,13 +207,20 @@ impl Field {
 impl Resource {
     /// This resource for saving `record`: what it holds stays on offer.
     pub(crate) fn keeping(&self, record: &Value) -> Cow<'_, Resource> {
-        if self.fields.iter().all(|f| f.source.is_none()) {
+        if every_field(&self.fields)
+            .iter()
+            .all(|(_, f)| f.source.is_none())
+        {
             return Cow::Borrowed(self);
         }
         let mut theirs = self.clone();
         for field in &mut theirs.fields {
             if field.source.is_some() {
                 field.keep(record);
+            }
+            if field.is_list() {
+                let column = field.clone();
+                field.keep_items(&column, &record[&column.key], "");
             }
         }
         Cow::Owned(theirs)

@@ -194,7 +194,7 @@ async fn note(
         user_pid: &admin.pid,
         changes,
     };
-    if let Err(error) = history::record(&**repo, &state.ctx.db, event).await {
+    if let Err(error) = history::record(&**repo, &state.ctx.db, event, None).await {
         tracing::error!(target: "loco_rs::station", %error, "couldn't write to the admin history");
     }
 }

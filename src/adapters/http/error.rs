@@ -61,6 +61,8 @@ pub(super) enum Error {
     PageFormFailed,
     ContextUnavailable(String),
     SourceUnavailable,
+    /// The app's search engine failed or took too long.
+    SearchUnavailable,
     /// The app's storage refused.
     Storage(String),
     Database(DbErr),
@@ -91,6 +93,9 @@ impl From<DbErr> for Error {
             DbErr::Custom(message) if message == crate::repo::SOURCE_UNAVAILABLE => {
                 Self::SourceUnavailable
             }
+            DbErr::Custom(message) if message == crate::resource::SEARCH_UNAVAILABLE => {
+                Self::SearchUnavailable
+            }
             other => Self::Database(other),
         }
     }
@@ -108,7 +113,9 @@ impl Error {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Request(status, _) => *status,
             Self::SourceUnavailable => StatusCode::BAD_GATEWAY,
-            Self::ContextUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::ContextUnavailable(_) | Self::SearchUnavailable => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Self::Invalid(_)
             | Self::BadSelection
             | Self::TooManyRows(_)
@@ -177,6 +184,7 @@ impl Error {
             Self::PageFormFailed => text("page_form.failed"),
             Self::ContextUnavailable(_) => text("errors.context_unavailable"),
             Self::SourceUnavailable => text("errors.source_unavailable"),
+            Self::SearchUnavailable => text("errors.search_unavailable"),
             Self::NotAPicture => text("errors.not_a_picture"),
             Self::OutsideRows => text("errors.outside_rows"),
             Self::Duplicate => text("errors.duplicate"),

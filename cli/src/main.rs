@@ -10,6 +10,7 @@ mod resource;
 mod saved_views;
 mod scaffold;
 mod versions;
+mod webhooks;
 
 use std::process::ExitCode;
 
@@ -28,6 +29,7 @@ Run inside a Loco app:
   cargo activeadmin saved-views       let users save lists under a name
   cargo activeadmin locks             tell who is editing a record
   cargo activeadmin versions          keep what a record held after each save
+  cargo activeadmin webhooks          a delivery log, to send webhooks on changes
 ";
 
 fn main() -> ExitCode {
@@ -72,6 +74,7 @@ fn generate(args: &[&str]) -> Result<(), String> {
         ["saved-views"] => saved_views::run(&project),
         ["locks"] => locks::run(&project),
         ["versions"] => versions::run(&project),
+        ["webhooks"] => webhooks::run(&project),
         [kind, rest @ ..] if scaffold::Kind::parse(kind).is_some() => {
             scaffold::run(&project, kind, rest)
         }

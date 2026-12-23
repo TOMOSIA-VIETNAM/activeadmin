@@ -73,3 +73,8 @@ test('a singleton opens on its one record, where a list would be', () => {
   assert.deepEqual(at('', { ...known, home: 'settings' }), { page: 'single', name: 'settings' });
   assert.deepEqual(at('settings/3', known), { page: 'show', name: 'settings', id: '3' });
 });
+
+test('the webhook deliveries are only for those allowed to see them', () => {
+  assert.deepEqual(at('_webhooks', { ...meta, webhook_log: true }), { page: 'webhooks' });
+  assert.deepEqual(at('_webhooks'), { page: 'not_found' });
+});

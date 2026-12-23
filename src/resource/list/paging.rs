@@ -2,6 +2,30 @@
 
 use crate::resource::Resource;
 
+/// How a list is split into pages. See [`Resource::pagination`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Pagination {
+    /// Numbered pages, with the number of rows and of pages.
+    #[default]
+    Numbered,
+    /// Numbered pages, without counting the rows.
+    Countless,
+    /// Previous and next, each page found from the row it starts after, so the
+    /// last page of millions of rows is as quick as the first. Nothing is
+    /// counted, and rows added or removed meanwhile don't shift the pages.
+    ///
+    /// The list must be ordered by columns of its own table: `mount` refuses a
+    /// `sortable` field that is computed, counted, summed, ordered by the name
+    /// it shows or read through another record. A search answered by
+    /// [`search_ids`](Resource::search_ids), in order of relevance, is paged
+    /// as [`Countless`](Pagination::Countless). Not with `count_scopes`,
+    /// `reorderable` or a custom source. Needs a
+    /// [`Station::signing_key`](crate::Station::signing_key) outside a Loco
+    /// app.
+    Cursor,
+}
+
 /// Rows on a page unless the resource says otherwise.
 pub(crate) const PER_PAGE: u64 = 20;
 /// Sizes a user can switch between, besides the resource's own, unless the
@@ -64,14 +88,25 @@ impl Resource {
         self
     }
 
+    /// How the list is paged. Numbered pages, unless said otherwise.
+    ///
+    /// ```ignore
+    /// events::resource().pagination(Pagination::Cursor)
+    /// ```
+    #[must_use]
+    pub fn pagination(mut self, pagination: Pagination) -> Self {
+        self.pagination = pagination;
+        self
+    }
+
     /// Page through the list without counting its rows, for a table so large
     /// that `COUNT(*)` is slow. The list says neither how many there are nor
     /// how many pages, only whether there's a next one. Not with
-    /// [`count_scopes`](Resource::count_scopes).
+    /// [`count_scopes`](Resource::count_scopes). The same as
+    /// [`pagination(Pagination::Countless)`](Resource::pagination).
     #[must_use]
-    pub fn countless(mut self) -> Self {
-        self.countless = true;
-        self
+    pub fn countless(self) -> Self {
+        self.pagination(Pagination::Countless)
     }
 
     /// Load the next page as the user scrolls to the end of the table, with a

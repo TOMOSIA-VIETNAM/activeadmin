@@ -62,6 +62,63 @@ Use a writable number field backed by an integer column other than the ID.
 Keep the column free of unique constraints so positions can be exchanged.
 Reordering works with the panel's built-in save path.
 
+## Tree view
+
+For records that nest, such as categories, give the resource a `belongs_to`
+field that points at itself and name it:
+
+```rust
+categories::resource()
+    .field(Field::text("name"))
+    .field(Field::belongs_to("parent_id", "categories", "name"))
+    .field(Field::number("position").default(0))
+    .tree("parent_id")
+    .tree_order("position")
+```
+
+The list gets a **Tree** view beside the table; add
+`.default_view_type("tree")` to open on it. Records are named by the
+resource's `title`. The top level loads first and a record's children when it
+is opened, 100 at a time, with **Show more** for the rest.
+
+**Order.** `tree_order` names a writable number field on an integer column; it
+orders the records under one parent. Without it the tree follows the list's
+default sort and only the parent can be changed. A move writes as few
+positions as it can: none when there is a gap, else those up to the next gap.
+Records with equal or missing positions are numbered afresh. `tree` can't be
+combined with `reorderable`, `save_with`, a singleton or a custom source.
+
+**Moving.** Drag a record by its handle onto another to put it under that one,
+or, with `tree_order`, between two. From its `⋯` menu, **Move to…** picks the
+new parent and **Move up** and **Move down** change the order, all with the
+keyboard too. Arrow keys walk the tree, open and close it; Enter opens a
+record.
+
+A move needs `Update` on the record and on every record whose position changes,
+and a parent field they may write. It runs the usual hooks, goes in the history
+and saves parent and position together. No way of saving, the edit form and the
+API included, puts a record under itself or one of its descendants.
+
+**What people see.** `rows`, tenants, scopes, the trash and
+[left out records](#leave-records-out) apply. A record whose parent they can't
+see is shown at the top level, without saying which parent it has; reordering
+it there leaves that parent as it is. Records hidden from them keep their
+positions, so their order among the ones shown can tie.
+
+While the list is searched, filtered or sorted by a column, the Tree view lists
+the matches as a flat table and says so: a match can lie anywhere in the tree.
+A scope narrows the tree itself, and a record whose parent is outside the scope
+shows at the top.
+
+**Dropdowns.** A `belongs_to` pointing at a tree lists its records indented,
+in tree order, and the parent field of a record leaves out
+that record and everything under it. With more than 500 records to offer, the
+dropdown is an ordinary one to search.
+
+The tree is stored as the parent column alone (an adjacency list), so it needs
+no extra columns and stays right when your own code changes parents. Add an
+index on the parent column of a large table.
+
 ## Record previews
 
 Add a preview button to a resource list and mark the fields it shows:
@@ -190,6 +247,145 @@ To leave a resource out:
 logs::resource().hide_from_global_search()
 ```
 
+## Use a search engine
+
+Let Meilisearch, Elasticsearch or anything else answer the search box. The
+panel doesn't talk to any engine itself: you give it a function that returns
+the ids that match, best first, and it shows those records.
+
+```rust
+products::resource().search_ids(move |_ctx, request| {
+    let engine = engine.clone();
+    async move { engine.products(&request).await }
+})
+```
+
+`request` has the `text` typed (never empty), `user_pid`, `tenant` and `limit`;
+`_ctx` is the panel's context, with `ctx.db`. Return `Vec<activeadmin::Id>`:
+integer or UUID, to match the resource's `id`. The error only has to implement
+`Display`.
+
+What the engine says only ever **narrows** the list. [`rows`](permissions.md),
+`list_where`, scopes, filters, the trash and the tenant are applied by the
+database as usual, and ids that are unknown, repeated or of the wrong type are
+ignored.
+
+- It answers the list and its counts, scope tabs, facets, date drill-down, CSV
+  export, "Select all" and "Search everything". It is asked once for each
+  request, however many of those the page needs, and never for an empty box.
+  "Select all" reads the list page by page, so it asks once for each page.
+- Records come in the engine's order, across pages, until the user sorts by a
+  column. A list that is grouped, or on a calendar or timeline, keeps the order
+  of that view.
+- At most **1000** ids are used (`request.limit`). Filters apply after that, so
+  a narrow filter or `rows` rule can show fewer matches than exist: have the
+  engine filter by tenant or owner as well.
+- The engine decides which fields are matched, and does so for everyone who may
+  search. Don't let it search a field that some users may not see, unless you
+  look at `request.user_pid` and narrow the search for them.
+- It has 5 seconds, or what `.search_timeout(Duration::from_secs(2))` says. If
+  it fails or is late, the reason is logged and the user reads "Search is
+  temporarily unavailable"; "Search everything" still shows the other
+  resources.
+
+`mount` refuses it with `searchable()` fields or `search_with`, which would do
+nothing, and on a custom source or a singleton. Give the resource a
+[`title`](resources.md) so that "Search everything" can name what it finds.
+[`searchable_individually`](#search-individual-columns) columns are still
+searched in the database. Choosing a `belongs_to` record searches the name it
+shows in the database too, and the [REST API](rest-api.md) and the
+[assistant](assistant.md) have no search.
+
+Keeping the index up to date is the app's job, for instance in the model's
+`after_save` and `after_delete`. A stale id is harmless; a record that isn't
+indexed isn't found. Index records in the trash too if its search should find
+them.
+
+### Meilisearch
+
+With `reqwest` (its `json` feature) and `serde_json` in your app:
+
+```rust
+use activeadmin::{Id, SearchRequest};
+use serde_json::{json, Value};
+
+#[derive(Clone)]
+pub struct Meili {
+    pub http: reqwest::Client,
+    pub url: String, // http://localhost:7700
+    pub key: String,
+}
+
+impl Meili {
+    pub async fn products(&self, request: &SearchRequest) -> Result<Vec<Id>, reqwest::Error> {
+        let found: Value = self
+            .http
+            .post(format!("{}/indexes/products/search", self.url))
+            .bearer_auth(&self.key)
+            .json(&json!({
+                "q": request.text,
+                "limit": request.limit,
+                "attributesToRetrieve": ["id"],
+                // With tenancy, filter here too (make `tenant` filterable):
+                // "filter": format!("tenant = {}", json!(request.tenant)),
+            }))
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        Ok(found["hits"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|hit| match &hit["id"] {
+                Value::Number(id) => id.as_i64().map(Id::from),
+                Value::String(id) => id.parse().ok(),
+                _ => None,
+            })
+            .collect())
+    }
+}
+```
+
+An index returns at most `pagination.maxTotalHits` results, 1000 by default.
+
+### Elasticsearch
+
+The record's id is the document's `_id`:
+
+```rust
+pub async fn products(&self, request: &SearchRequest) -> Result<Vec<Id>, reqwest::Error> {
+    let found: Value = self
+        .http
+        .post(format!("{}/products/_search", self.url))
+        .header("Authorization", format!("ApiKey {}", self.key))
+        .json(&json!({
+            "size": request.limit,
+            "_source": false,
+            "query": { "bool": {
+                "must": { "multi_match": {
+                    "query": request.text,
+                    "fields": ["name^2", "description"],
+                }},
+                // With tenancy, filter here too:
+                // "filter": { "term": { "tenant": request.tenant } },
+            }},
+        }))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    Ok(found["hits"]["hits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|hit| hit["_id"].as_str()?.parse().ok())
+        .collect())
+}
+```
+
 ## Open records from a list
 
 Use `link_to_record()` on any number of supported list fields:
@@ -270,13 +466,17 @@ Field::select("status", &[("draft", "Draft"), ("published", "Published")])
     .filter_default("draft") // ticked when the list opens
 ```
 
-Several options are separated by commas, `?f.status=draft,published`, so their
-values can't hold one. A `belongs_to` takes `filterable_many` too: the filter
-ticks records, `?f.category_id=1,2`, and a request with one id that isn't of the
-column's kind is refused. Where there are too many records to list, the
-interface falls back to picking one by typing. A default is what the filter is set to when the list
-opens: `"draft"`, `"true"`, a related record's id, or `"draft,published"`. It
-isn't for ranges. The panel sets it, also in `has_many` lists; the API gives
+Several options are separated by commas, `?f.status=draft,published`, so an
+option's value can't contain a comma.
+
+`filterable_many` also works on a `belongs_to`, where the user ticks records:
+`?f.category_id=1,2`. It offers only the records the user may read, within the
+target's `rows`, and adds a search box when there are too many to list. A
+request with an id of the wrong type is refused.
+
+A default is what the filter is set to when the list opens: `"draft"`,
+`"true"`, a related record's id, or `"draft,published"`. Ranges can't have one.
+The panel sets it, also in `has_many` lists; the API gives
 every row unless asked, and the trash opens unfiltered. A link from a
 [count of related records](relations.md) skips the defaults.
 
@@ -290,9 +490,10 @@ Field::select("status", &[("draft", "Draft"), ("live", "Live")])
 
 The filter shows each choice with how many rows would still match if it were
 the one picked. The count follows the search, the scope, the other filters
-and the rows this person may see. This field's own filter is left out, so the
-other choices stay comparable. A choice with no rows shows 0. A related list
-counts only the rows that point at that record.
+and the rows this person may see. To keep the choices comparable, the field's own
+filter is left out, along with any filter that
+[depends on it](#show-a-filter-only-when-it-applies). A choice with no rows
+shows 0. A related list counts only the rows that point at that record.
 
 Each field marked this way runs one grouped count when the list loads. On a
 large table, leave it off.
@@ -352,14 +553,16 @@ CustomFilter::select_from(
 The choices are read when the panel loads, for each user, and a request may only
 use what was offered to that user. Since they aren't known at boot, such a
 filter can't have a `.default(..)`, and `mount` refuses one.
-`CustomFilter::multi_select_from` is the same for several: your condition gets
-every choice that is ticked, each of them offered to that user.
+`CustomFilter::multi_select_from` lets the user tick several choices. Your
+condition receives all of them, each checked against what that user was offered.
+Choices whose value contains a comma are left out, because commas separate the
+values in the address.
 
 `.visible_if(|ctx, pid| async move { .. })` shows a filter, any kind, only to
 users your check says yes to. For the others it doesn't exist: it isn't listed,
 and a request that uses it is refused, in the list as in a CSV export.
 
-### A filter that waits for another
+### Show a filter only when it applies
 
 ```rust
 products::resource()
@@ -370,15 +573,24 @@ products::resource()
     )
 ```
 
-`.shown_when(key, &[values])` shows the filter only while the filter `key` holds
-one of `values`; with several picked, one of them is enough. Otherwise it isn't
-drawn, what it was set to is left out of the request (and comes back if the
-other one is set again), and a request to the API that sets it anyway is
-refused. A column's filter does the same with
-`Field::filter_shown_when(key, &[values])`. `key` may be a column's filter or one
-of your own. `mount` refuses a key that isn't a filter of the resource, a range
-(which has no single value), a blank value, and two filters that wait on each
-other.
+`.shown_when(key, &[values])` shows the filter only while the filter `key` is set
+to one of `values`. If `key` takes several values, one match is enough. For a
+column's own filter, use `Field::filter_shown_when(key, &[values])`. `key` can be
+a column's filter or one of your own.
+
+When the condition no longer holds, the filter is hidden and its value is cleared
+from the list and the address. The server enforces the same rule: a request that
+sets a hidden filter is refused, in the list, the counts and exports. Conditions
+added with `dynamic_filters` are separate and always apply.
+
+`mount` refuses:
+
+- a `key` that isn't a filter of the resource, or is a range, which has no single
+  value;
+- a blank value, or one the other filter doesn't accept (choices from
+  `select_from` aren't known at boot, so they aren't checked);
+- a value containing a comma, if the other filter takes several;
+- filters that depend on each other in a circle.
 
 A dropdown only ever passes one of its choices. Typed text is whatever the user
 wrote: give it to the database as a value, as above, never as part of raw SQL.
@@ -678,6 +890,68 @@ events::resource().countless()
 The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
+
+## Cursor pagination
+
+A countless page is still found by skipping every row before it, so page 10,000
+is slow. With cursors, each page starts next to a row of the one before:
+
+```rust
+use activeadmin::Pagination;
+
+events::resource()
+    .default_sort_desc("occurred_at")
+    .pagination(Pagination::Cursor)
+```
+
+The list has **Previous** and **Next**, with no page number or total, and
+nothing is counted. Rows added or removed meanwhile don't repeat or skip the
+others. It works with search, filters, scopes, the trash, related lists,
+`infinite_scroll` and sorting by up to three columns, either way. `NULL`s stay
+where your database sorts them.
+
+`Pagination` also names the other two ways: `Numbered`, the default, and
+`Countless`, the same as `.countless()`.
+
+For pages to stay quick, index what the list is sorted by, followed by `id`,
+for example `(occurred_at, id)`.
+
+### The address and the cursor
+
+The address keeps a cursor, so reload and Back show the same place. A cursor
+holds the sort values and id of the row next to the page. It is therefore still
+good when that row has been changed or deleted, and the page is found from
+where the row was. It is encrypted with the signing key, so it shows nothing
+to the person holding it, and it opens no rows that `rows`, scopes and filters
+leave out. A cursor that was altered, or made for another resource, sort or
+signing key, is refused with a 422 naming `cursor`; the panel then shows the
+first page. A new search, filter or sort starts from the first page too.
+
+Going back to the start of the list shows a full first page, even when rows
+were removed in between. When nothing is left after a cursor, the panel returns
+to the first page.
+
+A Loco app signs with its JWT secret. Any other app must call
+[`Station::signing_key`](getting-started.md), or `mount` fails.
+
+### What can't be paged by cursor
+
+The order must come from columns of the resource's own table. `mount` refuses:
+
+- a `sortable` field that is computed (`sort_by`), ordered by the name it shows
+  (`sort_by_display`), a `count` or `sum`, or read `through` another record;
+- a sorted column whose type has no dependable order, such as JSON or binary;
+- `count_scopes`, `reorderable` and custom sources.
+
+A search answered by [`search_ids`](#use-a-search-engine) is shown in order of
+relevance, which is no column: those results are paged by number without a
+count, until the user sorts by a column.
+
+A cursor travels in the address, so don't sort by columns that hold long text:
+one over 16 KB is refused.
+Exporting and **Select all** take every matching row as before; a record's
+previous and next buttons show no position. Attaching records through a
+many-to-many keeps its numbered pages.
 
 ## Timeline
 

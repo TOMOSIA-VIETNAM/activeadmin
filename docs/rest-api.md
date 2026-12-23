@@ -65,6 +65,11 @@ at 1, and `per_page` must match an allowed size for the resource. When the
 resource uses countless pagination, `total` and `total_pages` are `null`.
 Use `more` to tell whether another page exists.
 
+A resource with [cursor pagination](lists.md#cursor-pagination) answers with
+`cursors` too: `{ "next": "…", "previous": "…" }`, `null` where there is no
+page that way. Ask for one with `?cursor=`, keeping `per_page`; `page` above 1
+is refused. `total` and `total_pages` are `null`, and `page` is always 1.
+
 The API applies the panel's row rules and index or detail field visibility.
 Field visibility that varies by row can omit a documented field from individual
 records. Send a JSON object with `Content-Type: application/json` for POST

@@ -23,6 +23,28 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
     return request<List>(`${endpoint(resource)}?${query}`);
   };
 
+  /** Open the nearest record of the page a cursor points at. */
+  const follow = async (cursor: string, forward: boolean) => {
+    const query = new URLSearchParams(trail.query);
+    query.set('cursor', cursor);
+    const list = await request<List>(`${endpoint(resource)}?${query}`);
+    const ids = list.rows.map((r) => r.id);
+    const unseen = ids.filter((other) => !trail.ids.includes(other));
+    const target = forward ? unseen[0] : unseen.at(-1);
+    if (target === undefined) return;
+    const address = new URLSearchParams(trail.address);
+    address.set('cursor', cursor);
+    remember(resource.name, {
+      ...trail,
+      query: query.toString(),
+      address: address.toString(),
+      more: list.more,
+      cursors: list.cursors,
+      ids,
+    });
+    go(`${href(resource.name)}/${target}`);
+  };
+
   /** Open `id`, now that it's on `page`. */
   const open = (target: Id, page?: number, list?: List) => {
     if (page !== undefined && list) {
@@ -47,6 +69,7 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
     if ('id' in step) return open(step.id);
     setBusy(true);
     try {
+      if ('cursor' in step) return await follow(step.cursor, forward);
       let page = step.page;
       let list = await fetchPage(page);
       let ids = list.rows.map((r) => r.id);
@@ -82,10 +105,12 @@ export default function Neighbors({ resource, id, trail, onError }: Props) {
   return (
     <div className="flex items-center gap-2 text-sm text-slate-500">
       {button(here.before, false, t('actions.previous_record'), '‹')}
-      <span className="tabular-nums">
-        {here.position}
-        {trail.total !== null && ` / ${trail.total}`}
-      </span>
+      {here.position !== undefined && (
+        <span className="tabular-nums">
+          {here.position}
+          {trail.total !== null && ` / ${trail.total}`}
+        </span>
+      )}
       {button(here.after, true, t('actions.next_record'), '›')}
     </div>
   );

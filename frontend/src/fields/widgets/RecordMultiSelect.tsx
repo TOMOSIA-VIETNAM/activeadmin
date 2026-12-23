@@ -1,6 +1,7 @@
-import { nameOf, useChoices } from '../values/choices';
+import { useState } from 'react';
+import type { Choice } from '../../api/api';
+import { nameOf, useChoices, useMatches, useNamed } from '../values/choices';
 import MultiSelect from './MultiSelect';
-import RecordSelect from './RecordSelect';
 
 type Props = {
   id: string;
@@ -9,26 +10,49 @@ type Props = {
   /** The ids picked, separated by commas. */
   value: string;
   onChange: (value: string) => void;
-  none: string;
   label: string;
   onError: (e: unknown) => void;
 };
 
+const optionOf = (choice: Choice) => ({ value: String(choice.id), label: nameOf(choice) });
+
 /**
- * Picks any number of records, ticked from a list, with its label beside it.
- * Where there are too many to list, it is one record picked by typing: a
- * single id is a valid answer too.
+ * Picks any number of records, ticked from a list. Where there are too many to
+ * list, the list is searched.
  */
-export default function RecordMultiSelect({ id, url, value, onChange, none, label, onError }: Props) {
+export default function RecordMultiSelect(props: Props) {
+  const { id, url, value, onChange, label, onError } = props;
   const { first, searchable } = useChoices(url, onError);
-  if (searchable) {
-    return (
-      <div className="flex flex-col gap-1 text-sm text-slate-500">
-        <span aria-hidden>{label}</span>
-        <RecordSelect id={id} url={url} value={value} onChange={onChange} none={none} className="input w-full" label={label} onError={onError} />
-      </div>
-    );
-  }
-  const options = (first ?? []).map((c) => ({ value: String(c.id), label: nameOf(c) }));
+  const offered = (first ?? []).map(optionOf);
+  // One picked but not offered, such as from an old address, stays listed, so
+  // ticking another doesn't drop it unseen.
+  const outside = first && !searchable && value
+    ? value.split(',').filter((one) => !offered.some((o) => o.value === one))
+    : [];
+  const name = useNamed(url, outside, first ?? [], onError);
+  if (searchable) return <Searched {...props} first={first!} />;
+  const options = [...outside.map((one) => ({ value: one, label: name(one) })), ...offered];
   return <MultiSelect id={id} label={label} options={options} value={value} onChange={onChange} />;
+}
+
+function Searched({ id, url, value, onChange, label, onError, first }: Props & { first: Choice[] }) {
+  const [text, setText] = useState('');
+  const matches = useMatches(url, text, onError);
+  const picked = value ? value.split(',') : [];
+  const name = useNamed(url, picked, [...first, ...(matches ?? [])], onError);
+  // What's ticked stays listed, whatever is searched for.
+  const options = [
+    ...picked.map((one) => ({ value: one, label: name(one) })),
+    ...(matches ?? first).map(optionOf).filter((o) => !picked.includes(o.value)),
+  ];
+  return (
+    <MultiSelect
+      id={id}
+      label={label}
+      options={options}
+      value={value}
+      onChange={onChange}
+      search={{ text, onText: setText, none: matches?.length === 0 }}
+    />
+  );
 }

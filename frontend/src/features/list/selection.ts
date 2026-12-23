@@ -38,10 +38,15 @@ export function refresh(picked: Row[], page: Row[]): Row[] {
 export const PAGE_SIZE = 100;
 
 /** Every row of a list, asking for one page after another. */
-export async function everyRow(page: (number: number) => Promise<List>, limit = MAX_PICKED): Promise<Row[]> {
+export async function everyRow(
+  page: (number: number, cursor?: string) => Promise<List>,
+  limit = MAX_PICKED,
+): Promise<Row[]> {
   let all: Row[] = [];
+  let cursor: string | undefined;
   for (let number = 1; ; number++) {
-    const { rows, more } = await page(number);
+    const { rows, more, cursors } = await page(number, cursor);
+    cursor = cursors?.next ?? undefined;
     // A row added meanwhile pushes others on to the next page: pick them once.
     all = pick(all, rows, true);
     if (!more || rows.length === 0 || all.length > limit) return all;

@@ -246,6 +246,12 @@ Change::new("products", product.id, "update") // the database table, the row
 The action is `create`, `update` or `delete`. Use `.secret("column")` for a
 column whose values shouldn't be kept.
 
+With [autosave](forms.md#autosave), the saves of one editing session share one
+entry, dated when the session first saved. A field put back to its first value
+drops out of it, and the entry stays even when nothing is left. To add to it,
+the panel keeps the session's id under `_autosave` in the entry's `changes`
+(and in a version's `snapshot`); skip that key if you read the tables yourself.
+
 ## Versions
 
 History says what changed; versions let you see a record as it was, compare two,
@@ -281,7 +287,9 @@ as a version, so going back can be undone.
 - Only fields the form edits are kept. Files, passwords, computed fields and
   read-only fields, such as those [drafts](forms.md#drafts-and-publishing) keep,
   aren't in a version, so going back doesn't touch them. Files are left out so a
-  version never points at one that has been deleted.
+  version never points at one that has been deleted; so is a
+  [repeater](fields.md#repeater) or [blocks](fields.md#blocks) with files among
+  their items.
 - Seeing versions takes `Read`, going back takes `Update`, both on the record
   (`authorize`, `rows`). Fields a user can't see are left out of what they
   compare, and out of what going back writes for them.

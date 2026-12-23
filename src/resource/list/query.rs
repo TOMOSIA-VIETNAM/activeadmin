@@ -2,7 +2,12 @@
 
 use std::collections::HashMap;
 
-use super::paging::MAX_SORT;
+use sea_orm::{
+    sea_query::{Expr, ExprTrait},
+    Condition,
+};
+
+use super::{paging::MAX_SORT, search::RELEVANCE};
 use crate::{
     repo::Query,
     resource::{FieldOrder, Resource},
@@ -31,20 +36,21 @@ impl Resource {
             .filter(|f| f.searchable && f.through.is_none() && f.kind != Kind::BelongsTo)
             .map(|f| f.column_name().to_string())
             .collect();
-        let searching = !searchable.is_empty()
-            || self.search_with.is_some()
-            || self
-                .fields
-                .iter()
-                .any(|f| f.searchable && (f.through.is_some() || f.kind == Kind::BelongsTo));
+        let searching = self.searches();
         let text = params
             .get("q")
             .map(|q| q.trim())
             .filter(|q| !q.is_empty() && searching);
-        let search_also = text
-            .and_then(|q| self.search_with.as_ref().map(|build| build(q)))
-            .into_iter()
-            .collect();
+        // With a search engine, nothing matches until it has been asked: see
+        // `apply_search_ids`.
+        let ranked = text.is_some() && self.ranks();
+        let search_also = if ranked {
+            vec![Condition::all().add(Expr::val(1).eq(0))]
+        } else {
+            text.and_then(|q| self.search_with.as_ref().map(|build| build(q)))
+                .into_iter()
+                .collect()
+        };
         let search = text.map(|q| (q.to_string(), searchable));
 
         let sort = if params.get("view").is_some_and(|view| view == "timeline")
@@ -55,7 +61,14 @@ impl Resource {
         } else {
             None
         }
-        .unwrap_or_else(|| self.asked_sort(params));
+        .unwrap_or_else(|| {
+            let asked = self.asked_sort(params);
+            match asked.is_empty() {
+                false => asked,
+                true if ranked => vec![(RELEVANCE.to_owned(), false)],
+                true => self.starting_sort(),
+            }
+        });
         let per_page = params
             .get("per_page")
             .and_then(|n| n.parse().ok())
@@ -95,7 +108,8 @@ impl Resource {
     }
 
     /// `sort` lists columns, `-` before one that descends, as in
-    /// `status,-price`. Those that can't be sorted by are left out.
+    /// `status,-price`. Those that can't be sorted by are left out; none left
+    /// means the user chose no order.
     fn asked_sort(&self, params: &HashMap<String, String>) -> Vec<(String, bool)> {
         // Links from before a list sorted by several say the direction apart.
         let apart = params.get("dir").is_some_and(|d| d == "desc");
@@ -110,9 +124,6 @@ impl Resource {
             if sortable && sort.len() < MAX_SORT && !sort.iter().any(|(k, _)| k == key) {
                 sort.push((key.to_string(), descending));
             }
-        }
-        if sort.is_empty() {
-            return self.starting_sort();
         }
         sort
     }

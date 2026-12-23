@@ -44,7 +44,7 @@ impl Resource {
             .actions
             .iter()
             .flat_map(|action| &action.fields)
-            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .chain(self.item_fields())
             .any(|field| field.link_hooks.configured())
         {
             return Err("link callbacks belong on a resource many-to-many field".into());
@@ -53,7 +53,7 @@ impl Resource {
             .actions
             .iter()
             .flat_map(|action| &action.fields)
-            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .chain(self.item_fields())
             .any(|field| field.can_create)
         {
             return Err("can_create belongs on a resource record form".into());
@@ -62,7 +62,7 @@ impl Resource {
             .actions
             .iter()
             .flat_map(|action| &action.fields)
-            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .chain(self.item_fields())
             .any(|field| field.association_table)
         {
             return Err("an association table belongs on a resource Show page".into());

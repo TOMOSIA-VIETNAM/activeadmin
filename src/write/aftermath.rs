@@ -8,7 +8,14 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 
 use super::Actor;
-use crate::{history, Id, Resource};
+use crate::{
+    history,
+    resource::{
+        relations,
+        repeater::{every_field, split_address},
+    },
+    webhooks, Id, Resource, Rows,
+};
 
 impl Actor<'_> {
     /// Note that they did `action` to a record, if the app keeps a history.
@@ -18,6 +25,30 @@ impl Actor<'_> {
         id: Id,
         action: &str,
         changes: Option<Map<String, Value>>,
+    ) {
+        self.write_history(resource, id, action, changes, None)
+            .await;
+    }
+
+    /// Note an edit. Those of one autosave `session` share an entry.
+    pub(super) async fn note_update(
+        &self,
+        resource: &Resource,
+        id: Id,
+        changes: Map<String, Value>,
+        session: Option<&str>,
+    ) {
+        self.write_history(resource, id, "update", Some(changes), session)
+            .await;
+    }
+
+    async fn write_history(
+        &self,
+        resource: &Resource,
+        id: Id,
+        action: &str,
+        changes: Option<Map<String, Value>>,
+        session: Option<&str>,
     ) {
         let Some(repo) = &self.station.history else {
             return;
@@ -29,8 +60,49 @@ impl Actor<'_> {
             user_pid: self.pid,
             changes,
         };
-        if let Err(error) = history::record(&**repo, &self.ctx.db, event).await {
+        if let Err(error) = history::record(&**repo, &self.ctx.db, event, session).await {
             tracing::error!(target: "loco_rs::station", %error, "couldn't write to the admin history");
+        }
+    }
+
+    /// Tell the webhooks about a committed change to a record of `resource`,
+    /// which has every field; `action` is as the history words it. Sending
+    /// happens elsewhere: this neither waits nor fails.
+    pub(super) fn announce(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
+        let Some(sender) = &self.station.webhook_sender else {
+            return;
+        };
+        let change = webhooks::Change {
+            resource,
+            id,
+            action,
+            record,
+            tenant: self.tenant,
+        };
+        webhooks::announce(&**sender, &self.station.webhooks, change);
+    }
+
+    /// The same, reading the record as it is stored now.
+    pub(super) async fn announce_stored(&self, resource: &Resource, id: Id, action: &str) {
+        if self.station.webhook_sender.is_none()
+            || !webhooks::listening(&self.station.webhooks, action)
+        {
+            return;
+        }
+        let read = async {
+            let db = &self.ctx.db;
+            let Some(mut row) = resource.repo.find(db, id, &Rows::All).await? else {
+                return Ok(None);
+            };
+            relations::load_links(db, resource, std::slice::from_mut(&mut row)).await?;
+            Ok::<_, sea_orm::DbErr>(Some(row))
+        };
+        match read.await {
+            Ok(Some(row)) => self.announce(resource, id, action, &row),
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(target: "loco_rs::station", %error, "couldn't read a changed record for the webhooks");
+            }
         }
     }
 
@@ -47,16 +119,22 @@ impl Actor<'_> {
             .filter(|r| r.repo.table() == table);
         let mut done = HashSet::new();
         for resource in sharing {
-            for field in resource.fields.iter().filter(|f| f.holds_files()) {
-                let kept = after.map_or_else(Vec::new, |row| field.files_in(&row[&field.key]));
-                for path in field.files_in(&before[&field.key]) {
+            let fields = every_field(&resource.fields).into_iter();
+            for (address, field) in fields.filter(|(_, f)| f.holds_files()) {
+                let (column, rest) = split_address(&address);
+                let Some(list) = resource.field_at(column) else {
+                    continue;
+                };
+                let kept = after.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
+                for path in list.files_under(&before[column], rest) {
                     if kept.contains(&path)
-                        || !resource.is_upload(&field.key, path)
+                        || !resource.is_upload(&address, path)
                         || !done.insert(path)
                     {
                         continue;
                     }
-                    if let Err(error) = resource.delete_if_unused(self.ctx, field, path).await {
+                    let deleted = resource.delete_if_unused(self.ctx, &address, field, path);
+                    if let Err(error) = deleted.await {
                         tracing::warn!(target: "loco_rs::station", %error, path, "couldn't delete an unused file");
                     }
                 }

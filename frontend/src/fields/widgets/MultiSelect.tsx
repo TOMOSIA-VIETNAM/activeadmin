@@ -10,10 +10,12 @@ type Props = {
   /** The values picked, separated by commas. */
   value: string;
   onChange: (value: string) => void;
+  /** A box to search with, when `options` are only those that match it and those picked. */
+  search?: { text: string; onText: (text: string) => void; none: boolean };
 };
 
-/** Picks any number of a fixed list: a button that opens a list of checkboxes. */
-export default function MultiSelect({ id, label, options, value, onChange }: Props) {
+/** Picks any number of a list: a button that opens a list of checkboxes. */
+export default function MultiSelect({ id, label, options, value, onChange, search }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const picked = value ? value.split(',') : [];
@@ -58,6 +60,20 @@ export default function MultiSelect({ id, label, options, value, onChange }: Pro
           if (shown) place(e.currentTarget);
         }}
       >
+        {search && (
+          <div className="px-3 py-1.5">
+            <input
+              type="search"
+              className="input"
+              aria-label={`${label}: ${t('form.type_to_search')}`}
+              placeholder={t('form.type_to_search')}
+              value={search.text}
+              onChange={(e) => search.onText(e.target.value)}
+              // Not to send the form the filters are in.
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            />
+          </div>
+        )}
         {options.map((o) => (
           <label key={o.value} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-slate-50">
             <input
@@ -69,6 +85,7 @@ export default function MultiSelect({ id, label, options, value, onChange }: Pro
             {o.label}
           </label>
         ))}
+        {search?.none && <p role="status" className="px-3 py-1.5 text-slate-400">{t('form.no_matches')}</p>}
       </div>
     </div>
   );

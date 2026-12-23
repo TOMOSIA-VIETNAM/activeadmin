@@ -54,24 +54,66 @@ pub(super) fn readable(resource: &Resource, key: &str, change: &Value) -> Value 
             }
         }
     }
+    let list = resource.fields.iter().find(|f| f.key == key && f.is_list());
+    if let (Some(field), Value::Array(sides)) = (list, change) {
+        return compared(sides.iter().map(|side| shown_items(field, side)).collect());
+    }
     match change {
         // Formatted text is compared by its words. When only the formatting
         // changed, two identical lines would say nothing.
-        Value::Array(sides) if is(Kind::RichText) => {
-            let words: Vec<Value> = sides
+        Value::Array(sides) if is(Kind::RichText) => compared(
+            sides
                 .iter()
                 .map(|side| match side {
                     Value::String(html) => rich_text::plain_text(html).into(),
                     other => other.clone(),
                 })
-                .collect();
-            if words.windows(2).all(|pair| pair[0] == pair[1]) {
-                Value::Null
-            } else {
-                words.into()
+                .collect(),
+        ),
+        _ => change.clone(),
+    }
+}
+
+/// The two sides of a change as words, or nothing when the words are the same.
+fn compared(words: Vec<Value>) -> Value {
+    if words.windows(2).all(|pair| pair[0] == pair[1]) {
+        Value::Null
+    } else {
+        words.into()
+    }
+}
+
+/// `items` of `list` as far as they are declared, their formatted text as
+/// words.
+fn shown_items(list: &Field, items: &Value) -> Value {
+    let mut items = items.clone();
+    list.keep_declared(&mut items);
+    plain_items(list, &mut items);
+    items
+}
+
+fn plain_items(list: &Field, items: &mut Value) {
+    for item in items.as_array_mut().into_iter().flatten() {
+        let (parts, item) = if list.kind == Kind::Blocks {
+            let Some(block) = list.block_of(item) else {
+                continue;
+            };
+            (&block.look.list.fields, &mut item["data"])
+        } else {
+            (&list.look.list.fields, item)
+        };
+        for part in parts {
+            let Some(value) = item.get_mut(&part.key) else {
+                continue;
+            };
+            if part.is_list() {
+                plain_items(part, value);
+            } else if part.kind == Kind::RichText {
+                if let Some(html) = value.as_str() {
+                    *value = rich_text::plain_text(html).into();
+                }
             }
         }
-        _ => change.clone(),
     }
 }
 

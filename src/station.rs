@@ -11,7 +11,7 @@ use std::{
 };
 
 use crate::kernel::error::{Error, Result};
-use crate::resource::MAX_PER_PAGE;
+use crate::resource::{Pagination, MAX_PER_PAGE};
 use crate::Context;
 use sea_orm::{ActiveModelBehavior, ActiveModelTrait, EntityTrait, IntoActiveModel, TryIntoModel};
 use serde::{de::DeserializeOwned, Serialize};
@@ -19,6 +19,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::{
     history, i18n,
     repo::{Repo, SeaRepo},
+    resource::repeater::{every_field, split_address},
     Card, Dashboard, Menu, MenuBar, Page, Resource, RowControls,
 };
 
@@ -127,6 +128,13 @@ pub struct Station {
     stacked_fields: bool,
     /// Set by [`Station::audit_log`].
     audit_log: Option<Authorize>,
+    pub(crate) webhooks: Vec<crate::webhooks::Webhook>,
+    pub(crate) webhook_deliveries: Option<Arc<dyn Repo>>,
+    /// Set by [`Station::webhook_log`].
+    webhook_log: Option<Authorize>,
+    pub(crate) webhook_retries: crate::webhooks::Retries,
+    /// Set by `Station::mount`, which has what it takes to send them.
+    pub(crate) webhook_sender: Option<Arc<dyn crate::webhooks::Sender>>,
     /// Set by [`Station::keep_deleted_values`].
     pub(crate) keep_deleted_values: bool,
     /// The table of lists saved under a name.
@@ -214,6 +222,11 @@ impl Station {
             comments: None,
             direct_uploads: Default::default(),
             audit_log: None,
+            webhooks: Vec::new(),
+            webhook_deliveries: None,
+            webhook_log: None,
+            webhook_retries: Default::default(),
+            webhook_sender: None,
             explicit_authorization: false,
             unruled: Vec::new(),
             stacked_fields: false,
@@ -800,6 +813,86 @@ impl Station {
         }
     }
 
+    /// Tell a URL when records are created, changed or deleted: a signed
+    /// `POST` for each, sent in the background and tried again if it fails.
+    /// Needs [`webhook_deliveries`](Station::webhook_deliveries). See
+    /// `docs/webhooks.md` for what is sent and how to verify it.
+    ///
+    /// ```ignore
+    /// .webhook(
+    ///     Webhook::new("https://example.com/hooks/admin")
+    ///         .on([Event::Created, Event::Deleted])
+    ///         .secret(secret),
+    /// )
+    /// ```
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook(mut self, webhook: crate::webhooks::Webhook) -> Self {
+        self.webhooks.push(webhook);
+        self
+    }
+
+    /// Where each attempt to deliver a [`webhook`](Station::webhook) is
+    /// written down: a table with `delivery_id`, `url`, `event`, `resource`,
+    /// `record_id`, `attempt`, `status`, `delivered`, `response` and
+    /// `created_at`; `cargo activeadmin webhooks` creates it.
+    ///
+    /// ```ignore
+    /// .webhook_deliveries::<admin_webhook_deliveries::Entity, admin_webhook_deliveries::ActiveModel>()
+    /// ```
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_deliveries<E, A>(mut self) -> Self
+    where
+        E: EntityTrait,
+        E::Column: FromStr,
+        E::Model: Serialize + DeserializeOwned + IntoActiveModel<A> + Send + Sync,
+        A: ActiveModelTrait<Entity = E>
+            + ActiveModelBehavior
+            + TryIntoModel<E::Model>
+            + Send
+            + 'static,
+    {
+        self.webhook_deliveries = Some(Arc::new(SeaRepo::<E, A>(PhantomData)));
+        self
+    }
+
+    /// A page listing the delivery attempts, newest first. It is shown to the
+    /// users `check` allows, given their `pid`, and to nobody without this.
+    /// Each of them finds on it only records they may read. Needs
+    /// [`webhook_deliveries`](Station::webhook_deliveries).
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_log<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.webhook_log = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
+        self
+    }
+
+    /// Try a failed [`webhook`](Station::webhook) delivery `times` more, the
+    /// first after `backoff` and each later one after twice as long, up to an
+    /// hour. Without this, 8 more times, starting after 30 seconds.
+    #[cfg(feature = "loco")]
+    #[must_use]
+    pub fn webhook_retries(mut self, times: u32, backoff: Duration) -> Self {
+        self.webhook_retries = crate::webhooks::Retries { times, backoff };
+        self
+    }
+
+    pub(crate) fn declares_webhook_log(&self) -> bool {
+        self.webhook_log.is_some()
+    }
+
+    pub(crate) async fn shows_webhook_log(&self, ctx: &Context, pid: &str) -> bool {
+        match &self.webhook_log {
+            Some(check) => check(ctx.clone(), pid.to_string()).await,
+            None => false,
+        }
+    }
+
     /// When a record is deleted for good, keep what its fields held in the
     /// history. Off unless asked for: it means deleting a record does not
     /// remove its data from your database. Passwords are never kept. Needs
@@ -996,11 +1089,11 @@ impl Station {
         let mut swept = HashSet::new();
         let mut deleted = 0;
         for resource in &self.resources {
-            for field in resource.fields.iter().filter(|f| f.holds_files()) {
+            for (address, field) in every_field(&resource.fields) {
                 // Resources on one table share the folder.
-                if swept.insert((resource.repo.table(), &field.key)) {
+                if field.holds_files() && swept.insert((resource.repo.table(), address.clone())) {
                     deleted += resource
-                        .sweep_uploads(ctx, field, cutoff)
+                        .sweep_uploads(ctx, &address, field, cutoff)
                         .await
                         .map_err(Error::Message)?;
                 }
@@ -1008,19 +1101,25 @@ impl Station {
         }
         // Pictures in formatted text may be mentioned by any column that
         // takes them.
-        let pictures: Vec<(&Resource, &str)> = self
+        let taking: Vec<(&Resource, String)> = self
             .resources
             .iter()
             .flat_map(|r| {
-                let fields = r.fields.iter().filter(|f| f.pictures);
-                fields.map(move |f| (r, f.key.as_str()))
+                let fields = every_field(&r.fields).into_iter();
+                let pictures = fields.filter(|(_, f)| f.pictures);
+                pictures.map(move |(address, _)| (r, address))
             })
             .collect();
+        // A field of items mentions its pictures in the list's column.
+        let pictures: Vec<(&Resource, &str)> = taking
+            .iter()
+            .map(|(r, address)| (*r, split_address(address).0))
+            .collect();
         let mut swept = HashSet::new();
-        for &(resource, field) in &pictures {
-            if swept.insert((resource.repo.table(), field)) {
+        for (resource, address) in &taking {
+            if swept.insert((resource.repo.table(), address)) {
                 deleted += resource
-                    .sweep_pictures(ctx, field, &pictures, tenant, cutoff)
+                    .sweep_pictures(ctx, address, &pictures, tenant, cutoff)
                     .await
                     .map_err(Error::Message)?;
             }
@@ -1085,6 +1184,7 @@ impl Station {
         self.check_declarations()?;
         self.check_direct_uploads(context)?;
         self.check_authentication()?;
+        self.check_cursors()?;
         self.appearance
             .check()
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
@@ -1128,9 +1228,7 @@ impl Station {
                 .iter_mut()
                 .flat_map(|resource| &mut resource.fields)
             {
-                if field.pictures {
-                    field.picture_base = Some(base.clone());
-                }
+                field.set_picture_base(&base);
             }
         }
         self.check_style()?;
@@ -1175,6 +1273,23 @@ impl Station {
             )?;
         }
         Ok(())
+    }
+
+    /// Cursors are sealed with the signing key, which a Loco app has.
+    fn check_cursors(&self) -> Result<()> {
+        let sealed = |r: &&Resource| r.pagination == Pagination::Cursor;
+        let keyed = self
+            .signing_key
+            .as_deref()
+            .is_some_and(|key| !key.trim().is_empty());
+        match self.resources.iter().find(sealed) {
+            Some(resource) if !keyed => Err(Error::Message(format!(
+                "admin resource `{}`: `Pagination::Cursor` needs a signing key: call \
+                 `Station::signing_key`, or set a Loco JWT signing secret",
+                resource.name
+            ))),
+            _ => Ok(()),
+        }
     }
 
     fn check_page_sizes(&self) -> Result<()> {

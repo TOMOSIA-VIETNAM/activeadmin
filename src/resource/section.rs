@@ -38,6 +38,8 @@ pub(crate) struct Section {
     pub start: bool,
     /// A card on its own among the panels, whose title is the card's.
     pub card: bool,
+    /// A step of a form filled in one part at a time.
+    pub step: bool,
     pub key: Option<String>,
     pub description: Option<String>,
     pub loading: Loading,
@@ -56,6 +58,7 @@ impl Section {
             side,
             start: false,
             card: false,
+            step: false,
             configured,
             key: None,
             description: None,
@@ -221,6 +224,69 @@ impl Tab {
     }
 }
 
+/// One step of a form that is filled in a step at a time, added with
+/// [`Resource::step_with`]. On the record's page it is a panel.
+pub struct Step {
+    section: Section,
+    content: Content,
+}
+
+impl Step {
+    pub fn new(label: &str) -> Self {
+        let mut section = Section::new(label, false, false, true);
+        section.step = true;
+        Self {
+            section,
+            content: Content::default(),
+        }
+    }
+
+    /// Stable fragment identifier in the form's address, independent of the
+    /// label and declaration order.
+    #[must_use]
+    pub fn key(mut self, key: &str) -> Self {
+        self.section.key = Some(key.to_owned());
+        self
+    }
+
+    #[must_use]
+    pub fn description(mut self, description: &str) -> Self {
+        self.section.description = Some(description.to_owned());
+        self
+    }
+
+    /// Choose which users see this step and its fields.
+    #[must_use]
+    pub fn visible_if<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.section.see = Some(Gate::new(check));
+        self
+    }
+
+    /// Show the step on a saved record only if the predicate holds.
+    #[must_use]
+    pub fn visible_when(mut self, check: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Self {
+        self.section.when = Some(When::new(check));
+        self
+    }
+
+    #[must_use]
+    pub fn fields(mut self, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.content.fields.extend(fields);
+        self
+    }
+
+    /// Add a card of fields inside this step, after those already in it.
+    #[must_use]
+    pub fn card(mut self, card: FieldCard) -> Self {
+        self.content.card(card);
+        self
+    }
+}
+
 /// A resource panel with a heading and optional description.
 pub struct Panel {
     section: Section,
@@ -357,6 +423,25 @@ impl Resource {
         self.section(Section::new(label, true, false, false), Content::of(fields))
     }
 
+    /// Fill the form in one step at a time, in the order the steps are
+    /// declared. Every field the form shows must be in a step. Each step is
+    /// checked before the next, and nothing is saved until the form is.
+    ///
+    /// ```ignore
+    /// .step("Basics", [Field::text("name"), Field::textarea("description")])
+    /// .step("Pricing", [Field::number("price")])
+    /// ```
+    #[must_use]
+    pub fn step(self, label: &str, fields: impl IntoIterator<Item = Field>) -> Self {
+        self.step_with(Step::new(label).fields(fields))
+    }
+
+    /// Add a step with display options.
+    #[must_use]
+    pub fn step_with(self, step: Step) -> Self {
+        self.section(step.section, step.content)
+    }
+
     /// Add a tab with display options.
     #[must_use]
     pub fn tab_with(self, tab: Tab) -> Self {
@@ -434,6 +519,59 @@ impl Resource {
                 field.card = field.card.map(|card| card + cards);
                 resource.field(field)
             })
+    }
+
+    /// What stops a form with steps from being filled in, if anything.
+    pub(crate) fn bad_steps(&self) -> Option<String> {
+        if !self.sections.iter().any(|section| section.step) {
+            return None;
+        }
+        if !self.headers.is_empty() {
+            return Some("`page_header` can't be used with steps".to_string());
+        }
+        // What the form draws for the user to see.
+        let drawn = |f: &Field| {
+            f.on_form
+                && f.kind != Kind::Hidden
+                && (!f.readonly || matches!(f.kind, Kind::Heading | Kind::RecordLink | Kind::Array))
+        };
+        let step = |f: &Field| f.section.filter(|&at| self.sections[at].step);
+        if let Some(field) = self.fields.iter().find(|f| drawn(f) && step(f).is_none()) {
+            return Some(format!(
+                "field `{}` is on the form but in no step; put every form field in a \
+                 `step`, or leave it off with `hide_on_form`",
+                field.key
+            ));
+        }
+        for (at, section) in self.sections.iter().enumerate() {
+            if section.step
+                && !self
+                    .fields
+                    .iter()
+                    .any(|f| f.section == Some(at) && f.kind != Kind::Heading && drawn(f))
+            {
+                return Some(format!(
+                    "step `{}` has no field to show on the form",
+                    section.label
+                ));
+            }
+        }
+        for field in &self.fields {
+            let Some(at) = step(field) else {
+                continue;
+            };
+            if let Some(later) = field.depends_on.iter().find(|key| {
+                self.fields
+                    .iter()
+                    .any(|f| &&f.key == key && step(f).is_some_and(|other| other > at))
+            }) {
+                return Some(format!(
+                    "field `{}` depends on `{later}`, which is in a later step",
+                    field.key
+                ));
+            }
+        }
+        None
     }
 
     /// The fields that share a row without filling it, on the record page or

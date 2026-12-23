@@ -16,7 +16,7 @@ use super::{auth::Admin, error::Error, files, StationState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     direct_uploads::{staged, Pending, Scope, PREFIX_BYTES, URL_LIFE},
-    resource::safe_name,
+    resource::{repeater::split_address, safe_name},
     Action, Environment, FileAction, Id, Resource,
 };
 
@@ -40,13 +40,9 @@ pub(super) async fn begin(
     Json(input): Json<Begin>,
 ) -> Result<impl IntoResponse, Error> {
     let (resource, record) = resource(&admin, &state, &name, &key, input.record.as_deref()).await?;
-    let field = resource
-        .fields
-        .iter()
-        .find(|field| field.key == key)
-        .ok_or(Error::NotFound)?;
+    let field = resource.field_at(&key).ok_or(Error::NotFound)?;
     if input.size > field.size_limit() {
-        return Err(files::too_big(&admin, &resource, field));
+        return Err(files::too_big(&admin, &resource, &key, field));
     }
     let name = safe_name(&input.filename);
     let driver = state.ctx.storage.direct_uploads().ok_or(Error::NotFound)?;
@@ -93,11 +89,7 @@ pub(super) async fn complete(
     Json(input): Json<Complete>,
 ) -> Result<Json<Value>, Error> {
     let (resource, record) = resource(&admin, &state, &name, &key, input.record.as_deref()).await?;
-    let field = resource
-        .fields
-        .iter()
-        .find(|field| field.key == key)
-        .ok_or(Error::NotFound)?;
+    let field = resource.field_at(&key).ok_or(Error::NotFound)?;
     let grants = &state.station.direct_uploads;
     let pending = grants
         .take(input.token, &scope(&admin, &state, &resource, &key, record))
@@ -174,11 +166,13 @@ async fn resource<'a>(
     };
     let resource = admin.resource(state, name, action).await?;
     let field = resource
-        .fields
-        .iter()
-        .find(|field| field.key == key && field.direct_upload)
+        .field_at(key)
+        .filter(|field| field.direct_upload)
         .ok_or(Error::NotFound)?;
-    if !field.writable() || field.denies(FileAction::Upload) {
+    // A field of items is changed with its list, and locked with it.
+    let column = split_address(key).0;
+    let list = resource.field_at(column).ok_or(Error::NotFound)?;
+    if !list.writable() || !field.writable() || field.denies(FileAction::Upload) {
         return Err(Error::NotAllowed);
     }
     let record = if let Some(raw) = raw {
@@ -194,8 +188,11 @@ async fn resource<'a>(
             .actor(state)
             .check_record(&resource, action, &row)
             .await?;
-        if resource.locked(&row).iter().any(|field| field.key == key)
-            || field
+        if resource
+            .locked(&row)
+            .iter()
+            .any(|field| field.key == column)
+            || list
                 .show_when
                 .as_ref()
                 .is_some_and(|when| !when.holds(&row))

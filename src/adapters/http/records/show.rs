@@ -13,7 +13,7 @@ use super::list::allowed;
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, StationState};
 use crate::{
-    resource::relations::{self},
+    resource::{relations, repeater::split_address},
     Action, Id, Kind, Resource, ResourceCardContext, View,
 };
 
@@ -25,7 +25,7 @@ pub(in crate::adapters::http) struct ShowOptions {
 
 /// Cut a row down to what the resource shows on `view`, keeping its labels.
 pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, view: View) -> Value {
-    let labels = row.as_object_mut().and_then(|r| r.remove("_labels"));
+    let mut labels = row.as_object_mut().and_then(|r| r.remove("_labels"));
     // Formatting reads the whole record, as it was.
     let mut shown = resource.present(row.clone());
     if let Some(fields) = shown.as_object_mut() {
@@ -40,20 +40,27 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
             }
         }
     }
-    if let Some(Value::Object(mut labels)) = labels {
-        for field in resource
-            .fields
-            .iter()
-            .filter(|field| field.only_on_preview() || resource.expansion_only(field))
-        {
-            labels.remove(&field.key);
-        }
-        shown["_labels"] = labels.into();
+    // What names another record stays with a field that isn't shown here.
+    let hidden = shown["_hidden"].as_array().cloned().unwrap_or_default();
+    let kept = |key: &str| {
+        let column = split_address(key).0;
+        !hidden.iter().any(|name| name == column)
+            && !resource.fields.iter().any(|field| {
+                field.key == column && (field.only_on_preview() || resource.expansion_only(field))
+            })
+    };
+    if let Some(Value::Object(labels)) = &mut labels {
+        labels.retain(|key, _| kept(key));
+        shown["_labels"] = std::mem::take(labels).into();
     }
-    for key in ["_record_resource", "_association_resources"] {
-        if let Some(value) = row.get(key) {
-            shown[key] = value.clone();
+    if let Some(value) = row.get("_record_resource") {
+        shown["_record_resource"] = value.clone();
+    }
+    if let Some(mut names) = row.get("_association_resources").cloned() {
+        if let Some(names) = names.as_object_mut() {
+            names.retain(|key, _| kept(key));
         }
+        shown["_association_resources"] = names;
     }
     if view == View::Show {
         let holding: Vec<String> = resource
@@ -360,7 +367,7 @@ async fn preview_payload(
         list.push(visible);
     }
     if let Some(labels) = row.get_mut("_labels").and_then(Value::as_object_mut) {
-        labels.retain(|key, _| fields.contains_key(key));
+        labels.retain(|key, _| fields.contains_key(split_address(key).0));
         fields.insert("_labels".into(), std::mem::take(labels).into());
     }
     fields.retain(|key, _| {

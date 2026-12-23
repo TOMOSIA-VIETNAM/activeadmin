@@ -20,8 +20,11 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 mod nested;
 mod reorder;
+mod step;
+mod tree;
 
 pub(crate) use reorder::MoveRecords;
+pub(crate) use tree::MoveNode;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
@@ -56,6 +59,8 @@ struct Planned<'a> {
     edits: Vec<Edit>,
     /// `publish` or `unpublish`, if the save changes that.
     published: Option<&'static str>,
+    /// The editing session, if the form saved by itself.
+    session: Option<String>,
 }
 
 impl<'a> Actor<'a> {
@@ -226,10 +231,11 @@ impl<'a> Actor<'a> {
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(&resource, id, "create", None).await;
-            self.keep_version(whole, id, None, &row).await;
+            self.keep_version(whole, id, None, &row, None).await;
             if let Some(action) = published {
                 self.note(&resource, id, action, None).await;
             }
+            self.announce(whole, id, "create", &row);
         }
         resource.saved(self.ctx, self.pid, None, &row, inputs).await;
         Ok(row)
@@ -262,10 +268,11 @@ impl<'a> Actor<'a> {
     async fn apply_update(&self, mut plan: Planned<'a>) -> Result<Value, Failure> {
         let edits = std::mem::take(&mut plan.edits);
         if edits.is_empty() {
-            let row = if plan
-                .links
-                .iter()
-                .any(|(field, _)| field.link_hooks.configured())
+            let row = if plan.reparents().is_some()
+                || plan
+                    .links
+                    .iter()
+                    .any(|(field, _)| field.link_hooks.configured())
             {
                 let transaction = self.ctx.db.begin().await?;
                 let row = self.update_in(&mut plan, &transaction).await?;
@@ -287,7 +294,10 @@ impl<'a> Actor<'a> {
             ))
             .await
             .map_err(|failure| self.through_failure(&plan.resource, edit, failure))?;
-            plans.push(linked);
+            plans.push(Planned {
+                session: plan.session.clone(),
+                ..linked
+            });
         }
         plans.push(plan);
         let rows = self.write_together(&mut plans, &edits).await?;
@@ -396,6 +406,7 @@ impl<'a> Actor<'a> {
         }
         self.check_record(&base, Action::Update, &before).await?;
         self.check_not_held(&base, id).await?;
+        let session = self.autosave_session(whole, sent, &before)?;
         relations::load_links(&self.ctx.db, whole, std::slice::from_mut(&mut before)).await?;
         self.load_through(&base, std::slice::from_mut(&mut before))
             .await?;
@@ -463,6 +474,7 @@ impl<'a> Actor<'a> {
                 input.insert(column.clone(), whole.next_version(column, Some(&before)));
             }
         }
+        Self::keep_parent(whole, &before, &input, &mut expected);
         Ok(Planned {
             resource,
             whole,
@@ -475,6 +487,7 @@ impl<'a> Actor<'a> {
             expected,
             edits,
             published,
+            session,
         })
     }
 
@@ -549,6 +562,9 @@ impl<'a> Actor<'a> {
         plan: &mut Planned<'a>,
         transaction: &DatabaseTransaction,
     ) -> Result<Value, Failure> {
+        if let Some(parent) = plan.reparents() {
+            self.check_cycle(plan, parent, &[], transaction).await?;
+        }
         let columns = plan.input.keys().cloned().collect::<Vec<_>>();
         if plan.expected.is_empty()
             && plan
@@ -591,18 +607,24 @@ impl<'a> Actor<'a> {
             inputs,
             links,
             published,
+            session,
             ..
         } = plan;
         let row = self.save_links(whole, row, links).await?;
         self.discard(whole, &before, Some(&row)).await;
         let changes = whole.changes(&before, &row);
+        if !changes.is_empty() || published.is_some() {
+            self.announce(whole, id, "update", &row);
+        }
         if !changes.is_empty() {
-            self.note(&resource, id, "update", Some(changes)).await;
+            self.note_update(&resource, id, changes, session.as_deref())
+                .await;
         }
         if let Some(action) = published {
             self.note(&resource, id, action, None).await;
         }
-        self.keep_version(whole, id, Some(&before), &row).await;
+        self.keep_version(whole, id, Some(&before), &row, session.as_deref())
+            .await;
         resource
             .saved(self.ctx, self.pid, Some(before), &row, inputs)
             .await;
@@ -734,6 +756,10 @@ impl<'a> Actor<'a> {
             self.messages,
         )
         .await?;
+        missing.extend(
+            self.item_reference_errors(resource, input, before, &targets)
+                .await?,
+        );
         let saving = Choices {
             checking: &checking,
             stored: before,

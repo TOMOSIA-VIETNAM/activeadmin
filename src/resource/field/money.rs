@@ -112,6 +112,7 @@ fn place(fields: &mut [Field]) {
         })
         .collect();
     for (field, codes) in fields.iter_mut().zip(codes) {
+        place(&mut field.look.list.fields);
         field.decimals = codes
             .into_iter()
             .map(|code| {

@@ -194,8 +194,8 @@ async fn the_number_of_items_is_limited() {
     let app = app().await;
     let item = json!({ "label": "L" });
     for (items, said) in [
-        (json!([]), "1 or more"),
-        (json!([item, item, item, item]), "3 items at most"),
+        (json!([]), "the minimum is 1"),
+        (json!([item, item, item, item]), "the maximum is 3"),
     ] {
         let (status, body) = app
             .post(GADGETS, json!({ "name": "A", "links": items }))
@@ -281,8 +281,8 @@ async fn refuses_items_that_cannot_work() {
             "only a `repeater`",
         ),
         (
-            vec![Field::repeater("links", [Field::file("a")])],
-            "simple fields only",
+            vec![Field::repeater("links", [Field::json("a")])],
+            "can't be a Json",
         ),
         (
             vec![Field::repeater("links", [Field::text("a").unique()])],
