@@ -73,6 +73,7 @@ impl Field {
                         | Kind::Aggregate
                         | Kind::Preview
                         | Kind::Repeater
+                        | Kind::Blocks
                         | Kind::RichText
                         | Kind::Code
                         | Kind::Markdown

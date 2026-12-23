@@ -209,7 +209,8 @@ pub(super) async fn download(
     }
     // Only what the record holds, whatever was asked for.
     let (column, rest) = split_address(&field);
-    let held = declared.files_under(&row[column], rest);
+    let list = resource.field_at(column).ok_or(Error::NotFound)?;
+    let held = list.files_under(&row[column], rest);
     let path = match &path {
         Some(wanted) => held.into_iter().find(|p| p == wanted),
         None => held.first().copied(),

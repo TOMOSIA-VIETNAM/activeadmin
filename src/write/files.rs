@@ -32,8 +32,8 @@ impl Actor<'_> {
             };
             // Over the whole list, so putting items in another order changes
             // no files.
-            let held = before.map_or_else(Vec::new, |row| field.files_under(&row[column], rest));
-            let sent = field.files_under(value, rest);
+            let held = before.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
+            let sent = list.files_under(value, rest);
             let hidden = before
                 .is_some_and(|row| list.show_when.as_ref().is_some_and(|when| !when.holds(row)));
             let message = if field.denies(FileAction::Delete)

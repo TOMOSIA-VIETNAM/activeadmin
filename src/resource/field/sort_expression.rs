@@ -68,7 +68,7 @@ impl Resource {
             .actions
             .iter()
             .flat_map(|action| &action.fields)
-            .chain(self.fields.iter().flat_map(|field| &field.look.list.fields))
+            .chain(self.item_fields())
             .find(|field| field.field_order.is_some())
         {
             return Err(format!(

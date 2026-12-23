@@ -110,6 +110,8 @@ fn how(kind: Kind) -> Option<How> {
         | Kind::Json
         | Kind::KeyValue
         | Kind::Repeater
+        | Kind::Blocks
+        | Kind::Block
         | Kind::ManyToMany
         | Kind::File
         | Kind::Files

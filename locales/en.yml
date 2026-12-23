@@ -523,6 +523,14 @@ form:
   move_up: "Move item %{n} up"
   move_down: "Move item %{n} down"
   drag_item: "Drag item %{n} to move it"
+  add_block: Add block
+  insert_block: "Insert block before block %{n}"
+  duplicate_block: "Duplicate block %{n}"
+  remove_block: "Remove block %{n}"
+  move_block_up: "Move block %{n} up"
+  move_block_down: "Move block %{n} down"
+  drag_block: "Drag block %{n} to move it"
+  block_unavailable: This type of block is no longer available. It stays as it is unless you remove it.
   markdown_write: Write
   markdown_preview: Preview
   markdown_empty: Nothing to preview
@@ -761,6 +769,8 @@ values:
   opens_new_tab: "Opens in a new tab"
   true_label: "Yes"
   item_count: "%{count} items"
+  unavailable_block: "%{type} (unavailable)"
+  block_count: "%{count} blocks"
   false_label: "No"
   state_loading: "In progress"
   state_success: "Succeeded"
@@ -834,6 +844,7 @@ errors:
   invalid: "%{field} is invalid"
   too_few_items: "Add more items to %{field}: the minimum is %{min}"
   too_many_items: "Remove items from %{field}: the maximum is %{max}"
+  unknown_block: "%{field} has a block of a type that isn't available (%{type}). Remove that block and save again."
   key_rows: "%{field} needs a key on every row, each different"
   too_short: "%{field} must be at least %{count} characters"
   too_long: "%{field} must be at most %{count} characters"
@@ -1141,6 +1152,9 @@ plurals:
     item_count:
       one: "%{count} item"
       other: "%{count} items"
+    block_count:
+      one: "%{count} block"
+      other: "%{count} blocks"
 
 plugins:
   invalid_name: "Plugin name %{name} must start with an ASCII lowercase letter and use only lowercase letters, digits, hyphens or underscores."

@@ -122,8 +122,11 @@ impl Actor<'_> {
             let fields = every_field(&resource.fields).into_iter();
             for (address, field) in fields.filter(|(_, f)| f.holds_files()) {
                 let (column, rest) = split_address(&address);
-                let kept = after.map_or_else(Vec::new, |row| field.files_under(&row[column], rest));
-                for path in field.files_under(&before[column], rest) {
+                let Some(list) = resource.field_at(column) else {
+                    continue;
+                };
+                let kept = after.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
+                for path in list.files_under(&before[column], rest) {
                     if kept.contains(&path)
                         || !resource.is_upload(&address, path)
                         || !done.insert(path)

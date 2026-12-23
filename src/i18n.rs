@@ -247,7 +247,13 @@ impl Messages {
         if address == field.key {
             return self.field_label(resource, field);
         }
-        let key = format!("resources.{}.fields.{address}", resource.name);
+        // A type of block has keys of its own: under `fields`, its address
+        // holds the words of its fields.
+        let group = match field.kind {
+            crate::Kind::Block => "blocks",
+            _ => "fields",
+        };
+        let key = format!("resources.{}.{group}.{address}", resource.name);
         self.get_or(&key, &field.label)
     }
 
@@ -834,6 +840,25 @@ mod tests {
         assert_eq!(shown.look.list.fields[1].label, "Địa chỉ");
         assert_eq!(shown.look.list.fields[1].help.as_deref(), Some("Đầy đủ"));
         assert_eq!(shown.look.list.fields[1].key, "url");
+    }
+
+    #[test]
+    fn blocks_and_their_fields_are_translated() {
+        let mut vi = Messages::default();
+        for (key, text) in [
+            ("blocks.content.image", "Hình ảnh"),
+            ("fields.content.image.src", "Tệp"),
+        ] {
+            vi.0.insert(format!("resources.parcels.{key}"), text.to_string());
+        }
+        let resource = Resource::new::<parcels::Entity, parcels::ActiveModel>("parcels", "P");
+        let field = Field::blocks("content").block("image", [Field::file("src")]);
+        let block = &vi.field(&resource, &field).look.list.fields[0];
+        assert_eq!(
+            (block.key.as_str(), block.label.as_str()),
+            ("image", "Hình ảnh")
+        );
+        assert_eq!(block.look.list.fields[0].label, "Tệp");
     }
 
     #[test]

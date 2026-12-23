@@ -16,6 +16,7 @@ admin panel, without writing any frontend.
 - [Computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) orders rows in the database
 - [Field options](docs/fields.md#options-for-booleans-text-dates-and-selects) configure calendars, booleans, HTML text, and enum choices
 - [Array fields](docs/fields.md#arrays) display records in paged tables
+- [Block builder](docs/fields.md#blocks) for content made of blocks of several types
 - [Area fields](docs/fields.md#areas) draw and display GeoJSON boundaries
 - [Location fields](docs/fields.md#locations) store coordinates and display maps
 - [Computed record links](docs/fields.md#computed-record-links) lead to related records

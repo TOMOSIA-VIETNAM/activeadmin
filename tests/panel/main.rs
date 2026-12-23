@@ -31,6 +31,7 @@ mod audit;
 mod autosave;
 mod avatar;
 mod background_actions;
+mod blocks;
 mod breadcrumbs;
 mod bulk;
 mod bulk_delete;

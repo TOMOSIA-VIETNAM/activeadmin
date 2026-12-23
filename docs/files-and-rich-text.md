@@ -7,7 +7,7 @@ Field::file("attachment") // a text column, holding the file's path
 ```
 
 A file field, or a rich text field, can also be a field of the items of a
-[repeater](fields.md#repeater).
+[repeater](fields.md#repeater) or of a block of [blocks](fields.md#blocks).
 
 Files go to your app's [Loco storage](https://loco.rs/docs/the-app/storage/),
 which does nothing until you set it up in `impl Hooks for App`:

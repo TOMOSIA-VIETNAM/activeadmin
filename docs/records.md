@@ -288,7 +288,8 @@ as a version, so going back can be undone.
   read-only fields, such as those [drafts](forms.md#drafts-and-publishing) keep,
   aren't in a version, so going back doesn't touch them. Files are left out so a
   version never points at one that has been deleted; so is a
-  [repeater](fields.md#repeater) with files among its items.
+  [repeater](fields.md#repeater) or [blocks](fields.md#blocks) with files among
+  their items.
 - Seeing versions takes `Read`, going back takes `Update`, both on the record
   (`authorize`, `rows`). Fields a user can't see are left out of what they
   compare, and out of what going back writes for them.

@@ -99,6 +99,8 @@ impl Resource {
             // These types keep their stored value when a replacement leaves them out.
             if (field.holds_files()
                 || field.any_item(Field::holds_files)
+                // Blocks no longer declared can only be kept, not sent.
+                || field.kind == Kind::Blocks
                 || matches!(
                     field.kind,
                     Kind::Hidden | Kind::Location | Kind::BelongsToAny
@@ -137,7 +139,7 @@ impl Resource {
                 }
                 continue;
             }
-            if field.kind == Kind::Repeater {
+            if field.is_list() {
                 let stored = before.map(|row| &row[field.key.as_str()]);
                 match self.check_items(field, submitted.or(default), stored, nullable, messages) {
                     Ok(items) => {
@@ -517,7 +519,12 @@ impl Field {
             // The form sends text; API clients may send JSON itself.
             // Never here: a list is checked by `check_items`, and a stamp by
             // `stamped`.
-            Kind::Repeater | Kind::Stamp | Kind::Range | Kind::Stars => None,
+            Kind::Repeater
+            | Kind::Blocks
+            | Kind::Block
+            | Kind::Stamp
+            | Kind::Range
+            | Kind::Stars => None,
             Kind::Json => match value {
                 Value::String(text) => serde_json::from_str(text).ok(),
                 other => Some(other.clone()),

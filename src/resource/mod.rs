@@ -61,8 +61,8 @@ pub(crate) use field::{
     validate_labelled, FieldOrder, Tally, Through, Write, MAX_BYTES,
 };
 pub use field::{
-    Align, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind, Language,
-    LocationStorage, Protocol, Target, Tone, View, Width,
+    Align, Block, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind,
+    Language, LocationStorage, Protocol, Target, Tone, View, Width,
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};

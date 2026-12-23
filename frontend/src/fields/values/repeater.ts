@@ -1,33 +1,59 @@
-// A repeater field as items. The server side is `resource/field/repeater.rs`.
+// A `repeater` or `blocks` field as items. The server side is
+// `resource/field/repeater.rs` and `blocks.rs`.
 
 import type { Field } from '../../api/api';
 
-export type Item = { id: number; data: Record<string, unknown> };
+type Data = Record<string, unknown>;
+
+export type Item = {
+  id: number;
+  data: Data;
+  /** The type of a block. */
+  type?: string;
+  /** A block of a type that is gone, as it came: it can only be sent back. */
+  stored?: Data;
+};
 
 let counter = 0;
-const item = (data: Record<string, unknown>): Item => ({ id: counter++, data });
+const item = (data: Data, rest?: Pick<Item, 'type' | 'stored'>): Item => ({ id: counter++, data, ...rest });
 
-/** The items for `value`: the objects it holds, in order. */
-export function toItems(value: unknown): Item[] {
+const isObject = (v: unknown): v is Data => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The items for `value`, that of `field`: the objects it holds, in order. */
+export function toItems(field: Field, value: unknown): Item[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((v) => v && typeof v === 'object' && !Array.isArray(v)).map((v) => item({ ...(v as Record<string, unknown>) }));
+  return value.filter(isObject).map((v) => {
+    if (field.kind !== 'blocks') return item({ ...v });
+    return item(isObject(v.data) ? { ...v.data } : {}, { type: String(v.type ?? ''), ...(v.unavailable ? { stored: v } : {}) });
+  });
 }
 
 /** What the form sends for `items`. */
-export const fromItems = (items: Item[]): Record<string, unknown>[] => items.map((i) => i.data);
+export const fromItems = (items: Item[]): Data[] => items.map((i) => i.stored ?? (i.type === undefined ? i.data : { type: i.type, data: i.data }));
+
+/** What says which fields an item of `field` has: the list itself, or the type of the block, if it is still there. */
+export const schemaOf = (field: Field, type: string | undefined): Field | undefined =>
+  field.kind === 'blocks' ? field.items?.find((block) => block.key === type) : field;
 
 /** What a field of `kind` holds while it is empty. */
-const blankOf = (kind: Field['kind']) => (kind === 'boolean' ? false : ['tags', 'multi_select', 'files', 'repeater'].includes(kind) ? [] : '');
+const blankOf = (kind: Field['kind']) => (kind === 'boolean' ? false : ['tags', 'multi_select', 'files', 'repeater', 'blocks'].includes(kind) ? [] : '');
 
 /** What heads an item: the value of its title field if it has one, else its number. */
-export const titleOf = (data: Record<string, unknown>, key: string | undefined, at: number) => {
+export const titleOf = (data: Data, key: string | undefined, at: number) => {
   const text = key ? String(data[key] ?? '').trim() : '';
   return text || `#${at + 1}`;
 };
 
-/** An item with nothing in it yet: each field's default, and "no" for a checkbox. */
-export function blankItem(fields: Field[]): Item {
-  return item(Object.fromEntries(fields.map((f) => [f.key, f.default ?? blankOf(f.kind)])));
+/** An item with nothing in it yet: each field's default, and "no" for a checkbox. A block is of `type`. */
+export function blankItem(fields: Field[], type?: string): Item {
+  const data = Object.fromEntries(fields.map((f) => [f.key, f.default ?? blankOf(f.kind)]));
+  return item(data, type === undefined ? undefined : { type });
+}
+
+/** Another item holding what `source`, one of `field`, holds. Direct uploads stay with the one they were made for. */
+export function copyItem(field: Field, source: Item): Item {
+  const parts = schemaOf(field, source.type)?.items ?? [];
+  return item(structuredClone(copyData(parts, source.data)), source.type === undefined ? undefined : { type: source.type });
 }
 
 /** `items` with the one at `from` moved to where `to` is; out of range changes nothing. */
@@ -54,27 +80,40 @@ export function partUrl(url: string, key: string): string {
   return [`${path}.${encodeURIComponent(key)}`, ...query].join('?');
 }
 
-/** What `value` holds at `path` of keys, through the items of each list on the way. */
-export function valuesUnder(value: unknown, path: string[]): unknown[] {
-  return path.reduce<unknown[]>(
-    (found, key) =>
-      found.flatMap((list) =>
-        Array.isArray(list) ? list.flatMap((item) => (item && typeof item === 'object' && key in item ? [(item as Record<string, unknown>)[key]] : [])) : [],
-      ),
-    [value],
-  );
+/** What `value`, that of the list `field`, holds at `path` of keys, through the items of each list on the way. A block's type is one of the keys. */
+export function valuesUnder(field: Field, value: unknown, path: string[]): unknown[] {
+  const [key, ...rest] = path;
+  const items = Array.isArray(value) ? value.filter(isObject) : [];
+  const part = field.items?.find((p) => p.key === key);
+  if (field.kind === 'blocks') {
+    const data = items.filter((i) => i.type === key).map((i) => i.data);
+    return part ? valuesUnder(part, data, rest) : [];
+  }
+  const held = items.flatMap((i) => (key in i ? [i[key]] : []));
+  if (!rest.length) return held;
+  return part ? held.flatMap((v) => valuesUnder(part, v, rest)) : [];
 }
 
-/** `items` for a copy of the record: files uploaded straight to storage stay with the one they were uploaded for. */
-export function withoutDirectUploads(fields: Field[], items: unknown): unknown {
-  if (!Array.isArray(items)) return items;
-  return items.map((item: Record<string, unknown>) => {
-    const copy = { ...item };
-    for (const field of fields) {
-      if (field.direct_upload) copy[field.key] = field.kind === 'files' ? [] : '';
-      else if (field.items) copy[field.key] = withoutDirectUploads(field.items, copy[field.key]);
-    }
-    return copy;
+function copyData(parts: Field[], data: Data): Data {
+  const copy = { ...data };
+  for (const part of parts) {
+    if (part.direct_upload) copy[part.key] = part.kind === 'files' ? [] : '';
+    else if (part.items) copy[part.key] = withoutDirectUploads(part, copy[part.key]);
+  }
+  return copy;
+}
+
+/**
+ * The value of the list `field` for a copy of the record: files uploaded
+ * straight to storage stay with the one they were uploaded for, and so do
+ * blocks of a type that is gone.
+ */
+export function withoutDirectUploads(field: Field, value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  if (field.kind !== 'blocks') return value.map((data: Data) => copyData(field.items ?? [], data));
+  return value.flatMap((block: Data) => {
+    const schema = schemaOf(field, String(block.type));
+    return schema && isObject(block.data) ? [{ type: schema.key, data: copyData(schema.items ?? [], block.data) }] : [];
   });
 }
 
@@ -85,19 +124,34 @@ export function withoutDirectUploads(fields: Field[], items: unknown): unknown {
 export const dropIndex = (y: number, boxes: { top: number; bottom: number }[], from: number) =>
   boxes.filter((box, at) => at !== from && (box.top + box.bottom) / 2 < y).length;
 
-/** Items on one line, such as in the history: `label: Docs, url: /docs; label: Blog`, a list inside in brackets. */
-export function itemsText(value: unknown, parts: Field[], show: (part: Field, value: unknown, item: Record<string, unknown>) => string): string {
+/**
+ * Items on one line, such as in the history: `label: Docs, url: /docs; label: Blog`,
+ * a list inside in brackets. A block is headed by its type, `Heading (text: Hi)`,
+ * and one whose type is gone reads as `gone` says.
+ */
+export function itemsText(
+  field: Field,
+  value: unknown,
+  show: (part: Field, value: unknown, item: Data, type: string | undefined) => string,
+  gone: (type: string) => string = String,
+): string {
   if (!Array.isArray(value)) return '';
+  const fields = (parts: Field[], data: Data, type?: string) =>
+    parts
+      .filter(({ key }) => data[key] !== null && data[key] !== undefined && data[key] !== '' && !(Array.isArray(data[key]) && (data[key] as unknown[]).length === 0))
+      .map((part) => {
+        const text = show(part, data[part.key], data, type);
+        return `${part.key}: ${part.items && (part.kind === 'repeater' || part.kind === 'blocks') ? `[${text}]` : text}`;
+      })
+      .join(', ');
   return value
-    .filter((v) => v && typeof v === 'object')
-    .map((item: Record<string, unknown>) =>
-      parts
-        .filter(({ key }) => item[key] !== null && item[key] !== undefined && item[key] !== '' && !(Array.isArray(item[key]) && (item[key] as unknown[]).length === 0))
-        .map((part) => {
-          const text = show(part, item[part.key], item);
-          return `${part.key}: ${part.kind === 'repeater' ? `[${text}]` : text}`;
-        })
-        .join(', '),
-    )
+    .filter(isObject)
+    .map((v) => {
+      if (field.kind !== 'blocks') return fields(field.items ?? [], v);
+      const schema = schemaOf(field, String(v.type));
+      if (!schema) return gone(String(v.type ?? ''));
+      const text = fields(schema.items ?? [], isObject(v.data) ? v.data : {}, schema.key);
+      return text ? `${schema.label} (${text})` : schema.label;
+    })
     .join('; ');
 }

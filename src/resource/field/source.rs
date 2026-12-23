@@ -10,7 +10,7 @@ use crate::Context;
 use serde::Serializer;
 use serde_json::Value;
 
-use super::repeater::{every_field, values_under};
+use super::repeater::every_field;
 use crate::resource::{Choice, Choosing, Field, Kind, Resource};
 
 /// `(group, value, label)`.
@@ -164,7 +164,7 @@ impl Field {
     }
 
     /// [`keep`](Self::keep), given the value held.
-    fn keep_value(&mut self, value: &Value) {
+    pub(crate) fn keep_value(&mut self, value: &Value) {
         let held = match value {
             Value::Array(items) => items.iter().filter_map(Value::as_str).collect(),
             value => value.as_str().into_iter().collect::<Vec<_>>(),
@@ -176,23 +176,17 @@ impl Field {
         }
     }
 
-    /// Offer what any item of `value`, the column's, holds at `rest` of this
-    /// field's address.
-    pub(crate) fn keep_under(&mut self, value: &Value, rest: &str) {
-        for held in values_under(value, rest) {
-            self.keep_value(held);
-        }
-    }
-
-    /// [`keep_under`](Self::keep_under), for the choices among the fields of
-    /// the items.
-    fn keep_items(&mut self, value: &Value, under: &str) {
+    /// Offer what any item of `value`, that of `column`, holds, for the
+    /// choices among the fields of the items.
+    fn keep_items(&mut self, column: &Field, value: &Value, under: &str) {
         for item in &mut self.look.list.fields {
             let rest = format!("{under}{}", item.key);
             if item.source.is_some() {
-                item.keep_under(value, &rest);
+                for held in column.values_under(value, &rest) {
+                    item.keep_value(held);
+                }
             }
-            item.keep_items(value, &format!("{rest}."));
+            item.keep_items(column, value, &format!("{rest}."));
         }
     }
 
@@ -224,8 +218,10 @@ impl Resource {
             if field.source.is_some() {
                 field.keep(record);
             }
-            let held = &record[&field.key];
-            field.keep_items(held, "");
+            if field.is_list() {
+                let column = field.clone();
+                field.keep_items(&column, &record[&column.key], "");
+            }
         }
         Cow::Owned(theirs)
     }
