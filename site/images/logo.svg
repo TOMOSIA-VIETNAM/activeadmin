@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="activeadmin">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff4d17"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect width="64" height="32" rx="16" fill="url(#gl)"/>
+  <!-- A with a crossbar made of two stacked plates, like the layers in the hero -->
+  <path d="M16 50 L32 12 L48 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 38 L43 44 L32 50 L21 44Z" fill="#fff" fill-opacity=".45"/>
+  <path d="M32 31 L42 36.5 L32 42 L22 36.5Z" fill="#fff"/>
+</svg>

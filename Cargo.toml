@@ -11,7 +11,7 @@ keywords = ["admin", "loco", "axum", "sea-orm", "dashboard"]
 categories = ["web-programming"]
 
 [workspace]
-members = ["cli", "examples/badge-plugin"]
+members = ["cli", "examples/badge-plugin", "examples/demo"]
 
 [lib]
 name = "activeadmin"
