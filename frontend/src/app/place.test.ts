@@ -23,6 +23,19 @@ test('a resource has a list, new, show and edit', () => {
   assert.deepEqual(at('posts/3/edit'), { page: 'edit', name: 'posts', id: '3' });
 });
 
+test('only declared and visible parent relationships get nested show and edit pages', () => {
+  const parent = { ...meta.resources[0], has_many: [{ resource: 'comments', key: 'post_id' }] };
+  const child = { name: 'comments', in_menu: true, nested_in: { resource: 'posts', key: 'post_id' } };
+  const known = { ...meta, resources: [parent, child, { name: 'authors', in_menu: true }] };
+  const record = { name: 'comments', id: '5', parent: { name: 'posts', id: '1', key: 'post_id' } };
+  assert.deepEqual(at('posts/1/comments/5', known), { page: 'show', ...record });
+  assert.deepEqual(at('posts/1/comments/5/edit', known), { page: 'edit', ...record });
+  assert.deepEqual(at('comments/5', known), { page: 'show', name: 'comments', id: '5' });
+  assert.deepEqual(at('authors/1/comments/5', known), { page: 'not_found' });
+  assert.deepEqual(at('posts/1/comments/5/extra', known), { page: 'not_found' });
+  assert.deepEqual(at('posts/1/comments/5', { ...known, resources: [meta.resources[0], child] }), { page: 'not_found' });
+});
+
 test('the panel starts on the dashboard, else the first resource or page', () => {
   assert.deepEqual(at('', { ...meta, dashboard: true }), { page: 'dashboard' });
   assert.deepEqual(at(''), { page: 'list', name: 'posts' });

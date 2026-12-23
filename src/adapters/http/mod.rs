@@ -313,6 +313,12 @@ pub(crate) fn router(
             get(breadcrumbs::parent),
         )
         .route(
+            "/resources/{parent}/{owner}/children/{child}/{id}",
+            get(records::show_nested)
+                .put(records::update_nested)
+                .patch(records::update_nested),
+        )
+        .route(
             "/resources/{name}/{id}",
             get(records::show)
                 .put(records::replace)

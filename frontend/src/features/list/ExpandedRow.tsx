@@ -4,7 +4,7 @@ import { href } from '../../app/route';
 import { Value } from '../../fields';
 import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
-import { withTrail } from '../record/relatedTrail';
+import { relatedRecordPath, withTrail } from '../record/relatedTrail';
 import Pager from './Pager';
 
 type Props = {
@@ -90,7 +90,7 @@ function Children({ url, child, foreignKey, trail, onError }: {
                 <tr key={row.id}>
                   <td className="px-3 py-2">
                     <a className="font-medium text-brand-700 hover:underline"
-                      href={withTrail(href(`${row._record_resource ?? child.name}/${row.id}`), trail)}>
+                      href={row._record_resource ? withTrail(href(`${row._record_resource}/${row.id}`), trail) : relatedRecordPath(child, row.id, trail)}>
                       {titleOf(child, row.id, row)}
                     </a>
                   </td>

@@ -19,13 +19,26 @@ pub use offered::Choosing;
 
 use std::collections::{HashMap, HashSet};
 
-use sea_orm::{Condition, DatabaseConnection, DatabaseTransaction, DbErr};
+use sea_orm::{
+    sea_query::{Alias, Expr},
+    Condition, DatabaseConnection, DatabaseTransaction, DbErr, ExprTrait,
+};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 use crate::resource::repeater::{every_field, split_address};
 use crate::resource::{preorder, Field, Kind, Resource, Rows, Target};
 use crate::{i18n::Messages, Id};
+
+#[derive(Clone, Serialize)]
+pub(crate) struct NestedIn {
+    pub(crate) resource: String,
+    pub(crate) key: String,
+}
+
+pub(crate) fn children_of(key: &str, id: Id) -> Condition {
+    Condition::all().add(Expr::col(Alias::new(key)).eq(id))
+}
 
 /// Choices offered at once. With more records than this, the interface asks
 /// the user to type. `frontend/src/fields/values/choices.ts` knows the number too.

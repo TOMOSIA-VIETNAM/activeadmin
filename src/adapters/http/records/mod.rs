@@ -2,6 +2,7 @@
 //! shapes rows, [`write`] changes them.
 
 mod list;
+mod nested_record;
 mod routes;
 mod show;
 mod tree;
@@ -11,6 +12,7 @@ pub(super) use list::{
     distribution, facets, fetch_page, list, list_query, nested_rows, prepare_query, related,
     related_distribution, related_facets, related_one, related_owner, Fetched,
 };
+pub(super) use nested_record::{show_nested, update_nested};
 pub(super) use routes::destinations;
 pub(super) use show::{
     add_labels, expansion, present, preview, project, readable, show, single, tab,
