@@ -104,6 +104,7 @@ mod hooks;
 mod host_context;
 mod hotkeys;
 mod icons;
+mod impersonate;
 mod import_csv;
 mod inline;
 mod interface;

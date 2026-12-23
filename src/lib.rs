@@ -39,6 +39,7 @@ mod hotkeys;
 mod i18n;
 mod icon;
 mod id;
+mod impersonate;
 mod kernel;
 mod layout;
 mod menu;

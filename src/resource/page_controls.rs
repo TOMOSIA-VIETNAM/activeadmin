@@ -49,6 +49,7 @@ impl PageControls {
     button!(edit, "Open the record's edit form.");
     button!(delete, "Delete the record, with the usual confirmation.");
     button!(duplicate, "Start a copy of the record.");
+    button!(impersonate, "Sign in as the person this record is about.");
     button!(public_page, "Open the record's public page.");
     button!(
         trash_actions,
@@ -131,6 +132,7 @@ impl PageControls {
                 "edit",
                 "delete",
                 "duplicate",
+                "impersonate",
                 "public_page",
                 "editor",
                 "trash_actions",

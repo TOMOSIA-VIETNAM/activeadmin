@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import Actions, { actionsOn, offeredActions } from '../actions/Actions';
 import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import { around, recall } from '../list/browse';
-import { type Field, type NoticeContent, ApiError, endpoint, request, type Resource, type Row, titleOf } from '../../api/api';
+import { type Field, type NoticeContent, ApiError, endpoint, request, session, type Resource, type Row, titleOf } from '../../api/api';
 import useConfirm from '../../components/useConfirm';
 import { LoadFailed } from '../../pages/ErrorPage';
 import { Value } from '../../fields';
@@ -176,8 +176,20 @@ export default function Show({ resource, resources, id, query, onError, pane }: 
         <div className="flex flex-wrap items-center gap-2">
           <PageToolbar
             controls={resource.show_controls}
-            defaults={['back', 'neighbors', 'divider', 'delete', 'editor', 'public_page', 'trash_actions', 'actions', 'duplicate', 'edit']}
+            defaults={['back', 'neighbors', 'divider', 'delete', 'editor', 'public_page', 'trash_actions', 'actions', 'duplicate', 'impersonate', 'edit']}
             buttons={{
+              impersonate: row && !row._trashed && row._can?.impersonate && (
+                <button type="button" className="btn" onClick={() => {
+                  request<{ token: string }>(`${recordUrl}/impersonate`, 'POST')
+                    .then(({ token }) => {
+                      session.beginImpersonation(token);
+                      location.assign(href());
+                    })
+                    .catch(onError);
+                }}>
+                  {t('impersonate.start')}
+                </button>
+              ),
               back: pane
                 ? <a href={`${base}/${id}`} className="btn">{t('split_view.open_record')}</a>
                 : <a href={back} className="btn"><Icon name="back" />{t('actions.back')}</a>,

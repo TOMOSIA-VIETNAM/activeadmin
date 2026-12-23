@@ -421,6 +421,9 @@ pub(super) async fn meta(
         if r.comments.is_some() {
             metadata["comments"] = true.into();
         }
+        if r.impersonate.is_some() {
+            metadata["impersonate"] = true.into();
+        }
         if !field_cards.is_empty() {
             metadata["field_cards"] = field_cards.into();
         }
@@ -561,6 +564,19 @@ pub(super) async fn meta(
         (None, Some(lookup)) => lookup(state.ctx.clone(), admin.pid.clone()).await,
         (None, None) => None,
     };
+    let impersonating = match &admin.impersonation {
+        Some(token) => {
+            let name = match &state.station.user_name {
+                Some(lookup) => lookup(state.ctx.clone(), token.target.clone()).await,
+                None => None,
+            };
+            json!({
+                "pid": token.target,
+                "name": name.unwrap_or_else(|| token.target.clone()),
+            })
+        }
+        None => Value::Null,
+    };
     let staff_role = state
         .station
         .staff_role_of(&state.identity, &admin.pid)
@@ -588,6 +604,7 @@ pub(super) async fn meta(
         "home": state.station.home,
         "notice_timeout": state.station.notice_timeout.map(|t| t.as_millis() as u64),
         "user": user,
+        "impersonating": impersonating,
         "search": search,
         "pages": pages,
         "dashboards": dashboards,

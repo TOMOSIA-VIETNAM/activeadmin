@@ -98,6 +98,10 @@ app:
   page_not_drawn: Chưa có script nào vẽ trang này.
   loading: Đang tải…
   no_resources: Chưa có resource nào.
+impersonate:
+  start: Đăng nhập thay
+  banner: "Đang đăng nhập với tư cách %{name}"
+  stop: Thoát
 hotkeys:
   next_record: Bản ghi tiếp theo
   previous_record: Bản ghi trước
@@ -586,6 +590,8 @@ history:
   publish: đã xuất bản bản ghi này
   unpublish: đã chuyển bản ghi này về bản nháp
   take_over: đã tiếp quản việc sửa bản ghi này
+  impersonate: đã đăng nhập với tư cách người này
+  stop_impersonate: đã dừng đăng nhập với tư cách người này
   restore_version: đã quay về một phiên bản trước
   changed: đã đổi
   revert: "đã hoàn tác một lần sửa"

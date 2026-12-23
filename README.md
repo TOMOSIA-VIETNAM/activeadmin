@@ -29,7 +29,7 @@ admin panel, without writing any frontend.
 - Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - [Host-app sign-in](docs/getting-started.md#use-the-apps-own-sign-in) for cookie sessions and SSO
-- Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants)
+- Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants) and [signing in as someone else](docs/permissions.md#signing-in-as-someone-else)
 - Breadcrumbs for records, related records and custom pages
 - [Custom page controls](docs/customization.md#resource-page-controls) for Index, Show and Edit
 - [Keyboard shortcuts](docs/customization.md#keyboard-shortcuts) for search, records, and menus
@@ -110,7 +110,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Actions and bulk changes](docs/actions.md) | [Multi-step inputs](docs/actions.md#multi-step-actions-and-inputs), [related lists and action links](docs/actions.md#run-from-a-related-list-or-link), [icons and groups](docs/actions.md#action-icons-and-groups), [feedback](docs/actions.md#action-feedback), background jobs and bulk changes. |
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Record collaboration](docs/records.md#record-comments-and-timeline) | Post comments and read record history in one authorized timeline. |
-| [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, and which records and fields they see. |
+| [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, [signing in as someone else](docs/permissions.md#signing-in-as-someone-else), and which records and fields they see. |
 | [Record CLI](docs/rest-api.md#command-line-client) | List, read, create, update and delete records from a terminal or script. |
 | [Notifications](docs/notifications.md) | Deliver persistent notices to the panel inbox from app code. |
 | [Assistant](docs/assistant.md) | Let staff ask a host-provided model about records they may read. |

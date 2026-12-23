@@ -117,6 +117,18 @@ impl Station {
             return bad("custom authentication with MFA needs a signing key: call \
                  `Station::signing_key`, or set a Loco JWT signing secret");
         }
+        if self
+            .resources
+            .iter()
+            .any(|resource| resource.impersonate.is_some())
+            && !self
+                .signing_key
+                .as_deref()
+                .is_some_and(|key| !key.trim().is_empty())
+        {
+            return bad("impersonation needs a signing key: call \
+                 `Station::signing_key`, or set a Loco JWT signing secret");
+        }
         Ok(())
     }
 }

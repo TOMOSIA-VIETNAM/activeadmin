@@ -11,7 +11,7 @@
 | [Forms](forms.md) | Saving, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](records.md) | Run code around changes, undo deleting, see who did what. |
-| [Permissions](permissions.md) | Who gets in, and which records and fields they see. |
+| [Permissions](permissions.md) | Who gets in, [signing in as someone else](permissions.md#signing-in-as-someone-else), and which records and fields they see. |
 | [Your own UI](customization.md) | A dashboard, your own pages and field components. |
 | [Languages](languages.md) | Translate labels and messages. |
 
