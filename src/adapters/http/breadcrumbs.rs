@@ -65,6 +65,10 @@ pub(super) async fn parent(
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    let title = parent.title.as_ref().and_then(|key| row.get(key));
-    Ok(Json(json!({ "id": id, "_title": title })))
+    let title = parent
+        .title
+        .as_ref()
+        .filter(|key| parent.shows(key, &row))
+        .and_then(|key| row.get(key));
+    Ok(Json(json!({ "id": parent.shown(id), "_title": title })))
 }

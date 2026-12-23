@@ -3,6 +3,7 @@
 use crate::resource::field::{time_of_day, utc};
 use crate::Id;
 use serde_json::{Map, Value};
+use std::collections::HashSet;
 
 use crate::i18n::Messages;
 use crate::resource::{rich_text, Field, Kind, Resource};
@@ -299,7 +300,7 @@ pub(crate) fn validate_labelled(
     }
 }
 
-fn is_blank(value: Option<&Value>) -> bool {
+pub(super) fn is_blank(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => true,
         Some(Value::String(s)) => s.trim().is_empty(),
@@ -373,9 +374,10 @@ impl Field {
             Some(_) => return Err("errors.invalid"),
         };
         let mut ids = Vec::new();
+        let mut seen = HashSet::new();
         for item in items {
             let id = Id::guess(item).ok_or("errors.invalid")?;
-            if !ids.contains(&id) {
+            if seen.insert(id) {
                 ids.push(id);
             }
         }

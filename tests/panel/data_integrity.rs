@@ -29,7 +29,8 @@ async fn mounted(resource: Resource) -> (App, loco_rs::app::AppContext) {
 /// The join table is missing, so storing the links fails.
 #[tokio::test]
 async fn a_record_whose_links_fail_is_not_kept() {
-    let (app, ctx) = mounted(products_resource().field(tags_field(("product_id", "category_id")))).await;
+    let (app, ctx) =
+        mounted(products_resource().field(tags_field(("product_id", "category_id")))).await;
     let tag = category(&app, "Tag").await;
     let mut body = item("Lamp", "draft");
     body["tags"] = json!([tag]);
@@ -47,7 +48,12 @@ async fn a_revert_does_not_undo_a_save_that_slips_in() {
         .field(Field::textarea("description"))
         .lock_version("price")
         .before_save(|saving| async move {
-            if saving.values.get("name").is_some_and(|name| name == "Before") && !saving.is_new() {
+            if saving
+                .values
+                .get("name")
+                .is_some_and(|name| name == "Before")
+                && !saving.is_new()
+            {
                 saving
                     .ctx
                     .db
@@ -58,12 +64,19 @@ async fn a_revert_does_not_undo_a_save_that_slips_in() {
             Ok(saving)
         });
     let (app, _) = mounted(resource).await;
-    let (_, row) = app.post(PRODUCTS, json!({ "name": "Before", "status": "draft" })).await;
+    let (_, row) = app
+        .post(PRODUCTS, json!({ "name": "Before", "status": "draft" }))
+        .await;
     let url = format!("{PRODUCTS}/{}", row["id"]);
     let (status, _) = app.patch(&url, json!({ "name": "After" })).await;
     assert_eq!(status, StatusCode::OK);
     let (_, history) = app.get(&format!("{url}/history")).await;
-    let event = history.as_array().unwrap().iter().find(|e| e["action"] == "update").unwrap();
+    let event = history
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["action"] == "update")
+        .unwrap();
     let (status, said) = app
         .post(&format!("{url}/history/{}/revert", event["id"]), json!({}))
         .await;
@@ -105,7 +118,9 @@ async fn a_second_row_rule_does_not_lift_the_first() {
         .rows(|_, _| async { Rows::All });
     let (app, ctx) = mounted(resource).await;
     ctx.db
-        .execute_unprepared("INSERT INTO products (name, price, status) VALUES ('Secret', 1, 'draft')")
+        .execute_unprepared(
+            "INSERT INTO products (name, price, status) VALUES ('Secret', 1, 'draft')",
+        )
         .await
         .unwrap();
     assert_eq!(app.get(PRODUCTS).await.1["total"], 0);

@@ -260,6 +260,17 @@ fn credentials_and_input_are_validated_locally() {
         output.stderr,
         b"Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1.\n"
     );
+
+    // The token doesn't cross a network unencrypted.
+    let output = invoke(
+        cli("http://example.com/admin/api/v1", "en"),
+        &["openapi"],
+        None,
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8(output.stderr)
+        .unwrap()
+        .starts_with("Use HTTPS for STATION_URL."));
 }
 
 struct Mcp {
@@ -270,9 +281,10 @@ struct Mcp {
 }
 
 impl Mcp {
-    fn start(url: &str) -> Self {
+    fn start(url: &str, options: &[&str]) -> Self {
         let mut child = station(url, "vi")
             .arg("mcp")
+            .args(options)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -391,6 +403,52 @@ fn expect_request(
 }
 
 #[test]
+fn mcp_only_reads_unless_writes_are_allowed() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr = listener.local_addr().unwrap();
+    let contract = json!({
+        "openapi": "3.1.1",
+        "paths": {
+            "/resources/products": {"get": {}, "post": {}},
+            "/resources/products/{id}": {"get": {}, "patch": {}, "delete": {}},
+        },
+    })
+    .to_string();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            expect_request(&listener, "GET", "/openapi.json", None, "200 OK", &contract);
+        });
+        let mut mcp = Mcp::start(&format!("http://{addr}{BASE}/"), &[]);
+        let listed = mcp.request("tools/list", json!({}));
+        let names: Vec<&Value> = listed["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| &tool["name"])
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "station_openapi",
+                "station_list_records",
+                "station_get_record"
+            ]
+        );
+        for name in [
+            "station_create_record",
+            "station_update_record",
+            "station_delete_record",
+        ] {
+            let refused = mcp.call(name, json!({"resource":"products","id":1}), false);
+            assert!(refused.contains("--allow-writes"), "{refused}");
+        }
+    });
+    // Nothing else was asked of the panel.
+    assert!(listener.accept().is_err());
+}
+
+#[test]
 fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -468,7 +526,7 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
                 r#"{"message":"Phiên không hợp lệ"}"#,
             );
         });
-        let mut mcp = Mcp::start(&format!("http://{addr}{BASE}/"));
+        let mut mcp = Mcp::start(&format!("http://{addr}{BASE}/"), &["--allow-writes"]);
         let listed = mcp.request("tools/list", json!({}));
         let tools = listed["result"]["tools"].as_array().unwrap();
         assert_eq!(tools.len(), 6);

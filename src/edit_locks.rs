@@ -7,7 +7,7 @@ use std::{collections::HashMap, time::Duration};
 use crate::Context;
 use sea_orm::{
     entity::prelude::{ChronoUtc, DateTimeUtc},
-    DatabaseConnection,
+    DatabaseConnection, SqlErr,
 };
 use serde_json::{Map, Value};
 
@@ -112,39 +112,59 @@ pub(crate) async fn take(
     time: Duration,
     force: bool,
 ) -> Result<Taken, sea_orm::DbErr> {
-    let now = ChronoUtc::now();
-    let rows = rows_of(repo, db, resource, record).await?;
-    let held = rows
-        .iter()
-        .find(|lock| alive(lock, now) && lock["owner_pid"] != pid);
-    if let Some(lock) = held.filter(|_| !force) {
-        let owner = lock["owner_pid"].as_str().unwrap_or_default();
-        return Ok(Taken::Held(owner.to_string()));
-    }
-    let until =
-        now + chrono::Duration::from_std(time).unwrap_or_else(|_| chrono::Duration::days(1));
-    let mut values = Map::new();
-    values.insert("owner_pid".into(), pid.into());
-    values.insert("expires_at".into(), until.to_rfc3339().into());
-    // One row per record: reuse any there is, mine, taken over or lapsed.
-    match rows.first().and_then(|lock| repo.read_id("id", lock)) {
-        Some(id) => {
-            if !matches!(
-                repo.update(db, id, values, &Rows::All, &[]).await?,
-                Written::Saved(_)
-            ) {
-                return Err(sea_orm::DbErr::Custom(
-                    "the lock couldn't be updated".into(),
-                ));
+    let mut force = force;
+    // Again when someone else wrote the lock between reading and writing it:
+    // what they wrote then decides.
+    for _ in 0..3 {
+        let now = ChronoUtc::now();
+        let rows = rows_of(repo, db, resource, record).await?;
+        let held = rows
+            .iter()
+            .find(|lock| alive(lock, now) && lock["owner_pid"] != pid);
+        if let Some(lock) = held.filter(|_| !force) {
+            let owner = lock["owner_pid"].as_str().unwrap_or_default();
+            return Ok(Taken::Held(owner.to_string()));
+        }
+        let until =
+            now + chrono::Duration::from_std(time).unwrap_or_else(|_| chrono::Duration::days(1));
+        let mut values = Map::new();
+        values.insert("owner_pid".into(), pid.into());
+        values.insert("expires_at".into(), until.to_rfc3339().into());
+        // One row per record: reuse any there is, mine, taken over or lapsed.
+        let reused = rows
+            .first()
+            .and_then(|lock| Some((repo.read_id("id", lock)?, lock)));
+        match reused {
+            Some((id, lock)) => {
+                let as_read = ["owner_pid", "expires_at"]
+                    .map(|column| (column.to_string(), lock[column].clone()));
+                if matches!(
+                    repo.update(db, id, values, &Rows::All, &as_read).await?,
+                    Written::Saved(_)
+                ) {
+                    return Ok(Taken::Yours);
+                }
+            }
+            None => {
+                values.insert("resource".into(), resource.into());
+                values.insert("record_id".into(), record.to_string().into());
+                match repo.create(db, values, &Rows::All).await {
+                    Ok(_) => return Ok(Taken::Yours),
+                    // The table's unique index: someone else made the row first.
+                    Err(error)
+                        if matches!(
+                            error.sql_err(),
+                            Some(SqlErr::UniqueConstraintViolation(_))
+                        ) => {}
+                    Err(error) => return Err(error),
+                }
             }
         }
-        None => {
-            values.insert("resource".into(), resource.into());
-            values.insert("record_id".into(), record.to_string().into());
-            repo.create(db, values, &Rows::All).await?;
-        }
+        force = false;
     }
-    Ok(Taken::Yours)
+    Err(sea_orm::DbErr::Custom(
+        "the lock couldn't be updated".into(),
+    ))
 }
 
 /// Let go of `pid`'s lock on `record`.
@@ -163,7 +183,9 @@ pub(crate) async fn release(
         let mut values = Map::new();
         values.insert("expires_at".into(), ChronoUtc::now().to_rfc3339().into());
         if let Some(id) = repo.read_id("id", &lock) {
-            repo.update(db, id, values, &Rows::All, &[]).await?;
+            // Unless it has been taken over since it was read.
+            let mine = [("owner_pid".to_string(), lock["owner_pid"].clone())];
+            repo.update(db, id, values, &Rows::All, &mine).await?;
         }
     }
     Ok(())

@@ -3,12 +3,12 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
 use crate::Context;
-use sea_orm::{DatabaseConnection, DbErr};
+use sea_orm::DbErr;
 use serde_json::Value;
 
 use super::{Action, Gate, Rule};
@@ -106,37 +106,39 @@ fn key(action: Action) -> &'static str {
     }
 }
 
-/// The roles, read from the table and remembered for a while.
+type Read = (Instant, Arc<Vec<Role>>);
+
+/// The roles, read from the table and remembered for a while. Each tenant has
+/// a table of its own, so what one holds says nothing of another.
 pub(crate) struct Roles {
     pub(crate) repo: Arc<dyn Repo>,
-    cache: Mutex<Option<(Instant, Arc<Vec<Role>>)>>,
+    cache: Mutex<HashMap<Option<Arc<str>>, Read>>,
 }
 
 impl Roles {
     pub(crate) fn new(repo: Arc<dyn Repo>) -> Self {
         Self {
             repo,
-            cache: Mutex::new(None),
+            cache: Mutex::default(),
         }
     }
 
-    /// Read the table again next time.
-    pub(crate) fn forget(&self) {
-        *self
-            .cache
+    fn cached(&self) -> MutexGuard<'_, HashMap<Option<Arc<str>>, Read>> {
+        self.cache
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Read the table again next time.
+    pub(crate) fn forget(&self, ctx: &Context) {
+        self.cached().remove(&ctx.tenant);
     }
 
     /// Every role. An error when the table can't be read: callers must then
     /// refuse, never fall back to "no roles", which would make everyone a
     /// superadmin. Errors aren't remembered, so the next request reads again.
-    pub(crate) async fn all(&self, db: &DatabaseConnection) -> Result<Arc<Vec<Role>>, DbErr> {
-        let held = self
-            .cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
+    pub(crate) async fn all(&self, ctx: &Context) -> Result<Arc<Vec<Role>>, DbErr> {
+        let held = self.cached().get(&ctx.tenant).cloned();
         if let Some((at, roles)) = held {
             if at.elapsed() < KEEP {
                 return Ok(roles);
@@ -157,7 +159,7 @@ impl Roles {
         // One more than kept, to tell a full table from one that was cut short.
         let read = self
             .repo
-            .rows(db, &query, 0, MOST + 1)
+            .rows(&ctx.db, &query, 0, MOST + 1)
             .await
             .and_then(|rows| {
                 if rows.len() as u64 > MOST {
@@ -170,19 +172,16 @@ impl Roles {
             tracing::error!(target: "loco_rs::station", %error, "couldn't read the admin roles; refusing what they would allow");
         })?;
         let roles = Arc::new(rows.iter().map(Role::from_row).collect::<Vec<_>>());
-        *self
-            .cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) =
-            Some((Instant::now(), roles.clone()));
+        self.cached()
+            .insert(ctx.tenant.clone(), (Instant::now(), roles.clone()));
         Ok(roles)
     }
 
     /// Whether `pid` has every right: they're in a superadmin role, or no one
     /// is yet, so that there's someone to set the roles up. No one is while
     /// the roles can't be read.
-    pub(crate) async fn is_super(&self, db: &DatabaseConnection, pid: &str) -> bool {
-        self.all(db)
+    pub(crate) async fn is_super(&self, ctx: &Context, pid: &str) -> bool {
+        self.all(ctx)
             .await
             .is_ok_and(|roles| Self::super_in(&roles, pid))
     }
@@ -197,13 +196,8 @@ impl Roles {
 
     /// The grants `pid`'s roles give for `resource`: `None` for every right,
     /// none at all while the roles can't be read.
-    async fn grants(
-        &self,
-        db: &DatabaseConnection,
-        pid: &str,
-        resource: &str,
-    ) -> Option<Vec<Grant>> {
-        let Ok(roles) = self.all(db).await else {
+    async fn grants(&self, ctx: &Context, pid: &str, resource: &str) -> Option<Vec<Grant>> {
+        let Ok(roles) = self.all(ctx).await else {
             return Some(Vec::new());
         };
         if Self::super_in(&roles, pid) {
@@ -220,25 +214,19 @@ impl Roles {
 
     pub(crate) async fn allows(
         &self,
-        db: &DatabaseConnection,
+        ctx: &Context,
         pid: &str,
         resource: &str,
         action: Action,
     ) -> bool {
-        match self.grants(db, pid, resource).await {
+        match self.grants(ctx, pid, resource).await {
             None => true,
             Some(grants) => grants.iter().any(|g| g.actions.contains(key(action))),
         }
     }
 
-    pub(crate) async fn sees(
-        &self,
-        db: &DatabaseConnection,
-        pid: &str,
-        resource: &str,
-        field: &str,
-    ) -> bool {
-        match self.grants(db, pid, resource).await {
+    pub(crate) async fn sees(&self, ctx: &Context, pid: &str, resource: &str, field: &str) -> bool {
+        match self.grants(ctx, pid, resource).await {
             None => true,
             Some(grants) => grants
                 .iter()
@@ -248,12 +236,12 @@ impl Roles {
 
     pub(crate) async fn edits(
         &self,
-        db: &DatabaseConnection,
+        ctx: &Context,
         pid: &str,
         resource: &str,
         field: &str,
     ) -> bool {
-        match self.grants(db, pid, resource).await {
+        match self.grants(ctx, pid, resource).await {
             None => true,
             Some(grants) => grants
                 .iter()
@@ -272,7 +260,7 @@ impl Resource {
         self.rule = Some(Arc::new(move |ctx: Context, pid: String, action| {
             let (roles, name, before) = (kept.clone(), owner.clone(), before.clone());
             Box::pin(async move {
-                if !roles.allows(&ctx.db, &pid, &name, action).await {
+                if !roles.allows(&ctx, &pid, &name, action).await {
                     return false;
                 }
                 match before {
@@ -288,7 +276,7 @@ impl Resource {
                 let (roles, owner, key, was) =
                     (kept.clone(), owner.clone(), key.clone(), was.clone());
                 async move {
-                    roles.sees(&ctx.db, &pid, &owner, &key).await
+                    roles.sees(&ctx, &pid, &owner, &key).await
                         && match was {
                             Some(gate) => gate.passes(&ctx, &pid).await,
                             None => true,
@@ -301,7 +289,7 @@ impl Resource {
                 let (roles, owner, key, was) =
                     (kept.clone(), owner.clone(), key.clone(), was.clone());
                 async move {
-                    roles.edits(&ctx.db, &pid, &owner, &key).await
+                    roles.edits(&ctx, &pid, &owner, &key).await
                         && match was {
                             Some(gate) => gate.passes(&ctx, &pid).await,
                             None => true,

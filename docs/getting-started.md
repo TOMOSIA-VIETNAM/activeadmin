@@ -271,7 +271,9 @@ the app session. Sign-out sends a same-origin POST to the configured path.
 Handle it by revoking the session, clearing its cookie, and returning a
 successful response such as `204 No Content`. The panel sends the
 `X-Station-Request: 1` header on sign-out and authenticated writes.
-Apply your app's CSRF checks to its sign-out endpoint. Keep credentialed CORS
+The same header is required on writes when a Loco app keeps its JWT in a cookie
+(`auth.jwt.location`). A client that sends the token in `Authorization` doesn't
+need it. Apply your app's CSRF checks to its sign-out endpoint. Keep credentialed CORS
 for the panel and the sign-out route restricted to the panel's origin. When
 the browser sends Fetch Metadata, the panel checks the request site as well.
 

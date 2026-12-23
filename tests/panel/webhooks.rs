@@ -409,8 +409,8 @@ async fn a_slow_or_dead_receiver_does_not_hold_up_the_write() {
     let rows = logged(&ctx, 1).await;
     let dead = &rows[0];
     assert_eq!((dead.status, dead.delivered), (None, false));
-    // The query may carry a token: it is neither logged nor in the error.
-    assert_eq!(dead.url, "http://127.0.0.1:1/hook");
+    // The path or the query may carry a token: neither is logged.
+    assert_eq!(dead.url, "http://127.0.0.1:1/…");
     assert!(!dead.response.as_ref().unwrap().contains("t0ken"));
 }
 

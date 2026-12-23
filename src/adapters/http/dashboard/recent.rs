@@ -79,12 +79,7 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
                 {
                     if let Some(id) = resource.row_id(&row) {
                         let title = resource.title.as_ref().and_then(|key| {
-                            let title_field =
-                                resource.fields.iter().find(|field| &field.key == key);
-                            if title_field
-                                .and_then(|field| field.show_when.as_ref())
-                                .is_some_and(|rule| !rule.holds(&row))
-                            {
+                            if !resource.shows(key, &row) {
                                 return None;
                             }
                             match &row[key] {

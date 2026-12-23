@@ -24,47 +24,12 @@ impl Binding {
         })
     }
 
-    fn bind(&self, context: &Context) -> Context {
-        context.for_request(self.request.clone(), self.shared.clone())
-    }
-}
-
-/// The route's state with the authenticated request data attached to both
-/// contexts. Extract after Admin, Signed, or the REST client.
-pub(super) struct RequestState(pub StationState);
-
-impl FromRequestParts<StationState> for RequestState {
-    type Rejection = Error;
-
-    async fn from_request_parts(parts: &mut Parts, state: &StationState) -> Result<Self, Error> {
-        let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
-        Ok(Self(StationState {
-            ctx: bound.bind(&state.ctx),
-            identity: bound.bind(&state.identity),
-            ..state.clone()
-        }))
-    }
-}
-
-/// Called after identifying the caller, before the panel's authorization rule.
-pub(super) async fn authorize(
-    parts: &mut Parts,
-    state: &StationState,
-    pid: &str,
-) -> Result<Lang, Error> {
-    authorize_as(parts, state, pid, None).await
-}
-
-/// Identify the request as `pid`. Panel entry is decided for `impersonator`
-/// when someone is signed in as another user.
-pub(super) async fn authorize_as(
-    parts: &mut Parts,
-    state: &StationState,
-    pid: &str,
-    impersonator: Option<&str>,
-) -> Result<Lang, Error> {
-    let lang = Lang::of(state, &parts.headers);
-    if Binding::get(parts, state).is_none_or(|bound| bound.request.user_pid != pid) {
+    async fn new(
+        parts: &Parts,
+        state: &StationState,
+        pid: &str,
+        lang: &Lang,
+    ) -> Result<Self, Error> {
         let path = parts
             .extensions
             .get::<OriginalUri>()
@@ -92,11 +57,60 @@ pub(super) async fn authorize_as(
             ),
             None => None,
         };
-        parts.extensions.insert(Binding {
+        Ok(Self {
             station: state.station.clone(),
             request,
             shared,
-        });
+        })
+    }
+
+    fn state(&self, state: &StationState) -> StationState {
+        StationState {
+            ctx: self.bind(&state.ctx),
+            identity: self.bind(&state.identity),
+            ..state.clone()
+        }
+    }
+
+    fn bind(&self, context: &Context) -> Context {
+        context.for_request(self.request.clone(), self.shared.clone())
+    }
+}
+
+/// The route's state with the authenticated request data attached to both
+/// contexts. Extract after Admin, Signed, or the REST client.
+pub(super) struct RequestState(pub StationState);
+
+impl FromRequestParts<StationState> for RequestState {
+    type Rejection = Error;
+
+    async fn from_request_parts(parts: &mut Parts, state: &StationState) -> Result<Self, Error> {
+        let bound = Binding::get(parts, state).ok_or(Error::Unauthorized)?;
+        Ok(Self(bound.state(state)))
+    }
+}
+
+/// Called after identifying the caller, before the panel's authorization rule.
+pub(super) async fn authorize(
+    parts: &mut Parts,
+    state: &StationState,
+    pid: &str,
+) -> Result<Lang, Error> {
+    authorize_as(parts, state, pid, None).await
+}
+
+/// Identify the request as `pid`. Panel entry is decided for `impersonator`
+/// when someone is signed in as another user.
+pub(super) async fn authorize_as(
+    parts: &mut Parts,
+    state: &StationState,
+    pid: &str,
+    impersonator: Option<&str>,
+) -> Result<Lang, Error> {
+    let lang = Lang::of(state, &parts.headers);
+    if Binding::get(parts, state).is_none_or(|bound| bound.request.user_pid != pid) {
+        let bound = Binding::new(parts, state, pid, &lang).await?;
+        parts.extensions.insert(bound);
     }
     let ctx = identity(parts, state)?;
     let who = impersonator.unwrap_or(pid);
@@ -104,6 +118,16 @@ pub(super) async fn authorize_as(
         return Err(Error::Forbidden);
     }
     Ok(lang)
+}
+
+/// The state as a request of `pid`'s would have it, whoever sent this one.
+pub(super) async fn acting_as(
+    parts: &Parts,
+    state: &StationState,
+    pid: &str,
+) -> Result<StationState, Error> {
+    let lang = Lang::of(state, &parts.headers);
+    Ok(Binding::new(parts, state, pid, &lang).await?.state(state))
 }
 
 pub(super) fn identity(parts: &Parts, state: &StationState) -> Result<Context, Error> {

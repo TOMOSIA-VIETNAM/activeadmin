@@ -151,17 +151,6 @@ impl Field {
         self.block_of(item).is_some()
     }
 
-    /// Whether `sent` is the stored block `stored`: by the reference it was
-    /// shown with, or in full.
-    pub(crate) fn stands_for(&self, sent: &Value, stored: &Value) -> bool {
-        match sent.get("ref") {
-            Some(shown) => shown.as_str() == Some(&reference(stored)),
-            None => {
-                sent.get("type") == stored.get("type") && sent.get("data") == stored.get("data")
-            }
-        }
-    }
-
     /// Cut `value`, this list's, down to what is declared, at every level. Only
     /// that may leave the server.
     pub(crate) fn keep_declared(&self, value: &mut Value) {
@@ -201,7 +190,7 @@ impl Field {
 }
 
 /// What a stored block is known by while it can't be read.
-fn reference(block: &Value) -> String {
+pub(super) fn reference(block: &Value) -> String {
     let digest = Sha256::digest(block.to_string().as_bytes());
     digest[..16].iter().map(|b| format!("{b:02x}")).collect()
 }

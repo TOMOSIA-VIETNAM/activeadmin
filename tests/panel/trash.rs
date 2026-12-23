@@ -121,6 +121,41 @@ async fn trash_preview_counts_dependencies_for_permanent_deletion() {
 }
 
 #[tokio::test]
+async fn a_record_someone_else_is_editing_stays_out_of_the_trash() {
+    use crate::edit_locks::admin_locks;
+
+    let ctx = context().await;
+    let schema = Schema::new(DbBackend::Sqlite);
+    for table in [
+        schema.create_table_from_entity(folders::Entity),
+        schema.create_table_from_entity(admin_locks::Entity),
+    ] {
+        ctx.db.execute(&table).await.unwrap();
+    }
+    let folders = Resource::new::<folders::Entity, folders::ActiveModel>("folders", "Folders")
+        .field(Field::text("name"))
+        .soft_delete("deleted_at")
+        .lockable(std::time::Duration::from_secs(300));
+    let router = Station::new("Test")
+        .resource(folders)
+        .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (url, _) = made(&app, FOLDERS, json!({ "name": "Work" })).await;
+    let lock = format!("{url}/lock");
+    let (code, body) = app.as_user("ann", "POST", &lock, None).await;
+    assert_eq!(code, StatusCode::OK, "{body}");
+
+    let (code, refused) = app.as_user("bob", "DELETE", &url, None).await;
+    assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert_eq!(total(&app, FOLDERS).await, 1);
+    let (code, _) = app.as_user("ann", "DELETE", &url, None).await;
+    assert_eq!(code, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
 async fn deleting_moves_a_record_to_the_trash_and_back() {
     let app = app(folders(), notes()).await;
     let (url, _) = made(&app, FOLDERS, json!({ "name": "Work" })).await;

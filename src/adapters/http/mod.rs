@@ -77,6 +77,7 @@ struct StationState {
     jobs: Arc<jobs::Jobs>,
     card_cache: Arc<dashboard::CardCache>,
     attempts: Arc<crate::mfa::Attempts>,
+    ended: Arc<crate::impersonate::Ended>,
     action_steps: Arc<action_steps::Steps>,
     import_steps: Arc<action_steps::Steps>,
 }
@@ -138,6 +139,7 @@ pub(crate) fn router(
         jobs: Arc::default(),
         card_cache: Arc::default(),
         attempts: Arc::default(),
+        ended: Arc::default(),
         action_steps: Arc::default(),
         import_steps: Arc::default(),
     };

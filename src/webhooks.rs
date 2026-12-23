@@ -147,14 +147,17 @@ impl Webhook {
         format!("{:x}", Sha256::digest(url))
     }
 
-    /// The URL as it may be written down: without its query.
+    /// The URL as it may be written down: which server, not where on it, since
+    /// a path or a query may be the secret.
     pub(crate) fn shown_url(&self) -> String {
-        let Ok(mut url) = Url::parse(&self.url) else {
+        let Ok(url) = Url::parse(&self.url) else {
             return String::new();
         };
-        url.set_query(None);
-        url.set_fragment(None);
-        url.into()
+        let mut shown = url.origin().ascii_serialization();
+        if url.path() != "/" {
+            shown.push_str("/…");
+        }
+        shown
     }
 
     /// Why it won't do, if it won't. Never says the secret or the URL.
@@ -374,10 +377,41 @@ fn data(resource: &Resource, record: &Value) -> Map<String, Value> {
         };
         if field.is_list() {
             field.keep_declared(&mut value);
+            drop_ruled_files(field, &mut value);
         }
         data.insert(field.key.clone(), value);
     }
     data
+}
+
+/// Take the files with rules about who may do what with them out of the items
+/// of `list`, however deep.
+fn drop_ruled_files(list: &Field, items: &mut Value) {
+    for item in items.as_array_mut().into_iter().flatten() {
+        let (holder, item) = if list.kind == Kind::Blocks {
+            let Some(block) = list.block_of(item) else {
+                continue;
+            };
+            let Some(data) = item.get_mut("data") else {
+                continue;
+            };
+            (block, data)
+        } else {
+            (list, item)
+        };
+        let Some(item) = item.as_object_mut() else {
+            continue;
+        };
+        for part in &holder.look.list.fields {
+            if part.file_rule.is_some() {
+                item.remove(&part.key);
+            } else if part.is_list() {
+                if let Some(inner) = item.get_mut(&part.key) {
+                    drop_ruled_files(part, inner);
+                }
+            }
+        }
+    }
 }
 
 /// The bytes a secret stands for, if it is one.
@@ -486,6 +520,41 @@ pub(crate) async fn page(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_down_the_server_and_not_the_path() {
+        for (url, shown) in [
+            (
+                "https://hooks.example.com/services/T0/B0/s3cret?k=v",
+                "https://hooks.example.com/…",
+            ),
+            ("http://127.0.0.1:8080/?token=x", "http://127.0.0.1:8080"),
+            ("https://example.com", "https://example.com"),
+        ] {
+            assert_eq!(Webhook::new(url).shown_url(), shown);
+        }
+    }
+
+    #[test]
+    fn leaves_ruled_files_out_of_items_at_any_depth() {
+        let ruled = || Field::file("contract").authorize_files(|_, _, _| async { true });
+        let field = Field::blocks("content").block(
+            "papers",
+            [
+                ruled(),
+                Field::repeater("more", [ruled(), Field::text("note")]),
+            ],
+        );
+        let mut value = json!([{
+            "type": "papers",
+            "data": { "contract": "a.pdf", "more": [{ "contract": "b.pdf", "note": "n" }] },
+        }]);
+        drop_ruled_files(&field, &mut value);
+        assert_eq!(
+            value,
+            json!([{ "type": "papers", "data": { "more": [{ "note": "n" }] } }])
+        );
+    }
 
     /// The example of the Standard Webhooks libraries.
     #[test]

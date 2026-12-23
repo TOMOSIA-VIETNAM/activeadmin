@@ -13,6 +13,9 @@ use crate::Id;
 pub(crate) const URL_LIFE: Duration = Duration::from_secs(15 * 60);
 const RECEIPT_LIFE: Duration = Duration::from_secs(60 * 60);
 const MAX_GRANTS: usize = 1024;
+/// One user's share: uploads under way, and those together with verified ones.
+const MAX_USER_PENDING: usize = 64;
+const MAX_USER_GRANTS: usize = 256;
 pub(crate) const PREFIX_BYTES: usize = 16 * 1024;
 pub(crate) const MAX_DIRECT_BYTES: u64 = 5 * 1024 * 1024 * 1024;
 
@@ -46,6 +49,32 @@ impl Entries {
     fn full(&self) -> bool {
         self.pending.len() + self.ready.len() >= MAX_GRANTS
     }
+
+    /// Make room among the uploads `user` has under way, by forgetting their
+    /// oldest, and say whether they may have another grant. What was stored for
+    /// a forgotten one is left as for one that expired: to the bucket's rule.
+    fn make_room(&mut self, user: &Scope) -> bool {
+        let theirs = |scope: &Scope| scope.tenant == user.tenant && scope.pid == user.pid;
+        let pending: Vec<(Instant, Uuid)> = self
+            .pending
+            .iter()
+            .filter(|(_, (_, grant))| theirs(&grant.scope))
+            .map(|(token, (expires, _))| (*expires, *token))
+            .collect();
+        let mut under_way = pending.len();
+        if under_way >= MAX_USER_PENDING {
+            if let Some((_, oldest)) = pending.iter().min_by_key(|(expires, _)| *expires) {
+                self.pending.remove(oldest);
+                under_way -= 1;
+            }
+        }
+        let verified = self
+            .ready
+            .values()
+            .filter(|(_, scope)| theirs(scope))
+            .count();
+        under_way + verified < MAX_USER_GRANTS
+    }
 }
 
 #[derive(Default)]
@@ -56,7 +85,7 @@ impl Grants {
         let mut entries = self.0.lock().ok()?;
         let now = Instant::now();
         entries.prune(now);
-        if entries.full() {
+        if !entries.make_room(&grant.scope) || entries.full() {
             return None;
         }
         entries.pending.insert(token, (now + URL_LIFE, grant));
@@ -108,4 +137,54 @@ pub(crate) fn is_direct_path(path: &str) -> bool {
     path.rsplit('/')
         .nth(1)
         .is_some_and(|folder| folder.starts_with("direct-"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scope(pid: &str) -> Scope {
+        Scope {
+            tenant: None,
+            pid: pid.into(),
+            resource: "documents".into(),
+            field: "attachment".into(),
+            record: None,
+        }
+    }
+
+    fn begin(grants: &Grants, pid: &str) -> Option<Uuid> {
+        let token = Uuid::new_v4();
+        let pending = Pending {
+            scope: scope(pid),
+            name: "a.pdf".into(),
+            size: 1,
+        };
+        grants.begin(token, pending).map(|()| token)
+    }
+
+    #[test]
+    fn one_user_cannot_use_up_everyones_uploads() {
+        let grants = Grants::default();
+        let first = begin(&grants, "ann").unwrap();
+        for _ in 0..MAX_GRANTS {
+            begin(&grants, "ann").unwrap();
+        }
+        // Their oldest made way, and someone else can still begin.
+        assert!(grants.take(first, &scope("ann")).is_none());
+        let theirs = begin(&grants, "bob").unwrap();
+        assert!(grants.take(theirs, &scope("bob")).is_some());
+    }
+
+    #[test]
+    fn verified_uploads_count_toward_a_users_share() {
+        let grants = Grants::default();
+        for at in 0..MAX_USER_GRANTS {
+            let token = begin(&grants, "ann").unwrap();
+            grants.take(token, &scope("ann")).unwrap();
+            grants.verified(at.to_string(), scope("ann")).unwrap();
+        }
+        assert!(begin(&grants, "ann").is_none());
+        assert!(begin(&grants, "bob").is_some());
+    }
 }

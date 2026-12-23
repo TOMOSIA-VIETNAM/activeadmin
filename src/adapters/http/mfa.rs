@@ -14,7 +14,7 @@ use super::{
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     mfa,
-    repo::{Filter, Query},
+    repo::{Filter, Query, Written},
     Rows,
 };
 
@@ -87,25 +87,39 @@ pub(super) async fn gate(
     }
 }
 
-/// Save `values` in the user's row, making it if there is none.
+/// Save `values` in the user's row, making it if there is none. Whether it was
+/// saved: not if another request changed the row since `existing` was read.
 async fn save(
     state: &StationState,
     pid: &str,
     existing: &Option<Value>,
     mut values: Map<String, Value>,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
-    match existing.as_ref().and_then(|r| repo.read_id("id", r)) {
-        Some(id) => {
-            repo.update(&state.identity.db, id, values, &Rows::All, &[])
-                .await?;
-        }
-        None => {
-            values.insert("pid".into(), pid.into());
-            repo.create(&state.identity.db, values, &Rows::All).await?;
-        }
+    let row = existing
+        .as_ref()
+        .and_then(|row| Some((repo.read_id("id", row)?, row)));
+    let Some((id, row)) = row else {
+        values.insert("pid".into(), pid.into());
+        repo.create(&state.identity.db, values, &Rows::All).await?;
+        return Ok(true);
+    };
+    let as_read: Vec<_> = ["secret", "enabled", "recovery_codes", "last_step"]
+        .into_iter()
+        .map(|column| (column.to_string(), row[column].clone()))
+        .collect();
+    let written = repo
+        .update(&state.identity.db, id, values, &Rows::All, &as_read)
+        .await?;
+    Ok(matches!(written, Written::Saved(_)))
+}
+
+/// Setting up or giving the second step is for the person themselves.
+fn themselves(signed: &Signed) -> Result<(), Error> {
+    match signed.impersonation {
+        Some(_) => Err(Error::Forbidden),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 fn map(values: Value) -> Map<String, Value> {
@@ -137,6 +151,7 @@ pub(super) async fn setup(
     signed: Signed,
     RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
+    themselves(&signed)?;
     let existing = row(&state, &signed.pid).await?;
     if state.station.mfa.is_none() {
         return Err(Error::NotFound);
@@ -151,7 +166,9 @@ pub(super) async fn setup(
         "recovery_codes": [],
         "last_step": null,
     }));
-    save(&state, &signed.pid, &existing, values).await?;
+    if !save(&state, &signed.pid, &existing, values).await? {
+        return Err(Error::Forbidden);
+    }
     let account = match &state.station.user_name {
         Some(name) => name(state.ctx.clone(), signed.pid.clone()).await,
         None => None,
@@ -187,8 +204,7 @@ async fn accept(
     let secret = row["secret"].as_str().unwrap_or_default();
     let last = row["last_step"].as_u64();
     if let Some(step) = mfa::check(secret, code, mfa::now_step(), last) {
-        save(state, pid, existing, map(json!({ "last_step": step }))).await?;
-        return Ok(true);
+        return save(state, pid, existing, map(json!({ "last_step": step }))).await;
     }
     if recovery {
         let hashes: Vec<String> = row["recovery_codes"]
@@ -200,8 +216,7 @@ async fn accept(
             })
             .unwrap_or_default();
         if let Some(rest) = mfa::use_recovery(&hashes, code) {
-            save(state, pid, existing, map(json!({ "recovery_codes": rest }))).await?;
-            return Ok(true);
+            return save(state, pid, existing, map(json!({ "recovery_codes": rest }))).await;
         }
     }
     Ok(false)
@@ -214,6 +229,7 @@ pub(super) async fn enable(
     RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
+    themselves(&signed)?;
     let existing = row(&state, &signed.pid).await?;
     if state.station.mfa.is_none() {
         return Err(Error::NotFound);
@@ -221,11 +237,10 @@ pub(super) async fn enable(
     if is_on(&existing) || existing.is_none() {
         return Err(Error::Forbidden);
     }
-    if !state.attempts.may(&signed.pid) {
+    if !state.attempts.take(&signed.pid) {
         return Err(Error::Locked);
     }
     if !accept(&state, &signed.pid, &existing, &code, false).await? {
-        state.attempts.failed(&signed.pid);
         return Err(wrong(&signed.lang));
     }
     state.attempts.passed(&signed.pid);
@@ -233,13 +248,16 @@ pub(super) async fn enable(
     let hashes: Vec<_> = codes.iter().map(|c| mfa::hash_recovery(c)).collect();
     // Saved on top of the row `accept` has just changed.
     let fresh = row(&state, &signed.pid).await?;
-    save(
+    if !save(
         &state,
         &signed.pid,
         &fresh,
         map(json!({ "enabled": true, "recovery_codes": hashes })),
     )
-    .await?;
+    .await?
+    {
+        return Err(Error::Forbidden);
+    }
     let token = mfa::issue(
         &key(&state),
         &signed.pid,
@@ -254,15 +272,15 @@ pub(super) async fn verify(
     RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
+    themselves(&signed)?;
     let existing = row(&state, &signed.pid).await?;
     if !is_on(&existing) {
         return Err(Error::NotFound);
     }
-    if !state.attempts.may(&signed.pid) {
+    if !state.attempts.take(&signed.pid) {
         return Err(Error::Locked);
     }
     if !accept(&state, &signed.pid, &existing, &code, true).await? {
-        state.attempts.failed(&signed.pid);
         return Err(wrong(&signed.lang));
     }
     state.attempts.passed(&signed.pid);
@@ -288,21 +306,23 @@ pub(super) async fn disable(
     if !is_on(&existing) {
         return Err(Error::NotFound);
     }
-    if !state.attempts.may(&admin.pid) {
+    if !state.attempts.take(&admin.pid) {
         return Err(Error::Locked);
     }
     if !accept(&state, &admin.pid, &existing, &code, true).await? {
-        state.attempts.failed(&admin.pid);
         return Err(wrong(&admin.lang));
     }
     state.attempts.passed(&admin.pid);
     let fresh = row(&state, &admin.pid).await?;
-    save(
+    if !save(
         &state,
         &admin.pid,
         &fresh,
         map(json!({ "enabled": false, "secret": "", "recovery_codes": [], "last_step": null })),
     )
-    .await?;
+    .await?
+    {
+        return Err(Error::Forbidden);
+    }
     Ok(StatusCode::NO_CONTENT)
 }

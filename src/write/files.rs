@@ -1,6 +1,8 @@
 //! Refusing to put files into a record, or take them out, for users a field's
 //! rule says may not.
 
+use std::collections::HashSet;
+
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
@@ -32,17 +34,16 @@ impl Actor<'_> {
             };
             // Over the whole list, so putting items in another order changes
             // no files.
-            let held = before.map_or_else(Vec::new, |row| list.files_under(&row[column], rest));
-            let sent = list.files_under(value, rest);
+            let held: HashSet<&str> = before
+                .map_or_else(Vec::new, |row| list.files_under(&row[column], rest))
+                .into_iter()
+                .collect();
+            let sent: HashSet<&str> = list.files_under(value, rest).into_iter().collect();
             let hidden = before
                 .is_some_and(|row| list.show_when.as_ref().is_some_and(|when| !when.holds(row)));
-            let message = if field.denies(FileAction::Delete)
-                && held.iter().any(|path| !sent.contains(path))
-            {
+            let message = if field.denies(FileAction::Delete) && !held.is_subset(&sent) {
                 "errors.file_delete_not_allowed"
-            } else if field.denies(FileAction::Upload)
-                && sent.iter().any(|path| !held.contains(path))
-            {
+            } else if field.denies(FileAction::Upload) && !sent.is_subset(&held) {
                 "errors.file_upload_not_allowed"
             } else if sent.iter().any(|path| {
                 !held.contains(path)
@@ -82,7 +83,7 @@ impl Actor<'_> {
     /// Uploading checks it too, but the same folder may be uploaded to through
     /// another resource on the table. A direct upload was checked for this
     /// very field when it was verified.
-    async fn misshapen(&self, field: &Field, sent: &[&str], held: &[&str]) -> bool {
+    async fn misshapen(&self, field: &Field, sent: &HashSet<&str>, held: &HashSet<&str>) -> bool {
         if field.aspect_ratio.is_none() || field.direct_upload {
             return false;
         }

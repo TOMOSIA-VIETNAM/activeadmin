@@ -57,7 +57,8 @@ sees. Never in it:
 - `password` and `hidden` fields;
 - fields with `visible_if`, fields in a panel or tab with `visible_if`, and
   other fields showing the same column;
-- file fields with rules about who may do what with them;
+- file fields with rules about who may do what with them, also inside the items
+  of a repeater or blocks;
 - fields hidden from both the list and the record page (form only), and other
   fields showing the same column;
 - fields whose `show_when`, or whose panel's or tab's `visible_when`, does not
@@ -158,11 +159,14 @@ A process sends at most four requests to one URL at a time.
 
 ## Delivery log
 
-Every attempt is a row of `admin_webhook_deliveries`, with the URL without its
-query and the first 1,000 characters of the answer. The request body is not
+Every attempt is a row of `admin_webhook_deliveries`, with the URL's scheme,
+host and port (its path shown as `/…`, its query left out) and the first 1,000
+characters of the answer. The request body is not
 kept. The panel never deletes rows; prune old ones as suits you.
 
 `webhook_log` adds a **Webhook deliveries** page. It is shown to the users its
 check allows, given their `pid`, and to nobody without it. Each of them sees
-only attempts about records they may read. The URL is shown, so keep tokens in
-its query, which is not logged, rather than in its path.
+only attempts about records they may read. A token in the path or the query is
+neither written down nor shown; one in the host name is. Rows written by an
+earlier version keep the whole path: prune them, and replace any secret that was
+in one.

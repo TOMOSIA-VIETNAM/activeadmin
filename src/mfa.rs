@@ -235,27 +235,20 @@ impl Attempts {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Whether `pid` may try a code now.
-    pub(crate) fn may(&self, pid: &str) -> bool {
+    /// Whether `pid` may try a code now. It counts as a wrong one until
+    /// [`passed`](Self::passed), so trying many at once gains nothing.
+    pub(crate) fn take(&self, pid: &str) -> bool {
         let mut all = self.all();
-        match all.get(pid) {
-            Some((failures, since)) if *failures >= MOST_FAILURES => {
-                if since.elapsed() >= LOCKED_FOR {
-                    all.remove(pid);
-                    true
-                } else {
-                    false
-                }
+        let (tries, since) = all.entry(pid.to_string()).or_insert((0, Instant::now()));
+        if *tries >= MOST_FAILURES {
+            if since.elapsed() < LOCKED_FOR {
+                return false;
             }
-            _ => true,
+            *tries = 0;
         }
-    }
-
-    pub(crate) fn failed(&self, pid: &str) {
-        let mut all = self.all();
-        let entry = all.entry(pid.to_string()).or_insert((0, Instant::now()));
-        entry.0 += 1;
-        entry.1 = Instant::now();
+        *tries += 1;
+        *since = Instant::now();
+        true
     }
 
     pub(crate) fn passed(&self, pid: &str) {
@@ -327,10 +320,11 @@ mod tests {
     fn too_many_wrong_codes_lock_the_user_out() {
         let attempts = Attempts::default();
         for _ in 0..MOST_FAILURES {
-            assert!(attempts.may("ann"));
-            attempts.failed("ann");
+            assert!(attempts.take("ann"));
         }
-        assert!(!attempts.may("ann"));
-        assert!(attempts.may("bob"));
+        assert!(!attempts.take("ann"));
+        assert!(attempts.take("bob"));
+        attempts.passed("ann");
+        assert!(attempts.take("ann"));
     }
 }

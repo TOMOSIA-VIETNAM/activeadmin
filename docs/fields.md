@@ -737,6 +737,8 @@ a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
   `files`, `repeater` and `blocks`, with the rules they have anywhere else (`required`,
   `max_len`, `pattern`, `accept`, `choices_where`, `validate`...). What an item
   sends that none of its fields names is dropped.
+- An item's field can be [`readonly`](#read-only-fields-of-an-item). A
+  `datetime` is, until you add `.editable()`.
 - Items fold away with their arrow. `item_title("label")` heads each with the
   value of that field, instead of its number; an item with a message is never
   folded.
@@ -746,6 +748,38 @@ a CSV, `label: Docs, url: /docs; label: Blog`. It is hidden from the list.
 - An item field's label, help, placeholder and choices are translated under the
   list's name: `resources.products.fields.links.label`,
   `resources.products.help.links.label`, and so on.
+
+#### Read-only fields of an item
+
+```rust
+Field::repeater("notes", [
+    Field::text("by").readonly(),
+    Field::datetime("at"),       // read-only without `.editable()`
+    Field::text("text"),
+])
+```
+
+What a user sends for such a field is never stored. Items have no id, so it only
+says which stored item this is: the one with the same read-only values, in the
+same position if there is one, else in any other. Items can so be edited, put in
+another order and removed, each keeping its values. Each stored item counts
+once.
+
+- A **new item** has the field's `default`, or nothing. So does a copy of an
+  item, and every item of a new record, a copy of a record included.
+- Over the API, a read-only value that is **left out** comes from the stored item
+  in the same position, unless another item sent has that one's values. Send the
+  values back when you also move or remove items.
+- A value that **no stored item had** is ignored in the position of a stored item,
+  which keeps its own. In an item added to a stored record it is refused, with a
+  422 under `notes.2.by`.
+- In lists inside lists, items are looked for in the stored item their own item
+  stands for, and then in the others.
+- Taking back an edit, or going back to a version, doesn't bring back the
+  read-only values of an item that has been removed since: that is refused too, or
+  the item gets the value of the stored item now in its position.
+
+Your own code can write these values, in a hook for example.
 
 #### Files, records and lists inside items
 
@@ -789,8 +823,9 @@ locales.
 more than three deep, item keys that are repeated, blank or hold `.` or `/`,
 an item field of another kind, an `item_title` that names no item field, and on
 an item field: `unique`, computed, `visible_if`, `editable_if`, `hide_on_show`
-and `hide_on_form` (put them on the repeater), `depends_on`, `can_create`, and `readonly` on money, records,
-choices from the app, files, formatted text or a list.
+and `hide_on_form` (put them on the repeater), `depends_on`, `can_create`,
+`readonly_on_edit`, `readonly_when`, and `readonly` on money, records, choices
+from the app, files, formatted text or a list.
 
 For a list of plain values use `tags`; for any other JSON, `json`.
 

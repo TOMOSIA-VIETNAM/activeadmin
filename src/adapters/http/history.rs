@@ -201,12 +201,10 @@ pub(super) async fn show(
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    if resource.comments.is_some() {
-        admin
-            .actor(&state)
-            .check_record(resource, Action::Read, &subject)
-            .await?;
-    }
+    admin
+        .actor(&state)
+        .check_record(resource, Action::Read, &subject)
+        .await?;
     let table = history::subject(state.station.base(), resource.repo.table());
     let rows = history::of(&**repo, &state.ctx.db, table, id).await?;
     let names = history::names(&state.ctx, state.station.user_name.as_ref(), &rows).await;

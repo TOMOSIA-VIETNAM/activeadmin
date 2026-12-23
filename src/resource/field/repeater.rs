@@ -2,12 +2,17 @@
 //! objects in one column. The items of [`blocks`](super::blocks) choose which
 //! group, and everything here serves both.
 
-use std::{borrow::Cow, cell::RefCell, collections::HashSet};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+};
 
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 use super::constraints::Complaint;
+use super::kept_items::{Held, Pairs};
 use crate::i18n::Messages;
 use crate::resource::{Field, Kind, Resource};
 
@@ -45,10 +50,12 @@ impl Field {
     /// [`select_from`](Field::select_from)), `belongs_to`, `date`, `time`,
     /// `datetime`, `tags`, `multi_select`, `code`, `markdown`, `rich_text`,
     /// `file`, `files` and `repeater` (three deep at most), with the rules
-    /// they have anywhere else. Their words are translated under the list's
-    /// name: `resources.{resource}.fields.{list}.{key}`, and likewise `help`,
-    /// `placeholders` and `options`. For a list of
-    /// plain values use [`tags`](Field::tags); for any other JSON,
+    /// they have anywhere else. One that is `readonly`, which a `datetime` is
+    /// until made [`editable`](Field::editable), keeps the value its item was
+    /// stored with, and has its default in a new item. Their words are
+    /// translated under the list's name:
+    /// `resources.{resource}.fields.{list}.{key}`, and likewise `help`,
+    /// `placeholders` and `options`. For a list of plain values use [`tags`](Field::tags); for any other JSON,
     /// [`json`](Field::json).
     pub fn repeater(key: &str, items: impl IntoIterator<Item = Field>) -> Self {
         let mut field = Self::new(key, Kind::Repeater).hide_on_index();
@@ -143,8 +150,8 @@ impl Field {
                 self.kind
             ));
         }
-        // Kinds whose `readonly` an item wouldn't hold to. A datetime is
-        // read-only until made editable.
+        // Kinds that can't be `readonly` in an item: it's held to by comparing
+        // values, which these don't send back as they are stored.
         let guarded = self.source.is_some()
             || matches!(
                 self.kind,
@@ -181,6 +188,8 @@ impl Field {
             (!self.depends_on.is_empty(), "use `depends_on`"),
             (self.can_create, "use `can_create`"),
             (guarded && self.readonly, "be `readonly`"),
+            (self.lock_on_edit, "use `readonly_on_edit`"),
+            (self.lock_when.is_some(), "use `readonly_when`"),
             (
                 self.holds_files() && self.default.is_some(),
                 "have a `default`",
@@ -371,13 +380,16 @@ impl Resource {
         nullable: bool,
         messages: &Messages,
     ) -> Result<Value, Map<String, Value>> {
-        let restored = RefCell::default();
+        let files = RefCell::default();
+        let pairs = Pairs::of(field, sent, stored);
         let place = Place {
             address: field.key.clone(),
             path: field.key.clone(),
             column: field,
             stored,
-            restored: &restored,
+            pairs: &pairs,
+            held: Held::New,
+            files: &files,
         };
         self.check_level(&place, field, sent, nullable, messages)
     }
@@ -421,10 +433,15 @@ impl Resource {
                 errors.extend(refuse("errors.invalid".into()));
                 continue;
             };
-            let path = format!("{}.{at}", place.path);
+            let own = |address: String| Place {
+                address,
+                path: format!("{}.{at}", place.path),
+                held: place.pairs.held(field, item),
+                ..*place
+            };
             if field.kind == Kind::Repeater {
-                let (address, parts) = (&place.address, &field.look.list.fields);
-                match self.check_item_fields(place, address, &path, parts, sent, messages) {
+                let place = own(place.address.clone());
+                match self.check_item_fields(&place, field, sent, messages) {
                     Ok(clean) => kept.push(Value::Object(clean)),
                     Err(found) => errors.extend(found),
                 }
@@ -435,7 +452,7 @@ impl Resource {
             // if its type has been declared again since it was shown.
             let declared = field.part(name).filter(|_| !sent.contains_key("ref"));
             let Some(block) = declared else {
-                match place.restore(field, item) {
+                match place.pairs.stored(item) {
                     Some(stored) => kept.push(stored.clone()),
                     None if name.is_empty() => errors.extend(refuse("errors.invalid".into())),
                     None => {
@@ -457,9 +474,8 @@ impl Resource {
                     continue;
                 }
             };
-            let address = format!("{}.{name}", place.address);
-            let parts = &block.look.list.fields;
-            match self.check_item_fields(place, &address, &path, parts, &data, messages) {
+            let place = own(format!("{}.{name}", place.address));
+            match self.check_item_fields(&place, block, &data, messages) {
                 Ok(clean) => kept.push(json!({ "type": name, "data": clean })),
                 Err(found) => errors.extend(found),
             }
@@ -476,22 +492,21 @@ impl Resource {
         }
     }
 
-    /// The fields of one item, whose own are at `address` and `path`.
+    /// The fields of one item, at `place`: those of `group`, the list or the
+    /// block.
     fn check_item_fields(
         &self,
         place: &Place<'_>,
-        address: &str,
-        path: &str,
-        parts: &[Field],
+        group: &Field,
         sent: &Map<String, Value>,
         messages: &Messages,
     ) -> Result<Map<String, Value>, Map<String, Value>> {
         let mut clean = Map::new();
         let mut errors = Map::new();
-        for part in parts {
+        for part in &group.look.list.fields {
             let place = Place {
-                address: format!("{address}.{}", part.key),
-                path: format!("{path}.{}", part.key),
+                address: format!("{}.{}", place.address, part.key),
+                path: format!("{}.{}", place.path, part.key),
                 ..*place
             };
             let value = sent.get(&part.key).or(part.default.as_ref());
@@ -520,30 +535,40 @@ impl Resource {
         if part.is_list() {
             return self.check_level(place, part, value, false, messages);
         }
+        let refuse = |complaint: Complaint| {
+            let label = messages.address_label(self, &place.address, part);
+            let message = complaint.words(messages, &label);
+            Map::from_iter([(place.path.clone(), message.into())])
+        };
+        // Never what was sent: that only says which stored item this is.
+        if part.readonly {
+            return match place.held {
+                Held::Stranger if !part.is_untouched_by(value) => {
+                    Err(refuse("errors.item_readonly".into()))
+                }
+                Held::Stored(item) => Ok(item
+                    .get(&part.key)
+                    .cloned()
+                    .unwrap_or_else(|| part.starting_value())),
+                Held::New | Held::Stranger => Ok(part.starting_value()),
+            };
+        }
         // A checkbox is never blank: untouched means "no".
         let nullable = !part.required && part.kind != Kind::Boolean;
         part.check_value(value, nullable, None)
             .and_then(|value| {
                 // Only what was uploaded here, as for a field of the record,
                 // or what an item already holds: the app may have stored it.
-                let rest = split_address(&place.address).1;
-                let held = place
-                    .stored
-                    .map_or_else(Vec::new, |column| place.column.files_under(column, rest));
                 let strays = part
                     .files_in(&value)
                     .iter()
-                    .any(|path| !self.is_upload(&place.address, path) && !held.contains(path));
+                    .any(|path| !self.is_upload(&place.address, path) && !place.holds(path));
                 if strays {
                     return Err("errors.invalid".into());
                 }
                 Ok(value)
             })
-            .map_err(|complaint| {
-                let label = messages.address_label(self, &place.address, part);
-                let message = complaint.words(messages, &label);
-                Map::from_iter([(place.path.clone(), message.into())])
-            })
+            .map_err(refuse)
     }
 }
 
@@ -555,30 +580,26 @@ struct Place<'a> {
     path: String,
     column: &'a Field,
     stored: Option<&'a Value>,
-    /// The stored blocks already taken back, so each is kept once.
-    restored: &'a RefCell<HashSet<*const Value>>,
+    /// Which stored item each item sent stands for.
+    pairs: &'a Pairs<'a>,
+    /// What the read-only fields of the item this is in are held to.
+    held: Held<'a>,
+    /// The files stored at each address asked about so far.
+    files: &'a RefCell<HashMap<String, HashSet<String>>>,
 }
 
-impl<'a> Place<'a> {
-    /// The stored block `sent` stands for, among those of the list `field`:
-    /// any of them by its reference, else only one whose type is no longer
-    /// declared.
-    fn restore(&self, field: &Field, sent: &Value) -> Option<&'a Value> {
-        let rest = split_address(&self.address).1;
-        let stored = self.column.values_under(self.stored?, rest);
-        let found = stored
-            .into_iter()
-            .filter_map(Value::as_array)
-            .flatten()
-            .find(|stored| {
-                (sent.get("ref").is_some() || !field.declares(stored))
-                    && field.stands_for(sent, stored)
-                    && !self
-                        .restored
-                        .borrow()
-                        .contains(&std::ptr::from_ref(*stored))
-            })?;
-        self.restored.borrow_mut().insert(std::ptr::from_ref(found));
-        Some(found)
+impl Place<'_> {
+    /// Whether some stored item holds the file at `path` in this field.
+    fn holds(&self, path: &str) -> bool {
+        let Some(stored) = self.stored else {
+            return false;
+        };
+        let mut files = self.files.borrow_mut();
+        let held = files.entry(self.address.clone()).or_insert_with(|| {
+            let rest = split_address(&self.address).1;
+            let paths = self.column.files_under(stored, rest);
+            paths.into_iter().map(String::from).collect()
+        });
+        held.contains(path)
     }
 }
