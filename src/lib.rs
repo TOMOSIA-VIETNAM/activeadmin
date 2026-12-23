@@ -79,7 +79,7 @@ pub use card::{
 pub use csp::Csp;
 pub use dashboard::{Dashboard, DashboardControls};
 pub use editor::Editor;
-pub use extension::plugin::Plugin;
+pub use extension::{part::Part, plugin::Plugin};
 pub use history::Change;
 pub use hotkeys::Hotkeys;
 pub use icon::Icon;
@@ -106,12 +106,12 @@ pub use resource::SaveDestination;
 pub use resource::SearchRequest;
 pub use resource::Summary;
 pub use resource::{
-    Action, ActionContext, ActionFile, ActionParent, ActionResult, Align, AssocAction, Block,
-    Breakpoint, CheckboxOption, Choice, Choosing, CustomAction, CustomFilter, DatePickerOptions,
-    Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field, FieldActionContext,
-    FieldCard, FileAction, KeyColumns, Kind, Language, LocationStorage, Pagination, Panel,
-    Protocol, Resource, RowControls, Rows, Saved, Saving, Sidebar, Step, Tab, Target, Tone, View,
-    Width,
+    Action, ActionContext, ActionFile, ActionParent, ActionResult, AdminResource, Align,
+    AssocAction, Block, Breakpoint, CheckboxOption, Choice, Choosing, CustomAction, CustomFilter,
+    DatePickerOptions, Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field,
+    FieldActionContext, FieldCard, FileAction, KeyColumns, Kind, Language, LocationStorage,
+    Pagination, Panel, Policy, Protocol, Resource, RowControls, Rows, Saved, Saving, Sidebar, Step,
+    Tab, Target, Tone, View, Width,
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;

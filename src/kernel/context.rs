@@ -17,6 +17,7 @@ use std::{any::Any, future::Future, pin::Pin, sync::Arc};
 use sea_orm::DatabaseConnection;
 
 use super::ports::storage::Storage;
+use crate::i18n::Messages;
 
 pub(crate) type Shared = Arc<dyn Any + Send + Sync>;
 pub(crate) type ContextFactory = Box<
@@ -78,6 +79,8 @@ pub struct Context {
     pub(crate) tenant: Option<Arc<str>>,
     request: Option<Arc<RequestContext>>,
     shared: Option<Shared>,
+    /// The words of the request's language, else of the panel's first.
+    messages: Option<Arc<Messages>>,
 }
 
 impl Context {
@@ -100,6 +103,7 @@ impl Context {
             tenant: None,
             request: None,
             shared: None,
+            messages: None,
         }
     }
 
@@ -121,6 +125,35 @@ impl Context {
     /// or [`crate::ActiveAdmin::try_context`].
     pub fn shared<T: Any>(&self) -> Option<&T> {
         self.shared.as_ref()?.downcast_ref()
+    }
+
+    /// The text of `key` in the language of the request, from the panel's
+    /// translations and the app's: `ctx.t("orders.refunded")`. A key without a
+    /// text gives itself back.
+    #[must_use]
+    pub fn t(&self, key: &str) -> String {
+        self.t_with(key, &[])
+    }
+
+    /// The same, with a value for each `%{name}` in the text. A `count` also
+    /// picks the plural form.
+    ///
+    /// ```ignore
+    /// ctx.t_with("orders.shipped", &[("count", &shipped.to_string())])
+    /// ```
+    #[must_use]
+    pub fn t_with(&self, key: &str, values: &[(&str, &str)]) -> String {
+        match &self.messages {
+            Some(messages) => messages.t(key, values),
+            None => key.to_string(),
+        }
+    }
+
+    pub(crate) fn speaking(self, messages: Arc<Messages>) -> Self {
+        Self {
+            messages: Some(messages),
+            ..self
+        }
     }
 
     pub(crate) fn for_request(&self, request: Arc<RequestContext>, shared: Option<Shared>) -> Self {

@@ -8,13 +8,14 @@ use axum::{
 };
 
 use super::{error::Error, locale::Lang, AppState};
-use crate::{kernel::context::Shared, ActiveAdmin, Context, RequestContext};
+use crate::{i18n::Messages, kernel::context::Shared, ActiveAdmin, Context, RequestContext};
 
 #[derive(Clone)]
 struct Binding {
     active_admin: Arc<ActiveAdmin>,
     request: Arc<RequestContext>,
     shared: Option<Shared>,
+    messages: Arc<Messages>,
 }
 
 impl Binding {
@@ -45,7 +46,10 @@ impl Binding {
         {
             Some(build) => Some(
                 build(
-                    state.identity.for_request(request.clone(), None),
+                    state
+                        .identity
+                        .for_request(request.clone(), None)
+                        .speaking(lang.messages.clone()),
                     pid.to_owned(),
                 )
                 .await
@@ -57,6 +61,7 @@ impl Binding {
             active_admin: state.active_admin.clone(),
             request,
             shared,
+            messages: lang.messages.clone(),
         })
     }
 
@@ -69,7 +74,9 @@ impl Binding {
     }
 
     fn bind(&self, context: &Context) -> Context {
-        context.for_request(self.request.clone(), self.shared.clone())
+        context
+            .for_request(self.request.clone(), self.shared.clone())
+            .speaking(self.messages.clone())
     }
 }
 

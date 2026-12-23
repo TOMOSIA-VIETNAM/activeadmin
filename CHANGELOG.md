@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Building from parts
+
+- `with` attaches any part to a panel, resource, field, dashboard, action or page
+  form: a ready-made piece, a function that takes one and returns it, or several.
+  Implement `Part` for your own. See [docs/parts.md](docs/parts.md).
+- `Policy` holds the permissions of a resource in one type.
+- `AdminResource` declares a resource as a type. `cargo activeadmin resource
+  --struct` writes one.
+- `ActiveAdmin::map_resource` changes a resource declared elsewhere.
+- `ActiveAdmin::routes` adds API routes, only for users let into the panel, and
+  `activeadmin.request` calls them from a script.
+- `ActiveAdmin::translations` adds text in code, `ActiveAdmin::locales_path` moves
+  the language files, and `ctx.t` gives a text in the user's language.
+- `mount` refuses a field added twice to the list, the record page or the
+  form. Declaring it once for the list and once for the form still works.
+
 ### New names
 
 `Station` is now `ActiveAdmin`, and what was named after it follows. The old

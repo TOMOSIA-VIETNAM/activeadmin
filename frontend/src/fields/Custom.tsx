@@ -34,6 +34,7 @@ export type CardComponent = {
 declare global {
   interface Window {
     activeadmin?: {
+      request?: (path: string, options?: { method?: string; body?: unknown }) => Promise<unknown>;
       fields: Record<string, Component>;
       pages: Record<string, PageComponent>;
       slots?: Record<string, { render: (el: HTMLElement, subject: unknown, info: { resource: string; place: string }) => void | (() => void) }>;

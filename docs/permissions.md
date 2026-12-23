@@ -16,6 +16,9 @@ The actions are `Read`, `Create`, `Update` and `Delete`. A resource without a
 rule allows all of them. Without `Read`, a resource is invisible: it leaves the
 menu, other resources stop showing its names, and writing to it is refused too.
 
+To keep all the rules of a resource in one type, use a
+[`Policy`](parts.md#permissions-as-a-type).
+
 ### Per record
 
 When the answer depends on what the record holds, look at it:

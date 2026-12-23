@@ -3,6 +3,8 @@
 pub(crate) mod page_controls;
 pub use page_controls::PageControls;
 pub(crate) mod access;
+mod admin_resource;
+pub use admin_resource::AdminResource;
 mod autosave;
 mod changes;
 mod checks;
@@ -53,7 +55,7 @@ use crate::{
     Id,
 };
 
-pub use access::{Action, FileAction, Rows};
+pub use access::{Action, FileAction, Policy, Rows};
 pub(crate) use access::{Role, Roles, ROLE_TABLE};
 pub use checks::Errors;
 pub(crate) use custom_action::MOST_RECORDS_IN_BACKGROUND;

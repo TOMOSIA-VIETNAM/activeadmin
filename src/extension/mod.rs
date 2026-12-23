@@ -6,8 +6,12 @@
 //!
 //! # What exists
 //!
+//! - [`part`]: the `Part` trait behind every `with`, for pieces that attach to a
+//!   panel, a resource or a field.
 //! - [`plugin`]: the `Plugin` trait, installed with `ActiveAdmin::plugin`, and what
-//!   a plugin can add: field renderers, view renderers and styles.
+//!   a plugin can add: field renderers, view renderers, styles, translations and
+//!   changes to the app's resources. `ActiveAdmin::routes`, in the HTTP adapter,
+//!   adds API routes.
 //! - Lifecycle hooks (`before_save`, `after_save`, `before_delete`,
 //!   `after_delete`, `on_link`, `on_unlink`) are set per resource, on
 //!   `Resource` and its relations. A plugin sets them from `register`.
@@ -19,4 +23,5 @@
 //! Hooks that apply to every resource at once, and replacing the theme. Each
 //! needs a design and a plugin that wants it first.
 
+pub(crate) mod part;
 pub(crate) mod plugin;

@@ -150,6 +150,7 @@ mod page_controls;
 mod pages;
 mod panel_layout;
 mod panel_path;
+mod parts;
 mod pivots;
 mod plugins;
 mod prefill;

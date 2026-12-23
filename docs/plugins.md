@@ -4,7 +4,8 @@ A plugin is an ordinary Rust dependency. Implement `Plugin` in its crate and
 install it explicitly on the host's `ActiveAdmin` before mounting.
 
 The [badge example crate](../examples/badge-plugin) adds a text field renderer,
-a compact list view, a documentation link, and CSS. In the host app:
+a compact list view, a page with an API route, translations, a documentation
+link, and CSS. In the host app:
 
 ```rust
 use activeadmin::{ActiveAdmin, Resource};
@@ -42,14 +43,50 @@ dependency to install it in a different app.
 - Use `extend_style(css)` to contribute CSS before the host's stylesheet.
   Use `script(javascript)` for existing script registrations, such as pages,
   cards, and slots. The panel serves these files from its configured path.
+- Use `translations("vi", include_str!("../locales/vi.yml"))` to ship the
+  plugin's words. The app's own `translations` and [language files](languages.md)
+  win over them.
+- Use `map_resource("products", |products| …)` to
+  [change a resource of the app](parts.md#changing-a-resource-declared-elsewhere),
+  and export functions the app can attach with [`with`](parts.md).
+- Use `routes(key, router)` to add API routes, below.
+
+## API routes
+
+```rust
+use activeadmin::Context;
+use axum::{routing::get, Extension, Json, Router};
+
+async fn totals(Extension(ctx): Extension<Context>) -> Json<Value> {
+    let pid = &ctx.request().unwrap().user_pid;
+    Json(json!({ "text": ctx.t("reports.ready"), "for": pid }))
+}
+
+active_admin.routes("reports", Router::new().route("/totals", get(totals)))
+```
+
+This answers at `/admin/api/x/reports/totals`, or
+`/admin/api/tenants/{tenant}/x/reports/totals` in a panel with tenants. A script
+calls it with the user's session:
+
+```js
+activeadmin.request('reports/totals').then(({ text }) => { … });
+activeadmin.request('reports/run', { method: 'POST', body: { year: 2026 } });
+```
+
+Only users let into the panel reach these routes. **What each of them may do is
+up to the handler**: the permissions of a resource aren't checked for queries you
+write yourself.
+
+## Names
 
 Prefer a crate-specific prefix for renderer keys and CSS classes. Duplicate
 plugin names or registrations, empty renderers, missing registered field
 components, invalid menu declarations and malformed CSS fail at mount. Renderer
 code runs in the browser.
 
-Translate a menu link or view with the host's [language files](languages.md).
-For example, in `config/locales/vi.yml`:
+The host can translate a menu link or view too, in its
+[language files](languages.md). For example, in `config/locales/vi.yml`:
 
 ```yaml
 menu:

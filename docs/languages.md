@@ -39,6 +39,32 @@ A named dashboard uses the same files: `dashboards.<key>` is its menu name
 and heading, and `dashboards.<key>.description` is the line under the heading.
 See [More than one dashboard](customization.md#more-than-one-dashboard).
 
+## Words in code
+
+Text can also come from code, in the same form as a file:
+
+```rust
+ActiveAdmin::new("My App")
+    .locales(&["en", "vi"])
+    .translations("vi", include_str!("../locales/vi.yml"))
+```
+
+Where several say something about the same key, the last of these wins: the
+panel's own text, a plugin's, the app's `translations`, the app's files. To keep
+the files somewhere other than `config/locales`, use `locales_path("locales")`.
+
+In an action, a hook or a rule, `ctx.t` gives a text in the user's language:
+
+```rust
+CustomAction::new("refund", "Refund", |ctx, ids| async move {
+    refund(&ctx, &ids).await?;
+    Ok(ctx.t_with("orders.refunded", &[("count", &ids.len().to_string())]))
+})
+```
+
+Outside a request, such as in a job of your own, there is no language: `ctx.t`
+gives the key back.
+
 ## Right-to-left languages and dates
 
 Use language tags such as `ar` or `he-IL` in `ActiveAdmin::locales`. The panel

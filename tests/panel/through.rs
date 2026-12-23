@@ -294,7 +294,9 @@ async fn refuses_what_cannot_be_followed() {
             "declare a field `missing`",
         ),
         (
-            plain().field(Field::text("title").through("shelf_id", "name")),
+            Resource::new::<books::Entity, books::ActiveModel>("books", "Books")
+                .field(Field::belongs_to("shelf_id", "shelves", "name"))
+                .field(Field::text("title").through("shelf_id", "name")),
             "hide",
         ),
         (

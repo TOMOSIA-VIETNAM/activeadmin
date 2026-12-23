@@ -54,7 +54,7 @@ impl Resource {
             return Ok(());
         }
         self.repo.check_source()?;
-        if !self.access.rows.is_empty()
+        if self.has_row_rule()
             || self.list_where.is_some()
             || self.search.declared()
             || !self.scopes.is_empty()
@@ -664,6 +664,18 @@ impl Resource {
         }
         if let Some(wrong) = self.wrong_scopes() {
             return Err(wrong.to_string());
+        }
+        // One field may be declared once for the list and once for the form.
+        for shown in [
+            |f: &Field| f.on_index,
+            |f: &Field| f.on_show,
+            |f: &Field| f.on_form,
+        ] {
+            let mut keys = HashSet::new();
+            let mut fields = self.fields.iter().filter(|f| shown(f));
+            if let Some(field) = fields.find(|f| !keys.insert(&f.key)) {
+                return Err(format!("field `{}` is added twice", field.key));
+            }
         }
         let mut actions = HashSet::new();
         if let Some(action) = self.actions.iter().find(|a| !actions.insert(&a.key)) {

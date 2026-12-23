@@ -2,7 +2,7 @@ use crate::display::Display;
 use std::{
     collections::{HashMap, HashSet},
     future::Future,
-    path::Path,
+    path::PathBuf,
     pin::Pin,
     str::FromStr,
     sync::Arc,
@@ -82,6 +82,10 @@ pub struct ActiveAdmin {
     /// Offered languages; the first is the default.
     pub(crate) locales: Vec<String>,
     pub(crate) translations: HashMap<String, Arc<i18n::Messages>>,
+    /// Set by [`ActiveAdmin::translations`].
+    added_translations: Vec<i18n::Translation>,
+    /// Set by [`ActiveAdmin::locales_path`].
+    locales_path: PathBuf,
     pub(crate) resources: Vec<Resource>,
     pub(crate) notifications: Option<crate::Notifications>,
     pub(crate) assistant: Option<crate::Assistant>,
@@ -205,6 +209,8 @@ impl ActiveAdmin {
             click_row_to_view: false,
             locales: vec!["en".to_string()],
             translations: HashMap::new(),
+            added_translations: Vec::new(),
+            locales_path: "config/locales".into(),
             resources: Vec::new(),
             notifications: None,
             assistant: None,
@@ -381,6 +387,34 @@ impl ActiveAdmin {
         if !locales.is_empty() {
             self.locales = locales.iter().map(ToString::to_string).collect();
         }
+        self
+    }
+
+    /// Add text in code, in the form of a file in `config/locales`. A plugin
+    /// ships its words this way, and an app can keep its own in the binary.
+    ///
+    /// ```ignore
+    /// .translations("vi", include_str!("../locales/vi.yml"))
+    /// ```
+    ///
+    /// Later ones win over earlier ones, the app's over a plugin's whatever
+    /// the order, and the files in [`locales_path`](ActiveAdmin::locales_path)
+    /// over them all. A language the panel doesn't offer is ignored.
+    #[must_use]
+    pub fn translations(mut self, locale: &str, yaml: &str) -> Self {
+        self.added_translations.push(i18n::Translation {
+            locale: locale.to_string(),
+            yaml: yaml.to_string(),
+            by_plugin: self.plugins.registering(),
+        });
+        self
+    }
+
+    /// Read the app's translations from this folder instead of
+    /// `config/locales`. A relative path starts at the working directory.
+    #[must_use]
+    pub fn locales_path(mut self, path: impl Into<PathBuf>) -> Self {
+        self.locales_path = path.into();
         self
     }
 
@@ -1275,6 +1309,7 @@ impl ActiveAdmin {
             .copied()
             .map_err(|error| Error::Message(format!("activeadmin: `density`: {error}")))?;
         self.check_page_sizes()?;
+        self.map_resources()?;
         for resource in &mut self.resources {
             resource.apply_discovery().map_err(|error| {
                 Error::Message(format!("admin resource `{}`: {error}", resource.name))
@@ -1297,9 +1332,13 @@ impl ActiveAdmin {
         }
         for resource in &mut self.resources {
             resource.settle_typed_id();
+            resource.follow_policies().map_err(|error| {
+                Error::Message(format!("admin resource `{}`: {error}", resource.name))
+            })?;
         }
         for locale in &self.locales {
-            let messages = i18n::Messages::load(locale, Path::new("config/locales"))?;
+            let messages =
+                i18n::Messages::load_with(locale, &self.locales_path, &self.added_translations)?;
             self.translations.insert(locale.clone(), Arc::new(messages));
         }
         self.check_plugins()?;

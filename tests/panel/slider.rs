@@ -114,7 +114,10 @@ async fn a_range_may_be_left_out_unless_required() {
     let (_, row) = made(&app, json!(0), json!("")).await;
     assert!(row["price"].is_null(), "{row}");
 
-    let required = offers().field(Field::slider_range("price", 0, 1000).required());
+    let required = Resource::new::<offers::Entity, offers::ActiveModel>("offers", "Offers")
+        .field(Field::text("name"))
+        .field(Field::slider("discount", 0, 100))
+        .field(Field::slider_range("price", 0, 1000).required());
     let app = app_with(required).await;
     let (code, _) = made(&app, json!(0), json!(null)).await;
     assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY);
