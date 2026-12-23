@@ -45,6 +45,7 @@ async fn policies_fields_actions_and_cards_share_one_snapshot_per_request() {
     let loads = Arc::new(AtomicUsize::new(0));
     let trace = Trace::default();
     let panel = ActiveAdmin::new("Shop")
+        .open_by_default()
         .locales(&["en", "vi"])
         .context({
             let loads = loads.clone();
@@ -174,6 +175,7 @@ async fn tenant_rest_requests_keep_the_identity_and_tenant_handles_separate() {
     let tenant = context().await;
     let loads = Arc::new(AtomicUsize::new(0));
     let panel = ActiveAdmin::new("Shop")
+        .open_by_default()
         .path("/office")
         .locales(&["en", "vi"])
         .tenants(
@@ -244,6 +246,7 @@ async fn context_failures_are_localized_and_never_reused_by_later_requests() {
     let host = context().await;
     let loads = Arc::new(AtomicUsize::new(0));
     let panel = ActiveAdmin::new("Shop")
+        .open_by_default()
         .locales(&["en", "vi"])
         .try_context({
             let loads = loads.clone();
@@ -290,6 +293,7 @@ async fn context_failures_are_localized_and_never_reused_by_later_requests() {
 async fn mount_refuses_two_context_builders() {
     let host = context().await;
     let error = ActiveAdmin::new("Shop")
+        .open_by_default()
         .context(|_, _| async { 1 })
         .try_context(|_, _| async { Ok(2) })
         .mount(Router::new(), &host)

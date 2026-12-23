@@ -8,6 +8,7 @@ use crate::support::{
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(categories_with_products())
         .resource(
@@ -64,6 +65,7 @@ async fn singleton_cannot_declare_row_tone() {
         Resource::singleton::<products::Entity, products::ActiveModel>("product", "Product")
             .row_tone(|_| Some(Tone::Info));
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(singleton)
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("row_tone"));

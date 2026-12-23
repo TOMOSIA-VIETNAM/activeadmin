@@ -240,6 +240,7 @@ fn mounted(ctx: &AppContext, active_admin: ActiveAdmin) -> App {
 async fn app_with(items: Resource) -> (App, AppContext) {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(items)
         .resource(orders_resource())
         .resource(stock_resource());
@@ -630,6 +631,7 @@ async fn a_search_engine_may_name_many_records() {
 async fn history_keeps_the_whole_id() {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(items_resource())
         .resource(orders_resource())
         .history::<changes::Entity, changes::ActiveModel>();
@@ -687,6 +689,7 @@ async fn rules_apply_as_they_do_elsewhere() {
 async fn obfuscation_leaves_a_composite_id_as_it_is() {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(keyed_items().field(Field::number("order_id")))
         .resource(stock_resource());
@@ -785,6 +788,7 @@ async fn a_key_that_cannot_work_is_refused_at_boot() {
     ];
     for (items, says) in keys {
         let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(items)
             .resource(Resource::new::<orders::Entity, orders::ActiveModel>(
                 "orders", "Orders",
@@ -801,6 +805,7 @@ async fn nothing_points_at_a_composite_key_with_one_column() {
         .field(Field::belongs_to("id", "items", "note"));
     let error = refusal(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(items_resource())
             .resource(pointing),
         &ctx,
@@ -813,6 +818,7 @@ async fn nothing_points_at_a_composite_key_with_one_column() {
         .nested(Nested::on_form());
     let error = refusal(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(items_resource())
             .resource(nested),
         &ctx,

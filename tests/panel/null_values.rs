@@ -114,6 +114,7 @@ async fn refuses_invalid_null_declarations_at_mount() {
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -125,6 +126,7 @@ async fn refuses_invalid_null_declarations_at_mount() {
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("note").nullable());
     let mounted = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

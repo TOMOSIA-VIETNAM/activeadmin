@@ -72,6 +72,7 @@ async fn setup(db: &sea_orm::DatabaseConnection) {
 
 fn panel() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .authorize(|_, _| async { true })
         .locales(&["en", "vi"])
         .comments::<notes::Entity, notes::ActiveModel>()
@@ -269,6 +270,7 @@ async fn older_comments_have_a_stable_cursor() {
 async fn mount_rejects_missing_comment_storage_and_wrong_tables() {
     let ctx = context().await;
     let missing = ActiveAdmin::new("Test")
+        .open_by_default()
         .locale("vi")
         .resource(resource())
         .mount(Router::new(), &ctx)
@@ -278,6 +280,7 @@ async fn mount_rejects_missing_comment_storage_and_wrong_tables() {
         "{missing}"
     );
     let wrong = ActiveAdmin::new("Test")
+        .open_by_default()
         .comments::<products::Entity, products::ActiveModel>()
         .mount(Router::new(), &ctx)
         .unwrap_err();

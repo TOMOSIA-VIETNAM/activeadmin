@@ -23,6 +23,7 @@ async fn app_with_pages(pages: Vec<Page>) -> App {
     let ctx = context().await;
     let active_admin = pages.into_iter().fold(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(categories_resource())
             .script("activeadmin.page('reports', { render() {} });")
@@ -116,13 +117,13 @@ async fn the_script_can_register_pages() {
 #[tokio::test]
 async fn refuses_pages_that_cant_work() {
     let ctx = context().await;
-    let scripted = || ActiveAdmin::new("Test").script("");
+    let scripted = || ActiveAdmin::new("Test").open_by_default().script("");
     for active_admin in [
         scripted().page(reports()).page(reports()),
         scripted().page(Page::new("", "Empty")),
         scripted().page(Page::new("a/b", "Slash")),
         // Nothing would draw it.
-        ActiveAdmin::new("Test").page(reports()),
+        ActiveAdmin::new("Test").open_by_default().page(reports()),
     ] {
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
@@ -212,6 +213,7 @@ mod forms {
         };
         let app = App {
             router: ActiveAdmin::new("Test")
+                .open_by_default()
                 .locales(&["en", "vi"])
                 .authorize(|_, _| async { true })
                 .resource(products())
@@ -326,6 +328,7 @@ mod forms {
         .field(Field::text("text"));
         let app = App {
             router: ActiveAdmin::new("Test")
+                .open_by_default()
                 .authorize(|_, _| async { true })
                 .page(
                     Page::new("contact", "Contact")
@@ -351,7 +354,12 @@ mod forms {
         let form = || PageForm::new(|_| async { Ok(()) });
         let root = || Page::new("settings", "Settings");
         let plain = || form().field(Field::text("subject"));
-        let active_admin = || ActiveAdmin::new("Test").locale("vi").resource(products());
+        let active_admin = || {
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .locale("vi")
+                .resource(products())
+        };
         for (broken, expected) in [
             (
                 active_admin().page(root().form(plain())),

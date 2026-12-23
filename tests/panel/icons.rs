@@ -21,6 +21,7 @@ fn filter() -> CustomFilter {
 async fn heroicons_and_legacy_icons_share_the_metadata_contract() {
     let app = App {
         router: ActiveAdmin::new("Shop")
+            .open_by_default()
             .authorize(|_, _| async { true })
             .resource(
                 products_resource()
@@ -54,7 +55,11 @@ async fn heroicons_and_legacy_icons_share_the_metadata_contract() {
 async fn mount_checks_heroicons_wherever_they_are_declared() {
     let ctx = context().await;
     let icon = || Icon::heroicon("cube-missing");
-    let active_admin = || ActiveAdmin::new("Shop").resource(categories_resource());
+    let active_admin = || {
+        ActiveAdmin::new("Shop")
+            .open_by_default()
+            .resource(categories_resource())
+    };
     let link = || MenuBar::new().link("Help", "/help", MenuTarget::Here);
     for (active_admin, location) in [
         (

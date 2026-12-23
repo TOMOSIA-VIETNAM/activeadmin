@@ -46,6 +46,7 @@ async fn app_with(resource: Resource) -> (App, AppContext) {
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
@@ -247,7 +248,7 @@ async fn refuses_what_would_not_work() {
             .map(|e| e.to_string())
             .unwrap_or_default()
     };
-    let refused = mount(ActiveAdmin::new("T").resource(lockable()));
+    let refused = mount(ActiveAdmin::new("T").open_by_default().resource(lockable()));
     assert!(refused.contains("needs `ActiveAdmin::locks`"), "{refused}");
 
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_locks::Entity);
@@ -255,6 +256,7 @@ async fn refuses_what_would_not_work() {
     let short = products_resource().lockable(Duration::from_secs(5));
     let refused = mount(
         ActiveAdmin::new("T")
+            .open_by_default()
             .resource(short)
             .locks::<admin_locks::Entity, admin_locks::ActiveModel>(),
     );
@@ -265,6 +267,7 @@ async fn refuses_what_would_not_work() {
     ctx.db.execute(&other).await.unwrap();
     let refused = mount(
         ActiveAdmin::new("T")
+            .open_by_default()
             .resource(lockable())
             .locks::<admin_changes::Entity, admin_changes::ActiveModel>(),
     );

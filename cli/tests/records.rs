@@ -26,10 +26,6 @@ fn active_admin(url: &str, locale: &str) -> Command {
         .env("ACTIVEADMIN_API_TOKEN", "fixture-token")
         .env("ACTIVEADMIN_LOCALE", locale)
         .env_remove("ACTIVEADMIN_MFA_TOKEN")
-        .env_remove("STATION_URL")
-        .env_remove("STATION_API_TOKEN")
-        .env_remove("STATION_LOCALE")
-        .env_remove("STATION_MFA_TOKEN")
         .env("NO_PROXY", "*");
     cli
 }
@@ -280,36 +276,6 @@ fn credentials_and_input_are_validated_locally() {
         .starts_with("Use HTTPS for ACTIVEADMIN_URL."));
 }
 
-#[test]
-fn settings_go_by_their_old_names_when_the_new_are_absent() {
-    let refusal = |command| {
-        let output = invoke(command, &["openapi"], None);
-        assert!(!output.status.success());
-        String::from_utf8(output.stderr).unwrap()
-    };
-    // An address that is refused before anything is sent.
-    let far = "http://example.com/admin/api/v1";
-    let old = |url: &str| {
-        let mut command = cli(url, "en");
-        for (name, value) in [
-            ("URL", far),
-            ("API_TOKEN", "fixture-token"),
-            ("LOCALE", "vi"),
-        ] {
-            command.env(format!("STATION_{name}"), value);
-        }
-        command
-    };
-    let mut command = old("unused");
-    for name in ["URL", "API_TOKEN", "LOCALE"] {
-        command.env_remove(format!("ACTIVEADMIN_{name}"));
-    }
-    assert!(refusal(command).starts_with("Hãy dùng HTTPS cho ACTIVEADMIN_URL."));
-
-    // A new one that is wrong is refused, not passed over.
-    assert!(refusal(old("file:///tmp/admin")).starts_with("Set ACTIVEADMIN_URL"));
-}
-
 struct Mcp {
     child: Child,
     input: ChildStdin,
@@ -476,10 +442,6 @@ fn mcp_only_reads_unless_writes_are_allowed() {
             "activeadmin_create_record",
             "activeadmin_update_record",
             "activeadmin_delete_record",
-            // The names they had before are no way around it.
-            "station_create_record",
-            "station_update_record",
-            "station_delete_record",
         ] {
             let refused = mcp.call(name, json!({"resource":"products","id":1}), false);
             assert!(refused.contains("--allow-writes"), "{refused}");
@@ -615,8 +577,7 @@ fn mcp_discovers_scoped_tools_and_rechecks_permissions_on_each_call() {
             .contains("rows"));
         assert_eq!(
             mcp.call(
-                // By the name it had before.
-                "station_get_record",
+                "activeadmin_get_record",
                 json!({"resource":"categories","id":42}),
                 true
             ),

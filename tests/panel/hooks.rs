@@ -39,6 +39,7 @@ async fn hooked_app() -> (App, Arc<Mutex<Vec<String>>>) {
             }
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -93,6 +94,7 @@ async fn before_save_can_put_a_new_record_within_reach() {
             Ok(product)
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -131,6 +133,7 @@ async fn hooks_run_around_deleting() {
             }
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

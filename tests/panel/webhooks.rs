@@ -143,6 +143,7 @@ async fn database() -> AppContext {
 
 fn active_admin(resource: Resource) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .webhook_deliveries::<deliveries::Entity, deliveries::ActiveModel>()
@@ -513,6 +514,7 @@ async fn mount_refuses_webhooks_that_cannot_work() {
 
     let without_log = || {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource())
             .resource(categories_resource())
             .authorize(|_, _| async { true })

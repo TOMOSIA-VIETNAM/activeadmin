@@ -38,6 +38,7 @@ fn resource(fields: Vec<Field>) -> Resource {
 
 fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource(fields))
         .authorize(|_, _| async { true })
 }

@@ -128,6 +128,7 @@ async fn panel() -> Panel {
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "Categories")
             .field(Field::text("name").searchable());
     let router = ActiveAdmin::new("Shops")
+        .open_by_default()
         .tenants(
             [
                 Tenant::new("north", "North", north),

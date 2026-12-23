@@ -36,6 +36,7 @@ fn active_admin(
     resource: Resource,
 ) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(resource)
         .resource(categories_resource())
@@ -528,6 +529,7 @@ async fn mount_refuses_what_cannot_work() {
         ),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource())
             .realtime_with(realtime)
             .mount(Router::new(), &ctx);

@@ -63,6 +63,7 @@ async fn app_with(filters: Vec<CustomFilter>) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(parcels::Entity);
     ctx.db.execute(&table).await.unwrap();
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource(filters))
         .authorize(|_, _| async { true });
     let app = App {
@@ -146,7 +147,9 @@ async fn a_filter_hidden_from_a_user_does_not_exist_for_them() {
 #[tokio::test]
 async fn refuses_a_default_for_choices_not_known_at_boot() {
     let ctx = context().await;
-    let active_admin = ActiveAdmin::new("Test").resource(resource(vec![depots().default("north")]));
+    let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(resource(vec![depots().default("north")]));
     let error = active_admin
         .mount(Router::new(), &ctx)
         .unwrap_err()
@@ -257,6 +260,7 @@ async fn a_column_filter_may_wait_on_a_filter_of_your_own() {
         .field(Field::text("depot").filter_shown_when("kind", &["a"]))
         .filter(kind());
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true });
     let app = App {
@@ -291,7 +295,9 @@ async fn refuses_a_wait_that_cannot_be_met() {
             .field(Field::text("name"));
         let resource = fields.into_iter().fold(resource, Resource::field);
         let resource = filters.into_iter().fold(resource, Resource::filter);
-        ActiveAdmin::new("Test").resource(resource)
+        ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource)
     };
     let cases: Vec<(&str, ActiveAdmin)> = vec![
         (
@@ -402,6 +408,7 @@ async fn facets_count_without_what_waits_on_the_filter_left_out() {
             .shown_when("starts", &["A"]),
         );
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true });
     let app = App {
@@ -425,10 +432,12 @@ async fn facets_count_without_what_waits_on_the_filter_left_out() {
 #[tokio::test]
 async fn a_wait_on_several_cannot_want_a_value_holding_a_comma() {
     let ctx = context().await;
-    let active_admin = ActiveAdmin::new("Test").resource(resource(vec![
-        kind(),
-        starts().shown_when("kind", &["a,b"]),
-    ]));
+    let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(resource(vec![
+            kind(),
+            starts().shown_when("kind", &["a,b"]),
+        ]));
     let error = active_admin
         .mount(Router::new(), &ctx)
         .unwrap_err()

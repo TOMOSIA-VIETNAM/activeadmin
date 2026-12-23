@@ -11,6 +11,7 @@ use crate::support::{
 async fn resolves_a_parent_only_for_an_allowed_relationship_and_matching_child() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(
                 categories_with_products()
                     .title("name")
@@ -72,6 +73,7 @@ async fn resolves_a_parent_only_for_an_allowed_relationship_and_matching_child()
 async fn shares_initial_and_custom_page_links_and_localizes_the_landmark() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .breadcrumbs([Breadcrumb::new("store", "Store", "/admin")])
             .page(
@@ -116,8 +118,11 @@ async fn refuses_invalid_breadcrumbs_at_mount() {
         Breadcrumb::new("backslash", "Backslash", "/\\example.com"),
         Breadcrumb::new("control", "Control", "/\n/example.com"),
     ] {
-        let bad = ActiveAdmin::new("Test").breadcrumbs([crumb.clone()]);
+        let bad = ActiveAdmin::new("Test")
+            .open_by_default()
+            .breadcrumbs([crumb.clone()]);
         let bad_page = ActiveAdmin::new("Test")
+            .open_by_default()
             .script("")
             .page(Page::new("p", "Page").breadcrumb(crumb));
         for active_admin in [bad, bad_page] {
@@ -128,6 +133,7 @@ async fn refuses_invalid_breadcrumbs_at_mount() {
     }
     let crumb = Breadcrumb::new("twice", "Twice", "/");
     assert!(ActiveAdmin::new("Test")
+        .open_by_default()
         .breadcrumbs([crumb.clone(), crumb])
         .mount(Router::new(), &ctx)
         .is_err());

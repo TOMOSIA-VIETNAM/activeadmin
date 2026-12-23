@@ -77,6 +77,7 @@ async fn refuses_parse_or_format_where_they_cannot_work() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "P").field(field);
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted")

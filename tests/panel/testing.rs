@@ -24,6 +24,7 @@ fn active_admin() -> ActiveAdmin {
     .allowed_if(|_, pid| async move { pid == "admin" });
 
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .resource(
@@ -174,7 +175,7 @@ async fn client_respects_loco_token_locations_and_requested_language() {
 #[tokio::test]
 async fn setup_returns_mount_errors_and_localizes_client_errors() {
     let mut ctx = context().await;
-    let wrong = ActiveAdmin::new("Test").per_page(0);
+    let wrong = ActiveAdmin::new("Test").open_by_default().per_page(0);
     let error = Client::mount(wrong, &ctx)
         .err()
         .expect("unexpectedly mounted");

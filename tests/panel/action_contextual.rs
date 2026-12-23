@@ -25,6 +25,7 @@ pub fn active_admin() -> ActiveAdmin {
     .in_association("categories", "category_id")
     .follow_up();
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(
             categories_with_products().authorize_association(|_, pid, action| async move {
@@ -112,6 +113,7 @@ async fn unknown_action_association_fails_at_mount() {
     let action = CustomAction::new("report", "Report", |_, _| async { Ok(String::new()) })
         .in_association("categories", "missing");
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_with_products())
         .resource(products_resource().action(action))
         .mount(Router::new(), &ctx)

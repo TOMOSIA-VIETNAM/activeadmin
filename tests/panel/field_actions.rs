@@ -115,6 +115,7 @@ async fn mount_refuses_a_button_that_does_not_suit_its_field() {
         ),
     ] {
         let active_admin = ActiveAdmin::new("T")
+            .open_by_default()
             .resource(products_with(wrong))
             .resource(categories_resource())
             .authorize(|_, _| async { true });

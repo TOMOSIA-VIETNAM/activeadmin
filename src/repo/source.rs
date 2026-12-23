@@ -23,6 +23,7 @@ pub struct SourceColumn {
 
 /// The search, order and filters the resource has declared.
 #[derive(Clone, Debug, Default)]
+#[non_exhaustive]
 pub struct SourceQuery {
     pub offset: u64,
     pub limit: u64,
@@ -35,6 +36,7 @@ pub struct SourceQuery {
 
 /// A predicate against a column in a custom source.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub enum SourcePredicate {
     Equals(Value),
     In(Vec<Value>),

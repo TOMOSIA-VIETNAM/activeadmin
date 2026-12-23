@@ -981,6 +981,7 @@ errors:
   through_unavailable: "Không thể sửa %{field}: không có %{link} nào để sửa"
   file_upload_not_allowed: "Bạn không được thêm file vào %{field}"
   file_delete_not_allowed: "Bạn không được xoá file khỏi %{field}"
+  file_of_another_record: "%{field} có file của bản ghi mà bạn không được tải về. Hãy upload file đó lên."
   file_too_big: "%{field} không được lớn hơn %{size}"
   not_in_steps: "%{field} phải theo bước %{step}"
   file_type: "%{field} chỉ nhận: %{types}"

@@ -86,6 +86,7 @@ async fn configured_options_reach_storage_exports_and_history() {
     }
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource())
             .resource(
@@ -208,6 +209,7 @@ async fn mount_refuses_options_on_incompatible_fields() {
             Resource::new::<bookings::Entity, bookings::ActiveModel>("bookings", "Bookings")
                 .field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

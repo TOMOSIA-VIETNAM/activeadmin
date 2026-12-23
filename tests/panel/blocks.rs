@@ -56,6 +56,7 @@ async fn app_of(field: Field) -> (App, AppContext) {
         ctx.db.execute(&table).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource(field))
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -363,6 +364,7 @@ async fn refuses_blocks_that_cannot_work() {
         let resource =
             Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums").field(field);
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -374,6 +376,7 @@ async fn refuses_blocks_that_cannot_work() {
 
 fn active_admin(field: Field, categories: Resource) -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource(field))
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()

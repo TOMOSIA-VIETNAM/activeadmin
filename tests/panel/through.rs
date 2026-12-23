@@ -105,6 +105,7 @@ async fn mounted_with(shelves: Resource, books: Resource, sql: &[&str]) -> App {
         ctx.db.execute_unprepared(statement).await.unwrap();
     }
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shelves)
         .resource(books)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -321,6 +322,7 @@ async fn refuses_what_cannot_be_followed() {
         ),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(shelves())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -602,6 +604,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
             .field(field)
     };
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shelves.clone())
         .resource(books(Field::boolean("x").through("shelf_id", "tall")))
         .mount(Router::new(), &ctx)
@@ -613,6 +616,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
         Field::boolean("x").through("shelf_id", "tall").filterable(),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(shelves.clone())
             .resource(books(ask.readonly()))
             .mount(Router::new(), &ctx)
@@ -625,6 +629,7 @@ async fn refuses_to_edit_what_is_not_a_column_there() {
     }
     // To look at, it may be anything the other resource shows.
     let _mounted = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(shelves)
         .resource(books(
             Field::boolean("x").through("shelf_id", "tall").readonly(),

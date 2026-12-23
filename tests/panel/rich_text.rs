@@ -116,6 +116,7 @@ fn illustrated_station() -> ActiveAdmin {
         .field(Field::text("name"))
         .field(Field::rich_text("attachment").pictures().required());
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, pid| async move { pid == "admin" })
 }
@@ -296,6 +297,7 @@ async fn refuses_pictures_in_anything_but_rich_text() {
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(Field::text("name").pictures());
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .mount(Router::new(), &ctx)
         .unwrap_err();

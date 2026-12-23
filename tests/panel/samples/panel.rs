@@ -439,6 +439,7 @@ fn navigation(active_admin: ActiveAdmin) -> ActiveAdmin {
 
 pub(super) fn active_admin() -> ActiveAdmin {
     let active_admin = ActiveAdmin::new("Samples")
+        .open_by_default()
         .locales(&["en", "vi"])
         .script("activeadmin.page('reports', { render() {} });")
         .resource(products())

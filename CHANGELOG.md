@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.2.0)
+
+[docs/upgrading.md](docs/upgrading.md) says what to change in an app on 0.1.
+
+### Breaking
+
+- A resource without an `authorize` rule or a `Policy` is closed. It used to be
+  open to everyone let into the panel. `ActiveAdmin::open_by_default` brings that
+  back. `explicit_authorization` does nothing now, and is deprecated.
+- The old names from before `ActiveAdmin` are gone. See the table below.
+- `Kind`, `Error`, `SourcePredicate` and `AssistantContext` may grow: a `match` on
+  one needs a `_` arm. `SourceQuery` and what callbacks are given can no longer be
+  written as struct literals.
+- The parts of a `Field` are private. `Field::key` and `Field::kind` read the two
+  that matter to code, the builder methods set the rest. `Choice` and `Target` are
+  no longer exported.
+
+### Security
+
+- A file that another record holds can only be put in a record by someone who
+  could download it there. Whoever knew its path could take it before.
 
 ### Building from parts
 
@@ -21,7 +41,7 @@
 ### New names
 
 `Station` is now `ActiveAdmin`, and what was named after it follows. The old
-names go on working, with a warning from the compiler, until 0.2.0.
+names no longer work.
 
 | Before | Now |
 | --- | --- |
@@ -32,8 +52,6 @@ names go on working, with a warning from the compiler, until 0.2.0.
 | `STATION_URL`, `STATION_API_TOKEN`, `STATION_MFA_TOKEN`, `STATION_LOCALE`, `STATION_PATH` | `ACTIVEADMIN_...` |
 | MCP tools `station_...` | `activeadmin_...` |
 
-- An alias can't be imported from: `use activeadmin::CardDensity::*` has to
-  become `use activeadmin::Density::*`.
 - Errors from `mount` start with `activeadmin:`, not `admin station:`.
 - New apps name their builder `active_admin()`. The generators keep to the names
   an app already uses.

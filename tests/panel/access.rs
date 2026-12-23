@@ -36,6 +36,7 @@ async fn only_admins_get_in() {
 async fn nobody_gets_in_without_an_authorize_rule() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource())
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -54,6 +55,7 @@ async fn app_with_rules(products: &'static [Action], categories: &'static [Actio
     };
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().authorize(rule(products)))
         .resource(categories_with_products().authorize(rule(categories)))
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })

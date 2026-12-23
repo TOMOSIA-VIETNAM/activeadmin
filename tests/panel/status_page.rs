@@ -14,6 +14,7 @@ async fn status_page_and_menu_require_the_maintainer_rule() {
         .field(Field::file("description"));
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(products)
             .resource(categories_resource().rows(|_, _| async { Rows::None }))
@@ -99,7 +100,6 @@ async fn security_overview_respects_picture_field_visibility() {
         router: ActiveAdmin::new("Test")
             .authorize(|_, _| async { true })
             .status_page(|_, _| async { true })
-            .explicit_authorization()
             .csp(Csp::strict())
             .resource(products)
             .mount(Router::new(), &context().await)
@@ -129,6 +129,7 @@ async fn configuration_snapshot_omits_storage_paths_and_needs_no_history_reads()
     });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .authorize(|_, _| async { true })
             .status_page(|_, _| async { true })
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -150,6 +151,7 @@ async fn status_page_rejects_a_conflicting_resource_only_when_enabled() {
         .field(Field::text("name"));
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource.clone())
         .status_page(|_, _| async { true });
     let found = active_admin.mount(Router::new(), &ctx);
@@ -159,6 +161,7 @@ async fn status_page_rejects_a_conflicting_resource_only_when_enabled() {
 
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

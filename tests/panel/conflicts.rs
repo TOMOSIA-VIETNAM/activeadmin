@@ -130,7 +130,9 @@ async fn refuses_a_version_column_that_cant_work() {
         // The form would write over it.
         counted().field(Field::number("price")),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

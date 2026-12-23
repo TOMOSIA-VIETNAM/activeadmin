@@ -14,6 +14,7 @@ pub(super) type DashboardLoad =
     dyn Fn(DashboardCardContext) -> Boxed<Result<Value, String>> + Send + Sync;
 
 /// The viewer and selected range for a dashboard value.
+#[non_exhaustive]
 pub struct DashboardCardContext {
     pub app: Context,
     pub user_pid: String,

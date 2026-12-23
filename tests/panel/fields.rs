@@ -74,6 +74,7 @@ async fn accounts_app() -> (App, AppContext) {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(accounts_resource())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -190,7 +191,9 @@ async fn refuses_to_search_or_sort_secrets() {
         let resource =
             Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
                 .field(field);
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
@@ -266,6 +269,7 @@ async fn panels_and_tabs_group_fields() {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -294,7 +298,9 @@ async fn panels_and_tabs_group_fields() {
 #[tokio::test]
 async fn refuses_two_sections_with_one_name() {
     let ctx = context().await;
-    let active_admin = ActiveAdmin::new("Test").resource(grouped_categories().tab("Basics", []));
+    let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(grouped_categories().tab("Basics", []));
     assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
@@ -306,6 +312,7 @@ async fn section_nav_requires_named_panels_and_tabs_at_mount() {
         grouped_categories().tab("", []).section_nav(),
     ] {
         let Err(error) = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
         else {
@@ -321,6 +328,7 @@ async fn section_nav_requires_named_panels_and_tabs_at_mount() {
 async fn a_field_can_be_drawn_by_the_apps_script() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
                 .field(Field::text("name").component("shout")),
@@ -349,7 +357,7 @@ async fn without_a_script_the_page_loads_none_and_components_are_refused() {
     assert!(!page(&app, "/admin").await.1.contains("custom.js"));
 
     let ctx = context().await;
-    let active_admin = ActiveAdmin::new("Test").resource(
+    let active_admin = ActiveAdmin::new("Test").open_by_default().resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
             .field(Field::text("name").component("shout")),
     );

@@ -71,6 +71,7 @@ async fn fixture(resource: Resource) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Events")
+        .open_by_default()
         .authorize(|_, _| async { true })
         .locales(&["en", "vi"])
         .csp(Csp::strict())
@@ -119,6 +120,7 @@ async fn timeline_sorts_each_page_and_preserves_search_scope_access_and_history(
         });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -193,6 +195,7 @@ async fn timeline_supports_date_columns_and_refuses_invalid_declarations() {
         resource().timeline("day").view_type("timeline"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();
@@ -323,6 +326,7 @@ async fn invalid_calendar_declarations_fail_at_mount() {
             .calendar("day", None),
     ] {
         let error = ActiveAdmin::new("Events")
+            .open_by_default()
             .locale("vi")
             .resource(declaration)
             .mount(Router::new(), &ctx)
@@ -330,6 +334,7 @@ async fn invalid_calendar_declarations_fail_at_mount() {
         assert!(error.to_string().contains("Trường lịch"), "{error}");
     }
     let error = ActiveAdmin::new("Events")
+        .open_by_default()
         .resource(
             Resource::singleton::<events::Entity, events::ActiveModel>("events", "Events")
                 .field(Field::date("day"))

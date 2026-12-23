@@ -152,6 +152,7 @@ fn resource() -> Resource {
 
 fn panel() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authenticate(|_, headers| async move {
             let user = headers
@@ -453,6 +454,7 @@ async fn rejects_unsupported_storage_and_non_file_declarations_at_mount() {
     let error = panel().mount_with(Router::new(), ctx.clone()).unwrap_err();
     assert!(error.to_string().contains("storage driver"), "{error}");
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Documents")
                 .field(Field::text("name").direct_upload()),

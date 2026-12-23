@@ -31,7 +31,9 @@ async fn refused(panel: ActiveAdmin) -> String {
 }
 
 fn everyone(title: &str) -> ActiveAdmin {
-    ActiveAdmin::new(title).authorize(|_, _| async { true })
+    ActiveAdmin::new(title)
+        .open_by_default()
+        .authorize(|_, _| async { true })
 }
 
 /// Settings named once, as a concern.
@@ -336,6 +338,7 @@ fn reporting() -> ActiveAdmin {
 
 fn active_admin_without_price() -> ActiveAdmin {
     ActiveAdmin::new("Shop")
+        .open_by_default()
         .authorize(|_, pid| async move { pid == "admin" })
         .with(bare("products").with(named))
 }
@@ -424,6 +427,7 @@ async fn a_plugins_routes_keep_to_the_users_tenants() {
 #[tokio::test]
 async fn a_plugin_changes_the_apps_resource_whichever_comes_first() {
     let after = ActiveAdmin::new("Shop")
+        .open_by_default()
         .authorize(|_, _| async { true })
         .plugin(Reports)
         .with(bare("products").with(named));

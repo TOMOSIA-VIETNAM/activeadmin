@@ -35,6 +35,7 @@ async fn deletes_the_selected_records_and_no_others() {
     let history = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity);
     ctx.db.execute(&history).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -90,6 +91,7 @@ async fn needs_the_delete_permission_and_a_selection() {
     let resource = products_resource()
         .authorize(|_, pid, action| async move { pid == "admin" || action != Action::Delete });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

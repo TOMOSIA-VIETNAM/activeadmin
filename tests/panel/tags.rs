@@ -40,6 +40,7 @@ async fn app(keywords: Field) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(posts::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(posts_resource(keywords))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -114,6 +115,7 @@ async fn tags_that_cannot_work_are_refused_at_boot() {
         (Field::json("keywords").suggestions(&["a"]), "only `tags`"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(posts_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

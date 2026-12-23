@@ -33,6 +33,7 @@ mod brands {
 fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     let resource = Resource::new::<brands::Entity, brands::ActiveModel>("brands", "Brands");
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(fields.into_iter().fold(resource, Resource::field))
         .authorize(|_, _| async { true })
 }

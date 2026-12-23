@@ -32,6 +32,7 @@ fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     let resource =
         Resource::new::<notes::Entity, notes::ActiveModel>("notes", "Notes").exportable();
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(fields.into_iter().fold(resource, Resource::field))
         .authorize(|_, _| async { true })
 }

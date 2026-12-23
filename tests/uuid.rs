@@ -241,6 +241,7 @@ async fn app() -> (App, AppContext, Arc<Mutex<Vec<Id>>>) {
         }
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(authors_resource())
         .resource(posts_resource().action(publish))
         .history::<changes::Entity, changes::ActiveModel>()
@@ -363,6 +364,7 @@ async fn row_rules_hold_for_uuids() {
     let posts = posts_resource()
         .rows(|_, _| async { Condition::all().add(posts::Column::Title.starts_with("Mine")) });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(authors_resource())
         .resource(posts)
         .authorize(|_, _| async { true })
@@ -381,6 +383,7 @@ async fn row_rules_hold_for_uuids() {
 async fn a_history_made_for_numbers_is_refused_at_boot() {
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(authors_resource())
         .resource(posts_resource())
         .history::<old_changes::Entity, old_changes::ActiveModel>()
@@ -394,6 +397,7 @@ async fn a_history_made_for_numbers_is_refused_at_boot() {
 async fn records_with_uuids_are_counted_and_sorted_by_it() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             authors_resource().field(Field::count("written", "posts", "author_id").sortable()),
         )

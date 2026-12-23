@@ -24,10 +24,12 @@ async fn mounted(active_admin: ActiveAdmin) -> crate::support::App {
 
 #[tokio::test]
 async fn a_kind_gets_its_default_unless_the_field_opts_out() {
-    let app = mounted(ActiveAdmin::new("T").field_defaults(|kind, f| match kind {
-        Kind::Number => f.sortable(),
-        _ => f,
-    }))
+    let app = mounted(ActiveAdmin::new("T").open_by_default().field_defaults(
+        |kind, f| match kind {
+            Kind::Number => f.sortable(),
+            _ => f,
+        },
+    ))
     .await;
     let (_, meta) = app.get("/admin/api/meta").await;
     let fields = &meta["resources"]
@@ -45,6 +47,7 @@ async fn a_kind_gets_its_default_unless_the_field_opts_out() {
 async fn a_default_that_does_not_suit_a_field_stops_mount() {
     let ctx = context().await;
     let active_admin = ActiveAdmin::new("T")
+        .open_by_default()
         .field_defaults(|_, f| f.sortable().searchable())
         .resource(
             categories_resource().field(Field::password("secret", |p: &str| Ok(p.to_string()))),

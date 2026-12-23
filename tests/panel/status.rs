@@ -136,6 +136,7 @@ async fn refuses_a_status_that_makes_no_sense() {
         (Field::text("status").loading(&["a"]), "are for a `status`"),
     ] {
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(with(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

@@ -148,6 +148,7 @@ async fn not_null_columns_are_required_unless_optional() {
         .field(Field::text("name").optional());
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(relaxed)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -181,6 +182,7 @@ mod readings {
 async fn an_id_of_another_type_is_refused_at_boot() {
     let ctx = crate::support::context().await;
     let error = activeadmin::ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(activeadmin::Resource::new::<
             readings::Entity,
             readings::ActiveModel,

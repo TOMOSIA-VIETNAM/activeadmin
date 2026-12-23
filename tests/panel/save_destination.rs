@@ -9,6 +9,7 @@ async fn serializes_distinct_form_destinations_with_an_opt_in_default() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Form destinations")
+            .open_by_default()
             .resource(
                 products_resource()
                     .after_save_go_to(View::Index)
@@ -57,6 +58,7 @@ async fn exposes_the_host_path_and_show_destination() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Form destinations")
+            .open_by_default()
             .resource(
                 categories_resource()
                     .after_create_go_to(SaveDestination::path("/review?tab=recent"))
@@ -88,6 +90,7 @@ async fn mount_refuses_invalid_save_destinations() {
     ];
     for destination in invalid {
         let Err(error) = ActiveAdmin::new("Form destinations")
+            .open_by_default()
             .resource(categories_resource().after_update_go_to(destination))
             .mount(Router::new(), &ctx)
         else {

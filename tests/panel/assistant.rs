@@ -9,6 +9,7 @@ const CHAT: &str = "/admin/api/assistant";
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Assistant tests")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { pid == "admin" || pid == "reader" })
         .resource(categories_resource().authorize(|_, pid, _| async move { pid == "admin" }))

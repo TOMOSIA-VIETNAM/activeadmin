@@ -41,6 +41,7 @@ async fn app(starts_at: Field) -> App {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(events::Entity);
     ctx.db.execute(&table).await.unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(events_resource(starts_at))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -137,6 +138,7 @@ async fn editable_that_cannot_work_is_refused_at_boot() {
         (Field::text("starts_at").editable(), "only a `datetime`"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(events_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

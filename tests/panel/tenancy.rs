@@ -18,6 +18,7 @@ const TENANTS: &str = "/admin/api/tenants";
 
 pub(super) async fn active_admin(south_member: Arc<AtomicBool>) -> ActiveAdmin {
     ActiveAdmin::new("Shops")
+        .open_by_default()
         .locales(&["en", "vi"])
         .tenants(
             [
@@ -244,6 +245,7 @@ async fn rejects_invalid_tenant_declarations_when_mounted() {
         ),
     ] {
         let result = ActiveAdmin::new("Shops")
+            .open_by_default()
             .tenants(tenants, |_, _| async { vec![] })
             .mount(Router::new(), &ctx);
         assert!(
@@ -252,6 +254,7 @@ async fn rejects_invalid_tenant_declarations_when_mounted() {
         );
     }
     let result = ActiveAdmin::new("Shops")
+        .open_by_default()
         .resource(categories_resource().tenant_rows(|_, _, _| async { Rows::All }))
         .mount(Router::new(), &ctx);
     assert!(matches!(&result, Err(error) if error.to_string().contains("ActiveAdmin::tenants")));

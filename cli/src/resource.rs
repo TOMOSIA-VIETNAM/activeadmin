@@ -719,12 +719,13 @@ pub(crate) fn humanize(name: &str) -> String {
     })
 }
 
-/// Whether the panel refuses resources that have no `authorize` rule.
+/// Whether the panel refuses resources that have no `authorize` rule: unless it
+/// says otherwise, or leaves it to roles.
 fn closes_unruled(admin: &str) -> bool {
-    admin
+    !admin
         .lines()
         .filter(|line| !line.trim_start().starts_with("//"))
-        .any(|line| line.contains(".explicit_authorization()"))
+        .any(|line| line.contains(".open_by_default()") || line.contains(".roles::<"))
 }
 
 /// The other files of the admin module, which can see what `mod.rs` imports.
@@ -1269,13 +1270,8 @@ mod tests {
     }
 
     #[test]
-    fn a_resource_is_given_a_rule_where_one_is_required() {
+    fn a_resource_is_given_a_rule_unless_the_panel_needs_none() {
         let project = app("rule", SHOP);
-        let admin = project.read("src/admin/mod.rs").unwrap().replace(
-            ".authorize(is_admin)",
-            ".explicit_authorization()\n        .authorize(is_admin)",
-        );
-        project.update("src/admin/mod.rs", &admin).unwrap();
         run(&project, "tags", false, Form::Builder).unwrap();
         let code = project.read("src/admin/tags.rs").unwrap();
         assert!(code.contains("|_, _, _| async { true })"), "{code}");
@@ -1283,6 +1279,14 @@ mod tests {
         run_all(&project, true, Form::Builder).unwrap();
         let code = project.read("src/admin/products.rs").unwrap();
         assert!(code.contains("|_, _, _| async { true })"), "{code}");
+        for without in [".open_by_default()", ".roles::<Entity, ActiveModel>()"] {
+            assert!(!closes_unruled(&format!(
+                "ActiveAdmin::new(\"A\")\n    {without}"
+            )));
+        }
+        assert!(closes_unruled(
+            "ActiveAdmin::new(\"A\")\n    // .open_by_default()"
+        ));
         let _ = std::fs::remove_dir_all(&project.root);
     }
 

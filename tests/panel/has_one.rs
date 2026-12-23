@@ -44,6 +44,7 @@ async fn singular_panels_show_the_child_and_offer_creation_only_for_an_empty_lin
     let ctx = support::context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(parent())
             .resource(child())
@@ -106,6 +107,7 @@ async fn invalid_has_one_declarations_fail_at_mount() {
         parent().has_many("products", "category_id"),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(child())
             .mount(Router::new(), &ctx);
@@ -115,6 +117,7 @@ async fn invalid_has_one_declarations_fail_at_mount() {
         Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
             .field(Field::belongs_to("category_id", "categories", "name"));
     assert!(ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(parent())
         .resource(nonunique)
         .mount(Router::new(), &ctx)

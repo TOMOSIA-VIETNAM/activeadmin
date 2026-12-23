@@ -195,10 +195,10 @@ fn from_the_panel(parts: &Parts) -> bool {
         .headers
         .get("sec-fetch-site")
         .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
-    // The second is the name the header had before.
-    let marked = ["x-activeadmin-request", "x-station-request"]
-        .iter()
-        .any(|name| parts.headers.get(*name).is_some_and(|value| value == "1"));
+    let marked = parts
+        .headers
+        .get("x-activeadmin-request")
+        .is_some_and(|value| value == "1");
     allowed_site && (safe || marked)
 }
 

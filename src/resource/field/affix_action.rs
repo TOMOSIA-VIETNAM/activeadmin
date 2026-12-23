@@ -13,6 +13,7 @@ type Run = dyn Fn(FieldActionContext) -> Pin<Box<dyn Future<Output = Result<Valu
     + Sync;
 
 /// What the app's code gets when someone presses a field's button.
+#[non_exhaustive]
 pub struct FieldActionContext {
     pub ctx: Context,
     /// Who pressed it.

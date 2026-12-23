@@ -52,6 +52,7 @@ mod strict {
 fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     let resource = Resource::new::<posts::Entity, posts::ActiveModel>("posts", "Posts");
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(fields.into_iter().fold(resource, Resource::field))
         .authorize(|_, _| async { true })
 }
@@ -203,6 +204,7 @@ async fn refuses_a_stamp_that_cannot_work() {
     let strict = Resource::new::<strict::Entity, strict::ActiveModel>("stricts", "Stricts")
         .field(Field::boolean_timestamp("locked_at"));
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(strict)
         .mount(Router::new(), &ctx)
         .unwrap_err();
@@ -212,6 +214,7 @@ async fn refuses_a_stamp_that_cannot_work() {
         .field(Field::boolean_timestamp("published_at"))
         .bulk_editable(&["published_at"]);
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .mount(Router::new(), &ctx)
         .unwrap_err();

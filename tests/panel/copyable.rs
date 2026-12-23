@@ -63,6 +63,7 @@ async fn boot_rejects_copying_fields_without_a_text_value_in_a_display_view() {
         Field::text("input").virtual_input().copyable(),
     ] {
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(
@@ -74,6 +75,7 @@ async fn boot_rejects_copying_fields_without_a_text_value_in_a_display_view() {
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").copyable());
     let mounted = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

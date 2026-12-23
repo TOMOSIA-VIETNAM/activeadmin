@@ -71,13 +71,6 @@ impl Operation {
         }
     }
 
-    /// Whether a tool call by `name` is for this. The tools were called
-    /// `station_...` before.
-    fn is_called(self, name: &str) -> bool {
-        let now = self.name();
-        name == now || name.strip_prefix("station") == now.strip_prefix("activeadmin")
-    }
-
     fn method(self) -> Method {
         match self {
             Self::OpenApi | Self::List | Self::Get => Method::GET,
@@ -250,7 +243,7 @@ impl ServerHandler for Server {
         let operation = [Operation::OpenApi]
             .into_iter()
             .chain(Operation::RECORDS)
-            .find(|operation| operation.is_called(&request.name))
+            .find(|operation| operation.name() == request.name)
             .ok_or_else(|| ErrorData::invalid_params(messages.mcp("tool").to_string(), None))?;
         if operation.writes() && !self.writes {
             let refused = ContentBlock::text(messages.mcp("read_only"));

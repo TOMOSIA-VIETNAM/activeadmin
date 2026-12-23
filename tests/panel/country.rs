@@ -12,6 +12,7 @@ fn products() -> Resource {
 async fn validates_iso_codes_and_localizes_country_labels() {
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(
                 products()
@@ -78,6 +79,7 @@ async fn mount_checks_country_columns_and_options() {
         (Field::text("name").display_code(), "country options"),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

@@ -20,6 +20,7 @@ async fn app() -> (App, loco_rs::app::AppContext) {
         .field(Field::count("products_count", "products", "category_id"))
         .list_where(|| Condition::all().add(categories::Column::Name.not_like("Old%")));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })

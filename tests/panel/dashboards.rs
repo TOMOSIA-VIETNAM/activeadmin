@@ -26,6 +26,7 @@ async fn mounted(active_admin: ActiveAdmin) -> App {
 
 fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .card(Card::value("count", "Categories", |_| async { Ok(2) }))
         .dashboard(sales())
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })
@@ -82,6 +83,7 @@ async fn someone_who_fails_authorize_is_not_told_the_dashboard_exists() {
     let hidden = sales().authorize(|_, pid| async move { pid == "admin" });
     let app = mounted(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .dashboard(hidden)
             .authorize(|_, pid| async move { pid == "admin" || pid == "staff" }),
     )
@@ -125,30 +127,38 @@ async fn refuses_dashboards_that_cant_work() {
     let card = || Card::value("orders", "Orders", |_| async { Ok(1) });
     let cases = [
         (
-            ActiveAdmin::new("Test").dashboard(Dashboard::new("sales", "Sales")),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .dashboard(Dashboard::new("sales", "Sales")),
             "dashboard `sales` needs a card",
         ),
         (
-            ActiveAdmin::new("Test").dashboard(Dashboard::new("Bad key", "Sales").card(card())),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .dashboard(Dashboard::new("Bad key", "Sales").card(card())),
             "dashboard `Bad key` needs a key of letters, digits, `-` and `_`",
         ),
         (
-            ActiveAdmin::new("Test").dashboard(Dashboard::new("", "Sales").card(card())),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .dashboard(Dashboard::new("", "Sales").card(card())),
             "dashboard `` needs a key of letters, digits, `-` and `_`",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .dashboard(sales())
                 .dashboard(sales()),
             "dashboard `sales` is added twice",
         ),
         (
             ActiveAdmin::new("Test")
+                .open_by_default()
                 .dashboard(Dashboard::new("sales", "Sales").card(card()).card(card())),
             "dashboard `sales`: card `orders` is added twice",
         ),
         (
-            ActiveAdmin::new("Test").dashboard(
+            ActiveAdmin::new("Test").open_by_default().dashboard(
                 Dashboard::new("sales", "Sales")
                     .card_divider(" ")
                     .card(card()),
@@ -156,7 +166,7 @@ async fn refuses_dashboards_that_cant_work() {
             "dashboard `sales` divider \" \" needs a label",
         ),
         (
-            ActiveAdmin::new("Test").dashboard(
+            ActiveAdmin::new("Test").open_by_default().dashboard(
                 Dashboard::new("sales", "Sales")
                     .card(card())
                     .card_divider("Later"),

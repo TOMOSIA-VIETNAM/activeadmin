@@ -69,6 +69,7 @@ async fn exporting_is_off_unless_asked_for_and_needs_read() {
 async fn refuses_to_export_only_part_of_a_list() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().exportable())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -279,6 +280,7 @@ async fn refuses_formats_that_make_no_sense() {
     let ctx = context().await;
     for formats in [vec![], vec![Csv, Json, Csv]] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource().export_formats(&formats))
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -293,6 +295,7 @@ async fn refuses_formats_that_make_no_sense() {
 async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() {
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(
             categories_resource()
                 .export_in_background()

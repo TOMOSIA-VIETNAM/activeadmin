@@ -33,6 +33,7 @@ async fn resolve(_: Context, headers: HeaderMap) -> Option<Identity> {
 
 pub(super) fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Host panel")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authenticate(resolve)
         .auth_paths("/sign-in", "/sign-out")
@@ -148,6 +149,7 @@ async fn custom_session_writes_require_the_panel_request_header_and_origin() {
         &[cookie][..],
         &[cookie, marker, ("sec-fetch-site", "cross-site")],
         &[cookie, marker, ("sec-fetch-site", "same-site")],
+        &[cookie, ("x-station-request", "1")],
     ] {
         let (status, _, _) = call(&panel, Method::POST, CATEGORIES, headers, post()).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
@@ -163,19 +165,6 @@ async fn custom_session_writes_require_the_panel_request_header_and_origin() {
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
-    // Scripts written before may send the name it had.
-    let old = ("x-station-request", "1");
-    for (headers, expected) in [
-        (&[cookie, old][..], StatusCode::CREATED),
-        (
-            &[cookie, old, ("sec-fetch-site", "cross-site")],
-            StatusCode::FORBIDDEN,
-        ),
-    ] {
-        let body = Some(json!({"name": "Paper"}));
-        let (status, _, _) = call(&panel, Method::POST, CATEGORIES, headers, body).await;
-        assert_eq!(status, expected);
-    }
 }
 
 #[tokio::test]
@@ -245,11 +234,15 @@ async fn malformed_custom_auth_configuration_fails_at_mount() {
     ctx.config.auth = None;
     for (active_admin, reason) in [
         (
-            ActiveAdmin::new("Test").authenticate(resolve),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .authenticate(resolve),
             "needs sign-in and sign-out",
         ),
         (
-            ActiveAdmin::new("Test").auth_paths("/sign-in", "/sign-out"),
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .auth_paths("/sign-in", "/sign-out"),
             "needs `ActiveAdmin::authenticate`",
         ),
         (
@@ -333,6 +326,7 @@ async fn mount_with_serves_a_panel_for_a_host_that_has_no_loco_app_context() {
 #[tokio::test]
 async fn mount_with_needs_something_that_signs_users_in() {
     let result: Result<Router, activeadmin::Error> = ActiveAdmin::new("Test")
+        .open_by_default()
         .authorize(|_, _| async { true })
         .mount_with(Router::new(), bare_context().await);
 

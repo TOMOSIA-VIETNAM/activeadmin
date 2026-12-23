@@ -209,6 +209,7 @@ async fn keeps_to_the_rows_the_user_reaches() {
     });
     let ctx = context().await;
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource().rows(|_, pid| async move {
             if pid == "admin" {
@@ -298,6 +299,7 @@ async fn saving_writes_once_and_is_in_the_history() {
         .await
         .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(wizard())
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -387,6 +389,7 @@ async fn refuses_steps_that_leave_the_form_in_pieces() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -400,6 +403,7 @@ async fn refuses_steps_that_leave_the_form_in_pieces() {
         .field(Field::datetime("created_at").readonly())
         .field(Field::textarea("description").hide_on_form());
     let mounted = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

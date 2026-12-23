@@ -118,6 +118,7 @@ async fn refuses_a_condition_that_cannot_work() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "P").field(field);
         let refused = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
@@ -128,6 +129,7 @@ async fn refuses_a_condition_that_cannot_work() {
         .field(name().readonly_on_edit())
         .bulk_editable(&["name"]);
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

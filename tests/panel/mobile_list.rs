@@ -30,6 +30,7 @@ async fn sends_card_fields_in_order_and_only_if_visible() {
         .mobile_card(&["price", "name", "created_at"]);
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -68,6 +69,7 @@ async fn card_lists_share_row_access_and_inline_edits_keep_history() {
         });
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
             .authorize(|_, _| async { true })
@@ -124,6 +126,7 @@ async fn refuses_invalid_card_fields_and_breakpoints_at_mount() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

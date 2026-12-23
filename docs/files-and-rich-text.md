@@ -62,6 +62,13 @@ When a record is deleted, or its file replaced or removed, the panel deletes
 the old file, unless another record still holds it. It only deletes files it
 uploaded itself.
 
+A record can only be given a file that was just uploaded, or one the user could
+download already: one that some record they can reach holds in the same column,
+when the field's [rule](#who-may-upload-download-or-delete) lets them download.
+Knowing the path of someone else's file isn't enough, and saving it answers 422.
+This can't be checked for a resource with a [source of its own](resources.md):
+check there, before saving, that the user may have the file.
+
 A file is left behind if its form is never saved, or if the record is changed
 outside the panel's create, edit and delete. Clear those out with a task:
 

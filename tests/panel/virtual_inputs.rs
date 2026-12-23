@@ -85,6 +85,7 @@ async fn refuses_what_needs_a_column_and_what_has_one() {
     let ctx = context().await;
     let refused = |resource: Resource| {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

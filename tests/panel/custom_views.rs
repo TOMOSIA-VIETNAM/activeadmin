@@ -21,6 +21,7 @@ const SCRIPT: &str = r#"activeadmin.view('timeline', {
 
 pub fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .view_type("timeline", "Timeline")
         .view_type("missing", "Missing view")
@@ -69,18 +70,24 @@ async fn mount_rejects_invalid_custom_view_declarations() {
     let ctx = context().await;
     let register = || {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .script(SCRIPT)
             .view_type("timeline", "Timeline")
     };
     for active_admin in [
-        ActiveAdmin::new("Test").view_type("timeline", "Timeline"),
         ActiveAdmin::new("Test")
+            .open_by_default()
+            .view_type("timeline", "Timeline"),
+        ActiveAdmin::new("Test")
+            .open_by_default()
             .script(SCRIPT)
             .view_type("table", "Table"),
         ActiveAdmin::new("Test")
+            .open_by_default()
             .script(SCRIPT)
             .view_type("bad/key", "Invalid"),
         ActiveAdmin::new("Test")
+            .open_by_default()
             .script(SCRIPT)
             .view_type("paid", " "),
         register().view_type("timeline", "Duplicate"),
@@ -102,6 +109,7 @@ async fn split_view_is_opt_in_and_needs_no_custom_renderer() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource())
             .resource(
                 products_resource()
@@ -122,6 +130,7 @@ async fn split_view_is_opt_in_and_needs_no_custom_renderer() {
 
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .script(SCRIPT)
             .view_type("split", "Custom split")
             .resource(products_resource().view_type("split"))
@@ -159,6 +168,7 @@ async fn mount_refuses_split_without_a_list_or_an_enabled_default() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();

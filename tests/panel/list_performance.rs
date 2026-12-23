@@ -24,6 +24,7 @@ async fn list_queries_are_batched_and_cached_within_each_page() {
     });
     let app = App {
         router: ActiveAdmin::new("Shop")
+            .open_by_default()
             .per_page_steps(&[1, 20])
             .resource(categories_resource())
             .resource(

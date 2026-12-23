@@ -41,6 +41,7 @@ async fn app() -> App {
     }
     App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(accounts("groups", group()))
             .resource(accounts("lists", list()))
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -109,6 +110,7 @@ async fn stores_checkbox_list_ids_and_validates_declarations() {
             Resource::new::<accounts::Entity, accounts::ActiveModel>("accounts", "Accounts")
                 .field(field);
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

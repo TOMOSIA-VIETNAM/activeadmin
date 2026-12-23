@@ -70,6 +70,7 @@ async fn is_kept_from_users_it_does_not_allow() {
 async fn refuses_a_button_on_an_export() {
     let ctx = context().await;
     let refused = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().action(publish().visible_on(View::Export)))
         .resource(crate::support::categories_resource())
         .mount(Router::new(), &ctx)

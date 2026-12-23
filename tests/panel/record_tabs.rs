@@ -61,6 +61,7 @@ async fn detail_tabs_fetch_their_own_fields_and_recheck_visibility() {
     let ctx = context().await;
     let calls = Arc::new(AtomicUsize::new(0));
     let router = ActiveAdmin::new("Shop")
+        .open_by_default()
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(resource(calls.clone()))
@@ -166,6 +167,7 @@ async fn bad_configured_sections_fail_at_mount() {
         ),
     ] {
         let result = ActiveAdmin::new("Shop")
+            .open_by_default()
             .resource(configured)
             .mount(Router::new(), &ctx);
         assert!(

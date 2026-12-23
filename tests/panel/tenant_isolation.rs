@@ -76,6 +76,7 @@ fn members(pid: &str) -> Vec<String> {
 
 async fn with_roles(north: &[&str], south: &[&str]) -> App {
     let router = ActiveAdmin::new("Shops")
+        .open_by_default()
         .tenants(
             [
                 Tenant::new("north", "North", tenant(north).await),
@@ -162,6 +163,7 @@ async fn as_token(app: &App, token: &str, method: &str, url: &str) -> (StatusCod
 #[tokio::test]
 async fn signing_in_as_someone_reaches_only_the_tenant_it_began_in() {
     let router = ActiveAdmin::new("Shops")
+        .open_by_default()
         .tenants(
             [
                 Tenant::new("north", "North", tenant(&[]).await),

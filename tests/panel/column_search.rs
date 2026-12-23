@@ -34,6 +34,7 @@ async fn individual_search_combines_with_shared_search_filters_and_row_access() 
     });
     let app = App {
         router: ActiveAdmin::new("Column search")
+            .open_by_default()
             .resource(resource)
             .resource(categories_with_products())
             .authorize(|_, _| async { true })
@@ -91,6 +92,7 @@ async fn rejects_individual_search_with_no_searchable_list_column() {
         Field::computed("price", |_| json!(1)).searchable_individually(),
     ] {
         let Err(error) = ActiveAdmin::new("Column search")
+            .open_by_default()
             .resource(resource(field))
             .resource(categories_with_products())
             .mount(axum::Router::new(), &ctx)

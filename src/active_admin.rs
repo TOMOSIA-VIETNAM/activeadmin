@@ -125,8 +125,8 @@ pub struct ActiveAdmin {
     pub(crate) history: Option<Arc<dyn Repo>>,
     pub(crate) comments: Option<Arc<dyn Repo>>,
     pub(crate) direct_uploads: crate::direct_uploads::Grants,
-    /// Set by [`ActiveAdmin::explicit_authorization`].
-    pub(crate) explicit_authorization: bool,
+    /// Set by [`ActiveAdmin::open_by_default`].
+    pub(crate) open_by_default: bool,
     /// The resources nothing says who may use. Filled in by `mount`.
     pub(crate) unruled: Vec<String>,
     /// Set by [`ActiveAdmin::stacked_fields`].
@@ -245,7 +245,7 @@ impl ActiveAdmin {
             webhook_log: None,
             webhook_retries: Default::default(),
             webhook_sender: None,
-            explicit_authorization: false,
+            open_by_default: false,
             unruled: Vec::new(),
             stacked_fields: false,
             keep_deleted_values: false,
@@ -1034,16 +1034,23 @@ impl ActiveAdmin {
         self
     }
 
-    /// Refuse every resource that has no [`Resource::authorize`] rule. Without
-    /// this, such a resource is open to everyone let into the panel; with it,
-    /// forgetting the rule leaves the resource out instead. `mount` logs the
-    /// names of those it leaves out.
+    /// Let everyone who may use the panel do everything with the resources
+    /// that have no [`Resource::authorize`] rule or
+    /// [`Policy`](crate::Policy). Without this such a resource is closed, so
+    /// that a forgotten rule shows nothing to anyone, and `mount` logs its name.
     ///
-    /// Not for a panel with [`roles`](ActiveAdmin::roles), where what no role
-    /// allows is refused already.
+    /// Changes nothing in a panel with [`roles`](ActiveAdmin::roles), where
+    /// what no role allows is refused.
     #[must_use]
-    pub fn explicit_authorization(mut self) -> Self {
-        self.explicit_authorization = true;
+    pub fn open_by_default(mut self) -> Self {
+        self.open_by_default = true;
+        self
+    }
+
+    /// Does nothing: a resource without a rule is closed already.
+    #[deprecated(note = "this is the default now, so the call can go")]
+    #[must_use]
+    pub fn explicit_authorization(self) -> Self {
         self
     }
 
@@ -1075,21 +1082,21 @@ impl ActiveAdmin {
         }
     }
 
-    /// Note which resources have no rule, and close them if asked to.
+    /// Note which resources have no rule, and close them unless told not to.
     fn find_unruled(&mut self) {
         if self.roles.is_some() {
             return;
         }
         for resource in &mut self.resources {
-            if resource.close_if_unruled(self.explicit_authorization) {
+            if resource.close_if_unruled(!self.open_by_default) {
                 self.unruled.push(resource.name.clone());
             }
         }
-        if self.explicit_authorization && !self.unruled.is_empty() {
+        if !self.open_by_default && !self.unruled.is_empty() {
             tracing::warn!(
                 target: "loco_rs::station",
                 resources = %self.unruled.join(", "),
-                "admin resources without an `authorize` rule are closed by `explicit_authorization`"
+                "admin resources without an `authorize` rule are closed to everyone; add a rule, or `open_by_default` to the panel"
             );
         }
     }

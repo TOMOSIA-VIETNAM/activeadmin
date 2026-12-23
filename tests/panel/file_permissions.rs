@@ -34,6 +34,7 @@ async fn app() -> (App, String, String) {
         .field(Field::text("name"))
         .field(rule(Field::file("attachment")));
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -167,6 +168,7 @@ async fn a_file_rule_on_another_kind_of_field_is_refused_at_mount() {
     let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
         .field(rule(Field::text("name")));
     let result = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .mount(Router::new(), &ctx);
     assert!(

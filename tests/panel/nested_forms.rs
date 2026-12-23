@@ -23,6 +23,7 @@ pub fn active_admin() -> ActiveAdmin {
         })
         .authorize(|_, pid, action| async move { pid != "no_delete" || action != Action::Delete });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(parent)
         .resource(child)
@@ -150,6 +151,7 @@ async fn nested_forms_refuse_wrong_declarations_and_oversized_requests() {
             .nested(Nested::on_form().limit(101)),
     ] {
         let result = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .resource(products_resource())
             .mount(Router::new(), &ctx);

@@ -9,6 +9,7 @@ const STATUS: &str = "/admin/api/status";
 
 pub(super) fn active_admin() -> ActiveAdmin {
     ActiveAdmin::new("Shop")
+        .open_by_default()
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .authorize(|_, pid| async move { pid != "blocked" })

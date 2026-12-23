@@ -79,6 +79,7 @@ async fn refuses_field_hints_that_would_not_work_at_mount() {
         ),
     ] {
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

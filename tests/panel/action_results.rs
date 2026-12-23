@@ -104,6 +104,7 @@ async fn feedback_action_keeps_mount_validation() {
     })
     .visible_on(View::Export);
     let error = ActiveAdmin::new("Demo")
+        .open_by_default()
         .resource(categories_resource())
         .resource(products_resource().action(action))
         .mount(Router::new(), &context().await)

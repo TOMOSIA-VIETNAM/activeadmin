@@ -400,7 +400,7 @@ async fn target_rows(
 async fn visible_target<'a>(
     admin: &'a Admin,
     state: &'a AppState,
-    target: &crate::Target,
+    target: &crate::resource::Target,
 ) -> Result<std::borrow::Cow<'a, Resource>, Error> {
     let visible = admin
         .resource(state, &target.resource, Action::Read)

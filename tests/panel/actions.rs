@@ -80,6 +80,7 @@ async fn mount_rejects_action_dividers_without_groups_and_blank_icons() {
         ),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -170,6 +171,7 @@ async fn row_controls_use_resource_and_record_permissions() {
     let ctx = context().await;
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .row_controls(RowControls::left().on_hover())
             .resource(categories_with_products())
             .resource(
@@ -256,6 +258,7 @@ async fn mount_rejects_invalid_row_actions() {
             .row_action("go"),
     ] {
         let error = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)
@@ -278,7 +281,9 @@ async fn refuses_wrong_actions_and_computed_fields() {
         categories_resource().field(Field::computed("x", |_| Value::Null).searchable()),
         categories_resource().field(Field::computed("x", |_| Value::Null).filterable()),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
@@ -331,7 +336,9 @@ async fn refuses_a_wrong_title_or_action_input() {
         categories_resource().action(ask(Field::belongs_to("x", "missing", "name"))),
         categories_resource().action(ask(Field::computed("x", |_| Value::Null))),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
@@ -350,6 +357,7 @@ async fn an_action_knows_who_runs_it() {
         ))
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().action(approve))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -372,6 +380,7 @@ async fn an_action_is_not_handed_the_second_step() {
         Ok(names.join(","))
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().action(seen))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

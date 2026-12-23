@@ -14,6 +14,7 @@ use std::fmt;
 
 /// Why the panel could not be set up.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Error {
     /// A declaration is wrong; the text says which and why.
     Message(String),

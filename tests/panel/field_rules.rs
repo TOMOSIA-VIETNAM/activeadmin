@@ -34,6 +34,7 @@ async fn guarded_app() -> App {
             Ok(product)
         });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -102,6 +103,7 @@ async fn deleting_takes_along_links_the_user_cannot_see() {
     let tags =
         tags_field(("product_id", "category_id")).visible_if(|_, pid| async move { pid == "boss" });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource().field(tags))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

@@ -35,6 +35,7 @@ async fn area_checks_polygon_topology_and_preserves_readable_history_and_csv() {
     }
     let app = App {
         router: ActiveAdmin::new("Test")
+            .open_by_default()
             .locales(&["en", "vi"])
             .resource(resource())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -125,6 +126,7 @@ async fn mount_refuses_invalid_area_declarations() {
         let resource =
             Resource::new::<accounts::Entity, accounts::ActiveModel>("areas", "Areas").field(field);
         let mounted = ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

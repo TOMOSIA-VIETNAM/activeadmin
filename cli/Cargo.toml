@@ -1,10 +1,10 @@
 [package]
 name = "activeadmin-cli"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 publish = true
 license = "MIT OR Apache-2.0"
-description = "Generators and a record client for the Station admin panel"
+description = "Generators and a record client for the ActiveAdmin admin panel"
 repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
 keywords = ["admin", "loco", "cli", "generator"]
 categories = ["command-line-utilities", "development-tools::cargo-plugins"]

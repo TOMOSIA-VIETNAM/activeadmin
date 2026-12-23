@@ -101,6 +101,7 @@ fn active_admin(trips: Resource) -> ActiveAdmin {
         .field(Field::text("name"))
         .field(Field::text("region"));
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(towns)
         .resource(trips)
         .authorize(|_, _| async { true })
@@ -269,6 +270,7 @@ async fn tagged_app() -> App {
         }
     });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })

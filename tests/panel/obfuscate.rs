@@ -11,7 +11,12 @@ const PRODUCTS: &str = "/admin/api/resources/products";
 const CATEGORIES: &str = "/admin/api/resources/categories";
 
 async fn panel() -> App {
-    panel_with(ActiveAdmin::new("Test").obfuscate_ids(Sqids::default())).await
+    panel_with(
+        ActiveAdmin::new("Test")
+            .open_by_default()
+            .obfuscate_ids(Sqids::default()),
+    )
+    .await
 }
 
 async fn panel_with(active_admin: ActiveAdmin) -> App {
@@ -133,6 +138,7 @@ async fn a_bad_id_is_not_found_and_rows_still_apply() {
     .await
     .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products_resource().rows(|_, _| async {
             use sea_orm::{ColumnTrait, Condition};
@@ -170,7 +176,7 @@ async fn history_uses_the_encoded_id() {
     .insert(&ctx.db)
     .await
     .unwrap();
-    let router = ActiveAdmin::new("Test")
+    let router = ActiveAdmin::new("Test").open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products_resource())
         .resource(categories_resource())
@@ -191,7 +197,7 @@ async fn history_uses_the_encoded_id() {
     let (status, _) = app.get(&format!("{PRODUCTS}/1/history")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    let router = ActiveAdmin::new("Test")
+    let router = ActiveAdmin::new("Test").open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products_resource())
         .resource(categories_resource())
@@ -231,6 +237,7 @@ async fn nested_urls_use_encoded_ids() {
     .await
     .unwrap();
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default())
         .resource(products_resource().nested_in("categories", "category_id"))
         .resource(categories_resource().has_many("products", "category_id"))
@@ -263,6 +270,7 @@ async fn nested_urls_use_encoded_ids() {
 async fn a_bad_alphabet_is_refused_at_mount() {
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .obfuscate_ids(Sqids::default().alphabet("ab/"))
         .resource(products_resource())
         .authorize(|_, _| async { true })
@@ -274,7 +282,7 @@ async fn a_bad_alphabet_is_refused_at_mount() {
 
 #[tokio::test]
 async fn without_obfuscation_ids_stay_numbers() {
-    let app = panel_with(ActiveAdmin::new("Test")).await;
+    let app = panel_with(ActiveAdmin::new("Test").open_by_default()).await;
     let (status, list) = app.get(PRODUCTS).await;
     assert_eq!(status, StatusCode::OK, "{list}");
     assert_eq!(list["rows"][0]["id"], 1);

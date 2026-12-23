@@ -35,6 +35,7 @@ async fn holding(name: &str, content: &[u8]) -> (App, AppContext, String, String
         .field(Field::text("name"))
         .field(file);
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

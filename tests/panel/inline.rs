@@ -37,6 +37,7 @@ async fn refuses_fields_that_cant_be_edited_in_a_cell() {
     let ctx = context().await;
     let mounts = |field: Field| {
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(with(field))
             .mount(Router::new(), &ctx)
             .is_ok()
@@ -55,7 +56,7 @@ async fn refuses_fields_that_cant_be_edited_in_a_cell() {
         Field::rich_text("description"),
         tags_field(("product_id", "category_id")),
     ] {
-        let key = field.key.clone();
+        let key = field.key().to_string();
         assert!(!mounts(field.inline_editable()), "{key}");
     }
 }

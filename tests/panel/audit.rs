@@ -21,6 +21,7 @@ async fn app(resource: Resource, configure: impl FnOnce(ActiveAdmin) -> ActiveAd
         ctx.db.execute(&table).await.unwrap();
     }
     let active_admin = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -282,6 +283,7 @@ async fn an_app_records_what_it_changed_itself() {
         .unwrap();
     let router = open(
         ActiveAdmin::new("Test")
+            .open_by_default()
             .resource(products_resource())
             .resource(categories_resource())
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -310,9 +312,14 @@ async fn an_app_records_what_it_changed_itself() {
 async fn needs_a_history_at_mount() {
     let ctx = context().await;
     for (active_admin, reason) in [
-        (open(ActiveAdmin::new("Test")), "audit_log"),
         (
-            ActiveAdmin::new("Test").keep_deleted_values(),
+            open(ActiveAdmin::new("Test").open_by_default()),
+            "audit_log",
+        ),
+        (
+            ActiveAdmin::new("Test")
+                .open_by_default()
+                .keep_deleted_values(),
             "keep_deleted_values",
         ),
     ] {

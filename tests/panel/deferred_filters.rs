@@ -8,6 +8,7 @@ use crate::support::{categories_resource, context, products_resource, App};
 async fn mounted(products: Resource) -> Result<App, String> {
     let ctx = context().await;
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -32,6 +33,7 @@ async fn refuses_to_defer_filters_there_are_none_of() {
     // `categories` has only a name, which isn't filterable.
     let ctx = context().await;
     let error = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(categories_resource().defer_filters())
         .resource(products_resource())
         .authorize(|_, _| async { true })

@@ -42,6 +42,7 @@ async fn app() -> App {
             }),
         );
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

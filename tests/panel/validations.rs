@@ -158,6 +158,7 @@ async fn a_unique_index_refusal_shows_under_its_field() {
         .unwrap();
     // The resource doesn't say `unique`: only the database knows.
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(products_resource())
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -214,7 +215,9 @@ async fn refuses_rules_that_make_no_sense() {
         categories_resource().action(ask(name().unique())),
         categories_resource().action(ask(name().pattern("["))),
     ] {
-        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        let active_admin = ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource);
         assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

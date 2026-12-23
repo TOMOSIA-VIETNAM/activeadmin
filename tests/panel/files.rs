@@ -3,7 +3,7 @@
 use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
-use sea_orm::{ConnectionTrait, DbBackend, Schema};
+use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 
 use crate::support::{context, documents, App, DOCUMENTS};
@@ -26,6 +26,7 @@ async fn documents_with_storage() -> (App, AppContext) {
         .field(Field::file("attachment"))
         .authorize(|_, pid, action| async move { pid == "admin" || action == Action::Read });
     let router = ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -86,6 +87,72 @@ async fn a_record_cannot_point_at_some_other_file() {
             .await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}: {body}");
     }
+}
+
+/// Documents of which everyone sees the ones named after them. `field` is the
+/// one for the file.
+async fn own_documents(field: Field) -> App {
+    let mut ctx = context().await;
+    ctx.storage = loco_rs::storage::Storage::single(loco_rs::storage::drivers::mem::new()).into();
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(documents::Entity))
+        .await
+        .unwrap();
+    let resource = Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
+        .field(Field::text("name"))
+        .field(field)
+        .authorize(|_, _, _| async { true })
+        .rows(
+            |_, pid| async move { Condition::all().add(documents::Column::Name.starts_with(pid)) },
+        );
+    let router = ActiveAdmin::new("Test")
+        .resource(resource)
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    App { router }
+}
+
+#[tokio::test]
+async fn a_file_of_a_record_out_of_reach_cannot_be_taken() {
+    let app = own_documents(Field::file("attachment")).await;
+    let path = app.upload("salaries.pdf", b"secret").await;
+    let of = |name: &str| json!({ "name": name, "attachment": path });
+    let (status, theirs) = app.post(DOCUMENTS, of("admin one")).await;
+    assert_eq!(status, StatusCode::CREATED, "{theirs}");
+
+    // Knowing the path is not enough, for a new record or one of their own.
+    let (status, refused) = app.staff("POST", DOCUMENTS, Some(of("staff one"))).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(refused.to_string().contains("can't download"), "{refused}");
+    let (_, own) = app
+        .staff("POST", DOCUMENTS, Some(json!({ "name": "staff two" })))
+        .await;
+    let own = format!("{DOCUMENTS}/{}", own["id"]);
+    let (status, _) = app.staff("PATCH", &own, Some(of("staff two"))).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Whoever could download it anyway may use it again, and saving a record
+    // with the file it holds is no taking.
+    let (status, copy) = app.post(DOCUMENTS, of("admin two")).await;
+    assert_eq!(status, StatusCode::CREATED, "{copy}");
+    let url = format!("{DOCUMENTS}/{}", copy["id"]);
+    let (status, saved) = app.patch(&url, of("admin three")).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+}
+
+#[tokio::test]
+async fn a_file_that_may_not_be_downloaded_cannot_be_taken_either() {
+    let field = Field::file("attachment")
+        .authorize_files(|_, _, action| async move { action != activeadmin::FileAction::Download });
+    let app = own_documents(field).await;
+    let path = app.upload("salaries.pdf", b"secret").await;
+    let of = |name: &str| json!({ "name": name, "attachment": path });
+    // Fresh from uploading it, it is held by nobody.
+    let (status, row) = app.post(DOCUMENTS, of("admin one")).await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    let (status, _) = app.post(DOCUMENTS, of("admin two")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]
@@ -166,7 +233,7 @@ async fn a_file_the_panel_did_not_upload_is_left_alone() {
 }
 
 fn documents_station() -> ActiveAdmin {
-    ActiveAdmin::new("Test").resource(
+    ActiveAdmin::new("Test").open_by_default().resource(
         Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
             .field(Field::text("name"))
             .field(Field::file("attachment")),
@@ -241,6 +308,7 @@ async fn mounting(field: Field) -> Result<App, String> {
         .field(field)
         .authorize(|_, _, _| async { true });
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

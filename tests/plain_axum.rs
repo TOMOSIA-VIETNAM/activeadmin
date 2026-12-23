@@ -162,6 +162,7 @@ fn panel() -> ActiveAdmin {
     let read_only_for_staff =
         |_, pid: String, action: Action| async move { pid == "admin" || action == Action::Read };
     ActiveAdmin::new("Plain axum")
+        .open_by_default()
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name").searchable().sortable())
@@ -492,6 +493,7 @@ async fn the_status_page_reports_the_environment_and_storage_the_host_gave() {
 async fn mount_with_leaves_out_what_only_a_loco_app_has() {
     // No bearer reader is installed, so without `authenticate` nobody gets in.
     let result = ActiveAdmin::new("No sign-in")
+        .open_by_default()
         .authorize(|_, _| async { true })
         .mount_with(Router::new(), host().await.context);
 

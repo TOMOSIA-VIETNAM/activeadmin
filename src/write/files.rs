@@ -63,6 +63,11 @@ impl Actor<'_> {
                 "direct_upload.invalid_key"
             } else if self.misshapen(field, &sent, &held).await {
                 "errors.aspect_ratio"
+            } else if self
+                .takes_from_others(resource, field, column, &sent, &held)
+                .await?
+            {
+                "errors.file_of_another_record"
             } else {
                 continue;
             };
@@ -77,6 +82,40 @@ impl Actor<'_> {
         } else {
             Err(Failure::Invalid(errors))
         }
+    }
+
+    /// Whether a file new to the record is one that other records hold, none of
+    /// which this user could download it from. Knowing a file's path isn't
+    /// permission to have it: saved in a record of one's own, it could be
+    /// fetched from there.
+    async fn takes_from_others(
+        &self,
+        resource: &Resource,
+        field: &Field,
+        column: &str,
+        sent: &HashSet<&str>,
+        held: &HashSet<&str>,
+    ) -> Result<bool, Failure> {
+        // A source of the app's own can't be asked who holds a file.
+        if resource.repo.custom() || sent.is_subset(held) {
+            return Ok(false);
+        }
+        let (repo, db) = (&resource.repo, &self.ctx.db);
+        let rows = self.rows(resource).await;
+        for path in sent.difference(held) {
+            if repo.count_containing(db, column, path).await? == 0 {
+                continue;
+            }
+            if field.denies(FileAction::Download)
+                || repo
+                    .matching(db, column, path, &[], 1, &rows)
+                    .await?
+                    .is_empty()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Whether a file new to the record isn't of the shape the field asks for.

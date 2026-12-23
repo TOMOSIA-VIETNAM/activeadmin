@@ -18,6 +18,7 @@ fn active_admin(shots: Field) -> ActiveAdmin {
         .field(Field::text("name"))
         .field(shots);
     ActiveAdmin::new("Test")
+        .open_by_default()
         .resource(resource)
         .authorize(|_, _| async { true })
 }

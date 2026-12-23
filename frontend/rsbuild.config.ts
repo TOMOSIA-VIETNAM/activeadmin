@@ -1,7 +1,7 @@
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
-const serverBase = process.env.ACTIVEADMIN_PATH ?? process.env.STATION_PATH ?? '/admin';
+const serverBase = process.env.ACTIVEADMIN_PATH ?? '/admin';
 const panelBase = serverBase.replace(/\/$/, '');
 
 // `dist/` is committed: the Rust crate embeds it, so apps using the panel
