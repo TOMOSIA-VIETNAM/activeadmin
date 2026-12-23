@@ -59,6 +59,8 @@ struct Planned<'a> {
     edits: Vec<Edit>,
     /// `publish` or `unpublish`, if the save changes that.
     published: Option<&'static str>,
+    /// The editing session, if the form saved by itself.
+    session: Option<String>,
 }
 
 impl<'a> Actor<'a> {
@@ -229,7 +231,7 @@ impl<'a> Actor<'a> {
         let row = self.save_links(whole, row, links).await?;
         if let Some(id) = Id::from_json(&row["id"]) {
             self.note(&resource, id, "create", None).await;
-            self.keep_version(whole, id, None, &row).await;
+            self.keep_version(whole, id, None, &row, None).await;
             if let Some(action) = published {
                 self.note(&resource, id, action, None).await;
             }
@@ -292,7 +294,10 @@ impl<'a> Actor<'a> {
             ))
             .await
             .map_err(|failure| self.through_failure(&plan.resource, edit, failure))?;
-            plans.push(linked);
+            plans.push(Planned {
+                session: plan.session.clone(),
+                ..linked
+            });
         }
         plans.push(plan);
         let rows = self.write_together(&mut plans, &edits).await?;
@@ -401,6 +406,7 @@ impl<'a> Actor<'a> {
         }
         self.check_record(&base, Action::Update, &before).await?;
         self.check_not_held(&base, id).await?;
+        let session = self.autosave_session(whole, sent, &before)?;
         relations::load_links(&self.ctx.db, whole, std::slice::from_mut(&mut before)).await?;
         self.load_through(&base, std::slice::from_mut(&mut before))
             .await?;
@@ -481,6 +487,7 @@ impl<'a> Actor<'a> {
             expected,
             edits,
             published,
+            session,
         })
     }
 
@@ -600,6 +607,7 @@ impl<'a> Actor<'a> {
             inputs,
             links,
             published,
+            session,
             ..
         } = plan;
         let row = self.save_links(whole, row, links).await?;
@@ -609,12 +617,14 @@ impl<'a> Actor<'a> {
             self.announce(whole, id, "update", &row);
         }
         if !changes.is_empty() {
-            self.note(&resource, id, "update", Some(changes)).await;
+            self.note_update(&resource, id, changes, session.as_deref())
+                .await;
         }
         if let Some(action) = published {
             self.note(&resource, id, action, None).await;
         }
-        self.keep_version(whole, id, Some(&before), &row).await;
+        self.keep_version(whole, id, Some(&before), &row, session.as_deref())
+            .await;
         resource
             .saved(self.ctx, self.pid, Some(before), &row, inputs)
             .await;

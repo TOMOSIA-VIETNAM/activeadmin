@@ -26,6 +26,30 @@ impl Actor<'_> {
         action: &str,
         changes: Option<Map<String, Value>>,
     ) {
+        self.write_history(resource, id, action, changes, None)
+            .await;
+    }
+
+    /// Note an edit. Those of one autosave `session` share an entry.
+    pub(super) async fn note_update(
+        &self,
+        resource: &Resource,
+        id: Id,
+        changes: Map<String, Value>,
+        session: Option<&str>,
+    ) {
+        self.write_history(resource, id, "update", Some(changes), session)
+            .await;
+    }
+
+    async fn write_history(
+        &self,
+        resource: &Resource,
+        id: Id,
+        action: &str,
+        changes: Option<Map<String, Value>>,
+        session: Option<&str>,
+    ) {
         let Some(repo) = &self.station.history else {
             return;
         };
@@ -36,7 +60,7 @@ impl Actor<'_> {
             user_pid: self.pid,
             changes,
         };
-        if let Err(error) = history::record(&**repo, &self.ctx.db, event).await {
+        if let Err(error) = history::record(&**repo, &self.ctx.db, event, session).await {
             tracing::error!(target: "loco_rs::station", %error, "couldn't write to the admin history");
         }
     }

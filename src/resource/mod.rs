@@ -3,6 +3,7 @@
 pub(crate) mod page_controls;
 pub use page_controls::PageControls;
 mod access;
+mod autosave;
 mod changes;
 mod checks;
 mod custom_action;
@@ -186,6 +187,8 @@ pub struct Resource {
     pub(crate) export_background: bool,
     /// Set by [`Resource::duplicable`].
     duplicable: bool,
+    /// Set by [`Resource::autosave`].
+    pub(crate) autosave: Option<std::time::Duration>,
     /// Set by [`Resource::confirm_on_save`].
     pub(crate) confirm_on_save: bool,
     /// Set by [`Resource::duplicate_except`].
@@ -360,6 +363,7 @@ impl Resource {
             export_formats: vec![ExportFormat::Csv],
             export_background: false,
             duplicable: false,
+            autosave: None,
             confirm_on_save: false,
             not_copied: Vec::new(),
             prefilled: Vec::new(),

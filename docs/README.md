@@ -8,7 +8,7 @@
 | [Relations](relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
 | [Lists and search](lists.md) | Search (also [with Meilisearch or Elasticsearch](lists.md#use-a-search-engine)), filters, scopes, editing in place, [cursor pagination](lists.md#cursor-pagination) and export. |
-| [Forms](forms.md) | Saving, steps, duplicating, prefilling and edit conflicts. |
+| [Forms](forms.md) | Saving, autosave, steps, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](actions.md) | Your own buttons, and changing or deleting many records. |
 | [Hooks, trash and history](records.md) | Run code around changes, undo deleting, see who did what. |
 | [Webhooks](webhooks.md) | Signed requests to other systems when records change, retried and logged. |

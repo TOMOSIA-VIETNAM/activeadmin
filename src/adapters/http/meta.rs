@@ -503,6 +503,15 @@ pub(super) async fn meta(
         {
             metadata["lock_seconds"] = time.as_secs().into();
         }
+        if let Some(after) = r.autosave.filter(|_| update) {
+            let fields: Vec<&str> = r
+                .fields
+                .iter()
+                .filter(|field| Resource::autosaves(field))
+                .map(|field| field.key.as_str())
+                .collect();
+            metadata["autosave"] = json!({ "after": after.as_millis() as u64, "fields": fields });
+        }
         if state.station.saved_views.is_some() {
             metadata["views"] = json!({ "share": update });
         }

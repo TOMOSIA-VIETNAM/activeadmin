@@ -8,13 +8,15 @@ use crate::{versions, Id, Resource};
 impl Actor<'_> {
     /// Keep what `row` holds as a version of the record, if the resource keeps
     /// versions. `before` is the record as it was, for the first version of
-    /// one that existed before. A failure is logged, and the save stands.
+    /// one that existed before. What one autosave `session` saves is one
+    /// version. A failure is logged, and the save stands.
     pub(crate) async fn keep_version(
         &self,
         resource: &Resource,
         id: Id,
         before: Option<&Value>,
         row: &Value,
+        session: Option<&str>,
     ) {
         let (Some(most), Some(repo)) = (resource.versions, &self.station.versions) else {
             return;
@@ -27,6 +29,7 @@ impl Actor<'_> {
                 record: id,
                 pid: self.pid,
                 most,
+                session,
             },
             before.map(|row| resource.snapshot_of(row)),
             resource.snapshot_of(row),

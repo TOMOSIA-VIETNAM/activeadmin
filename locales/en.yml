@@ -539,6 +539,15 @@ form:
   remove_file: Remove
   edit_record: "Edit: %{title}"
   duplicate_title: "Duplicate: %{title}"
+autosave:
+  saving: "Saving…"
+  saved_at: "Saved at %{time}"
+  failed: "Not saved. %{reason}"
+  manual: "Some changes aren't saved automatically. Save the form to keep them."
+  signed_out: "Your session has expired. Sign in again in another tab, then save the form."
+  offline: "Couldn't reach the server. Your next change will try again."
+  paused: "Automatic saving is paused."
+  published: "This record is published, so changes aren't saved automatically."
 conflict:
   title: Someone else changed this record while you were editing it
   changed: "They changed: %{fields}"
@@ -782,6 +791,7 @@ external_image:
   avatar_unavailable: "Avatar unavailable for %{field}"
   unavailable: "Could not display %{field}."
 errors:
+  autosave_published: "This record is published, so changes aren't saved automatically. Save the form to keep them."
   context_unavailable: "The panel could not prepare this request. Try again."
   discriminator: "The resource sets %{field} to its own record type."
   locale_code: "Invalid locale code %{locale}. Use a language tag such as ar or he-IL."

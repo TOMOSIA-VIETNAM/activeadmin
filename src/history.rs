@@ -27,6 +27,10 @@ pub(crate) const TABLE: TableSpec = TableSpec {
 /// Most entries shown for one record.
 const SHOWN: u64 = 50;
 
+/// Kept among an entry's changes: the editing session that autosaved them. It
+/// is never handed to readers.
+const SESSION: &str = "_autosave";
+
 pub(crate) type UserName = Box<
     dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync,
 >;
@@ -43,11 +47,30 @@ pub(crate) struct Event<'a> {
     pub changes: Option<Map<String, Value>>,
 }
 
+/// Write `event` down. With an autosave `session`, an edit is folded into the
+/// latest entry of the record if the same user's same session wrote it.
 pub(crate) async fn record(
     repo: &dyn Repo,
     db: &DatabaseConnection,
-    event: Event<'_>,
+    mut event: Event<'_>,
+    session: Option<&str>,
 ) -> Result<(), DbErr> {
+    if let (Some(session), Some(changes)) = (session, event.changes.as_mut()) {
+        let latest = stored(repo, db, event.table.clone(), event.id, 1).await?;
+        let folded = latest.first().and_then(|entry| {
+            let ours = entry["action"] == event.action && entry["user_pid"] == event.user_pid;
+            let before = changes_of(entry).filter(|_| ours)?;
+            let id = Id::from_json(&entry["id"])?;
+            (before.get(SESSION)? == session).then_some(())?;
+            Some((id, fold(before, changes)?))
+        });
+        if let Some((id, folded)) = folded {
+            let row = Map::from_iter([("changes".to_string(), Value::Object(folded))]);
+            repo.update(db, id, row, &Rows::All, &[]).await?;
+            return Ok(());
+        }
+        changes.insert(SESSION.into(), session.into());
+    }
     let mut row = Map::new();
     row.insert("subject_table".into(), event.table.into());
     let id = if repo.is_text("subject_id") {
@@ -63,12 +86,67 @@ pub(crate) async fn record(
     Ok(())
 }
 
+/// The changes of a stored entry. Some databases hand JSON back as text.
+fn changes_of(entry: &Value) -> Option<Map<String, Value>> {
+    match &entry["changes"] {
+        Value::Object(changes) => Some(changes.clone()),
+        Value::String(text) => serde_json::from_str(text).ok(),
+        _ => None,
+    }
+}
+
+/// `later` on top of `entry`: each field from what it first held to what it
+/// holds now, leaving out those back where they started. `None` if a field
+/// doesn't start where `entry` left it, since something else changed it then.
+fn fold(mut entry: Map<String, Value>, later: &Map<String, Value>) -> Option<Map<String, Value>> {
+    for (key, change) in later {
+        let Some(earlier) = entry.get(key) else {
+            entry.insert(key.clone(), change.clone());
+            continue;
+        };
+        // Secret values aren't kept, so there's nothing to compare.
+        if earlier.is_null() || change.is_null() {
+            entry.insert(key.clone(), Value::Null);
+        } else if earlier[1] != change[0] {
+            return None;
+        } else if earlier[0] == change[1] {
+            entry.remove(key);
+        } else {
+            let folded = json!([earlier[0], change[1]]);
+            entry.insert(key.clone(), folded);
+        }
+    }
+    Some(entry)
+}
+
+/// Entries as they're read: without the session they were autosaved in.
+fn read(mut entries: Vec<Value>) -> Vec<Value> {
+    for entry in &mut entries {
+        if let Some(mut changes) = changes_of(entry) {
+            if changes.remove(SESSION).is_some() {
+                entry["changes"] = changes.into();
+            }
+        }
+    }
+    entries
+}
+
 /// The latest entries about a record, newest first.
 pub(crate) async fn of(
     repo: &dyn Repo,
     db: &DatabaseConnection,
     table: String,
     id: Id,
+) -> Result<Vec<Value>, DbErr> {
+    Ok(read(stored(repo, db, table, id, SHOWN).await?))
+}
+
+async fn stored(
+    repo: &dyn Repo,
+    db: &DatabaseConnection,
+    table: String,
+    id: Id,
+    limit: u64,
 ) -> Result<Vec<Value>, DbErr> {
     let id: sea_orm::Value = if repo.is_text("subject_id") {
         id.to_string().into()
@@ -77,7 +155,7 @@ pub(crate) async fn of(
     };
     let query = Query {
         page: 1,
-        per_page: SHOWN,
+        per_page: limit,
         search: None,
         sort: vec![("id".to_string(), true)],
         order_values: Default::default(),
@@ -91,7 +169,7 @@ pub(crate) async fn of(
         // The caller has checked the user may see the record.
         rows: Rows::All,
     };
-    repo.rows(db, &query, 0, SHOWN).await
+    repo.rows(db, &query, 0, limit).await
 }
 
 /// A batch of the viewer's recent events on resources they can read.
@@ -118,7 +196,7 @@ pub(crate) async fn by_user(
         rows: Rows::All,
         columns: Default::default(),
     };
-    repo.rows(db, &query, offset, limit).await
+    Ok(read(repo.rows(db, &query, offset, limit).await?))
 }
 
 /// Which events the audit log is asked for.
@@ -169,7 +247,7 @@ pub(crate) async fn page(
         // The caller checks each event against what the viewer may see.
         rows: Rows::All,
     };
-    repo.rows(db, &query, 0, limit).await
+    Ok(read(repo.rows(db, &query, 0, limit).await?))
 }
 
 /// One event about this record, if there is such.
@@ -201,7 +279,8 @@ pub(crate) async fn find(
         scope: None,
         rows: Rows::All,
     };
-    Ok(repo.rows(db, &query, 0, 1).await?.into_iter().next())
+    let found = read(repo.rows(db, &query, 0, 1).await?);
+    Ok(found.into_iter().next())
 }
 
 /// A change your app made outside the panel, to put in the history beside
@@ -286,7 +365,7 @@ impl Change {
             user_pid: &self.user_pid,
             changes: (!self.changes.is_empty()).then_some(self.changes),
         };
-        record(&repo, db, event).await
+        record(&repo, db, event, None).await
     }
 }
 

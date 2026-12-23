@@ -28,6 +28,7 @@ mod asset_cache;
 mod association_attach;
 mod association_auth;
 mod audit;
+mod autosave;
 mod avatar;
 mod background_actions;
 mod breadcrumbs;

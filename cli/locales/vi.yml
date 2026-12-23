@@ -539,6 +539,15 @@ form:
   remove_file: Gỡ file
   edit_record: "Sửa %{title}"
   duplicate_title: "Nhân bản %{title}"
+autosave:
+  saving: "Đang lưu…"
+  saved_at: "Đã lưu lúc %{time}"
+  failed: "Chưa lưu được. %{reason}"
+  manual: "Một số thay đổi không được tự động lưu. Hãy lưu biểu mẫu để giữ lại."
+  signed_out: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở tab khác rồi lưu biểu mẫu."
+  offline: "Không kết nối được với máy chủ. Hệ thống sẽ thử lại khi bạn sửa tiếp."
+  paused: "Đã tạm dừng tự động lưu."
+  published: "Bản ghi này đã xuất bản nên thay đổi không được tự động lưu."
 conflict:
   title: Người khác đã sửa bản ghi này trong lúc bạn đang sửa
   changed: "Họ đã đổi: %{fields}"
@@ -782,6 +791,7 @@ external_image:
   avatar_unavailable: "Không có ảnh đại diện cho %{field}"
   unavailable: "Không thể hiển thị %{field}."
 errors:
+  autosave_published: "Bản ghi này đã xuất bản nên thay đổi không được tự động lưu. Hãy lưu biểu mẫu để giữ lại."
   context_unavailable: "Trang quản trị không thể chuẩn bị yêu cầu này. Hãy thử lại."
   discriminator: "Resource tự gán %{field} theo loại bản ghi đã khai báo."
   locale_code: "Mã ngôn ngữ %{locale} không hợp lệ. Hãy dùng thẻ ngôn ngữ như ar hoặc he-IL."

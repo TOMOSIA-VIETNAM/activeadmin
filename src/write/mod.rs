@@ -4,6 +4,7 @@
 //! Like `resource`, nothing in here knows about HTTP.
 
 mod aftermath;
+mod autosave;
 mod delete;
 mod delete_impact;
 mod files;
