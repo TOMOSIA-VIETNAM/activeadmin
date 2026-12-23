@@ -7,12 +7,11 @@ mod form;
 pub(crate) use form::{valid_key, Prefill};
 pub use form::{PageForm, PageFormRequest};
 
-use crate::Context;
+use crate::{resource::access::Gate, Context};
 use serde_json::Value;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type Load = dyn Fn(PageRequest) -> Boxed<Result<Value, String>> + Send + Sync;
-type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 /// What a page's [`Page::load`] is told.
 #[non_exhaustive]
@@ -55,7 +54,7 @@ pub struct Page {
     pub(crate) form: Option<PageForm>,
     pub(crate) load: Option<Arc<Load>>,
     /// `None` shows it to everyone let into the panel.
-    rule: Option<Arc<Rule>>,
+    rule: Option<Gate>,
 }
 
 impl Page {
@@ -137,13 +136,13 @@ impl Page {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
+        self.rule = Some(Gate::after(self.rule.take(), rule));
         self
     }
 
     pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
-            Some(rule) => rule(ctx.clone(), pid.to_string()).await,
+            Some(rule) => rule.passes(ctx, pid).await,
             None => true,
         }
     }

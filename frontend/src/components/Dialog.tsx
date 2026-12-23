@@ -33,7 +33,8 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
       onOpen?.(dialog.current);
     }
     // Once it's gone, the keyboard is back on the button that opened it.
-    return () => void setTimeout(() => !document.querySelector('dialog[open]') && opener?.focus());
+    // Also when the button is in a dialog that stays open under this one.
+    return () => void setTimeout(() => (!document.querySelector('dialog[open]') || opener?.closest('dialog[open]')) && opener?.focus());
   }, []);
 
   // A drag that ends outside, such as one selecting text, isn't a click there.

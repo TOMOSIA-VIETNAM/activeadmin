@@ -19,7 +19,7 @@ pub(crate) const MODEL: [&str; 6] = [
 const USER_NAME: &str = "
 /// Who the history says did something.
 async fn user_name(ctx: Context, pid: String) -> Option<String> {
-    users::Model::find_by_pid(&ctx.db, &pid)
+    crate::models::users::Model::find_by_pid(&ctx.db, &pid)
         .await
         .ok()
         .map(|user| user.email)
@@ -68,7 +68,8 @@ pub fn run(project: &Project) -> Result<(), String> {
 /// too much to tell where.
 fn wire(admin: &str) -> Option<String> {
     let gate = ".authorize(is_admin)";
-    let import = "use crate::models::users;\n";
+    // With or without the `as user_model` that keeps `mod users;` free.
+    let import = "use crate::models::users";
     if !admin.contains(gate) || !admin.contains(import) || admin.contains("fn user_name") {
         return None;
     }
@@ -101,6 +102,16 @@ mod tests {
         assert!(out.contains(".history::<admin_changes::Entity, admin_changes::ActiveModel>()"));
         assert!(out.contains("use crate::models::_entities::admin_changes;"));
         assert!(out.contains("async fn user_name"));
+        syn::parse_file(&out).unwrap();
+    }
+
+    #[test]
+    fn knows_the_import_under_its_other_name() {
+        let admin = "use crate::models::users as user_model;\n\nfn station() {\n    \
+                     s().authorize(is_admin)\n}\n";
+        let out = wire(admin).unwrap();
+        assert!(out.contains("use crate::models::users as user_model;"));
+        assert!(out.contains("crate::models::users::Model::find_by_pid"));
         syn::parse_file(&out).unwrap();
     }
 

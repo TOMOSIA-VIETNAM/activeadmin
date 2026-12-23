@@ -8,7 +8,7 @@ a compact list view, a documentation link, and CSS. In the host app:
 
 ```rust
 use activeadmin::{Resource, Station};
-use station_badge_plugin::{badge, BadgePlugin};
+use activeadmin_badge_plugin::{badge, BadgePlugin};
 
 Station::new("Shop")
     .plugin(BadgePlugin)

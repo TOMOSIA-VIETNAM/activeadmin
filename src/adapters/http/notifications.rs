@@ -24,6 +24,8 @@ use crate::{
 
 const PAGE_SIZE: usize = 20;
 const BATCH: u64 = 64;
+/// Most batches one request looks through for notices the user may still see.
+const MOST_BATCHES: usize = 32;
 const BADGE_LIMIT: usize = 100;
 
 #[derive(Deserialize)]
@@ -112,7 +114,7 @@ async fn visible_page(
     let query = notifications::query(notifications::active(&admin.pid, unread), BATCH);
     let mut offset = 0;
     let mut found = Vec::new();
-    loop {
+    for _ in 0..MOST_BATCHES {
         let rows = repo.rows(&state.ctx.db, &query, offset, BATCH).await?;
         let raw_count = rows.len() as u64;
         for row in visible(admin, state, &rows).await? {
@@ -130,6 +132,7 @@ async fn visible_page(
         }
         offset += raw_count;
     }
+    Ok(found)
 }
 
 fn target<'a>(state: &StationState, row: &'a Value) -> Option<(&'a str, Id)> {

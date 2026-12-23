@@ -26,7 +26,7 @@ use crate::kernel::{
     context::{Context, Environment},
     ports::storage::{
         DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,
-        StoredFile, UploadObject,
+        StorageStream, StoredFile, UploadObject,
     },
 };
 use crate::Station;
@@ -57,6 +57,13 @@ impl StorageDriver for LocoStorage {
 
     async fn download(&self, path: &Path) -> Result<Vec<u8>, StorageError> {
         self.store.download::<Vec<u8>>(path).await.map_err(failed)
+    }
+
+    async fn download_stream(&self, path: &Path) -> Result<StorageStream, StorageError> {
+        let stream = self.store.download_stream(path).await.map_err(failed)?;
+        Ok(stream
+            .map(|piece| piece.map_err(|error| StorageError::new(error.to_string())))
+            .boxed())
     }
 
     async fn delete(&self, path: &Path) -> Result<(), StorageError> {

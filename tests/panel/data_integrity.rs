@@ -29,7 +29,8 @@ async fn mounted(resource: Resource) -> (App, loco_rs::app::AppContext) {
 /// The join table is missing, so storing the links fails.
 #[tokio::test]
 async fn a_record_whose_links_fail_is_not_kept() {
-    let (app, ctx) = mounted(products_resource().field(tags_field(("product_id", "category_id")))).await;
+    let (app, ctx) =
+        mounted(products_resource().field(tags_field(("product_id", "category_id")))).await;
     let tag = category(&app, "Tag").await;
     let mut body = item("Lamp", "draft");
     body["tags"] = json!([tag]);
@@ -47,7 +48,12 @@ async fn a_revert_does_not_undo_a_save_that_slips_in() {
         .field(Field::textarea("description"))
         .lock_version("price")
         .before_save(|saving| async move {
-            if saving.values.get("name").is_some_and(|name| name == "Before") && !saving.is_new() {
+            if saving
+                .values
+                .get("name")
+                .is_some_and(|name| name == "Before")
+                && !saving.is_new()
+            {
                 saving
                     .ctx
                     .db
@@ -58,12 +64,19 @@ async fn a_revert_does_not_undo_a_save_that_slips_in() {
             Ok(saving)
         });
     let (app, _) = mounted(resource).await;
-    let (_, row) = app.post(PRODUCTS, json!({ "name": "Before", "status": "draft" })).await;
+    let (_, row) = app
+        .post(PRODUCTS, json!({ "name": "Before", "status": "draft" }))
+        .await;
     let url = format!("{PRODUCTS}/{}", row["id"]);
     let (status, _) = app.patch(&url, json!({ "name": "After" })).await;
     assert_eq!(status, StatusCode::OK);
     let (_, history) = app.get(&format!("{url}/history")).await;
-    let event = history.as_array().unwrap().iter().find(|e| e["action"] == "update").unwrap();
+    let event = history
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["action"] == "update")
+        .unwrap();
     let (status, said) = app
         .post(&format!("{url}/history/{}/revert", event["id"]), json!({}))
         .await;
@@ -105,7 +118,9 @@ async fn a_second_row_rule_does_not_lift_the_first() {
         .rows(|_, _| async { Rows::All });
     let (app, ctx) = mounted(resource).await;
     ctx.db
-        .execute_unprepared("INSERT INTO products (name, price, status) VALUES ('Secret', 1, 'draft')")
+        .execute_unprepared(
+            "INSERT INTO products (name, price, status) VALUES ('Secret', 1, 'draft')",
+        )
         .await
         .unwrap();
     assert_eq!(app.get(PRODUCTS).await.1["total"], 0);
@@ -126,4 +141,76 @@ async fn both_before_save_hooks_run() {
     let (_, row) = app.post(PRODUCTS, item("Lamp", "draft")).await;
     assert_eq!(row["price"], 9);
     assert_eq!(row["description"], "stamped");
+}
+
+#[tokio::test]
+async fn two_ways_of_writing_a_record_are_refused() {
+    let ctx = context().await;
+    let twice = products_resource()
+        .save_with(|_| async { Err("one".to_string()) })
+        .save_with(|_| async { Err("two".to_string()) });
+    let refused = Station::new("Test")
+        .resource(twice)
+        .resource(categories_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("`save_with` is set twice"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_field_locked_by_either_condition_is_locked() {
+    let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+        .field(Field::text("name"))
+        .field(
+            Field::number("price")
+                .readonly_when(|row| row["name"] == "Fixed")
+                .readonly_when(|row| row["price"] == 5),
+        )
+        .field(Field::select("status", &[("draft", "Draft")]));
+    let app = app_with(resource).await;
+    for (name, price) in [("Fixed", 1), ("Other", 5)] {
+        let sent = json!({ "name": name, "price": price, "status": "draft" });
+        let (_, row) = app.post(PRODUCTS, sent).await;
+        let url = format!("{PRODUCTS}/{}", row["id"]);
+        app.patch(&url, json!({ "price": 9 })).await;
+        assert_eq!(app.get(&url).await.1["price"], price, "{name}");
+    }
+}
+
+/// Without a lock column, the fields themselves are what is compared.
+#[tokio::test]
+async fn a_revert_without_a_lock_column_is_refused_too() {
+    let resource = products_resource().before_save(|saving| async move {
+        let back = saving
+            .values
+            .get("name")
+            .is_some_and(|name| name == "Before");
+        if back && !saving.is_new() {
+            saving
+                .ctx
+                .db
+                .execute_unprepared("UPDATE products SET name = 'Theirs'")
+                .await
+                .unwrap();
+        }
+        Ok(saving)
+    });
+    let (app, _) = mounted(resource).await;
+    let (_, row) = app.post(PRODUCTS, item("Before", "draft")).await;
+    let url = format!("{PRODUCTS}/{}", row["id"]);
+    app.patch(&url, json!({ "name": "After" })).await;
+    let (_, history) = app.get(&format!("{url}/history")).await;
+    let event = history
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["action"] == "update")
+        .unwrap();
+    let (status, said) = app
+        .post(&format!("{url}/history/{}/revert", event["id"]), json!({}))
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{said}");
+    assert_eq!(app.get(&url).await.1["name"], "Theirs");
 }

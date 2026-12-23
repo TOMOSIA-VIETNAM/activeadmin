@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::resource::{Field, Resource};
 
 /// Who is choosing, and for which record, as [`Field::choices_where`] gets it.
+#[derive(Clone)]
 #[non_exhaustive]
 pub struct Choosing {
     pub ctx: Context,
@@ -48,8 +49,16 @@ impl Field {
         F: Fn(Choosing) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Condition> + Send + 'static,
     {
-        self.choices = Some(ChoiceRule(Arc::new(move |choosing| {
-            Box::pin(condition(choosing))
+        let earlier = self.choices.take();
+        self.choices = Some(ChoiceRule(Arc::new(move |choosing: Choosing| {
+            let earlier = earlier.as_ref().map(|e| (e.0)(choosing.clone()));
+            let this = condition(choosing);
+            Box::pin(async move {
+                match earlier {
+                    Some(earlier) => Condition::all().add(earlier.await).add(this.await),
+                    None => this.await,
+                }
+            })
         })));
         self
     }

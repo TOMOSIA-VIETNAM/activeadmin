@@ -273,11 +273,11 @@ async fn refuses_what_would_not_work() {
 
 #[tokio::test]
 async fn is_not_for_a_record_they_may_not_edit() {
-    let resource = products_resource()
-        .lockable(FIVE_MINUTES)
-        .authorize_record(|_, pid, action, record| async move {
+    let resource = products_resource().lockable(FIVE_MINUTES).authorize_record(
+        |_, pid, action, record| async move {
             pid != "bob" || action == Action::Read || record["status"] == "draft"
-        });
+        },
+    );
     let (app, _) = app_with(resource).await;
     let (_, row) = app
         .as_user("ann", "POST", PRODUCTS, Some(item("a", "published")))

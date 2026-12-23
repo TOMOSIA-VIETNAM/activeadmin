@@ -11,6 +11,27 @@ type Callback = Arc<
         + Sync,
 >;
 
+/// `callback`, run once `earlier` has gone well, if there is one.
+fn after<F>(earlier: Option<Callback>, callback: F) -> Option<Callback>
+where
+    F: for<'a> Fn(&'a DatabaseTransaction, &'a str, Id, Id) -> BoxFuture<'a, Result<(), String>>
+        + Send
+        + Sync
+        + 'static,
+{
+    let Some(earlier) = earlier else {
+        return Some(Arc::new(callback));
+    };
+    let callback: Callback = Arc::new(callback);
+    Some(Arc::new(move |transaction, pid, owner, target| {
+        let (earlier, callback) = (earlier.clone(), callback.clone());
+        Box::pin(async move {
+            earlier(transaction, pid, owner, target).await?;
+            callback(transaction, pid, owner, target).await
+        })
+    }))
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct LinkHooks {
     link: Option<Callback>,
@@ -64,7 +85,7 @@ impl Field {
             + Sync
             + 'static,
     {
-        self.link_hooks.link = Some(Arc::new(callback));
+        self.link_hooks.link = after(self.link_hooks.link.take(), callback);
         self
     }
 
@@ -83,7 +104,7 @@ impl Field {
             + Sync
             + 'static,
     {
-        self.link_hooks.unlink = Some(Arc::new(callback));
+        self.link_hooks.unlink = after(self.link_hooks.unlink.take(), callback);
         self
     }
 }
@@ -105,7 +126,7 @@ impl Resource {
             + 'static,
     {
         if let Some(relation) = self.has_many.last_mut() {
-            relation.hooks.link = Some(Arc::new(callback));
+            relation.hooks.link = after(relation.hooks.link.take(), callback);
         } else {
             self.misplaced_link_hooks = true;
         }
@@ -128,7 +149,7 @@ impl Resource {
             + 'static,
     {
         if let Some(relation) = self.has_many.last_mut() {
-            relation.hooks.unlink = Some(Arc::new(callback));
+            relation.hooks.unlink = after(relation.hooks.unlink.take(), callback);
         } else {
             self.misplaced_link_hooks = true;
         }

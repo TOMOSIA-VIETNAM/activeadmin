@@ -5,6 +5,7 @@ use std::{future::Future, pin::Pin, sync::Arc};
 use crate::Context;
 use serde_json::Value;
 
+use super::permission::both;
 use crate::resource::{Action, Resource};
 
 pub(crate) type RecordRule = Arc<
@@ -31,15 +32,24 @@ impl Resource {
     ///
     /// Lists ask it about every row they show, to leave out the buttons that
     /// wouldn't work, so keep it quick.
+    ///
+    /// Called again, both rules must allow it.
     #[must_use]
     pub fn authorize_record<F, Fut>(mut self, rule: F) -> Self
     where
         F: Fn(Context, String, Action, Value) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.record_rule = Some(Arc::new(move |ctx, pid, action, record| {
-            Box::pin(rule(ctx, pid, action, record))
-        }));
+        let earlier = self.record_rule.take();
+        self.record_rule = Some(Arc::new(
+            move |ctx: Context, pid: String, action, record: Value| {
+                let earlier = earlier
+                    .as_ref()
+                    .map(|e| e(ctx.clone(), pid.clone(), action, record.clone()));
+                let this = rule(ctx, pid, action, record);
+                Box::pin(async move { both(earlier, this).await })
+            },
+        ));
         self
     }
 

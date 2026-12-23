@@ -27,6 +27,7 @@ cli_scaffold:
   join_skipped: "`%{table}`: no many_to_many to `%{target}`, which has no name, title or email column to show"
   cycle: "`%{table}` and the tables it points to point back: `%{column}` is a plain number"
   register_by_hand: "Add `mod %{table};` and `.resource(%{table}::resource())` to src/admin/mod.rs yourself"
+  name_taken: "left out `%{table}`: src/admin/mod.rs or a file next to it uses an import named `%{table}`, which `mod %{table};` would collide with. Rename that import (for example to `%{table}_model`), update its uses, then run this again"
   all_done: "Done: %{made} resources written, %{skipped} left as they were. Restart the server and open /admin."
 testing:
   jwt_config: "Set up Loco JWT authentication in the test configuration"
@@ -126,6 +127,15 @@ theme:
   light: Light
   dark: Dark
   auto: System
+session:
+  expired_title: "Your session has expired"
+  ended_title: "Impersonation ended"
+  ended: "Your impersonation has ended. Reload to continue as yourself."
+  leave: "Signing in again leaves this page, so anything not saved will be lost."
+  unsaved: "Your unsaved changes will be lost when the page reloads."
+  stay: "Stay on this page"
+  reload: "Reload"
+  changed: "You signed in or out, or started or stopped impersonating, in another tab. Changes from this tab are blocked until you reload."
 login:
   host_sign_in: Continue to sign in
   host_sign_out_failed: Could not sign out of the application.
@@ -644,7 +654,7 @@ autosave:
   saved_at: "Saved at %{time}"
   failed: "Not saved. %{reason}"
   manual: "Some changes aren't saved automatically. Save the form to keep them."
-  signed_out: "Your session has expired. Sign in again in another tab, then save the form."
+  signed_out: "Your session has expired. Sign in, then save the form."
   offline: "Couldn't reach the server. Your next change will try again."
   paused: "Automatic saving is paused."
   published: "This record is published, so changes aren't saved automatically."

@@ -21,6 +21,8 @@ type Props = {
   /** Show what's wrong under the fields, without moving the user. */
   onRefused: (error: ApiError) => void;
   onConflict: () => void;
+  /** The session is over: offer to sign in. */
+  onExpired: (error: unknown) => void;
 };
 
 /** Save `changes` once they stop changing, one request at a time. */
@@ -42,6 +44,7 @@ export function useAutosave(props: Props) {
     const code = error instanceof ApiError ? error.status : 0;
     if ([401, 403, 404, 409].includes(code)) setStopped(true);
     else refused.current = sent;
+    if (code === 401) latest.current.onExpired(error);
     if (code === 409) {
       setStatus({ state: 'paused' });
       return latest.current.onConflict();

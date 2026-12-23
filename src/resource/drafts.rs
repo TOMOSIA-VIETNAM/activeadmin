@@ -46,7 +46,7 @@ impl Resource {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: std::future::Future<Output = bool> + Send + 'static,
     {
-        self.publisher = Some(Gate::new(check));
+        self.publisher = Some(Gate::after(self.publisher.take(), check));
         self
     }
 

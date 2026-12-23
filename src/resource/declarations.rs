@@ -9,6 +9,11 @@ use crate::repo::keyable;
 impl Resource {
     /// Why this resource can't be mounted, if it can't.
     pub(crate) fn check(&self) -> Result<(), String> {
+        if let Some(method) = self.repeated {
+            return Err(format!(
+                "`{method}` is set twice, and only one can write or delete the record"
+            ));
+        }
         self.check_custom_source()?;
         self.check_columns()?;
         self.check_discriminator()?;
@@ -49,7 +54,7 @@ impl Resource {
             return Ok(());
         }
         self.repo.check_source()?;
-        if self.row_rule.is_some()
+        if !self.row_rules.is_empty()
             || self.list_where.is_some()
             || self.search_with.is_some()
             || self.search_ids.is_some()

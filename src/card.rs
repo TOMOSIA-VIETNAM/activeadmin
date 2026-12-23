@@ -12,7 +12,7 @@ use crate::Context;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{Density, Tone};
+use crate::{resource::access::Gate, Density, Tone};
 pub(crate) use chart::ChartLoad;
 pub use chart::ChartSeries;
 pub use loading::DashboardCardContext;
@@ -25,7 +25,6 @@ pub use resource::ResourceCardContext;
 type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 type ValueLoad = dyn Fn(Context) -> Boxed<Result<Value, String>> + Send + Sync;
 type BarsLoad = dyn Fn(DashboardCardContext) -> Boxed<Result<Vec<Bar>, String>> + Send + Sync;
-type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 #[derive(Clone)]
 pub(crate) enum Source {
@@ -70,7 +69,7 @@ pub struct Card {
     /// The tones of a chart's slices or series, by label.
     pub(crate) colors: BTreeMap<String, Tone>,
     /// `None` shows it to everyone let into the panel.
-    rule: Option<Arc<Rule>>,
+    rule: Option<Gate>,
 }
 
 impl Card {
@@ -201,13 +200,13 @@ impl Card {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
+        self.rule = Some(Gate::after(self.rule.take(), rule));
         self
     }
 
     pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
-            Some(rule) => rule(ctx.clone(), pid.to_string()).await,
+            Some(rule) => rule.passes(ctx, pid).await,
             None => true,
         }
     }

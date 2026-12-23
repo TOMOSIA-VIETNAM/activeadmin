@@ -59,6 +59,11 @@ and say nothing about who may use the resource. With [roles](#roles-in-the-datab
 this isn't needed, since what no role allows is refused, and `mount` refuses the
 two together.
 
+`cargo activeadmin install` turns this on in a new app, and `resource` then
+writes `.authorize(|_, _, _| async { true })` into each resource it generates:
+narrow it as needed. A resource you write by hand needs a rule too. Before
+adding [roles](#roles-in-the-database), remove `.explicit_authorization()`.
+
 The [configuration status page](customization.md#configuration-status) warns about
 resources without a rule, whether this is on or not.
 

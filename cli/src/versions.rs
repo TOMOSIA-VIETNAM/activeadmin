@@ -57,7 +57,8 @@ pub fn run(project: &Project) -> Result<(), String> {
 /// too much to tell where.
 fn wire(admin: &str) -> Option<String> {
     let gate = ".authorize(is_admin)";
-    let import = "use crate::models::users;\n";
+    // With or without the `as user_model` that keeps `mod users;` free.
+    let import = "use crate::models::users";
     if !admin.contains(gate) || !admin.contains(import) {
         return None;
     }

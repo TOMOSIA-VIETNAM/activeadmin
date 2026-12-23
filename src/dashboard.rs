@@ -1,18 +1,15 @@
 //! Named dashboards besides the cards on the panel's front page.
 
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::future::Future;
 
 use crate::Context;
 
-use crate::Card;
+use crate::{resource::access::Gate, Card};
 
 mod controls;
 
 pub(crate) use controls::Control;
 pub use controls::DashboardControls;
-
-type Boxed<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type Rule = dyn Fn(Context, String) -> Boxed<bool> + Send + Sync;
 
 /// A dashboard of its own: a route, a menu entry and the cards on it.
 ///
@@ -39,7 +36,7 @@ pub struct Dashboard {
     pub(crate) ranges: crate::card::Ranges,
     pub(crate) controls: Option<DashboardControls>,
     /// `None` shows it to everyone let into the panel.
-    rule: Option<Arc<Rule>>,
+    rule: Option<Gate>,
 }
 
 impl Dashboard {
@@ -149,13 +146,13 @@ impl Dashboard {
         F: Fn(Context, String) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        self.rule = Some(Arc::new(move |ctx, pid| Box::pin(rule(ctx, pid))));
+        self.rule = Some(Gate::after(self.rule.take(), rule));
         self
     }
 
     pub(crate) async fn visible_to(&self, ctx: &Context, pid: &str) -> bool {
         match &self.rule {
-            Some(rule) => rule(ctx.clone(), pid.to_string()).await,
+            Some(rule) => rule.passes(ctx, pid).await,
             None => true,
         }
     }

@@ -1,5 +1,7 @@
 //! Records kept out of the way: not forbidden, only not offered.
 
+use std::sync::Arc;
+
 use sea_orm::Condition;
 
 use crate::resource::{Resource, Rows};
@@ -20,7 +22,10 @@ impl Resource {
     /// wherever something points at it. The trash shows everything.
     #[must_use]
     pub fn list_where(mut self, condition: impl Fn() -> Condition + Send + Sync + 'static) -> Self {
-        self.list_where = Some(std::sync::Arc::new(condition));
+        self.list_where = Some(match self.list_where.take() {
+            Some(earlier) => Arc::new(move || Condition::all().add(earlier()).add(condition())),
+            None => Arc::new(condition),
+        });
         self
     }
 

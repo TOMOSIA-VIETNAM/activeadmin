@@ -453,6 +453,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
     onSaved: absorb,
     onRefused: (error) => setErrors(error.fields),
     onConflict: fetchTheirs,
+    onExpired: onError,
   });
 
   /** Someone else changed the record: see whether this form is behind. */

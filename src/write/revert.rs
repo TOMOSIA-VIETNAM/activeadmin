@@ -3,11 +3,7 @@
 use serde_json::{Map, Value};
 
 use super::{Actor, Failure};
-use crate::{
-    history,
-    resource::{relations, Write},
-    Action, Field, Kind, Resource,
-};
+use crate::{history, resource::relations, Action, Field, Kind, Resource};
 
 /// Whether an edit of this field can be taken back from what the history
 /// holds. Files can't: the ones an edit replaced are deleted. Neither can
@@ -69,17 +65,16 @@ impl Actor<'_> {
         }
         relations::load_links(db, &resource, std::slice::from_mut(&mut row)).await?;
         let mut input = Map::new();
+        let mut held = Vec::new();
         for (field, change) in event["changes"].as_object().into_iter().flatten() {
             if row[field] != change[1] {
                 return Err(Failure::Outdated);
             }
             input.insert(field.clone(), change[0].clone());
+            held.push((field.clone(), change[1].clone()));
         }
-        // With a lock column, a save that slips in after the check is refused.
-        if let Some(lock) = &resource.lock {
-            input.insert(lock.clone(), row[lock].clone());
-        }
-        let saved = self.update(name, id, &input, Write::Patch).await?;
+        // A save that slips in after the check is refused.
+        let saved = self.update_holding(name, id, &input, &held).await?;
         self.note(&resource, key, "revert", None).await;
         Ok(saved)
     }

@@ -27,6 +27,7 @@ cli_scaffold:
   join_skipped: "`%{table}`: không tạo many_to_many tới `%{target}` vì bảng đó không có cột name, title hay email để hiển thị"
   cycle: "`%{table}` và các bảng nó trỏ tới trỏ vòng lại nhau: `%{column}` chỉ là số thường"
   register_by_hand: "Hãy tự thêm `mod %{table};` và `.resource(%{table}::resource())` vào src/admin/mod.rs"
+  name_taken: "bỏ qua `%{table}`: src/admin/mod.rs hoặc một tệp cạnh nó đang dùng một import tên `%{table}`, sẽ trùng với `mod %{table};`. Hãy đổi tên import đó (ví dụ thành `%{table}_model`), cập nhật những chỗ dùng nó rồi chạy lại lệnh"
   all_done: "Xong: ghi %{made} resource, giữ nguyên %{skipped}. Khởi động lại server và mở /admin."
 testing:
   jwt_config: "Hãy thiết lập xác thực JWT của Loco trong cấu hình kiểm thử"
@@ -126,6 +127,15 @@ theme:
   light: Sáng
   dark: Tối
   auto: Theo hệ thống
+session:
+  expired_title: "Phiên đăng nhập đã hết hạn"
+  ended_title: "Đã kết thúc đóng vai"
+  ended: "Phiên đóng vai người dùng khác đã kết thúc. Tải lại trang để tiếp tục bằng tài khoản của bạn."
+  leave: "Đăng nhập lại sẽ rời khỏi trang này, những gì chưa lưu sẽ bị mất."
+  unsaved: "Các thay đổi chưa lưu sẽ bị mất khi tải lại trang."
+  stay: "Ở lại trang này"
+  reload: "Tải lại"
+  changed: "Bạn đã đăng nhập, đăng xuất, bắt đầu hoặc dừng đóng vai ở một thẻ khác. Thẻ này không thể lưu thay đổi cho đến khi được tải lại."
 login:
   host_sign_in: Tiếp tục đăng nhập
   host_sign_out_failed: Không thể đăng xuất khỏi ứng dụng.
@@ -644,7 +654,7 @@ autosave:
   saved_at: "Đã lưu lúc %{time}"
   failed: "Chưa lưu được. %{reason}"
   manual: "Một số thay đổi không được tự động lưu. Hãy lưu biểu mẫu để giữ lại."
-  signed_out: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở tab khác rồi lưu biểu mẫu."
+  signed_out: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập rồi lưu biểu mẫu."
   offline: "Không kết nối được với máy chủ. Hệ thống sẽ thử lại khi bạn sửa tiếp."
   paused: "Đã tạm dừng tự động lưu."
   published: "Bản ghi này đã xuất bản nên thay đổi không được tự động lưu."

@@ -27,9 +27,8 @@ const named = (options: { value: string; label: string }[], value: string) =>
 function rangeText(field: Field, from: string, to: string, words: Words): string {
   const one = (end: string) => {
     if (!end) return '';
-    const units = Number(end);
-    if (field.kind === 'money' && field.currency && Number.isFinite(units)) {
-      return showMoney(units, field.currency, placesOf(field, field.currency), words.locale);
+    if (field.kind === 'money' && field.currency && Number.isFinite(Number(end))) {
+      return showMoney(end, field.currency, placesOf(field, field.currency), words.locale);
     }
     return end;
   };

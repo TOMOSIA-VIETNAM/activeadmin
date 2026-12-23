@@ -31,6 +31,8 @@ type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
 enum UpdateScope<'a> {
     Link(&'a str, Option<Id>),
     Nested(&'a str, Id),
+    /// Only while the fields still hold these.
+    Holding(&'a [(String, Value)]),
 }
 
 struct New<'a> {
@@ -78,11 +80,7 @@ impl<'a> Actor<'a> {
             return self.create_with_children(name, input, nested).await;
         }
         let mut plan = self.plan_create(name, input, None).await?;
-        if plan
-            .links
-            .iter()
-            .any(|(field, _)| field.link_hooks.configured())
-        {
+        if saved_together(&plan.resource, &plan.links) {
             let transaction = self.ctx.db.begin().await?;
             let row = self.create_in(&mut plan, &transaction).await?;
             transaction.commit().await?;
@@ -265,6 +263,19 @@ impl<'a> Actor<'a> {
         self.update_scoped(name, id, input, write, None).await
     }
 
+    /// Patch a record only while its fields still hold what `held` says.
+    pub(crate) async fn update_holding(
+        &self,
+        name: &str,
+        id: &str,
+        input: &Map<String, Value>,
+        held: &[(String, Value)],
+    ) -> Result<Value, Failure> {
+        let scope = Some(UpdateScope::Holding(held));
+        self.update_scoped(name, id, input, Write::Patch, scope)
+            .await
+    }
+
     pub(crate) async fn update_nested(
         &self,
         name: &str,
@@ -303,12 +314,7 @@ impl<'a> Actor<'a> {
     async fn apply_update(&self, mut plan: Planned<'a>) -> Result<Value, Failure> {
         let edits = std::mem::take(&mut plan.edits);
         if edits.is_empty() {
-            let row = if plan.reparents().is_some()
-                || plan
-                    .links
-                    .iter()
-                    .any(|(field, _)| field.link_hooks.configured())
-            {
+            let row = if plan.reparents().is_some() || saved_together(&plan.resource, &plan.links) {
                 let transaction = self.ctx.db.begin().await?;
                 let row = self.update_in(&mut plan, &transaction).await?;
                 transaction.commit().await?;
@@ -483,6 +489,16 @@ impl<'a> Actor<'a> {
             }
             expected.push((key.to_string(), before[key].clone()));
         }
+        if let Some(UpdateScope::Holding(held)) = scope {
+            if held.iter().any(|(field, value)| before[field] != *value) {
+                return Err(Failure::Outdated);
+            }
+            // Links are no columns, and were read just above.
+            let columns = held
+                .iter()
+                .filter(|(field, _)| base.repo.nullable(field).is_some());
+            expected.extend(columns.cloned());
+        }
         let (mut input, narrowed) = self.unlocked(&base, sent, &before)?;
         let narrowed = match narrowed {
             Cow::Owned(resource) => Some(resource),
@@ -636,12 +652,7 @@ impl<'a> Actor<'a> {
             self.check_cycle(plan, parent, &[], transaction).await?;
         }
         let columns = plan.input.keys().cloned().collect::<Vec<_>>();
-        if plan.expected.is_empty()
-            && plan
-                .links
-                .iter()
-                .any(|(field, _)| field.link_hooks.configured())
-        {
+        if plan.expected.is_empty() && !plan.links.is_empty() {
             // Serialize link reads and callbacks for concurrent saves of the same record.
             plan.expected.push(("id".into(), plan.id.into()));
         }
@@ -1122,6 +1133,15 @@ impl<'a> Actor<'a> {
         relations::load_links(&self.ctx.db, resource, std::slice::from_mut(&mut row)).await?;
         Ok(row)
     }
+}
+
+/// Whether a record and its links are written in one transaction, so that
+/// neither is kept without the other. An app that writes the record itself
+/// does so on a connection of its own.
+fn saved_together(resource: &Resource, links: &Links<'_>) -> bool {
+    links
+        .iter()
+        .any(|(field, _)| field.link_hooks.configured() || !resource.saves_itself())
 }
 
 /// What `input` holds for each column of a composite key, as text. `None`

@@ -11,6 +11,7 @@ mod assistant;
 mod associations;
 mod audit;
 mod auth;
+mod big_numbers;
 mod breadcrumbs;
 mod bulk;
 mod calendar;
@@ -386,7 +387,10 @@ pub(crate) fn router(
         .route(&format!("{base}/custom.css"), get(assets::style))
         .route_layer(CompressionLayer::new());
     let app = Router::new()
-        .nest(&format!("{base}/api"), api)
+        .nest(
+            &format!("{base}/api"),
+            api.layer(middleware::map_response(big_numbers::keep_digits)),
+        )
         .merge(interface);
     let app = if state.station.rest_api.is_some() {
         app.nest(&format!("{base}{}", rest::PREFIX), rest::router(&state))

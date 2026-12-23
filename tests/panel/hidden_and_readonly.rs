@@ -27,7 +27,9 @@ async fn albums_app(shots: Field) -> App {
         .mount(Router::new(), &ctx)
         .unwrap();
     ctx.db
-        .execute_unprepared("INSERT INTO albums (name, shots) VALUES ('A', '[{\"by\":\"boss\",\"note\":\"a\"}]')")
+        .execute_unprepared(
+            "INSERT INTO albums (name, shots) VALUES ('A', '[{\"by\":\"boss\",\"note\":\"a\"}]')",
+        )
         .await
         .unwrap();
     App { router }
@@ -49,11 +51,17 @@ async fn a_readonly_part_of_an_item_stays_as_it_is() {
 
 #[tokio::test]
 async fn a_long_list_is_saved_in_reasonable_time() {
-    let app = albums_app(Field::repeater("shots", [Field::text("by"), Field::text("note")])).await;
+    let app = albums_app(Field::repeater(
+        "shots",
+        [Field::text("by"), Field::text("note")],
+    ))
+    .await;
     let url = format!("{ALBUMS}/1");
     let mut took = Vec::new();
     for count in [500usize, 1000, 2000, 4000] {
-        let items: Vec<Value> = (0..count).map(|_| json!({ "by": "x", "note": "y" })).collect();
+        let items: Vec<Value> = (0..count)
+            .map(|_| json!({ "by": "x", "note": "y" }))
+            .collect();
         let (status, _) = app.patch(&url, json!({ "shots": items })).await;
         assert_eq!(status, StatusCode::OK);
         let start = Instant::now();
@@ -86,11 +94,18 @@ async fn a_hidden_column_is_not_told_as_a_label() {
     assert_eq!(status, StatusCode::CREATED);
     let list = app.staff("GET", PRODUCTS, None).await.1.to_string();
     let options = app
-        .staff("GET", &format!("{PRODUCTS}/options/category_id?q=Sec"), None)
+        .staff(
+            "GET",
+            &format!("{PRODUCTS}/options/category_id?q=Sec"),
+            None,
+        )
         .await
         .1
         .to_string();
-    assert!(!list.contains("Secret") && !options.contains("Secret"), "list {list}\noptions {options}");
+    assert!(
+        !list.contains("Secret") && !options.contains("Secret"),
+        "list {list}\noptions {options}"
+    );
 }
 
 #[tokio::test]
