@@ -1,10 +1,10 @@
-# Station
+# ActiveAdmin
 
-> An administration framework for Loco. Register SeaORM-backed resources on a Station and mount the panel, at /admin by default.
+> An administration framework for Loco. Register SeaORM-backed resources on an ActiveAdmin builder and mount the panel, at /admin by default.
 
 A resource is an admin page with its own name, fields and rules. Several
 resources can share a table. Add fields explicitly and use the app's Loco
-authentication. Station::mount validates declarations before serving routes.
+authentication. ActiveAdmin::mount validates declarations before serving routes.
 
 ## Start here
 
@@ -19,7 +19,7 @@ authentication. Station::mount validates declarations before serving routes.
 - [Relations](docs/relations.md): belongs_to, has_many and many-to-many.
 - [Lists](docs/lists.md): search, scopes, filters, pagination and exports.
 - [Actions](docs/actions.md): CustomAction, input, confirmation and bulk operations.
-- [Permissions](docs/permissions.md): Station authorization, resource rules, rows and fields.
+- [Permissions](docs/permissions.md): panel authorization, resource rules, rows and fields.
 - [Translations](docs/languages.md): app locale files and field labels.
 
 ## Optional

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::http::HeaderMap;
 
-use super::StationState;
+use super::AppState;
 use crate::i18n::{self, Messages};
 
 /// The language of one request.
@@ -13,16 +13,16 @@ pub(super) struct Lang {
 }
 
 impl Lang {
-    pub fn of(state: &StationState, headers: &HeaderMap) -> Self {
+    pub fn of(state: &AppState, headers: &HeaderMap) -> Self {
         let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
         let code = i18n::pick(
-            &state.station.locales,
+            &state.active_admin.locales,
             text("x-locale"),
             text("accept-language"),
         );
         Self {
             code: code.to_string(),
-            messages: state.station.translations[code].clone(),
+            messages: state.active_admin.translations[code].clone(),
         }
     }
 }

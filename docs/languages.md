@@ -5,8 +5,8 @@ Hebrew (`he`) ship translations for the panel shell, common actions and calendar
 Missing entries fall back to English.
 
 ```rust
-Station::new("My App").locale("vi")            // one language
-Station::new("My App").locales(&["vi", "en"])  // with a switcher; first is the default
+ActiveAdmin::new("My App").locale("vi")            // one language
+ActiveAdmin::new("My App").locales(&["vi", "en"])  // with a switcher; first is the default
 ```
 
 Each request uses the language picked in the switcher or with `/admin?locale=en`,
@@ -41,7 +41,7 @@ See [More than one dashboard](customization.md#more-than-one-dashboard).
 
 ## Right-to-left languages and dates
 
-Use language tags such as `ar` or `he-IL` in `Station::locales`. The panel
+Use language tags such as `ar` or `he-IL` in `ActiveAdmin::locales`. The panel
 sets the document's language and writing direction from the selected tag,
 including region and script subtags. It reads base language files before
 region-specific files. Invalid language tags stop `mount`.

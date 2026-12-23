@@ -1,6 +1,6 @@
 //! Two people editing the same record.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -130,7 +130,7 @@ async fn refuses_a_version_column_that_cant_work() {
         // The form would write over it.
         counted().field(Field::number("price")),
     ] {
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }

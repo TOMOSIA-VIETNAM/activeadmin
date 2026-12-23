@@ -1,6 +1,6 @@
 //! Downloading a list as CSV.
 
-use activeadmin::{ExportFormat, Station};
+use activeadmin::{ActiveAdmin, ExportFormat};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::json;
@@ -68,7 +68,7 @@ async fn exporting_is_off_unless_asked_for_and_needs_read() {
 #[tokio::test]
 async fn refuses_to_export_only_part_of_a_list() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(categories_resource().exportable())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -278,7 +278,7 @@ async fn refuses_formats_that_make_no_sense() {
     use activeadmin::ExportFormat::{Csv, Json};
     let ctx = context().await;
     for formats in [vec![], vec![Csv, Json, Csv]] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(products_resource().export_formats(&formats))
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -292,7 +292,7 @@ async fn refuses_formats_that_make_no_sense() {
 #[tokio::test]
 async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(
             categories_resource()
                 .export_in_background()

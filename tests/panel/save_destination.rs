@@ -1,4 +1,4 @@
-use activeadmin::{SaveDestination, Station, View};
+use activeadmin::{ActiveAdmin, SaveDestination, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -8,7 +8,7 @@ use crate::support::{categories_resource, context, products_resource, App, PRODU
 async fn serializes_distinct_form_destinations_with_an_opt_in_default() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Form destinations")
+        router: ActiveAdmin::new("Form destinations")
             .resource(
                 products_resource()
                     .after_save_go_to(View::Index)
@@ -56,7 +56,7 @@ async fn serializes_distinct_form_destinations_with_an_opt_in_default() {
 async fn exposes_the_host_path_and_show_destination() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Form destinations")
+        router: ActiveAdmin::new("Form destinations")
             .resource(
                 categories_resource()
                     .after_create_go_to(SaveDestination::path("/review?tab=recent"))
@@ -87,7 +87,7 @@ async fn mount_refuses_invalid_save_destinations() {
         SaveDestination::path("javascript:alert(1)"),
     ];
     for destination in invalid {
-        let Err(error) = Station::new("Form destinations")
+        let Err(error) = ActiveAdmin::new("Form destinations")
             .resource(categories_resource().after_update_go_to(destination))
             .mount(Router::new(), &ctx)
         else {

@@ -5,7 +5,7 @@ use sea_orm::TransactionTrait;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     repo::Repo,
@@ -21,8 +21,12 @@ pub(super) struct Sent {
     columns: Option<Value>,
 }
 
-fn repo(state: &StationState) -> Result<&dyn Repo, Error> {
-    state.station.saved_views.as_deref().ok_or(Error::NotFound)
+fn repo(state: &AppState) -> Result<&dyn Repo, Error> {
+    state
+        .active_admin
+        .saved_views
+        .as_deref()
+        .ok_or(Error::NotFound)
 }
 
 fn invalid(admin: &Admin, field: &str, key: &str) -> Error {
@@ -89,12 +93,7 @@ pub(super) async fn create(
 }
 
 /// The view `id` of `name`, if it's the user's own.
-async fn own(
-    admin: &Admin,
-    state: &StationState,
-    name: &str,
-    id: &str,
-) -> Result<(Id, Value), Error> {
+async fn own(admin: &Admin, state: &AppState, name: &str, id: &str) -> Result<(Id, Value), Error> {
     let repo = repo(state)?;
     let resource = &*admin.resource(state, name, Action::Read).await?;
     let id = repo

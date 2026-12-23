@@ -17,15 +17,13 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{
-    auth::Admin, error::Error, locale::Lang, records, request_context, totals, StationState,
-};
+use super::{auth::Admin, error::Error, locale::Lang, records, request_context, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations, Action, Field, Pagination, Resource, RestToken, View};
 
 pub(super) const PREFIX: &str = "/api/v1";
 
-pub(super) fn router(state: &StationState) -> Router<StationState> {
+pub(super) fn router(state: &AppState) -> Router<AppState> {
     let routes = Router::new()
         .route("/openapi.json", get(openapi::document))
         .route("/resources/{name}", get(list).post(create))
@@ -33,7 +31,7 @@ pub(super) fn router(state: &StationState) -> Router<StationState> {
             "/resources/{name}/{id}",
             get(show).patch(update).delete(delete),
         );
-    match &state.station.tenancy {
+    match &state.active_admin.tenancy {
         None => routes,
         Some(tenancy) => tenancy
             .tenants
@@ -52,11 +50,15 @@ struct Client {
     token: RestToken,
 }
 
-impl FromRequestParts<StationState> for Client {
+impl FromRequestParts<AppState> for Client {
     type Rejection = Error;
 
-    async fn from_request_parts(parts: &mut Parts, state: &StationState) -> Result<Self, Error> {
-        let api = state.station.rest_api.as_ref().ok_or(Error::NotFound)?;
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Error> {
+        let api = state
+            .active_admin
+            .rest_api
+            .as_ref()
+            .ok_or(Error::NotFound)?;
         let mut headers = parts.headers.get_all(header::AUTHORIZATION).iter();
         let (scheme, value) = headers
             .next()
@@ -81,7 +83,7 @@ impl FromRequestParts<StationState> for Client {
 
         let session = match token.session.as_deref().filter(|id| !id.trim().is_empty()) {
             Some(id) => crate::mfa::fingerprint(id),
-            None if state.station.mfa.is_some() => return Err(Error::Unauthorized),
+            None if state.active_admin.mfa.is_some() => return Err(Error::Unauthorized),
             None => String::new(),
         };
         let admin = Admin::verified(parts, state, token.pid.clone(), lang, &session, None).await?;
@@ -90,17 +92,21 @@ impl FromRequestParts<StationState> for Client {
 }
 
 impl Client {
-    fn allows(&self, state: &StationState, resource: &str, action: Action) -> bool {
+    fn allows(&self, state: &AppState, resource: &str, action: Action) -> bool {
         state
-            .station
+            .active_admin
             .rest_api
             .as_ref()
             .is_some_and(|api| api.allows(resource, action))
             && self.token.allows(resource, action)
     }
 
-    fn check_scope(&self, state: &StationState, name: &str, action: Action) -> Result<(), Error> {
-        let api = state.station.rest_api.as_ref().ok_or(Error::NotFound)?;
+    fn check_scope(&self, state: &AppState, name: &str, action: Action) -> Result<(), Error> {
+        let api = state
+            .active_admin
+            .rest_api
+            .as_ref()
+            .ok_or(Error::NotFound)?;
         if !api.allows(name, Action::Read) {
             return Err(Error::NotFound);
         }
@@ -112,7 +118,7 @@ impl Client {
 
     async fn resource<'a>(
         &'a self,
-        state: &'a StationState,
+        state: &'a AppState,
         name: &str,
         action: Action,
     ) -> Result<Cow<'a, Resource>, Error> {
@@ -217,7 +223,7 @@ async fn create(
 ) -> Result<(StatusCode, Json<Value>), Error> {
     let resource = client.resource(&state, &name, Action::Create).await?;
     let mut input = checked(&client.admin.lang, &resource, input, Action::Create)?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let row = client.admin.actor(&state).create(&name, &input).await?;
     let reply = show_row(&client.admin, &state, &resource, row).await?;
     Ok((StatusCode::CREATED, reply))
@@ -231,7 +237,7 @@ async fn update(
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Update).await?;
     let mut input = checked(&client.admin.lang, &resource, input, Action::Update)?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let row = client
         .admin
         .actor(&state)
@@ -304,7 +310,7 @@ fn checked(
 
 async fn hydrate(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     rows: &mut [Value],
 ) -> Result<(), Error> {
@@ -316,7 +322,7 @@ async fn hydrate(
 
 async fn show_row(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     mut row: Value,
 ) -> Result<Json<Value>, Error> {

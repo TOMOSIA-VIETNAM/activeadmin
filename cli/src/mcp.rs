@@ -62,13 +62,20 @@ impl Operation {
 
     fn name(self) -> &'static str {
         match self {
-            Self::OpenApi => "station_openapi",
-            Self::List => "station_list_records",
-            Self::Get => "station_get_record",
-            Self::Create => "station_create_record",
-            Self::Update => "station_update_record",
-            Self::Delete => "station_delete_record",
+            Self::OpenApi => "activeadmin_openapi",
+            Self::List => "activeadmin_list_records",
+            Self::Get => "activeadmin_get_record",
+            Self::Create => "activeadmin_create_record",
+            Self::Update => "activeadmin_update_record",
+            Self::Delete => "activeadmin_delete_record",
         }
+    }
+
+    /// Whether a tool call by `name` is for this. The tools were called
+    /// `station_...` before.
+    fn is_called(self, name: &str) -> bool {
+        let now = self.name();
+        name == now || name.strip_prefix("station") == now.strip_prefix("activeadmin")
     }
 
     fn method(self) -> Method {
@@ -243,7 +250,7 @@ impl ServerHandler for Server {
         let operation = [Operation::OpenApi]
             .into_iter()
             .chain(Operation::RECORDS)
-            .find(|operation| operation.name() == request.name.as_ref())
+            .find(|operation| operation.is_called(&request.name))
             .ok_or_else(|| ErrorData::invalid_params(messages.mcp("tool").to_string(), None))?;
         if operation.writes() && !self.writes {
             let refused = ContentBlock::text(messages.mcp("read_only"));

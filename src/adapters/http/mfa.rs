@@ -9,7 +9,7 @@ use serde_json::{json, Map, Value};
 use super::{
     auth::{Admin, Signed},
     error::Error,
-    StationState,
+    AppState,
 };
 use crate::adapters::http::request_context::RequestState;
 use crate::{
@@ -20,15 +20,15 @@ use crate::{
 };
 
 /// What the app's JWT secret signs the proof with.
-fn key(state: &StationState) -> String {
-    state.station.signing_key.clone().unwrap_or_default()
+fn key(state: &AppState) -> String {
+    state.active_admin.signing_key.clone().unwrap_or_default()
 }
 
 /// Keep each panel's proof tied to its own sign-in while accepting existing
 /// proof for the default panel.
-fn panel_session<'a>(state: &StationState, session: &'a str) -> Cow<'a, str> {
-    let base = state.station.base();
-    if base == crate::station::DEFAULT_PATH {
+fn panel_session<'a>(state: &AppState, session: &'a str) -> Cow<'a, str> {
+    let base = state.active_admin.base();
+    if base == crate::active_admin::DEFAULT_PATH {
         Cow::Borrowed(session)
     } else {
         Cow::Owned(format!("{base}:{session}"))
@@ -36,8 +36,8 @@ fn panel_session<'a>(state: &StationState, session: &'a str) -> Cow<'a, str> {
 }
 
 /// The user's row in the table, if they have one.
-async fn row(state: &StationState, pid: &str) -> Result<Option<Value>, Error> {
-    let Some(repo) = &state.station.mfa else {
+async fn row(state: &AppState, pid: &str) -> Result<Option<Value>, Error> {
+    let Some(repo) = &state.active_admin.mfa else {
         return Ok(None);
     };
     let query = Query {
@@ -56,7 +56,7 @@ async fn row(state: &StationState, pid: &str) -> Result<Option<Value>, Error> {
 }
 
 /// Whether the user has the second step on.
-pub(super) async fn enabled(state: &StationState, pid: &str) -> bool {
+pub(super) async fn enabled(state: &AppState, pid: &str) -> bool {
     is_on(&row(state, pid).await.unwrap_or(None))
 }
 
@@ -67,12 +67,12 @@ fn is_on(row: &Option<Value>) -> bool {
 /// Let `pid`, signed in as `session`, through only with the second step
 /// given, if it is asked of them.
 pub(super) async fn gate(
-    state: &StationState,
+    state: &AppState,
     pid: &str,
     session: &str,
     token: &str,
 ) -> Result<(), Error> {
-    if state.station.mfa.is_none() {
+    if state.active_admin.mfa.is_none() {
         return Ok(());
     }
     if is_on(&row(state, pid).await?) {
@@ -81,7 +81,7 @@ pub(super) async fn gate(
         } else {
             Err(Error::Mfa("verify"))
         }
-    } else if state.station.mfa_required {
+    } else if state.active_admin.mfa_required {
         Err(Error::Mfa("setup"))
     } else {
         Ok(())
@@ -91,12 +91,12 @@ pub(super) async fn gate(
 /// Save `values` in the user's row, making it if there is none. Whether it was
 /// saved: not if another request changed the row since `existing` was read.
 async fn save(
-    state: &StationState,
+    state: &AppState,
     pid: &str,
     existing: &Option<Value>,
     mut values: Map<String, Value>,
 ) -> Result<bool, Error> {
-    let repo = state.station.mfa.as_ref().ok_or(Error::NotFound)?;
+    let repo = state.active_admin.mfa.as_ref().ok_or(Error::NotFound)?;
     let row = existing
         .as_ref()
         .and_then(|row| Some((repo.read_id("id", row)?, row)));
@@ -137,13 +137,13 @@ pub(super) async fn status(
     signed: Signed,
     RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
-    if state.station.mfa.is_none() {
+    if state.active_admin.mfa.is_none() {
         return Err(Error::NotFound);
     }
     let row = row(&state, &signed.pid).await?;
     Ok(Json(json!({
         "enabled": is_on(&row),
-        "required": state.station.mfa_required,
+        "required": state.active_admin.mfa_required,
     })))
 }
 
@@ -154,7 +154,7 @@ pub(super) async fn setup(
 ) -> Result<Json<Value>, Error> {
     themselves(&signed.impersonation)?;
     let existing = row(&state, &signed.pid).await?;
-    if state.station.mfa.is_none() {
+    if state.active_admin.mfa.is_none() {
         return Err(Error::NotFound);
     }
     if is_on(&existing) {
@@ -170,12 +170,12 @@ pub(super) async fn setup(
     if !save(&state, &signed.pid, &existing, values).await? {
         return Err(Error::Forbidden);
     }
-    let account = match &state.station.user_name {
+    let account = match &state.active_admin.user_name {
         Some(name) => name(state.ctx.clone(), signed.pid.clone()).await,
         None => None,
     };
     let uri = mfa::uri(
-        &state.station.title,
+        &state.active_admin.title,
         account.as_deref().unwrap_or(&signed.pid),
         &secret,
     );
@@ -193,7 +193,7 @@ pub(super) struct Code {
 /// Whether `code` is right for this row: a code of the app, or a recovery
 /// code, which is then used up. Saves what changed.
 async fn accept(
-    state: &StationState,
+    state: &AppState,
     pid: &str,
     existing: &Option<Value>,
     code: &str,
@@ -232,7 +232,7 @@ pub(super) async fn enable(
 ) -> Result<Json<Value>, Error> {
     themselves(&signed.impersonation)?;
     let existing = row(&state, &signed.pid).await?;
-    if state.station.mfa.is_none() {
+    if state.active_admin.mfa.is_none() {
         return Err(Error::NotFound);
     }
     if is_on(&existing) || existing.is_none() {
@@ -301,7 +301,7 @@ pub(super) async fn disable(
     Json(Code { code }): Json<Code>,
 ) -> Result<StatusCode, Error> {
     themselves(&admin.impersonation)?;
-    if state.station.mfa_required {
+    if state.active_admin.mfa_required {
         return Err(Error::Forbidden);
     }
     let existing = row(&state, &admin.pid).await?;

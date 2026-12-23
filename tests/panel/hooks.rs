@@ -1,6 +1,6 @@
 //! The app's code around saving and deleting.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -38,7 +38,7 @@ async fn hooked_app() -> (App, Arc<Mutex<Vec<String>>>) {
                 Err("the mail server is down".into())
             }
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -92,7 +92,7 @@ async fn before_save_can_put_a_new_record_within_reach() {
             }
             Ok(product)
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -130,7 +130,7 @@ async fn hooks_run_around_deleting() {
                 Err("the mail server is down".into())
             }
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

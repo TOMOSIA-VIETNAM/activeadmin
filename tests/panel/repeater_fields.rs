@@ -1,7 +1,7 @@
 //! Files, money, records, choices, formatted text and lists among the fields of
 //! the items of a repeater.
 
-use activeadmin::{Field, FileAction, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Field, FileAction, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
@@ -82,7 +82,7 @@ fn resource() -> Resource {
         .exportable()
 }
 
-fn station() -> Station {
+fn active_admin() -> ActiveAdmin {
     // `admin` reaches every category, anyone else those starting with "A".
     let categories = categories_resource().rows(|_, pid| async move {
         if pid == "admin" {
@@ -93,7 +93,7 @@ fn station() -> Station {
                 .into()
         }
     });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(resource())
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -110,7 +110,7 @@ async fn app() -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = station().mount(Router::new(), &ctx).unwrap();
+    let router = active_admin().mount(Router::new(), &ctx).unwrap();
     (App { router }, ctx)
 }
 
@@ -324,20 +324,20 @@ async fn a_file_the_app_stored_stays_on_its_item() {
 async fn pictures_in_an_items_formatted_text_are_kept_served_and_swept() {
     let (_, mut ctx) = app().await;
     ctx.storage = loco_rs::storage::Storage::single(loco_rs::storage::drivers::mem::new()).into();
-    let station = || {
+    let active_admin = || {
         let resource = Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
             .field(Field::text("name"))
             .field(Field::repeater(
                 "shots",
                 [Field::rich_text("story").pictures()],
             ));
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .path("/staff")
             .resource(resource)
             .authorize(|_, _| async { true })
     };
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let albums = "/staff/api/resources/albums";
     let mut urls = Vec::new();
@@ -365,7 +365,13 @@ async fn pictures_in_an_items_formatted_text_are_kept_served_and_swept() {
     assert_eq!(row["shots"][0]["story"], story.as_str());
 
     let now = std::time::Duration::ZERO;
-    assert_eq!(station().delete_unused_uploads(&ctx, now).await.unwrap(), 1);
+    assert_eq!(
+        active_admin()
+            .delete_unused_uploads(&ctx, now)
+            .await
+            .unwrap(),
+        1
+    );
     assert_eq!(
         app.raw("GET", held, "admin", Vec::new()).await.0,
         StatusCode::OK
@@ -383,7 +389,13 @@ async fn the_sweep_keeps_what_items_hold() {
     let loose = upload(&app, "shots.tags.icon", "loose.png").await;
     create(&app, json!([{ "tags": [{ "word": "w", "icon": held }] }])).await;
     let now = std::time::Duration::ZERO;
-    assert_eq!(station().delete_unused_uploads(&ctx, now).await.unwrap(), 1);
+    assert_eq!(
+        active_admin()
+            .delete_unused_uploads(&ctx, now)
+            .await
+            .unwrap(),
+        1
+    );
     assert!(in_storage(&ctx, &held).await);
     assert!(!in_storage(&ctx, &loose).await);
 }
@@ -577,7 +589,7 @@ async fn refuses_item_fields_that_would_not_be_held_to() {
             "can't be a Json",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(
                 Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
                     .field(field),
@@ -595,7 +607,7 @@ async fn app_of(resource: Resource) -> (App, AppContext, i64) {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

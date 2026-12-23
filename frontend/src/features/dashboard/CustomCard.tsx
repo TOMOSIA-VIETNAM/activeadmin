@@ -9,7 +9,7 @@ export default function CustomCard({ data, label, range }: {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const language = locale();
-  const renderer = window.station?.cards?.[data.component];
+  const renderer = window.activeadmin?.cards?.[data.component];
 
   useEffect(() => {
     const el = host.current;

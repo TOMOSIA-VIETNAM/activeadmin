@@ -34,7 +34,7 @@ impl Resource {
             return Ok(());
         };
         if self.singleton || self.save_with.is_some() {
-            return Err("reorderable requires a list and station-managed saves".into());
+            return Err("reorderable requires a list and saves managed by the panel".into());
         }
         if !self.position_column(position) {
             return Err(format!("reorderable needs a writable number field on an integer column `{position}`, not the id or the version column, with no uniqueness rule or custom order"));

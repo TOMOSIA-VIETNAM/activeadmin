@@ -1,6 +1,6 @@
 //! Fields side by side, labels above, and a sidebar.
 
-use activeadmin::{Field, FieldCard, Panel, Resource, Sidebar, Station, Tab, Width};
+use activeadmin::{ActiveAdmin, Field, FieldCard, Panel, Resource, Sidebar, Tab, Width};
 use axum::Router;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -28,8 +28,8 @@ mod gadgets {
     impl ActiveModelBehavior for ActiveModel {}
 }
 
-fn station(resource: Resource) -> Station {
-    Station::new("Test")
+fn active_admin(resource: Resource) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
 }
@@ -49,7 +49,7 @@ async fn the_interface_is_told_each_width_and_the_sidebar() {
         .field(Field::text("last").width(Width::Third))
         .sidebar([Field::text("status")]);
     let app = App {
-        router: station(resource).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(resource).mount(Router::new(), &ctx).unwrap(),
     };
     let meta = app.get("/admin/api/meta").await.1;
     let resource = &meta["resources"][0];
@@ -87,7 +87,7 @@ async fn cards_the_heading_and_the_sidebar_go_where_they_are_declared() {
                 ]),
             ));
     let app = App {
-        router: station(resource).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(resource).mount(Router::new(), &ctx).unwrap(),
     };
     let meta = app.get("/admin/api/meta").await.1;
     let resource = &meta["resources"][0];
@@ -134,7 +134,7 @@ async fn labels_go_above_across_the_app_but_for_fields_that_say_otherwise() {
         .field(Field::text("name"))
         .field(Field::text("first").label_beside());
     let app = App {
-        router: station(resource)
+        router: active_admin(resource)
             .stacked_fields()
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -191,7 +191,9 @@ async fn refuses_a_layout_that_cannot_work() {
             "more than one `page_header`",
         ),
     ] {
-        let error = station(resource).mount(Router::new(), &ctx).unwrap_err();
+        let error = active_admin(resource)
+            .mount(Router::new(), &ctx)
+            .unwrap_err();
         assert!(error.to_string().contains(why), "{why}: {error}");
     }
 }

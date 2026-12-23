@@ -123,7 +123,7 @@ impl Resource {
     }
 
     /// The page of `query` the cursor `token` points at, or the first one
-    /// without a token. `key` is the station's signing key.
+    /// without a token. `key` is the panel's signing key.
     pub(crate) async fn cursor_page(
         &self,
         db: &DatabaseConnection,

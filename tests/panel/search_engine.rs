@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use activeadmin::{Field, Id, Resource, Rows, SearchRequest, SourceColumn, Station};
+use activeadmin::{ActiveAdmin, Field, Id, Resource, Rows, SearchRequest, SourceColumn};
 use axum::{http::StatusCode, Router};
 use sea_orm::{
     prelude::Uuid, ActiveModelTrait, ColumnTrait, ColumnType, Condition, ConnectionTrait,
@@ -255,7 +255,7 @@ async fn searches_uuid_records_and_their_trash() {
             found.insert(0, Id::from(1));
             async move { Ok::<_, String>(found) }
         });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -282,7 +282,7 @@ async fn a_failing_engine_says_so_and_nothing_more() {
         Err::<Vec<Id>, _>("key sk-secret refused by 10.0.0.7")
     });
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(broken.search_timeout(Duration::from_millis(20)))
         .resource(
             Resource::new::<categories::Entity, categories::ActiveModel>(
@@ -367,7 +367,7 @@ async fn mount_refuses_what_makes_no_sense() {
         ),
     ];
     for (resource, expected) in cases {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

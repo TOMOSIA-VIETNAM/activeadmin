@@ -11,9 +11,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::{list::related_owner, show, write::saved};
-use crate::adapters::http::{
-    auth::Admin, error::Error, request_context::RequestState, StationState,
-};
+use crate::adapters::http::{auth::Admin, error::Error, request_context::RequestState, AppState};
 use crate::resource::{relations, Write};
 use crate::{id::Segment, Id, Resource};
 
@@ -29,9 +27,9 @@ impl Address {
     async fn resolve<'a>(
         &self,
         admin: &'a Admin,
-        state: &'a StationState,
+        state: &'a AppState,
     ) -> Result<(Cow<'a, Resource>, &'a str, Id), Error> {
-        let declared = relations::find(&state.station.resources, &self.child)
+        let declared = relations::find(&state.active_admin.resources, &self.child)
             .and_then(|child| child.nested_in.as_ref())
             .filter(|nested| nested.resource == self.parent)
             .ok_or(Error::NotFound)?;
@@ -76,7 +74,7 @@ pub(in crate::adapters::http) async fn update_nested(
     Json(mut input): Json<Map<String, Value>>,
 ) -> Result<Json<Value>, Error> {
     let (resource, key, owner) = address.resolve(&admin, &state).await?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let write = if method == Method::PUT {
         Write::Replace
     } else {

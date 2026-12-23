@@ -1,7 +1,7 @@
 //! `Pagination::Cursor`: previous and next pages found by the rows next to
 //! them.
 
-use activeadmin::{Action, Field, Pagination, Resource, RestApi, RestToken, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Pagination, Resource, RestApi, RestToken, Rows};
 use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use loco_rs::app::AppContext;
@@ -9,7 +9,7 @@ use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema, Statem
 use serde_json::{json, Value};
 
 use crate::support::{
-    categories_resource, context, csv, products, products_resource, station, App, CATEGORIES,
+    active_admin, categories_resource, context, csv, products, products_resource, App, CATEGORIES,
     PRODUCTS,
 };
 
@@ -55,7 +55,7 @@ async fn mounted(ctx: &AppContext, resource: Resource) -> App {
 }
 
 async fn mounted_beside(ctx: &AppContext, resource: Resource, categories: Resource) -> App {
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(resource)
         .resource(categories)
@@ -506,7 +506,7 @@ async fn the_rest_api_follows_cursors_and_takes_no_page_number() {
         )
     })
     .resource("products", &[Action::Read]);
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .rest_api(api)
@@ -562,7 +562,7 @@ async fn mount_refuses_what_cursors_cant_go_with() {
             "`category_id` can't be sortable with `Pagination::Cursor`",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -573,5 +573,5 @@ async fn mount_refuses_what_cursors_cant_go_with() {
         assert!(refused.contains(reason), "{refused}");
     }
     // Nothing else changed for a list that only asks for its pages uncounted.
-    assert!(station().mount(Router::new(), &ctx).is_ok());
+    assert!(active_admin().mount(Router::new(), &ctx).is_ok());
 }

@@ -81,7 +81,7 @@ impl Event {
 }
 
 /// A URL to tell about changes, given to
-/// [`Station::webhook`](crate::Station::webhook).
+/// [`ActiveAdmin::webhook`](crate::ActiveAdmin::webhook).
 ///
 /// ```ignore
 /// Webhook::new("https://example.com/hooks/admin")

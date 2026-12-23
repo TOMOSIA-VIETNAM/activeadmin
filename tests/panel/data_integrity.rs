@@ -1,6 +1,6 @@
 //! What a failed or repeated declaration must not lose.
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, PaginatorTrait, Schema};
 use serde_json::json;
@@ -16,7 +16,7 @@ async fn mounted(resource: Resource) -> (App, loco_rs::app::AppContext) {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -149,7 +149,7 @@ async fn two_ways_of_writing_a_record_are_refused() {
     let twice = products_resource()
         .save_with(|_| async { Err("one".to_string()) })
         .save_with(|_| async { Err("two".to_string()) });
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(twice)
         .resource(categories_resource())
         .authorize(|_, _| async { true })

@@ -1,6 +1,6 @@
 //! What one tenant decides stays in that tenant.
 
-use activeadmin::{Field, Resource, Station, Tenant};
+use activeadmin::{ActiveAdmin, Field, Resource, Tenant};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, Schema, Set};
@@ -75,7 +75,7 @@ fn members(pid: &str) -> Vec<String> {
 }
 
 async fn with_roles(north: &[&str], south: &[&str]) -> App {
-    let router = Station::new("Shops")
+    let router = ActiveAdmin::new("Shops")
         .tenants(
             [
                 Tenant::new("north", "North", tenant(north).await),
@@ -161,7 +161,7 @@ async fn as_token(app: &App, token: &str, method: &str, url: &str) -> (StatusCod
 
 #[tokio::test]
 async fn signing_in_as_someone_reaches_only_the_tenant_it_began_in() {
-    let router = Station::new("Shops")
+    let router = ActiveAdmin::new("Shops")
         .tenants(
             [
                 Tenant::new("north", "North", tenant(&[]).await),

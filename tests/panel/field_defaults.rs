@@ -1,4 +1,4 @@
-use activeadmin::{Field, Kind, Station};
+use activeadmin::{ActiveAdmin, Field, Kind};
 use axum::Router;
 
 use crate::support::{categories_resource, context, products};
@@ -11,9 +11,9 @@ fn products_resource() -> Resource {
         .field(Field::number("category_id").no_defaults())
 }
 
-async fn mounted(station: Station) -> crate::support::App {
+async fn mounted(active_admin: ActiveAdmin) -> crate::support::App {
     let ctx = context().await;
-    let router = station
+    let router = active_admin
         .resource(products_resource())
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -24,7 +24,7 @@ async fn mounted(station: Station) -> crate::support::App {
 
 #[tokio::test]
 async fn a_kind_gets_its_default_unless_the_field_opts_out() {
-    let app = mounted(Station::new("T").field_defaults(|kind, f| match kind {
+    let app = mounted(ActiveAdmin::new("T").field_defaults(|kind, f| match kind {
         Kind::Number => f.sortable(),
         _ => f,
     }))
@@ -44,11 +44,11 @@ async fn a_kind_gets_its_default_unless_the_field_opts_out() {
 #[tokio::test]
 async fn a_default_that_does_not_suit_a_field_stops_mount() {
     let ctx = context().await;
-    let station = Station::new("T")
+    let active_admin = ActiveAdmin::new("T")
         .field_defaults(|_, f| f.sortable().searchable())
         .resource(
             categories_resource().field(Field::password("secret", |p: &str| Ok(p.to_string()))),
         )
         .authorize(|_, _| async { true });
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }

@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -17,7 +17,7 @@ async fn stores_only_image_urls_and_keeps_them_readable_in_exports_and_history()
         .await
         .unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(
                 products()
                     .field(Field::text("name"))
@@ -88,7 +88,7 @@ async fn rejects_wrong_column_size_or_default_at_mount() {
             "`external_image`",
         ),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

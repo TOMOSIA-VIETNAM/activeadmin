@@ -6,7 +6,7 @@ use crate::adapters::http::request_context::RequestState;
 
 pub(super) async fn list(admin: Admin, RequestState(state): RequestState) -> Json<Value> {
     let mut visible = Vec::new();
-    if let Some(tenancy) = &state.station.tenancy {
+    if let Some(tenancy) = &state.active_admin.tenancy {
         let mut keys = (tenancy.memberships)(state.identity.clone(), admin.pid).await;
         // Acting as someone else stays in the tenant it began in.
         if let Some(token) = &admin.impersonation {

@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 
 use super::show::add_labels;
 use crate::adapters::http::request_context::RequestState;
-use crate::adapters::http::{auth::Admin, error::Error, totals, StationState};
+use crate::adapters::http::{auth::Admin, error::Error, totals, AppState};
 use crate::resource::repeater::split_address;
 use crate::{
     resource::{
@@ -52,7 +52,7 @@ pub(in crate::adapters::http) async fn create(
     Json(mut input): Input,
 ) -> Result<(StatusCode, Json<Value>), Error> {
     let resource = admin.resource(&state, &name, Action::Create).await?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let row = admin.actor(&state).create(&name, &input).await?;
     Ok((
         StatusCode::CREATED,
@@ -75,7 +75,7 @@ pub(in crate::adapters::http) async fn check_step(
         Action::Create
     };
     let resource = admin.resource(&state, &name, action).await?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let record = params.get("record").map(String::as_str);
     let actor = admin.actor(&state);
     actor.check_step(&name, step, record, &input).await?;
@@ -90,7 +90,7 @@ pub(in crate::adapters::http) async fn replace(
     Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Update).await?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let actor = admin.actor(&state);
     let row = actor.update(&name, &id, &input, Write::Replace).await?;
     saved(&admin, &state, &name, row).await
@@ -104,7 +104,7 @@ pub(in crate::adapters::http) async fn modify(
     Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Update).await?;
-    resource.reveal_input(&state.station.resources, &mut input);
+    resource.reveal_input(&state.active_admin.resources, &mut input);
     let actor = admin.actor(&state);
     let row = actor.update(&name, &id, &input, Write::Patch).await?;
     saved(&admin, &state, &name, row).await
@@ -113,12 +113,12 @@ pub(in crate::adapters::http) async fn modify(
 /// A record just written, as the user may see it.
 pub(in crate::adapters::http) async fn saved(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     name: &str,
     mut row: Value,
 ) -> Result<Json<Value>, Error> {
     // Writing it didn't need `Read`, so don't ask for it now.
-    let resource = relations::find(&state.station.resources, name).ok_or(Error::NotFound)?;
+    let resource = relations::find(&state.active_admin.resources, name).ok_or(Error::NotFound)?;
     let theirs = resource.for_user(&state.ctx, &admin.pid).await;
     let theirs = admin.actor(state).with_through(theirs).await;
     let resource = &*totals::visible(admin, state, theirs).await;
@@ -158,7 +158,7 @@ pub(in crate::adapters::http) async fn restore(
 /// The record `id` as it's stored, links included, if this user may reach it.
 async fn stored(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     id: &str,
 ) -> Result<Value, Error> {
@@ -277,7 +277,7 @@ pub(in crate::adapters::http) async fn field_action(
                 .any(|f| &f.key == sent && f.writable())
         })
         .collect();
-    resource.reveal_input(&state.station.resources, &mut values);
+    resource.reveal_input(&state.active_admin.resources, &mut values);
     let refused = |message: String| Error::Invalid(Map::from_iter([(key.clone(), message.into())]));
     let value = button
         .run(crate::FieldActionContext {
@@ -386,7 +386,7 @@ pub(in crate::adapters::http) async fn options(
         };
         let mut choices = relations::choices(
             &state.ctx.db,
-            &state.station.resources,
+            &state.active_admin.resources,
             target,
             true,
             &reach,
@@ -410,7 +410,7 @@ pub(in crate::adapters::http) async fn options(
     let Some(reach) = targets.get(target.resource.as_str()) else {
         return Ok(Json(Vec::new()));
     };
-    let all = &state.station.resources;
+    let all = &state.active_admin.resources;
     let other = relations::find(all, &target.resource).ok_or(Error::NotFound)?;
     let named = admin
         .actor(&state)

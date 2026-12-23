@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -38,7 +38,7 @@ fn relation() -> Field {
     )
 }
 
-pub fn station() -> Station {
+pub fn active_admin() -> ActiveAdmin {
     let field = relation()
         .with_pivot_fields([
             Field::select("role", &[("member", "Member"), ("lead", "Lead")]),
@@ -47,7 +47,7 @@ pub fn station() -> Station {
         .choices_where(|_| async {
             Condition::all().add(categories::Column::Name.ne("Unavailable"))
         });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             products_resource()
@@ -74,7 +74,7 @@ async fn links_store_attributes_and_page_through_only_visible_targets() {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(memberships::Entity);
     ctx.db.execute(&table).await.unwrap();
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (code, owner) = app
         .post(
@@ -184,7 +184,7 @@ async fn mount_refuses_wrong_pivot_declarations() {
         relation().with_pivot_fields([Field::external_image("role")]),
         relation().with_pivot_fields([Field::text("role"), Field::text("role")]),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products_resource().field(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx);
@@ -198,7 +198,7 @@ async fn open_panels_are_told_when_a_link_is_made_and_broken() {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(memberships::Entity);
     ctx.db.execute(&table).await.unwrap();
     let (realtime, announced) = crate::support::announcements();
-    let router = station()
+    let router = active_admin()
         .realtime_with(realtime)
         .mount(Router::new(), &ctx)
         .unwrap();

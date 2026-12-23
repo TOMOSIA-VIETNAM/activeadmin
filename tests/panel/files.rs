@@ -1,6 +1,6 @@
 //! Uploads, downloads, and clearing out what no record holds.
 
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -25,7 +25,7 @@ async fn documents_with_storage() -> (App, AppContext) {
         .field(Field::text("name"))
         .field(Field::file("attachment"))
         .authorize(|_, pid, action| async move { pid == "admin" || action == Action::Read });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -165,8 +165,8 @@ async fn a_file_the_panel_did_not_upload_is_left_alone() {
     assert!(in_storage(&ctx, path).await);
 }
 
-fn documents_station() -> Station {
-    Station::new("Test").resource(
+fn documents_station() -> ActiveAdmin {
+    ActiveAdmin::new("Test").resource(
         Resource::new::<documents::Entity, documents::ActiveModel>("documents", "Docs")
             .field(Field::text("name"))
             .field(Field::file("attachment")),
@@ -183,15 +183,24 @@ async fn sweeps_only_what_no_record_holds(app: App, ctx: AppContext) {
         .upload(std::path::Path::new(other), &"kept".into())
         .await
         .unwrap();
-    let station = documents_station();
+    let active_admin = documents_station();
 
     // Too fresh: its form may still be open.
     let hour = std::time::Duration::from_secs(3600);
-    assert_eq!(station.delete_unused_uploads(&ctx, hour).await.unwrap(), 0);
+    assert_eq!(
+        active_admin
+            .delete_unused_uploads(&ctx, hour)
+            .await
+            .unwrap(),
+        0
+    );
     assert!(in_storage(&ctx, &abandoned).await);
 
     let now = std::time::Duration::ZERO;
-    assert_eq!(station.delete_unused_uploads(&ctx, now).await.unwrap(), 1);
+    assert_eq!(
+        active_admin.delete_unused_uploads(&ctx, now).await.unwrap(),
+        1
+    );
     assert!(!in_storage(&ctx, &abandoned).await);
     assert!(in_storage(&ctx, &saved).await);
     assert!(in_storage(&ctx, other).await);
@@ -205,7 +214,7 @@ async fn abandoned_uploads_can_be_swept() {
 
 #[tokio::test]
 async fn abandoned_uploads_can_be_swept_from_disk() {
-    let dir = std::env::temp_dir().join(format!("station-sweep-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("activeadmin-sweep-{}", std::process::id()));
     let mut ctx = context().await;
     ctx.storage = loco_rs::storage::Storage::single(
         loco_rs::storage::drivers::local::new_with_prefix(&dir).unwrap(),
@@ -231,7 +240,7 @@ async fn mounting(field: Field) -> Result<App, String> {
         .field(Field::text("name"))
         .field(field)
         .authorize(|_, _, _| async { true });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

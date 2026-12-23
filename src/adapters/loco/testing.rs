@@ -1,4 +1,4 @@
-//! In-process tests for a Station panel mounted in a Loco app.
+//! In-process tests for a panel mounted in a Loco app.
 
 use std::path::Path;
 
@@ -18,7 +18,7 @@ use serde_json::{Map, Value};
 use tower::ServiceExt;
 use url::{Position, Url};
 
-use crate::{i18n::Messages, Id, Station};
+use crate::{i18n::Messages, ActiveAdmin, Id};
 
 /// The selected records and submitted values for a custom action.
 #[derive(Default, Serialize)]
@@ -40,11 +40,11 @@ pub struct Client<'a> {
 }
 
 impl<'a> Client<'a> {
-    /// Mount a station in an empty router. Declaration errors are returned
+    /// Mount a panel in an empty router. Declaration errors are returned
     /// immediately, before any request can be made.
-    pub fn mount(station: Station, ctx: &'a AppContext) -> Result<Self> {
-        let base = station.base().to_string();
-        let mut client = Self::new(station.mount(Router::new(), ctx)?, ctx);
+    pub fn mount(active_admin: ActiveAdmin, ctx: &'a AppContext) -> Result<Self> {
+        let base = active_admin.base().to_string();
+        let mut client = Self::new(active_admin.mount(Router::new(), ctx)?, ctx);
         client.base = base;
         Ok(client)
     }
@@ -56,7 +56,7 @@ impl<'a> Client<'a> {
             ctx,
             pid: None,
             locale: "",
-            base: crate::station::DEFAULT_PATH.to_string(),
+            base: crate::active_admin::DEFAULT_PATH.to_string(),
         }
     }
 
@@ -134,7 +134,7 @@ impl<'a> Client<'a> {
         query: &[(&str, &str)],
         body: Option<Value>,
     ) -> Result<(StatusCode, Value)> {
-        let mut url = Url::parse("http://station.test").expect("test URL");
+        let mut url = Url::parse("http://activeadmin.test").expect("test URL");
         url.set_path(&format!("{}/api/resources/", self.base));
         if path.iter().any(|part| matches!(*part, "" | "." | "..")) {
             return Err(self.error("testing.path", &[]));
@@ -148,7 +148,7 @@ impl<'a> Client<'a> {
         }
         let mut request = Request::builder()
             .method(method)
-            .header("x-station-request", "1");
+            .header("x-activeadmin-request", "1");
         if !self.locale.is_empty() {
             request = request.header("x-locale", self.locale);
         }

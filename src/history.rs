@@ -27,7 +27,7 @@ pub(crate) const TABLE: TableSpec = TableSpec {
 /// The default panel owns the existing unqualified history. Other mount
 /// paths qualify their subjects so the same table can serve several panels.
 pub(crate) fn subject(base: &str, table: String) -> String {
-    if base == crate::station::DEFAULT_PATH {
+    if base == crate::active_admin::DEFAULT_PATH {
         table
     } else {
         use std::fmt::Write as _;
@@ -373,7 +373,7 @@ impl Change {
     }
 
     /// Write it to the history table, the one given to
-    /// [`Station::history`](crate::Station::history).
+    /// [`ActiveAdmin::history`](crate::ActiveAdmin::history).
     pub async fn record<E, A>(self, db: &DatabaseConnection) -> Result<(), DbErr>
     where
         E: sea_orm::EntityTrait,
@@ -398,9 +398,9 @@ impl Change {
         let path = self
             .panel_path
             .as_deref()
-            .unwrap_or(crate::station::DEFAULT_PATH);
+            .unwrap_or(crate::active_admin::DEFAULT_PATH);
         let base = path.strip_suffix('/').unwrap_or(path);
-        if path.is_empty() || !crate::station::valid_base(base) {
+        if path.is_empty() || !crate::active_admin::valid_base(base) {
             return Err(DbErr::Custom(format!(
                 "invalid history panel path {path:?}"
             )));

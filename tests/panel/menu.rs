@@ -1,8 +1,8 @@
 //! What the menu lists.
 
 use activeadmin::{
-    Action, ActionResult, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget, Page, Rows,
-    Station,
+    Action, ActionResult, ActiveAdmin, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget,
+    Page, Rows,
 };
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -24,7 +24,7 @@ async fn a_hidden_resource_still_works() {
 #[tokio::test]
 async fn refuses_a_menu_group_for_what_is_not_in_the_menu() {
     let ctx = context().await;
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(products_resource().group("Shop").hide_from_menu())
         .resource(categories_resource())
         .mount(Router::new(), &ctx)
@@ -41,7 +41,7 @@ async fn cluster_metadata_only_includes_readable_resources_and_keeps_their_polic
         .await
         .unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .cluster(
                 "Store settings",
                 [
@@ -97,32 +97,35 @@ async fn cluster_metadata_only_includes_readable_resources_and_keeps_their_polic
 #[tokio::test]
 async fn mount_refuses_invalid_clusters_and_duplicate_members() {
     let ctx = context().await;
-    for (station, reason) in [
-        (Station::new("Test").cluster("Settings", []), "at least one"),
+    for (active_admin, reason) in [
         (
-            Station::new("Test").cluster("...!", [categories_resource()]),
+            ActiveAdmin::new("Test").cluster("Settings", []),
+            "at least one",
+        ),
+        (
+            ActiveAdmin::new("Test").cluster("...!", [categories_resource()]),
             "URL prefix",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .cluster("Store settings", [categories_resource()])
                 .cluster("Store-settings", [products_resource()]),
             "URL prefix",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .cluster("First", [categories_resource()])
                 .cluster("Second", [categories_resource()]),
             "already in a cluster",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .cluster("First", [categories_resource()])
                 .resource(categories_resource()),
             "registered twice",
         ),
     ] {
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
             .to_string();
@@ -130,8 +133,8 @@ async fn mount_refuses_invalid_clusters_and_duplicate_members() {
     }
 }
 
-fn arranged() -> Station {
-    Station::new("Test")
+fn arranged() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             products_resource().authorize(|_, pid, action| async move {
@@ -145,7 +148,7 @@ fn arranged() -> Station {
             "Orders",
             |_| async { Ok(1_i64) },
         )))
-        .script("station.page('reports', { render() {} });")
+        .script("activeadmin.page('reports', { render() {} });")
         .menu(
             Menu::new()
                 .section("Shop", |section| {
@@ -215,7 +218,7 @@ async fn a_declared_menu_keeps_its_order_links_and_folds() {
 #[tokio::test]
 async fn a_menu_nests_groups_actions_and_the_other_bars() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(
                 products_resource().action(
                     CustomAction::with_result("export", "Export", |_| async {
@@ -226,7 +229,7 @@ async fn a_menu_nests_groups_actions_and_the_other_bars() {
             )
             .resource(categories_resource())
             .page(Page::new("reports", "Reports"))
-            .script("station.page('reports', { render() {} });")
+            .script("activeadmin.page('reports', { render() {} });")
             .menu(Menu::new().section("Shop", |section| {
                 section
                     .icon("store")
@@ -302,7 +305,7 @@ async fn a_menu_nests_groups_actions_and_the_other_bars() {
 async fn a_bad_menu_is_refused_at_mount() {
     let ctx = context().await;
     let base = || {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(products_resource())
             .authorize(|_, _| async { true })
     };

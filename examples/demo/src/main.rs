@@ -14,8 +14,8 @@ use std::{
 };
 
 use activeadmin::{
-    Action, Appearance, Card, ChartSeries, Context, Environment, Field, GridCard, Resource,
-    StaffRole, Station, Storage, StorageDriver, StorageError, StorageKind, StoredFile,
+    Action, ActiveAdmin, Appearance, Card, ChartSeries, Context, Environment, Field, GridCard,
+    Resource, StaffRole, Storage, StorageDriver, StorageError, StorageKind, StoredFile,
 };
 use async_trait::async_trait;
 use axum::Router;
@@ -84,8 +84,8 @@ fn allow() -> impl Fn(Context, String, Action) -> std::future::Ready<bool> + Clo
     |_, _, _| std::future::ready(true)
 }
 
-fn panel() -> Station {
-    Station::new("Atelier")
+fn panel() -> ActiveAdmin {
+    ActiveAdmin::new("Atelier")
         .appearance(Appearance::dark().accent("#ff5a24"))
         .resource(
             Resource::new::<customers::Entity, customers::ActiveModel>("customers", "Customers")

@@ -1,4 +1,4 @@
-use activeadmin::{Action, CustomAction, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -127,7 +127,7 @@ async fn counts_all_values_in_the_filtered_authorized_list() {
 #[tokio::test]
 async fn related_distribution_requires_a_visible_parent_and_only_counts_its_children() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(
                 support::categories_with_products().rows(|_, pid| async move {
                     if pid == "staff" {
@@ -198,7 +198,7 @@ async fn invalid_distributions_fail_at_mount() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -209,7 +209,7 @@ async fn invalid_distributions_fail_at_mount() {
 
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("input").summarizable());
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(products().action(action))
         .resource(support::categories_resource())
         .mount(Router::new(), &ctx);

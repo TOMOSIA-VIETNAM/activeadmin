@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-use crate::project::Project;
+use crate::project::{builder, Project};
 
 const ADMIN: &str = "src/admin/mod.rs";
 
@@ -27,7 +27,7 @@ const BY_HAND: &str = "    .webhook_deliveries::<admin_webhook_deliveries::Entit
 
 /// What only the app can decide: where to send, and who reads the log.
 const NEXT: &str = r#"
-Now declare a webhook on the `Station`, and who may read the log:
+Now declare a webhook on the panel, and who may read the log:
 
     .webhook(
         activeadmin::Webhook::new("https://example.com/hooks/admin")
@@ -39,7 +39,7 @@ Now declare a webhook on the `Station`, and who may read the log:
 `openssl rand -base64 32` makes a secret. If the app's workers run in
 `BackgroundQueue` mode, register the sender in `connect_workers` in src/app.rs:
 
-    crate::admin::station().connect_webhooks(ctx, queue).await?;
+    crate::admin::active_admin().connect_webhooks(ctx, queue).await?;
 "#;
 
 pub fn run(project: &Project) -> Result<(), String> {
@@ -47,6 +47,7 @@ pub fn run(project: &Project) -> Result<(), String> {
         return Err("Run `cargo activeadmin install` first.".to_string());
     }
     let admin = project.read(ADMIN)?;
+    let next = NEXT.replace("active_admin", builder(&admin));
 
     if !project.has(&format!("src/models/{TABLE}.rs")) {
         // Loco writes the migration, runs it, and generates the entity.
@@ -66,11 +67,11 @@ pub fn run(project: &Project) -> Result<(), String> {
     } else if let Some(admin) = wire(&admin) {
         project.update(ADMIN, &admin)?;
         project.format(ADMIN);
-        println!("{NEXT}");
+        println!("{next}");
     } else {
         println!(
-            "\nAdd this to your `Station` in {ADMIN}, with \
-             `use crate::models::_entities::{TABLE};`:\n\n{BY_HAND}\n{NEXT}"
+            "\nAdd this to the panel in {ADMIN}, with \
+             `use crate::models::_entities::{TABLE};`:\n\n{BY_HAND}\n{next}"
         );
     }
     Ok(())
@@ -98,9 +99,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn adds_the_log_to_the_installed_station() {
-        let admin = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\n\
-                     pub fn station() -> Station {\n    Station::new(\"Admin\")\n        \
+    fn adds_the_log_to_the_installed_panel() {
+        let admin = "use activeadmin::{ActiveAdmin, Context};\n\nuse crate::models::users;\n\n\
+                     pub fn active_admin() -> ActiveAdmin {\n    ActiveAdmin::new(\"Admin\")\n        \
                      .authorize(is_admin)\n}\n";
         let out = wire(admin).unwrap();
         assert!(out.contains(
@@ -112,6 +113,6 @@ mod tests {
 
     #[test]
     fn leaves_a_file_it_does_not_recognize() {
-        assert!(wire("fn station() {}").is_none());
+        assert!(wire("fn active_admin() {}").is_none());
     }
 }

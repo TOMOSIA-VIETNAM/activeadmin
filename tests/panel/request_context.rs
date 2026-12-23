@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use activeadmin::{
-    Action, Card, Context, CustomAction, Field, RestApi, RestToken, Rows, Station, Tenant,
+    Action, ActiveAdmin, Card, Context, CustomAction, Field, RestApi, RestToken, Rows, Tenant,
 };
 use axum::{
     body::Body,
@@ -44,7 +44,7 @@ async fn policies_fields_actions_and_cards_share_one_snapshot_per_request() {
     let host = context().await;
     let loads = Arc::new(AtomicUsize::new(0));
     let trace = Trace::default();
-    let panel = Station::new("Shop")
+    let panel = ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .context({
             let loads = loads.clone();
@@ -173,7 +173,7 @@ async fn tenant_rest_requests_keep_the_identity_and_tenant_handles_separate() {
     let identity = super::tenancy::identity().await;
     let tenant = context().await;
     let loads = Arc::new(AtomicUsize::new(0));
-    let panel = Station::new("Shop")
+    let panel = ActiveAdmin::new("Shop")
         .path("/office")
         .locales(&["en", "vi"])
         .tenants(
@@ -243,7 +243,7 @@ async fn tenant_rest_requests_keep_the_identity_and_tenant_handles_separate() {
 async fn context_failures_are_localized_and_never_reused_by_later_requests() {
     let host = context().await;
     let loads = Arc::new(AtomicUsize::new(0));
-    let panel = Station::new("Shop")
+    let panel = ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .try_context({
             let loads = loads.clone();
@@ -289,7 +289,7 @@ async fn context_failures_are_localized_and_never_reused_by_later_requests() {
 #[tokio::test]
 async fn mount_refuses_two_context_builders() {
     let host = context().await;
-    let error = Station::new("Shop")
+    let error = ActiveAdmin::new("Shop")
         .context(|_, _| async { 1 })
         .try_context(|_, _| async { Ok(2) })
         .mount(Router::new(), &host)

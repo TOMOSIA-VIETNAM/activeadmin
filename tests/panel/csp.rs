@@ -1,6 +1,6 @@
 //! A Content Security Policy for the panel's pages.
 
-use activeadmin::{Csp, Station};
+use activeadmin::{ActiveAdmin, Csp};
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},
@@ -10,10 +10,10 @@ use tower::ServiceExt;
 
 use crate::support::{context, App};
 
-async fn app_with(station: Station) -> App {
+async fn app_with(active_admin: ActiveAdmin) -> App {
     let ctx = context().await;
     App {
-        router: station
+        router: active_admin
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -44,11 +44,11 @@ fn nonce_in(page: &str) -> String {
 
 #[tokio::test]
 async fn pages_carry_a_policy_that_lets_nothing_inline_run() {
-    let station = Station::new("Test")
-        .script("window.station.field('x', () => null);")
+    let active_admin = ActiveAdmin::new("Test")
+        .script("window.activeadmin.field('x', () => null);")
         .style("body { color: red }")
         .csp(Csp::strict());
-    let app = app_with(station).await;
+    let app = app_with(active_admin).await;
     for url in ["/admin", "/admin/products", "/admin/products/1/edit"] {
         let (status, headers, page) = fetch(&app, url).await;
         assert_eq!(status, StatusCode::OK, "{url}");
@@ -77,7 +77,7 @@ async fn pages_carry_a_policy_that_lets_nothing_inline_run() {
 
 #[tokio::test]
 async fn each_page_gets_a_nonce_of_its_own() {
-    let app = app_with(Station::new("Test").csp(Csp::strict())).await;
+    let app = app_with(ActiveAdmin::new("Test").csp(Csp::strict())).await;
     let (_, first, page) = fetch(&app, "/admin").await;
     let (_, second, other) = fetch(&app, "/admin").await;
     assert_ne!(nonce_in(&page), nonce_in(&other));
@@ -87,7 +87,7 @@ async fn each_page_gets_a_nonce_of_its_own() {
 
 #[tokio::test]
 async fn without_a_policy_nothing_is_added() {
-    let app = app_with(Station::new("Test")).await;
+    let app = app_with(ActiveAdmin::new("Test")).await;
     let (_, headers, page) = fetch(&app, "/admin").await;
     assert!(headers.get(header::CONTENT_SECURITY_POLICY).is_none());
     assert!(!page.contains("csp-nonce"));
@@ -95,13 +95,13 @@ async fn without_a_policy_nothing_is_added() {
 
 #[tokio::test]
 async fn the_apps_own_hosts_are_added_to_a_directive() {
-    let station = Station::new("Test").csp(
+    let active_admin = ActiveAdmin::new("Test").csp(
         Csp::strict()
             .allow("img-src", "https://cdn.example.com")
             .allow("img-src", "https://uploads.example.com")
             .allow("frame-src", "https://www.youtube.com"),
     );
-    let app = app_with(station).await;
+    let app = app_with(active_admin).await;
     let (_, headers, _) = fetch(&app, "/admin").await;
     let policy = policy(&headers);
     assert!(
@@ -144,7 +144,7 @@ async fn refuses_a_policy_that_loosens_it() {
             "not a directive",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .status_page(|_, _| async { true })
             .csp(policy)
             .mount(Router::new(), &ctx)

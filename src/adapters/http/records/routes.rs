@@ -6,12 +6,12 @@ use serde_json::Value;
 
 use crate::{Action, Id, Kind, Resource};
 
-use super::super::{auth::Admin, error::Error, StationState};
+use super::super::{auth::Admin, error::Error, AppState};
 use crate::resource::relations;
 
 pub(in crate::adapters::http) async fn destinations<'a>(
     admin: &Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     source: &Resource,
     mut ids: Vec<Id>,
 ) -> Result<HashMap<Id, &'a str>, Error> {
@@ -22,7 +22,7 @@ pub(in crate::adapters::http) async fn destinations<'a>(
     ids.dedup();
     let mut resolved: HashMap<Id, Option<&str>> = HashMap::new();
     for child in state
-        .station
+        .active_admin
         .resources
         .iter()
         .filter(|other| other.discriminator.is_some() && source.shares_table(other))
@@ -57,7 +57,7 @@ pub(in crate::adapters::http) async fn destinations<'a>(
 
 pub(super) async fn attach(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     source: &Resource,
     rows: &mut [Value],
 ) -> Result<(), Error> {
@@ -66,7 +66,7 @@ pub(super) async fn attach(
         row.remove("_association_resources");
     }
     if state
-        .station
+        .active_admin
         .resources
         .iter()
         .all(|resource| resource.discriminator.is_none())
@@ -94,7 +94,7 @@ pub(super) async fn attach(
         let Some(target) = field
             .target
             .as_ref()
-            .and_then(|target| relations::find(&state.station.resources, &target.resource))
+            .and_then(|target| relations::find(&state.active_admin.resources, &target.resource))
         else {
             continue;
         };

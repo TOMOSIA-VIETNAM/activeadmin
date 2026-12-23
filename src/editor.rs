@@ -9,7 +9,7 @@ use crate::kernel::error::{Error, Result};
 use crate::Environment;
 use url::Url;
 
-use crate::{Resource, Station};
+use crate::{ActiveAdmin, Resource};
 
 /// The application that opens the source file from a development panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,7 +42,7 @@ impl Resource {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Enable source links in a debug build running in Loco development mode.
     #[must_use]
     pub fn editor(mut self, editor: Editor) -> Self {
@@ -59,7 +59,7 @@ impl Station {
                 if self.editor.is_none() {
                     return Err(wrong_source(
                         resource,
-                        "set `Station::editor` to use `editor_source`",
+                        "set `ActiveAdmin::editor` to use `editor_source`",
                     ));
                 }
                 let relative = path

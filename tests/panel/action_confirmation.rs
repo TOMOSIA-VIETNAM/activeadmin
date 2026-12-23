@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{CustomAction, Station};
+use activeadmin::{ActiveAdmin, CustomAction};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -58,7 +58,7 @@ async fn refuses_a_text_nobody_could_type() {
     let ctx = context().await;
     for text in ["", " PURGE"] {
         let action = purge(Arc::default()).confirm_text(text);
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

@@ -9,7 +9,7 @@ use std::{
 };
 
 use activeadmin::{
-    Action, CustomAction, Field, Identity, Realtime, Resource, Rows, Sqids, Station, Tenant,
+    Action, ActiveAdmin, CustomAction, Field, Identity, Realtime, Resource, Rows, Sqids, Tenant,
 };
 use axum::{
     body::{to_bytes, Body, BodyDataStream},
@@ -29,9 +29,13 @@ const STREAM: &str = "/admin/api/realtime";
 const WAIT: Duration = Duration::from_secs(5);
 const QUIET: Duration = Duration::from_millis(1200);
 
-/// A station where `x-user` says who is asking, and `signed_out` ends it all.
-fn station(realtime: Realtime, signed_out: Arc<AtomicBool>, resource: Resource) -> Station {
-    Station::new("Test")
+/// A panel where `x-user` says who is asking, and `signed_out` ends it all.
+fn active_admin(
+    realtime: Realtime,
+    signed_out: Arc<AtomicBool>,
+    resource: Resource,
+) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(resource)
         .resource(categories_resource())
@@ -61,7 +65,7 @@ impl App {
 
     async fn with(realtime: Realtime, resource: Resource) -> Self {
         let signed_out = Arc::new(AtomicBool::new(false));
-        let router = station(realtime.clone(), signed_out.clone(), resource)
+        let router = active_admin(realtime.clone(), signed_out.clone(), resource)
             .mount(Router::new(), &context().await)
             .unwrap();
         Self {
@@ -83,7 +87,7 @@ impl App {
             .uri(url)
             .header("content-type", "application/json")
             .header("x-user", user)
-            .header("x-station-request", "1")
+            .header("x-activeadmin-request", "1")
             .body(Body::from(body.to_string()))
             .unwrap();
         self.router.clone().oneshot(request).await.unwrap()
@@ -256,7 +260,7 @@ async fn resources_on_one_table_hear_of_each_others_changes() {
         .field(Field::number("price"));
     let signed_out = Arc::new(AtomicBool::new(false));
     let realtime = Realtime::new();
-    let router = station(realtime.clone(), signed_out.clone(), products_resource())
+    let router = active_admin(realtime.clone(), signed_out.clone(), products_resource())
         .resource(other)
         .mount(Router::new(), &context().await)
         .unwrap();
@@ -430,7 +434,7 @@ async fn a_tenants_changes_stay_within_it() {
         Tenant::new("north", "North", context().await),
         Tenant::new("south", "South", context().await),
     ];
-    let router = station(realtime.clone(), Arc::default(), products_resource())
+    let router = active_admin(realtime.clone(), Arc::default(), products_resource())
         .tenants(tenants, |_, _| async {
             vec!["north".into(), "south".into()]
         })
@@ -475,7 +479,7 @@ async fn a_stream_that_opens_late_is_told_what_it_missed() {
 #[tokio::test]
 async fn hidden_ids_stay_hidden_on_the_stream() {
     let realtime = Realtime::new();
-    let router = station(realtime.clone(), Arc::default(), products_resource())
+    let router = active_admin(realtime.clone(), Arc::default(), products_resource())
         .obfuscate_ids(Sqids::default())
         .mount(Router::new(), &context().await)
         .unwrap();
@@ -523,7 +527,7 @@ async fn mount_refuses_what_cannot_work() {
             "recheck_every",
         ),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(categories_resource())
             .realtime_with(realtime)
             .mount(Router::new(), &ctx);

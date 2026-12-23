@@ -11,7 +11,7 @@ export type Appearance = {
   logo_mobile?: string | null;
 };
 
-const KEY = 'station_theme';
+const KEY = 'activeadmin_theme';
 const MEDIA = '(prefers-color-scheme: dark)';
 let appearance: Appearance = { scheme: 'light', locked: false };
 

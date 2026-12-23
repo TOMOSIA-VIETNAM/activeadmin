@@ -6,12 +6,12 @@
 //!
 //! # What exists
 //!
-//! - [`plugin`]: the `Plugin` trait, installed with `Station::plugin`, and what
+//! - [`plugin`]: the `Plugin` trait, installed with `ActiveAdmin::plugin`, and what
 //!   a plugin can add: field renderers, view renderers and styles.
 //! - Lifecycle hooks (`before_save`, `after_save`, `before_delete`,
 //!   `after_delete`, `on_link`, `on_unlink`) are set per resource, on
 //!   `Resource` and its relations. A plugin sets them from `register`.
-//! - Authentication is set directly on `Station` (`authenticate`,
+//! - Authentication is set directly on `ActiveAdmin` (`authenticate`,
 //!   `signing_key`), not through a plugin.
 //!
 //! # Not built

@@ -1,4 +1,4 @@
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -113,7 +113,7 @@ async fn refuses_invalid_null_declarations_at_mount() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(
@@ -124,7 +124,7 @@ async fn refuses_invalid_null_declarations_at_mount() {
 
     let action = CustomAction::new("run", "Run", |_, _| async { Ok("Done".into()) })
         .field(Field::text("note").nullable());
-    let mounted = Station::new("Test")
+    let mounted = ActiveAdmin::new("Test")
         .resource(products().action(action))
         .mount(Router::new(), &ctx);
     assert!(

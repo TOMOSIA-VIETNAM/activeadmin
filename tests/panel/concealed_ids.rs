@@ -1,7 +1,7 @@
 //! With `obfuscate_ids`, no answer holds a sequential id, and what it holds
 //! instead can be sent back.
 
-use activeadmin::{Card, CardRow, CustomAction, Field, Resource, Sqids, Station};
+use activeadmin::{ActiveAdmin, Card, CardRow, CustomAction, Field, Resource, Sqids};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
@@ -40,7 +40,7 @@ async fn panel() -> (App, Value, [Value; 2]) {
         ])
     })
     .row_links("products");
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .obfuscate_ids(Sqids::default())
         .resource(products())
         .resource(categories_with_products().title("name"))
@@ -150,7 +150,7 @@ async fn links_in_items_are_encoded_and_read_back() {
             "shots",
             [Field::belongs_to("owner_id", "categories", "name")],
         ));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .obfuscate_ids(Sqids::default())
         .resource(resource)
         .resource(categories_resource())

@@ -16,7 +16,7 @@ use axum::{extract::Path, http::StatusCode, Json};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{ActionContext, ActionFeedback, ActionResult},
@@ -188,7 +188,7 @@ pub(super) struct Plan {
 
 /// Queue `action` to run on `plan.ids`, and return the job that tracks it.
 pub(super) fn start(
-    state: StationState,
+    state: AppState,
     admin: Admin,
     resource: Resource,
     action: CustomAction,
@@ -344,7 +344,7 @@ impl Progress {
 fn dir() -> &'static FsPath {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        std::env::temp_dir().join(format!("station-exports-{}", uuid::Uuid::new_v4()))
+        std::env::temp_dir().join(format!("activeadmin-exports-{}", uuid::Uuid::new_v4()))
     })
 }
 
@@ -372,7 +372,7 @@ fn keep(dir: &FsPath, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
 /// Run `make`, which builds the bytes of a file called `name` (`None` if it
 /// was cancelled), and keep the file for an hour.
 pub(super) fn start_file<F, Fut>(
-    state: StationState,
+    state: AppState,
     admin: Admin,
     resource: Resource,
     action: &str,
@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn files_are_for_this_user_only_and_never_overwritten() {
-        let dir = std::env::temp_dir().join(format!("station-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("activeadmin-test-{}", uuid::Uuid::new_v4()));
         let mode = |path: &FsPath| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
         let first = keep(&dir, "a", b"one").unwrap();
         assert_eq!((mode(&dir), mode(&first)), (0o700, 0o600));

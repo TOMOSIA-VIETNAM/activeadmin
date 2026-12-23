@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::json;
@@ -63,7 +63,7 @@ async fn a_reference_selects_by_type_checks_access_and_keeps_the_two_columns_tog
     }
     let [categories, products] = targets();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(resource())
             .resource(categories)
@@ -203,7 +203,7 @@ async fn mount_rejects_bad_columns_and_targets() {
         let owner =
             Resource::new::<notes::Entity, notes::ActiveModel>("notes", "Notes").field(field);
         let [categories, products] = targets();
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(owner)
             .resource(categories)
             .resource(products)

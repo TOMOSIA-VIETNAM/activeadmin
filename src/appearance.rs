@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use crate::Station;
+use crate::ActiveAdmin;
 
 pub(crate) fn valid_hex_color(color: &str) -> bool {
     color.strip_prefix('#').is_some_and(|digits| {
@@ -188,7 +188,7 @@ impl Appearance {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Set the panel's appearance. Without a declaration the panel starts
     /// in light mode and lets each browser choose a scheme.
     #[must_use]

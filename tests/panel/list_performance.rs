@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use activeadmin::{Field, Station};
+use activeadmin::{ActiveAdmin, Field};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -23,7 +23,7 @@ async fn list_queries_are_batched_and_cached_within_each_page() {
         move |info| statements.lock().unwrap().push(info.statement.sql.clone())
     });
     let app = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .per_page_steps(&[1, 20])
             .resource(categories_resource())
             .resource(

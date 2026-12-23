@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -86,7 +86,7 @@ async fn mounted(shelves: Resource, books: Resource) -> App {
         .execute(&schema.create_table_from_entity(books::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(shelves)
         .resource(books)
         .authorize(|_, _| async { true })
@@ -266,7 +266,7 @@ async fn refuses_figures_that_cannot_be_worked_out() {
             "its own table",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(books())
             .mount(Router::new(), &ctx)
@@ -275,7 +275,7 @@ async fn refuses_figures_that_cannot_be_worked_out() {
         assert!(refused.contains(said), "{refused}");
     }
     // Unsorted, a resource may count its own.
-    let _mounted = Station::new("Test")
+    let _mounted = ActiveAdmin::new("Test")
         .resource(tree().field(Field::count("x", "shelves", "parent_id")))
         .mount(Router::new(), &ctx)
         .unwrap();

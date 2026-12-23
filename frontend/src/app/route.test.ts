@@ -56,7 +56,7 @@ test('section fragments preserve the current page through browser history', asyn
 });
 
 test('a nested mount follows panel links and leaves host and asset links to the browser', async () => {
-  const { window } = new JSDOM('<html data-station-path="/staff/office"><body></body></html>', {
+  const { window } = new JSDOM('<html data-activeadmin-path="/staff/office"><body></body></html>', {
     url: 'https://panel.test/staff/office/products/7?from=catalog',
   });
   Object.assign(globalThis, {
@@ -101,7 +101,7 @@ test('a nested mount follows panel links and leaves host and asset links to the 
 });
 
 test('canonical cluster links preserve the mount, queries and fragments while leaving API paths alone', async () => {
-  const { window } = new JSDOM('<html data-station-path="/staff/office"></html>', {
+  const { window } = new JSDOM('<html data-activeadmin-path="/staff/office"></html>', {
     url: 'https://panel.test/staff/office/products/7/edit?from=catalog#tab',
   });
   Object.assign(globalThis, {

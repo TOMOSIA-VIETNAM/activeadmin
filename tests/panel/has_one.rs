@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -43,7 +43,7 @@ pub fn child() -> Resource {
 async fn singular_panels_show_the_child_and_offer_creation_only_for_an_empty_link() {
     let ctx = support::context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(parent())
             .resource(child())
@@ -105,7 +105,7 @@ async fn invalid_has_one_declarations_fail_at_mount() {
         parent().has_one("products", "unknown"),
         parent().has_many("products", "category_id"),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(child())
             .mount(Router::new(), &ctx);
@@ -114,7 +114,7 @@ async fn invalid_has_one_declarations_fail_at_mount() {
     let nonunique =
         Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
             .field(Field::belongs_to("category_id", "categories", "name"));
-    assert!(Station::new("Test")
+    assert!(ActiveAdmin::new("Test")
         .resource(parent())
         .resource(nonunique)
         .mount(Router::new(), &ctx)

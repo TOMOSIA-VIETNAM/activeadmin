@@ -164,6 +164,6 @@ pub async fn app() -> App {
         ctx.db.execute_unprepared(insert).await.unwrap();
     }
     App {
-        router: panel::station().mount(Router::new(), &ctx).unwrap(),
+        router: panel::active_admin().mount(Router::new(), &ctx).unwrap(),
     }
 }

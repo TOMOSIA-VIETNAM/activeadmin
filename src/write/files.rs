@@ -49,7 +49,7 @@ impl Actor<'_> {
                 !held.contains(path)
                     && (field.direct_upload || is_direct_path(path))
                     && (hidden
-                        || !self.station.direct_uploads.permits(
+                        || !self.active_admin.direct_uploads.permits(
                             path,
                             &Scope {
                                 tenant: self.tenant.map(str::to_owned),

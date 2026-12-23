@@ -1,6 +1,6 @@
 //! A delete the panel holds back for a few seconds, so it can be undone.
 
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -44,7 +44,7 @@ async fn the_api_still_deletes_at_once() {
 async fn refuses_a_wait_that_makes_no_sense() {
     let ctx = context().await;
     for seconds in [0, 61, 3600] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(products_resource().undoable_delete_for(seconds))
             .mount(Router::new(), &ctx)
             .unwrap_err()
@@ -52,7 +52,7 @@ async fn refuses_a_wait_that_makes_no_sense() {
         assert!(error.contains("undoable_delete_for"), "{seconds}: {error}");
     }
     for seconds in [1, 60] {
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(products_resource().undoable_delete_for(seconds))
             .resource(categories_resource())
             .authorize(|_, _| async { true })

@@ -1,6 +1,6 @@
 //! The test app: its tables, its resources and how to call it.
 
-use activeadmin::{CustomAction, Field, Realtime, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Realtime, Resource};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT, tests_cfg::app::get_app_context};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Schema};
@@ -182,8 +182,8 @@ pub fn categories_with_products() -> Resource {
     categories_resource().has_many("products", "category_id")
 }
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(products_resource())
         .resource(categories_resource())
@@ -219,7 +219,7 @@ impl App {
     pub async fn new() -> Self {
         let ctx = context().await;
         Self {
-            router: station().mount(Router::new(), &ctx).unwrap(),
+            router: active_admin().mount(Router::new(), &ctx).unwrap(),
         }
     }
 
@@ -325,7 +325,7 @@ impl App {
 
 pub async fn app_with(resource: Resource) -> App {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -434,7 +434,7 @@ pub async fn rich_documents() -> (App, AppContext) {
         .field(Field::text("name"))
         .field(Field::rich_text("attachment").label("Body").required())
         .exportable();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .authorize(|_, _| async { true })
@@ -475,7 +475,7 @@ pub async fn limited_app() -> (App, AppContext) {
         let a = Condition::all().add(categories::Column::Name.starts_with("A"));
         reach(&pid, a)
     });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()

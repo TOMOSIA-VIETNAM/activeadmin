@@ -14,7 +14,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{action_steps::Owner, auth::Admin, error::Error, files, jobs, meta, StationState};
+use super::{action_steps::Owner, auth::Admin, error::Error, files, jobs, meta, AppState};
 use crate::{
     resource::{
         relations, safe_name, validate_input, ActionContext, ActionFile, ActionResult,
@@ -71,7 +71,7 @@ pub(super) async fn run(
                 .map(str::to_string),
             parent.get_mut("id"),
         ) {
-            if let Some(target) = relations::find(&state.station.resources, &owner) {
+            if let Some(target) = relations::find(&state.active_admin.resources, &owner) {
                 target.reveal_ids(std::slice::from_mut(id));
             }
         }
@@ -85,7 +85,7 @@ pub(super) async fn run(
         mut parent,
     } = serde_json::from_value(body).map_err(|_| Error::BadSelection)?;
     let action = permitted(&admin, &state, resource, &key).await?;
-    resource.reveal_fields(&state.station.resources, &action.fields, &mut input);
+    resource.reveal_fields(&state.active_admin.resources, &action.fields, &mut input);
     let owner = Owner {
         pid: &admin.pid,
         resource: &name,
@@ -109,7 +109,7 @@ pub(super) async fn run(
         .collect::<Option<_>>()
         .ok_or(Error::BadSelection)?;
     if let Some(parent) = &mut parent {
-        if let Some(owner) = relations::find(&state.station.resources, &parent.resource) {
+        if let Some(owner) = relations::find(&state.active_admin.resources, &parent.resource) {
             parent.id = owner.cast(parent.id).ok_or(Error::NotFound)?;
         }
     }
@@ -256,7 +256,7 @@ pub(super) async fn run(
 
 async fn check_parent(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     action: &CustomAction,
     parent: Option<&ActionParent>,
@@ -270,7 +270,7 @@ async fn check_parent(
             admin,
             state,
             &parent.resource,
-            &relations::find(&state.station.resources, &parent.resource)
+            &relations::find(&state.active_admin.resources, &parent.resource)
                 .map(|resource| resource.address(parent.id))
                 .unwrap_or_else(|| parent.id.to_string()),
             &resource.name,
@@ -283,7 +283,7 @@ async fn check_parent(
 
 async fn permitted<'a>(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &'a Resource,
     key: &str,
 ) -> Result<&'a CustomAction, Error> {
@@ -353,7 +353,7 @@ fn input_error(admin: &Admin, key: &str, message: &str) -> Error {
 
 async fn target_rows(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     owner: &Resource,
     field: &Field,
     target: &Resource,
@@ -367,14 +367,14 @@ async fn target_rows(
 
 async fn visible_target<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     target: &crate::Target,
 ) -> Result<std::borrow::Cow<'a, Resource>, Error> {
     let visible = admin
         .resource(state, &target.resource, Action::Read)
         .await?;
     let declared =
-        relations::find(&state.station.resources, &target.resource).ok_or(Error::NotFound)?;
+        relations::find(&state.active_admin.resources, &target.resource).ok_or(Error::NotFound)?;
     if declared
         .fields
         .iter()
@@ -391,7 +391,7 @@ async fn visible_target<'a>(
 
 async fn validate_targets(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     owner: &Resource,
     fields: &[Field],
     input: &mut Map<String, Value>,
@@ -400,7 +400,8 @@ async fn validate_targets(
         let (Some(target), Some(value)) = (&field.target, input.get_mut(&field.key)) else {
             continue;
         };
-        let Some(declared) = relations::find(&state.station.resources, &target.resource) else {
+        let Some(declared) = relations::find(&state.active_admin.resources, &target.resource)
+        else {
             continue;
         };
         // The action gets ids as the target's table holds them.
@@ -472,7 +473,7 @@ pub(super) async fn options(
     } else {
         match (asked.parent_resource, asked.parent_id, asked.parent_key) {
             (Some(resource), Some(id), Some(key)) => Some(ActionParent {
-                id: relations::find(&state.station.resources, &resource)
+                id: relations::find(&state.active_admin.resources, &resource)
                     .and_then(|owner| owner.id(&id))
                     .ok_or(Error::NotFound)?,
                 resource,
@@ -503,7 +504,7 @@ pub(super) async fn options(
     // `visible_target` has refused a display column they may not see.
     let mut choices = relations::choices(
         &state.ctx.db,
-        &state.station.resources,
+        &state.active_admin.resources,
         target,
         true,
         &reach,
@@ -524,7 +525,7 @@ fn shown(resource: &Resource, ids: &[Id]) -> Vec<Value> {
 /// Queue the action for the background and answer at once.
 #[allow(clippy::too_many_arguments)]
 fn queue(
-    state: StationState,
+    state: AppState,
     admin: Admin,
     resource: &Resource,
     action: &CustomAction,
@@ -576,7 +577,7 @@ fn followable(to: &str) -> bool {
 /// and return them.
 async fn refuse(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     action: &CustomAction,
     ids: &mut Vec<Id>,

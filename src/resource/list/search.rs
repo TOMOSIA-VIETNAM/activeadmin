@@ -37,7 +37,7 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 /// called this.
 pub(super) const RELEVANCE: &str = "station:relevance";
 
-pub(crate) const SEARCH_UNAVAILABLE: &str = "station search unavailable";
+pub(crate) const SEARCH_UNAVAILABLE: &str = "activeadmin: search unavailable";
 
 /// What a search engine has answered during one request, so that the page, its
 /// counts and each facet ask it once and agree.

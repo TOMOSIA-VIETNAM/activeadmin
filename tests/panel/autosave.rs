@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use activeadmin::{Action, Field, Nested, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Nested, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -54,15 +54,15 @@ async fn app(resource: Resource, history: bool) -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let mut station = Station::new("Test")
+    let mut active_admin = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
         .authorize(|_, _| async { true });
     if history {
-        station = station.history::<admin_changes::Entity, admin_changes::ActiveModel>();
+        active_admin = active_admin.history::<admin_changes::Entity, admin_changes::ActiveModel>();
     }
-    let router = station.mount(Router::new(), &ctx).unwrap();
+    let router = active_admin.mount(Router::new(), &ctx).unwrap();
     (App { router }, ctx)
 }
 
@@ -282,11 +282,11 @@ async fn mount_refuses_what_cannot_be_saved_by_itself() {
             "no field",
         ),
     ] {
-        let mut station = Station::new("Test").resource(resource);
+        let mut active_admin = ActiveAdmin::new("Test").resource(resource);
         if said == "nested forms" {
-            station = station.resource(products_resource());
+            active_admin = active_admin.resource(products_resource());
         }
-        let refused = station
+        let refused = active_admin
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
             .err()

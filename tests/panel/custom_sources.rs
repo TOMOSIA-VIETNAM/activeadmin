@@ -1,8 +1,8 @@
 use std::{collections::BTreeMap, sync::Mutex};
 
 use activeadmin::{
-    Action, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage, SourcePredicate,
-    SourceQuery, Station,
+    Action, ActiveAdmin, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage,
+    SourcePredicate, SourceQuery,
 };
 use axum::{http::StatusCode, routing::get, Json, Router};
 use sea_orm::{ColumnType, ConnectionTrait, Statement};
@@ -100,7 +100,7 @@ async fn a_real_http_source_uses_normal_read_routes_filtering_and_permissions() 
     .authorize(|_, pid, _| async move { pid != "visitor" });
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(resource)
             .authorize(|_, _| async { true })
@@ -156,7 +156,7 @@ async fn arrays_work_without_an_entity_and_invalid_declarations_fail_at_mount() 
     let ctx = context().await;
     let array = || Resource::array("customers", "Customers", columns(), sample());
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(fields(array()))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -182,7 +182,7 @@ async fn arrays_work_without_an_entity_and_invalid_declarations_fail_at_mount() 
             "non-null",
         ),
     ] {
-        let err = Station::new("Test")
+        let err = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .unwrap_err();
@@ -252,7 +252,7 @@ async fn opted_in_writes_use_the_normal_validation_and_record_permissions() {
         action != Action::Delete || pid == "admin"
     });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -392,7 +392,7 @@ async fn a_table_read_with_the_apps_own_sql_is_searched_filtered_sorted_and_page
         .unwrap();
     let source = SqlCustomers(ctx.db.clone());
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(fields(Resource::custom("customers", "Customers", source)))
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)

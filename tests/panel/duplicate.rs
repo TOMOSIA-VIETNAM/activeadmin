@@ -1,7 +1,7 @@
 //! Starting a new record from another. The interface fills the form and saves it
 //! with an ordinary create, so here it's what gets copied.
 
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -52,7 +52,7 @@ async fn leaves_out_links_to_what_the_user_may_not_read() {
     let ctx = context().await;
     let categories =
         crate::support::categories_resource().authorize(|_, pid, _| async move { pid == "admin" });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().duplicable())
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -77,7 +77,7 @@ async fn a_copied_file_outlives_the_record_it_came_from() {
         .field(Field::text("name"))
         .field(Field::file("attachment"))
         .duplicable();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -100,7 +100,7 @@ async fn a_copied_file_outlives_the_record_it_came_from() {
 async fn refuses_a_wrong_declaration() {
     let ctx = context().await;
     let mounts = |resource: Resource| {
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .is_ok()

@@ -29,15 +29,15 @@ const MOST_RECENT: usize = 1000;
 type Relay = dyn Fn(String) + Send + Sync;
 
 /// Where changes to records are announced, and heard by the panels that are
-/// open. [`Station::realtime`](crate::Station::realtime) makes one of its own.
+/// open. [`ActiveAdmin::realtime`](crate::ActiveAdmin::realtime) makes one of its own.
 /// Make one yourself, and give a clone to
-/// [`Station::realtime_with`](crate::Station::realtime_with), to announce what
+/// [`ActiveAdmin::realtime_with`](crate::ActiveAdmin::realtime_with), to announce what
 /// your own code changes, or to run several server processes.
 ///
 /// ```ignore
 /// static REALTIME: LazyLock<Realtime> = LazyLock::new(Realtime::new);
 ///
-/// Station::new("Shop").realtime_with(REALTIME.clone())
+/// ActiveAdmin::new("Shop").realtime_with(REALTIME.clone())
 ///
 /// // In a background job, after writing the row:
 /// REALTIME.changed("orders", order.id);
@@ -196,8 +196,8 @@ impl Realtime {
     }
 
     /// End every open stream, so that the server can shut down without waiting
-    /// for them. `Station::mount` does this itself in a Loco app; with
-    /// `Station::mount_with`, call it from your shutdown signal.
+    /// for them. `ActiveAdmin::mount` does this itself in a Loco app; with
+    /// `ActiveAdmin::mount_with`, call it from your shutdown signal.
     pub fn close(&self) {
         self.hub.closed.store(true, Ordering::SeqCst);
         for listener in locked(&self.hub.open).listeners.drain(..) {

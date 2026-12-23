@@ -1,4 +1,4 @@
-use activeadmin::{CustomAction, Resource, Station, View};
+use activeadmin::{ActiveAdmin, CustomAction, Resource, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -32,7 +32,7 @@ pub(super) fn catalog() -> Resource {
 #[tokio::test]
 async fn mounted_metadata_keeps_toolbar_order_and_viewer_visibility() {
     let panel = App {
-        router: Station::new("Shop")
+        router: ActiveAdmin::new("Shop")
             .locales(&["en", "vi"])
             .authorize(|_, _| async { true })
             .resource(catalog())
@@ -114,7 +114,7 @@ async fn invalid_toolbar_declarations_fail_at_mount() {
             "without nested groups",
         ),
     ] {
-        let result = Station::new("Shop")
+        let result = ActiveAdmin::new("Shop")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

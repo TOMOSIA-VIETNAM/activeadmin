@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -32,7 +32,7 @@ async fn computed_record_link_names_only_reachable_targets_and_exports_titles() 
             }
         });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(categories)
             .resource(
@@ -118,7 +118,7 @@ async fn invalid_record_link_declarations_fail_at_mount() {
         Field::record_link("bad", "categories", |_| json!(1)).sortable(),
         Field::text("description").open_in_new_tab(),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx);

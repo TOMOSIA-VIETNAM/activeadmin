@@ -5,13 +5,13 @@ use serde_json::{json, Value};
 
 use axum::{http::StatusCode, Router};
 
-use crate::support::{context, item, products, station, App, PRODUCTS};
+use crate::support::{active_admin, context, item, products, App, PRODUCTS};
 
 #[tokio::test]
 async fn a_big_number_leaves_as_digits_and_comes_back_whole() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let mut body = item("Lamp", "draft");
     body["price"] = json!("9007199254740993");

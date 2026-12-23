@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::sea_query::{Alias, Expr, ExprTrait};
 use serde_json::json;
@@ -40,7 +40,7 @@ pub fn category_resource() -> Resource {
 async fn sorts_computed_and_linked_values_before_pagination_and_export() {
     let ctx = support::context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(
                 product_resource("categories")
@@ -186,7 +186,7 @@ async fn mount_refuses_unsupported_sort_declarations() {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

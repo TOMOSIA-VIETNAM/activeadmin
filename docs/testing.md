@@ -8,9 +8,9 @@ Git revision for the normal and dev dependencies.
 activeadmin = { version = "0.1", features = ["testing"] }
 ```
 
-`Client::mount(station, &ctx)` mounts the panel using your Loco test context.
-It returns declaration errors immediately. If your app has already mounted
-the panel, use `Client::new(router, &ctx)`.
+`Client::mount(active_admin, &ctx)` mounts the panel using your Loco test
+context. It returns declaration errors immediately. If your app has already
+mounted the panel, use `Client::new(router, &ctx)`.
 
 Use `.as_user(pid)` with a user ID from your fixtures. This builds the Loco
 JWT using your test configuration and sends it in the configured bearer
@@ -22,7 +22,7 @@ Use `.locale("vi")` to ask for Vietnamese responses on panels that offer it.
 use serde_json::json;
 use activeadmin::testing::{ActionRequest, Client};
 
-let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
+let admin = Client::mount(active_admin, &ctx)?.as_user("admin-pid");
 let (status, row) = admin.create("products", json!({
     "name": "Keyboard",
     "price": 20,

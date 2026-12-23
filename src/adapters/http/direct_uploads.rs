@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::{auth::Admin, error::Error, files, StationState};
+use super::{auth::Admin, error::Error, files, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     direct_uploads::{staged, Pending, Scope, PREFIX_BYTES, URL_LIFE},
@@ -47,7 +47,7 @@ pub(super) async fn begin(
     let name = safe_name(&input.filename);
     let driver = state.ctx.storage.direct_uploads().ok_or(Error::NotFound)?;
     let token = Uuid::new_v4();
-    let grants = &state.station.direct_uploads;
+    let grants = &state.active_admin.direct_uploads;
     grants
         .begin(
             token,
@@ -90,7 +90,7 @@ pub(super) async fn complete(
 ) -> Result<Json<Value>, Error> {
     let (resource, record) = resource(&admin, &state, &name, &key, input.record.as_deref()).await?;
     let field = resource.field_at(&key).ok_or(Error::NotFound)?;
-    let grants = &state.station.direct_uploads;
+    let grants = &state.active_admin.direct_uploads;
     let pending = grants
         .take(input.token, &scope(&admin, &state, &resource, &key, record))
         .ok_or_else(|| invalid(&admin, &key, "direct_upload.expired"))?;
@@ -157,7 +157,7 @@ pub(super) async fn complete(
 
 async fn resource<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &str,
     key: &str,
     raw: Option<&str>,
@@ -212,7 +212,7 @@ async fn resource<'a>(
 
 fn scope(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     field: &str,
     record: Option<Id>,

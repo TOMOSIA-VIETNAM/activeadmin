@@ -2,7 +2,7 @@
 
 use std::{path::Path, time::Duration};
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -37,8 +37,8 @@ fn albums_resource(photos: Field) -> Resource {
         .field(photos)
 }
 
-fn station() -> Station {
-    Station::new("Test")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(albums_resource(Field::files("photos")))
         .authorize(|_, _| async { true })
 }
@@ -48,7 +48,7 @@ async fn app() -> (App, AppContext) {
     ctx.storage = loco_rs::storage::Storage::single(loco_rs::storage::drivers::mem::new()).into();
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = station().mount(Router::new(), &ctx).unwrap();
+    let router = active_admin().mount(Router::new(), &ctx).unwrap();
     (App { router }, ctx)
 }
 
@@ -145,7 +145,7 @@ async fn sweeping_leaves_files_in_an_array() {
     let abandoned = upload(&app, "abandoned.txt").await;
     album(&app, &[&saved]).await;
 
-    let swept = station()
+    let swept = active_admin()
         .delete_unused_uploads(&ctx, Duration::ZERO)
         .await
         .unwrap();
@@ -162,7 +162,7 @@ async fn files_that_cannot_work_are_refused_at_boot() {
         (Field::files("photos").sortable(), "sortable"),
         (Field::files("extra").virtual_input(), "needs a column"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(albums_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

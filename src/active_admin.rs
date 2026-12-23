@@ -69,7 +69,7 @@ impl TryFrom<&str> for Density {
     }
 }
 
-pub struct Station {
+pub struct ActiveAdmin {
     pub(crate) title: String,
     pub(crate) context_factory:
         Result<Option<crate::kernel::context::ContextFactory>, &'static str>,
@@ -88,26 +88,26 @@ pub struct Station {
     pub(crate) rest_api: Option<crate::RestApi>,
     pub(crate) tenancy: Option<crate::tenant::Tenancy>,
     pub(crate) row_controls: RowControls,
-    /// Set by [`Station::per_page`].
+    /// Set by [`ActiveAdmin::per_page`].
     per_page: Option<u64>,
-    /// Set by [`Station::per_page_steps`].
+    /// Set by [`ActiveAdmin::per_page_steps`].
     per_page_steps: Option<Vec<u64>>,
     density: std::result::Result<Density, String>,
     pub(crate) cards: Vec<Card>,
     /// Each label and the index of the first card in its group.
     pub(crate) card_dividers: Vec<(usize, String)>,
-    /// Set by [`Station::card_ranges`].
+    /// Set by [`ActiveAdmin::card_ranges`].
     pub(crate) card_ranges: crate::card::Ranges,
-    /// Set by [`Station::dashboard`].
+    /// Set by [`ActiveAdmin::dashboard`].
     pub(crate) dashboards: Vec<Dashboard>,
     pub(crate) pages: Vec<Page>,
     pub(crate) clusters: Vec<cluster::Cluster>,
-    /// Set by [`Station::menu`]. Absent, the menu is built from each resource.
+    /// Set by [`ActiveAdmin::menu`]. Absent, the menu is built from each resource.
     pub(crate) menu: Option<Menu>,
     pub(crate) menu_extension: Option<Menu>,
-    /// Set by [`Station::profile_menu`].
+    /// Set by [`ActiveAdmin::profile_menu`].
     pub(crate) profile_menu: Option<MenuBar>,
-    /// Set by [`Station::header_menu`].
+    /// Set by [`ActiveAdmin::header_menu`].
     pub(crate) header_menu: Option<MenuBar>,
     pub(crate) breadcrumbs: Option<Vec<crate::Breadcrumb>>,
     /// The app's own JavaScript.
@@ -115,30 +115,30 @@ pub struct Station {
     pub(crate) plugins: crate::extension::plugin::Plugins,
     pub(crate) view_types: Vec<(String, String)>,
     pub(crate) style: Option<String>,
-    /// Set by [`Station::csp`].
+    /// Set by [`ActiveAdmin::csp`].
     pub(crate) csp: Option<crate::Csp>,
     /// The table of who changed what.
     pub(crate) history: Option<Arc<dyn Repo>>,
     pub(crate) comments: Option<Arc<dyn Repo>>,
     pub(crate) direct_uploads: crate::direct_uploads::Grants,
-    /// Set by [`Station::explicit_authorization`].
+    /// Set by [`ActiveAdmin::explicit_authorization`].
     pub(crate) explicit_authorization: bool,
     /// The resources nothing says who may use. Filled in by `mount`.
     pub(crate) unruled: Vec<String>,
-    /// Set by [`Station::stacked_fields`].
+    /// Set by [`ActiveAdmin::stacked_fields`].
     stacked_fields: bool,
-    /// Set by [`Station::audit_log`].
+    /// Set by [`ActiveAdmin::audit_log`].
     audit_log: Option<Authorize>,
     pub(crate) webhooks: Vec<crate::webhooks::Webhook>,
     pub(crate) webhook_deliveries: Option<Arc<dyn Repo>>,
-    /// Set by [`Station::webhook_log`].
+    /// Set by [`ActiveAdmin::webhook_log`].
     webhook_log: Option<Authorize>,
     pub(crate) webhook_retries: crate::webhooks::Retries,
-    /// Set by `Station::mount`, which has what it takes to send them.
+    /// Set by `ActiveAdmin::mount`, which has what it takes to send them.
     pub(crate) webhook_sender: Option<Arc<dyn crate::webhooks::Sender>>,
-    /// Set by [`Station::keep_deleted_values`].
+    /// Set by [`ActiveAdmin::keep_deleted_values`].
     pub(crate) keep_deleted_values: bool,
-    /// Set by [`Station::realtime`].
+    /// Set by [`ActiveAdmin::realtime`].
     pub(crate) realtime: Option<crate::Realtime>,
     /// The table of lists saved under a name.
     pub(crate) saved_views: Option<Arc<dyn Repo>>,
@@ -146,21 +146,21 @@ pub struct Station {
     pub(crate) edit_locks: Option<Arc<dyn Repo>>,
     /// The table of what records held after each save.
     pub(crate) versions: Option<Arc<dyn Repo>>,
-    /// Set by [`Station::roles`].
+    /// Set by [`ActiveAdmin::roles`].
     pub(crate) roles: Option<Arc<crate::resource::Roles>>,
-    /// Set by [`Station::mfa`]: the table of second steps.
+    /// Set by [`ActiveAdmin::mfa`]: the table of second steps.
     pub(crate) mfa: Option<Arc<dyn Repo>>,
-    /// Set by [`Station::require_mfa`].
+    /// Set by [`ActiveAdmin::require_mfa`].
     pub(crate) mfa_required: bool,
-    /// Set by [`Station::callout`].
+    /// Set by [`ActiveAdmin::callout`].
     pub(crate) callouts: Vec<crate::callout::Callout>,
-    /// Set by [`Station::timezone`], [`Station::date_format`] and [`Station::date_time_format`].
+    /// Set by [`ActiveAdmin::timezone`], [`ActiveAdmin::date_format`] and [`ActiveAdmin::date_time_format`].
     pub(crate) timezone: Option<String>,
     pub(crate) date_format: Option<String>,
     pub(crate) date_time_format: Option<String>,
-    /// Set by [`Station::home`].
+    /// Set by [`ActiveAdmin::home`].
     pub(crate) home: Option<String>,
-    /// Set by [`Station::notice_timeout`].
+    /// Set by [`ActiveAdmin::notice_timeout`].
     pub(crate) notice_timeout: Option<Duration>,
     pub(crate) user_name: Option<history::UserName>,
     pub(crate) user_profile: Option<crate::profile::ProfileLookup>,
@@ -171,28 +171,28 @@ pub struct Station {
     pub(crate) bearer: Option<crate::authentication::Bearer>,
     pub(crate) signing_key: Option<String>,
     status_page: Option<Authorize>,
-    /// Set by [`Station::developer_tools`].
+    /// Set by [`ActiveAdmin::developer_tools`].
     developer_tools: Option<Authorize>,
-    /// Set by [`Station::field_defaults`].
+    /// Set by [`ActiveAdmin::field_defaults`].
     field_defaults: Option<FieldDefaults>,
-    /// Set by [`Station::obfuscate_ids`].
+    /// Set by [`ActiveAdmin::obfuscate_ids`].
     pub(crate) obfuscate_ids: Option<crate::Sqids>,
-    /// Set by [`Station::embed_route`], without a leading slash.
+    /// Set by [`ActiveAdmin::embed_route`], without a leading slash.
     pub(crate) embed_route: Option<String>,
-    /// Set by [`Station::embed_ancestors`]. Absent, embed pages allow `'self'`.
+    /// Set by [`ActiveAdmin::embed_ancestors`]. Absent, embed pages allow `'self'`.
     pub(crate) embed_ancestors: Option<Vec<String>>,
 }
 
 type FieldDefaults = Box<dyn Fn(crate::Kind, crate::Field) -> crate::Field + Send + Sync>;
 
-/// A station that has passed every check, with what the routes need.
+/// A panel that has passed every check, with what the routes need.
 pub(crate) struct Prepared {
-    pub(crate) station: Station,
+    pub(crate) active_admin: ActiveAdmin,
     pub(crate) density: Density,
     pub(crate) editor_links: HashMap<String, String>,
 }
 
-impl Station {
+impl ActiveAdmin {
     pub fn new(title: &str) -> Self {
         Self {
             title: title.to_string(),
@@ -276,7 +276,7 @@ impl Station {
     /// Write record ids in URLs and JSON as sqids, so they don't count up.
     ///
     /// ```ignore
-    /// Station::new("App").obfuscate_ids(Sqids::default())
+    /// ActiveAdmin::new("App").obfuscate_ids(Sqids::default())
     /// ```
     ///
     /// UUID ids are left as they are. A bad alphabet is refused at `mount`.
@@ -290,7 +290,7 @@ impl Station {
     /// header, so the host app can put a list in an iframe.
     ///
     /// ```ignore
-    /// Station::new("App").embed_route("/embed") // GET /admin/embed/products
+    /// ActiveAdmin::new("App").embed_route("/embed") // GET /admin/embed/products
     /// ```
     ///
     /// Sign-in, `authorize`, `rows` and history still apply. The rest of the
@@ -303,7 +303,7 @@ impl Station {
 
     /// Who may frame the embed pages, as `frame-ancestors` sources such as
     /// `'self'` or `https://shop.example`. The default is `'self'`. Needs
-    /// [`Station::embed_route`]. `mount` refuses `*`, several sources in one
+    /// [`ActiveAdmin::embed_route`]. `mount` refuses `*`, several sources in one
     /// string, and anything that isn't an origin.
     #[must_use]
     pub fn embed_ancestors(mut self, ancestors: &[&str]) -> Self {
@@ -339,7 +339,7 @@ impl Station {
     /// that doesn't suit a field it reaches, so match on the kind.
     ///
     /// ```ignore
-    /// Station::new("App").field_defaults(|kind, f| match kind {
+    /// ActiveAdmin::new("App").field_defaults(|kind, f| match kind {
     ///     Kind::Datetime => f.sortable(),
     ///     _ => f,
     /// })
@@ -404,7 +404,7 @@ impl Station {
     /// of 20, 50 and 100. A list's own size is offered besides.
     ///
     /// ```ignore
-    /// Station::new("Shop").per_page(25).per_page_steps(&[10, 25, 50, 100])
+    /// ActiveAdmin::new("Shop").per_page(25).per_page_steps(&[10, 25, 50, 100])
     /// ```
     #[must_use]
     pub fn per_page_steps(mut self, steps: &[u64]) -> Self {
@@ -415,7 +415,7 @@ impl Station {
     /// Set row spacing on resource tables, including related lists, and on
     /// dashboard table and list cards. The default is [`Density::Normal`].
     /// Use a [`Density`] or a name ("tight", "normal", "relaxed") from app
-    /// configuration. An unknown name makes `Station::mount` fail.
+    /// configuration. An unknown name makes `ActiveAdmin::mount` fail.
     #[must_use]
     pub fn density<D: TryInto<Density>>(mut self, density: D) -> Self
     where
@@ -428,7 +428,7 @@ impl Station {
     /// Box a message above every page of the panel.
     ///
     /// ```ignore
-    /// Station::new("Shop").callout(Callout::info("Maintenance on Sunday").dismissible())
+    /// ActiveAdmin::new("Shop").callout(Callout::info("Maintenance on Sunday").dismissible())
     /// ```
     #[must_use]
     pub fn callout(mut self, callout: crate::callout::Callout) -> Self {
@@ -441,7 +441,7 @@ impl Station {
     /// database, and what is typed is read in this zone too.
     ///
     /// ```ignore
-    /// Station::new("Shop").timezone("Asia/Ho_Chi_Minh")
+    /// ActiveAdmin::new("Shop").timezone("Asia/Ho_Chi_Minh")
     /// ```
     #[must_use]
     pub fn timezone(mut self, name: &str) -> Self {
@@ -453,7 +453,7 @@ impl Station {
     /// %d %e %H %M %S`, and `%%`.
     ///
     /// ```ignore
-    /// Station::new("Shop").date_format("%d/%m/%Y")
+    /// ActiveAdmin::new("Shop").date_format("%d/%m/%Y")
     /// ```
     #[must_use]
     pub fn date_format(mut self, format: &str) -> Self {
@@ -461,10 +461,10 @@ impl Station {
         self
     }
 
-    /// Write dates with times, as [`Station::date_format`] writes dates.
+    /// Write dates with times, as [`ActiveAdmin::date_format`] writes dates.
     ///
     /// ```ignore
-    /// Station::new("Shop").date_time_format("%d/%m/%Y %H:%M")
+    /// ActiveAdmin::new("Shop").date_time_format("%d/%m/%Y %H:%M")
     /// ```
     #[must_use]
     pub fn date_time_format(mut self, format: &str) -> Self {
@@ -476,7 +476,7 @@ impl Station {
     /// named as it was given to [`Resource::new`].
     ///
     /// ```ignore
-    /// Station::new("Shop").home("orders")
+    /// ActiveAdmin::new("Shop").home("orders")
     /// ```
     #[must_use]
     pub fn home(mut self, resource: &str) -> Self {
@@ -497,7 +497,7 @@ impl Station {
     /// notice stays until the user leaves the page. It must be more than zero.
     ///
     /// ```ignore
-    /// Station::new("Shop").notice_timeout(Duration::from_secs(5))
+    /// ActiveAdmin::new("Shop").notice_timeout(Duration::from_secs(5))
     /// ```
     #[must_use]
     pub fn notice_timeout(mut self, timeout: Duration) -> Self {
@@ -535,7 +535,7 @@ impl Station {
         self
     }
 
-    /// Select this range of [`Station::card_ranges`] first. Otherwise the first
+    /// Select this range of [`ActiveAdmin::card_ranges`] first. Otherwise the first
     /// range is used.
     #[must_use]
     pub fn initial_card_range(mut self, range: &str) -> Self {
@@ -546,7 +546,7 @@ impl Station {
     /// Add a dashboard of its own, with a route and a menu entry.
     ///
     /// ```ignore
-    /// Station::new("Shop").dashboard(
+    /// ActiveAdmin::new("Shop").dashboard(
     ///     Dashboard::new("sales", "Sales")
     ///         .card(Card::value("orders", "Orders", |_| async { Ok(12) })),
     /// )
@@ -571,7 +571,7 @@ impl Station {
     /// left out of their menu, and so is a section they fail `.visible` for.
     ///
     /// ```ignore
-    /// Station::new("Shop").menu(
+    /// ActiveAdmin::new("Shop").menu(
     ///     Menu::new()
     ///         .section("Shop", |section| {
     ///             section.resource("products").resource("orders").collapsed()
@@ -644,7 +644,7 @@ impl Station {
 
     /// Serve the app's stylesheet on every panel page, after the panel CSS.
     /// The stylesheet is public, including on the sign-in page.
-    /// An empty or malformed stylesheet makes `Station::mount` fail.
+    /// An empty or malformed stylesheet makes `ActiveAdmin::mount` fail.
     ///
     /// ```ignore
     /// .style(include_str!("admin.css"))
@@ -658,7 +658,7 @@ impl Station {
     /// Send a `Content-Security-Policy` with the panel's pages, so the browser
     /// runs nothing but the panel's own files and yours. See [`Csp`](crate::Csp).
     /// A policy that loosens `script-src` or `style-src` makes
-    /// `Station::mount` fail.
+    /// `ActiveAdmin::mount` fail.
     ///
     /// ```ignore
     /// .csp(Csp::strict())
@@ -799,7 +799,7 @@ impl Station {
     /// `name` (text), `superadmin` (boolean), `permissions` (JSON) and
     /// `members` (JSON); see the docs for a migration.
     ///
-    /// What a role allows comes on top of [`Station::authorize`], a
+    /// What a role allows comes on top of [`ActiveAdmin::authorize`], a
     /// resource's [`authorize`](crate::Resource::authorize) rule and its
     /// fields' `visible_if` and `editable_if`: all must say yes. A user in no
     /// role may do nothing. While no superadmin role has a member, every
@@ -830,7 +830,7 @@ impl Station {
     /// unique), `secret` (text), `enabled` (boolean), `recovery_codes` (JSON)
     /// and `last_step` (nullable integer): see the docs for a migration.
     /// Users turn it on for themselves from the menu at the foot of the
-    /// sidebar; see [`Station::require_mfa`] to make them.
+    /// sidebar; see [`ActiveAdmin::require_mfa`] to make them.
     ///
     /// The second step is checked on every request to the panel, and is good
     /// for 12 hours of one sign-in. Five wrong codes in a row lock the user out
@@ -856,7 +856,7 @@ impl Station {
     }
 
     /// Have everyone who uses the panel set the second step up before they
-    /// go on, and not turn it off. Needs [`Station::mfa`].
+    /// go on, and not turn it off. Needs [`ActiveAdmin::mfa`].
     #[must_use]
     pub fn require_mfa(mut self) -> Self {
         self.mfa_required = true;
@@ -867,7 +867,7 @@ impl Station {
     /// person, resource, event and day. It is shown to the users `check`
     /// allows, given their `pid`, and to nobody without this. What each of
     /// them finds on it still follows the resources' read rules, rows and
-    /// fields. Needs [`history`](Station::history).
+    /// fields. Needs [`history`](ActiveAdmin::history).
     #[must_use]
     pub fn audit_log<F, Fut>(mut self, check: F) -> Self
     where
@@ -891,7 +891,7 @@ impl Station {
 
     /// Tell a URL when records are created, changed or deleted: a signed
     /// `POST` for each, sent in the background and tried again if it fails.
-    /// Needs [`webhook_deliveries`](Station::webhook_deliveries). See
+    /// Needs [`webhook_deliveries`](ActiveAdmin::webhook_deliveries). See
     /// `docs/webhooks.md` for what is sent and how to verify it.
     ///
     /// ```ignore
@@ -908,7 +908,7 @@ impl Station {
         self
     }
 
-    /// Where each attempt to deliver a [`webhook`](Station::webhook) is
+    /// Where each attempt to deliver a [`webhook`](ActiveAdmin::webhook) is
     /// written down: a table with `delivery_id`, `url`, `event`, `resource`,
     /// `record_id`, `attempt`, `status`, `delivered`, `response` and
     /// `created_at`; `cargo activeadmin webhooks` creates it.
@@ -936,7 +936,7 @@ impl Station {
     /// A page listing the delivery attempts, newest first. It is shown to the
     /// users `check` allows, given their `pid`, and to nobody without this.
     /// Each of them finds on it only records they may read. Needs
-    /// [`webhook_deliveries`](Station::webhook_deliveries).
+    /// [`webhook_deliveries`](ActiveAdmin::webhook_deliveries).
     #[cfg(feature = "loco")]
     #[must_use]
     pub fn webhook_log<F, Fut>(mut self, check: F) -> Self
@@ -948,7 +948,7 @@ impl Station {
         self
     }
 
-    /// Try a failed [`webhook`](Station::webhook) delivery `times` more, the
+    /// Try a failed [`webhook`](ActiveAdmin::webhook) delivery `times` more, the
     /// first after `backoff` and each later one after twice as long, up to an
     /// hour. Without this, 8 more times, starting after 30 seconds.
     #[cfg(feature = "loco")]
@@ -976,7 +976,7 @@ impl Station {
     /// own code changes, and for several server processes.
     ///
     /// ```ignore
-    /// Station::new("Shop").realtime()
+    /// ActiveAdmin::new("Shop").realtime()
     /// ```
     #[must_use]
     pub fn realtime(self) -> Self {
@@ -993,7 +993,7 @@ impl Station {
     /// When a record is deleted for good, keep what its fields held in the
     /// history. Off unless asked for: it means deleting a record does not
     /// remove its data from your database. Passwords are never kept. Needs
-    /// [`history`](Station::history).
+    /// [`history`](ActiveAdmin::history).
     #[must_use]
     pub fn keep_deleted_values(mut self) -> Self {
         self.keep_deleted_values = true;
@@ -1005,7 +1005,7 @@ impl Station {
     /// forgetting the rule leaves the resource out instead. `mount` logs the
     /// names of those it leaves out.
     ///
-    /// Not for a panel with [`roles`](Station::roles), where what no role
+    /// Not for a panel with [`roles`](ActiveAdmin::roles), where what no role
     /// allows is refused already.
     #[must_use]
     pub fn explicit_authorization(mut self) -> Self {
@@ -1061,7 +1061,7 @@ impl Station {
     }
 
     /// A user's name, given their `pid`. Used in history and in the account
-    /// menu when [`Station::user_profile`] doesn't provide a name.
+    /// menu when [`ActiveAdmin::user_profile`] doesn't provide a name.
     /// Without either name, the history shows the `pid` and the menu says "Account".
     #[must_use]
     pub fn user_name<F, Fut>(mut self, name: F) -> Self
@@ -1120,7 +1120,7 @@ impl Station {
     }
 
     /// Offer a configuration status page at `/admin/status` to viewers that
-    /// pass this rule as well as [`Station::authorize`].
+    /// pass this rule as well as [`ActiveAdmin::authorize`].
     #[must_use]
     pub fn status_page<F, Fut>(mut self, check: F) -> Self
     where
@@ -1152,7 +1152,7 @@ impl Station {
     /// Secret values are masked; see [`Resource::mask_columns`](crate::Resource::mask_columns).
     ///
     /// ```ignore
-    /// Station::new("App").developer_tools(|ctx, pid| async move { is_developer(&ctx, &pid).await })
+    /// ActiveAdmin::new("App").developer_tools(|ctx, pid| async move { is_developer(&ctx, &pid).await })
     /// ```
     #[must_use]
     pub fn developer_tools<F, Fut>(mut self, check: F) -> Self
@@ -1181,7 +1181,7 @@ impl Station {
     ///
     /// ```ignore
     /// let day = Duration::from_secs(24 * 60 * 60);
-    /// station().delete_unused_uploads(&ctx, day).await?;
+    /// active_admin().delete_unused_uploads(&ctx, day).await?;
     /// ```
     pub async fn delete_unused_uploads(
         &self,
@@ -1273,7 +1273,7 @@ impl Station {
             .density
             .as_ref()
             .copied()
-            .map_err(|error| Error::Message(format!("admin station: `density`: {error}")))?;
+            .map_err(|error| Error::Message(format!("activeadmin: `density`: {error}")))?;
         self.check_page_sizes()?;
         for resource in &mut self.resources {
             resource.apply_discovery().map_err(|error| {
@@ -1320,7 +1320,7 @@ impl Station {
         self.check_cursors()?;
         self.appearance
             .check()
-            .map_err(|error| Error::Message(format!("admin station: {error}")))?;
+            .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
         let editor_links = self.editor_links(&context.environment)?;
         let repos: Vec<_> = self
             .resources
@@ -1372,10 +1372,10 @@ impl Station {
         }
         self.check_style()?;
         if let Some(wrong) = self.csp.as_ref().and_then(crate::Csp::wrong) {
-            return Err(Error::Message(format!("admin station: `csp`: {wrong}")));
+            return Err(Error::Message(format!("activeadmin: `csp`: {wrong}")));
         }
         Ok(Prepared {
-            station: self,
+            active_admin: self,
             density,
             editor_links,
         })
@@ -1390,13 +1390,13 @@ impl Station {
             "errors.panel_path",
             &[("path", &format!("{:?}", self.path))],
         );
-        Err(Error::Message(format!("admin station: `path`: {message}")))
+        Err(Error::Message(format!("activeadmin: `path`: {message}")))
     }
 
     fn check_style(&self) -> Result<()> {
         let messages = &self.translations[&self.locales[0]];
         let report = |key, args: &[(&str, &str)]| {
-            Error::Message(format!("admin station: `style`: {}", messages.t(key, args)))
+            Error::Message(format!("activeadmin: `style`: {}", messages.t(key, args)))
         };
         for css in self.plugins.styles.iter().chain(self.style.iter()) {
             if css.trim().is_empty() {
@@ -1424,7 +1424,7 @@ impl Station {
         match self.resources.iter().find(sealed) {
             Some(resource) if !keyed => Err(Error::Message(format!(
                 "admin resource `{}`: `Pagination::Cursor` needs a signing key: call \
-                 `Station::signing_key`, or set a Loco JWT signing secret",
+                 `ActiveAdmin::signing_key`, or set a Loco JWT signing secret",
                 resource.name
             ))),
             _ => Ok(()),
@@ -1445,7 +1445,7 @@ impl Station {
             return Ok(());
         };
         Err(Error::Message(format!(
-            "admin station: {wrong}: a page holds from 1 to {MAX_PER_PAGE} rows"
+            "activeadmin: {wrong}: a page holds from 1 to {MAX_PER_PAGE} rows"
         )))
     }
 }

@@ -4,7 +4,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-use activeadmin::{Action, Card, CustomAction, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Card, CustomAction, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -47,7 +47,7 @@ async fn recent_actions_follow_viewer_record_and_resource_permissions() {
         async move { allowed }
     });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(products)
             .resource(categories)
@@ -150,15 +150,17 @@ async fn recent_actions_follow_viewer_record_and_resource_permissions() {
 
 #[tokio::test]
 async fn recent_actions_requires_history_at_mount() {
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .card(Card::recent_actions())
         .mount(Router::new(), &context().await);
-    assert!(matches!(result, Err(error) if error.to_string().contains("needs `Station::history`")));
+    assert!(
+        matches!(result, Err(error) if error.to_string().contains("needs `ActiveAdmin::history`"))
+    );
 }
 
 #[tokio::test]
 async fn recent_actions_cannot_cache_record_access() {
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
         .card(Card::recent_actions().cache_for(Duration::from_secs(30)))
         .mount(Router::new(), &context().await);

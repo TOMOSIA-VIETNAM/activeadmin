@@ -1,6 +1,6 @@
 //! Records left out of lists and choices, but not forbidden.
 
-use activeadmin::{Field, Station};
+use activeadmin::{ActiveAdmin, Field};
 use axum::http::StatusCode;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};
 use serde_json::{json, Value};
@@ -19,7 +19,7 @@ async fn app() -> (App, loco_rs::app::AppContext) {
     let categories = categories_with_products()
         .field(Field::count("products_count", "products", "category_id"))
         .list_where(|| Condition::all().add(categories::Column::Name.not_like("Old%")));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })

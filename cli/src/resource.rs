@@ -612,7 +612,7 @@ pub(crate) fn humanize(name: &str) -> String {
     })
 }
 
-/// Whether the station refuses resources that have no `authorize` rule.
+/// Whether the panel refuses resources that have no `authorize` rule.
 fn closes_unruled(admin: &str) -> bool {
     admin
         .lines()
@@ -907,11 +907,12 @@ mod tests {
     fn registers_resources_one_after_another() {
         // Both as `install` writes it, and as rustfmt leaves it.
         for chain in [
-            "Station::new(\"A\")\n        .authorize(is_admin)",
-            "Station::new(\"A\").authorize(is_admin)",
+            "ActiveAdmin::new(\"A\")\n        .authorize(is_admin)",
+            "ActiveAdmin::new(\"A\").authorize(is_admin)",
         ] {
-            let admin =
-                format!("//! Admin.\n\nuse x;\n\nfn station() -> Station {{\n    {chain}\n}}\n");
+            let admin = format!(
+                "//! Admin.\n\nuse x;\n\nfn active_admin() -> ActiveAdmin {{\n    {chain}\n}}\n"
+            );
             let once = register(&admin, "products").unwrap();
             let twice = register(&once, "categories").unwrap();
             assert!(twice.contains("\nmod categories;\nmod products;\n\nuse x;"));
@@ -943,7 +944,8 @@ mod tests {
 
     /// An app with these tables, and an admin that `install` would have made.
     fn app(name: &str, tables: &[(&str, &[(&str, &str)])]) -> Project {
-        let root = std::env::temp_dir().join(format!("station-all-{name}-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("activeadmin-all-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("src/models/_entities")).unwrap();
         std::fs::create_dir_all(root.join("src/admin")).unwrap();
@@ -957,7 +959,7 @@ mod tests {
         std::fs::write(root.join("src/models/_entities/mod.rs"), "pub mod x;").unwrap();
         std::fs::write(
             root.join("src/admin/mod.rs"),
-            "//! Admin.\n\nuse x;\n\npub fn station() -> Station {\n    Station::new(\"A\")\n        .authorize(is_admin)\n}\n",
+            "//! Admin.\n\nuse x;\n\npub fn active_admin() -> ActiveAdmin {\n    ActiveAdmin::new(\"A\")\n        .authorize(is_admin)\n}\n",
         )
         .unwrap();
         Project { root }
@@ -1091,13 +1093,13 @@ mod tests {
 
     #[test]
     fn registering_is_idempotent_and_matches_whole_names() {
-        let admin = "//! Admin.\n\nmod admin_products;\n\nuse x;\n\nfn station() -> Station {\n    Station::new(\"A\").authorize(is_admin)\n}\n";
+        let admin = "//! Admin.\n\nmod admin_products;\n\nuse x;\n\nfn active_admin() -> ActiveAdmin {\n    ActiveAdmin::new(\"A\").authorize(is_admin)\n}\n";
         let once = register(admin, "products").unwrap();
         assert!(once.contains("\nmod products;\n"), "{once}");
         assert_eq!(register(&once, "products").unwrap(), once);
     }
 
-    const INSTALLED: &str = "use activeadmin::{Context, Station};\n\nuse crate::models::users;\n\npub fn station() -> Station {\n    Station::new(\"A\")\n        .authorize(is_admin)\n}\n\nasync fn is_admin(ctx: Context, pid: String) -> bool {\n    users::Model::find_by_pid(&ctx.db, &pid).await.is_ok()\n}\n";
+    const INSTALLED: &str = "use activeadmin::{ActiveAdmin, Context};\n\nuse crate::models::users;\n\npub fn active_admin() -> ActiveAdmin {\n    ActiveAdmin::new(\"A\")\n        .authorize(is_admin)\n}\n\nasync fn is_admin(ctx: Context, pid: String) -> bool {\n    users::Model::find_by_pid(&ctx.db, &pid).await.is_ok()\n}\n";
 
     #[test]
     fn renames_an_import_that_would_clash_with_the_module() {

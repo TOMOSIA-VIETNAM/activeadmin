@@ -41,7 +41,7 @@ first. Columns that look secret (passwords, tokens) are left out.
 
 Next:
 
-- Use `Station::path("/backoffice")` to [mount at another path](getting-started.md#mount-at-a-custom-path), or [mount several panels](getting-started.md#mount-several-panels) in one app.
+- Use `ActiveAdmin::path("/backoffice")` to [mount at another path](getting-started.md#mount-at-a-custom-path), or [mount several panels](getting-started.md#mount-several-panels) in one app.
 - To add the panel without the CLI, see [Set it up by hand](getting-started.md#set-it-up-by-hand). Without Loco, see [Getting started](getting-started.md).
 - Run `cargo activeadmin action publish --resource products` to scaffold an action. The CLI also generates filters, scopes, cards, dashboard groups and pages. See [CLI generators](generators.md).
 
@@ -85,7 +85,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 
 ## Before deploying to production
 
-- Restrict panel sign-in with `Station::authorize`. Review who can read,
+- Restrict panel sign-in with `ActiveAdmin::authorize`. Review who can read,
   create, update and delete each resource. Use explicit resource authorization
   or staff roles to deny access unless it has been granted.
   [Permissions](permissions.md)
@@ -98,7 +98,7 @@ Loco app. Keep its `assets/` folder with the instructions.
   [Files](files-and-rich-text.md#files)
 - Require HTTPS at the host or reverse proxy and verify redirects and the
   `Secure` attribute on host app session cookies. Configure
-  [Station's Content Security Policy](customization.md#a-strict-content-security-policy)
+  [ActiveAdmin's Content Security Policy](customization.md#a-strict-content-security-policy)
   and review each allowed source.
 - Use `Field::rich_text(...).pictures()` only for images that may be public.
   Anyone with the URL can view the picture without signing in.
@@ -111,7 +111,7 @@ published fixes.
 ## Plugins
 
 Install reusable field renderers, list views, menu entries, and styles from
-another crate with `Station::plugin`. See the
+another crate with `ActiveAdmin::plugin`. See the
 [plugin guide and example crate](plugins.md).
 
 ## Using icons
@@ -119,19 +119,19 @@ another crate with `Station::plugin`. See the
 Use `.icon(Icon::heroicon("cube"))` on a resource, menu item, action, or custom
 filter. Import `activeadmin::Icon` and choose a name from
 [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline).
-The panel ships the SVGs, and `Station::mount` reports unknown Heroicons.
+The panel ships the SVGs, and `ActiveAdmin::mount` reports unknown Heroicons.
 Existing values such as `.icon("📦")`, built-in icon names, and app-served SVG
 paths work with the same builders.
 
 ## Testing an action
 
-Enable Station's `testing` feature in your app's dev-dependency. With
+Enable ActiveAdmin's `testing` feature in your app's dev-dependency. With
 your Loco test context, configured panel, and a product fixture:
 
 ```rust
 use activeadmin::testing::{ActionRequest, Client};
 
-let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
+let admin = Client::mount(active_admin, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {
     ids: &[product_id.into()],
     ..ActionRequest::default()

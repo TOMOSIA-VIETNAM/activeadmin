@@ -1,6 +1,6 @@
 //! What an action's dialog says and how it behaves.
 
-use activeadmin::{CustomAction, Field, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field};
 use axum::Router;
 
 use crate::support::{app_with, categories_resource, context, products_resource};
@@ -35,7 +35,7 @@ async fn refuses_settings_that_make_no_sense() {
         (send().wide(), "no dialog"),
         (send().closes_on_backdrop(), "no dialog"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(products_resource().action(action))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
@@ -45,7 +45,7 @@ async fn refuses_settings_that_make_no_sense() {
     }
     // A form is a dialog too.
     let with_a_form = send().field(Field::text("subject")).wide();
-    let _mounted = Station::new("Test")
+    let _mounted = ActiveAdmin::new("Test")
         .resource(products_resource().action(with_a_form))
         .resource(categories_resource())
         .mount(Router::new(), &ctx)

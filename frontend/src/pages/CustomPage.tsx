@@ -14,7 +14,7 @@ export default function CustomPage({ page, pages, query, onError }: Props & { pa
   const parent = page.parent ? pages.find((entry) => entry.key === page.parent) : undefined;
   const nav = pages.filter((entry) => entry.parent === root);
   const links = [...(page.breadcrumbs ?? []), ...(parent ? [{ label: parent.label, href: href(`_pages/${parent.key}`) }] : [])];
-  const showScript = !page.form && (!page.navigation || !!window.station?.pages[page.key]);
+  const showScript = !page.form && (!page.navigation || !!window.activeadmin?.pages[page.key]);
 
   return (
     <>
@@ -36,7 +36,7 @@ export default function CustomPage({ page, pages, query, onError }: Props & { pa
 
 /** A page the app's script draws, from data its server code loads. */
 function ScriptPage({ page, onError }: Props) {
-  const component = window.station?.pages[page.key];
+  const component = window.activeadmin?.pages[page.key];
   const [params, setParams] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState<{ data: unknown }>();
   const [failed, setFailed] = useState(false);

@@ -1,6 +1,6 @@
 //! Creating, reading, changing and deleting records.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -147,7 +147,7 @@ async fn not_null_columns_are_required_unless_optional() {
     let relaxed = Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
         .field(Field::text("name").optional());
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(relaxed)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
@@ -180,7 +180,7 @@ mod readings {
 #[tokio::test]
 async fn an_id_of_another_type_is_refused_at_boot() {
     let ctx = crate::support::context().await;
-    let error = activeadmin::Station::new("Test")
+    let error = activeadmin::ActiveAdmin::new("Test")
         .resource(activeadmin::Resource::new::<
             readings::Entity,
             readings::ActiveModel,

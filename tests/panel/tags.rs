@@ -1,6 +1,6 @@
 //! Tags kept in a JSON column.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -39,7 +39,7 @@ async fn app(keywords: Field) -> App {
     let ctx = context().await;
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(posts::Entity);
     ctx.db.execute(&table).await.unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(posts_resource(keywords))
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -113,7 +113,7 @@ async fn tags_that_cannot_work_are_refused_at_boot() {
         (Field::tags("keywords").suggestions(&["a,b"]), "`,`"),
         (Field::json("keywords").suggestions(&["a"]), "only `tags`"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(posts_resource(field))
             .mount(Router::new(), &ctx)
             .expect_err("mounted");

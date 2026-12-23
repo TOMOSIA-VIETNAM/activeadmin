@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, FileAction, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, FileAction, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -40,7 +40,7 @@ async fn media_uses_file_uploads_and_panel_permissions() {
         }
     });
     let app = App {
-        router: Station::new("Media")
+        router: ActiveAdmin::new("Media")
             .locales(&["en", "vi"])
             .authorize(|_, _| async { true })
             .media_library(media, "attachment")
@@ -133,18 +133,18 @@ async fn media_uses_file_uploads_and_panel_permissions() {
 #[tokio::test]
 async fn media_mount_requires_a_file_and_explicit_permissions() {
     let ctx = context().await;
-    let station = || {
-        Station::new("Media")
+    let active_admin = || {
+        ActiveAdmin::new("Media")
             .authorize(|_, _| async { true })
             .locale("vi")
     };
-    let error = station()
+    let error = active_admin()
         .media_library(library(Field::file("attachment")), "attachment")
         .mount(Router::new(), &ctx)
         .unwrap_err();
     assert!(error.to_string().contains("quy tắc cấp quyền"), "{error}");
 
-    let error = station()
+    let error = active_admin()
         .media_library(
             library(Field::text("attachment")).authorize(|_, _, _| async { true }),
             "attachment",

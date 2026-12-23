@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### New names
+
+`Station` is now `ActiveAdmin`, and what was named after it follows. The old
+names go on working, with a warning from the compiler, until 0.2.0.
+
+| Before | Now |
+| --- | --- |
+| `Station` | `ActiveAdmin` |
+| `CardDensity` | `Density` |
+| `window.station`, `station.page(...)` and the like in scripts | `window.activeadmin`, `activeadmin.page(...)` |
+| `X-Station-Request` | `X-ActiveAdmin-Request` |
+| `STATION_URL`, `STATION_API_TOKEN`, `STATION_MFA_TOKEN`, `STATION_LOCALE`, `STATION_PATH` | `ACTIVEADMIN_...` |
+| MCP tools `station_...` | `activeadmin_...` |
+
+- An alias can't be imported from: `use activeadmin::CardDensity::*` has to
+  become `use activeadmin::Density::*`.
+- Errors from `mount` start with `activeadmin:`, not `admin station:`.
+- New apps name their builder `active_admin()`. The generators keep to the names
+  an app already uses.
+- What the panel keeps in the browser moves to the new names by itself. Nobody
+  is signed out, but a tab open since before the upgrade needs a reload.
+- Folders of uploaded files, keys of tokens and the `loco_rs::station` log target
+  stay as they are.
+
 ## 0.1.1
 
 ### Before you upgrade

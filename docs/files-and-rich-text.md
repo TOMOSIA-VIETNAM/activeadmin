@@ -85,7 +85,9 @@ impl Task for CleanUploads {
     async fn run(&self, ctx: &AppContext, _vars: &Vars) -> Result<()> {
         // Newer files may belong to a form that's still open.
         let day = Duration::from_secs(24 * 60 * 60);
-        let deleted = crate::admin::station().delete_unused_uploads(ctx, day).await?;
+        let deleted = crate::admin::active_admin()
+            .delete_unused_uploads(ctx, day)
+            .await?;
         println!("Deleted {deleted} files");
         Ok(())
     }
@@ -118,12 +120,12 @@ field or any applicable tenant storage cannot support it. The default limit
 is still 10 MiB per file. A single direct PUT supports up to 5 GiB.
 
 Allow your admin site's origin to send `PUT` with the `Content-Type` header
-in the bucket's CORS settings. A strict Station CSP also needs the object
+in the bucket's CORS settings. A strict ActiveAdmin CSP also needs the object
 storage origin in `connect-src`, for example
 `Csp::strict().allow("connect-src", "https://files.example.com")`.
 Use an HTTPS endpoint in production.
 
-The browser sends the body straight to a temporary object. Station issues a
+The browser sends the body straight to a temporary object. ActiveAdmin issues a
 15-minute URL and verifies the stored size and, for a MIME rule, a small
 sample of the content. It copies the object to a separate key that the URL
 cannot rewrite. The form can attach that key for up to one hour, with the
@@ -138,7 +140,7 @@ answers 429. All users together hold at most 1,024.
 
 Set a bucket lifecycle rule to expire abandoned objects under
 `station-pending/`. The signed URL can write its temporary key until it
-expires. Loco signs the content type, so Station checks the actual size
+expires. Loco signs the content type, so ActiveAdmin checks the actual size
 after upload. Use provider-side limits or a custom driver that can bind the
 request size when you need storage to reject excess bytes before accepting
 them. `delete_unused_uploads` handles verified files that were never attached.

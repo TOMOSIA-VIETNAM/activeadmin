@@ -1,4 +1,4 @@
-use activeadmin::{Field, GridCard, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, GridCard, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -10,8 +10,8 @@ use crate::{
 
 const PLACES: &str = "/admin/api/resources/places";
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             Resource::new::<places::Entity, places::ActiveModel>("places", "Places")
@@ -38,7 +38,7 @@ async fn list_markers_follow_paging_and_field_permissions() {
     let ctx = context().await;
     tables(&ctx.db).await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, meta) = app.get("/admin/api/meta").await;
     assert_eq!(meta["resources"][0]["map"]["default"], true);
@@ -92,7 +92,7 @@ async fn invalid_map_declarations_fail_at_mount() {
             .grid(|_| GridCard::default())
             .default_grid(),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(result.is_err());

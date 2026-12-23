@@ -140,3 +140,59 @@ fn only_the_dialect_tells_databases_apart() {
         found.join("\n")
     );
 }
+
+/// Where the panel's first name is still right: stored with the app's data or
+/// in its tokens, seen in its logs, or taken from apps written before.
+const FIRST_NAME: &[&str] = &[
+    "\"station/{}/{field}/\"",
+    "\"station-thumbnails/\"",
+    "\"station-pictures/\"",
+    "\"station-pending/{token}\"",
+    "\"station-mfa:{key}\"",
+    "\"station-impersonate:{key}\"",
+    "\"station-cursor:{key}\"",
+    LOG_TARGET,
+    "\"x-station-request\"",
+    "window.station = window.activeadmin;",
+    "pub type Station = ActiveAdmin;",
+    // Aliases within a query.
+    "\"station_related_order\"",
+    "\"station_linked_order\"",
+    "\"station_key_{at}\"",
+    "\"station:relevance\"",
+];
+
+#[test]
+fn the_first_name_is_kept_only_where_it_must_be() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    rust_files(&root.join("src"), &mut files);
+    let sources: Vec<_> = files
+        .iter()
+        .map(|file| (file, fs::read_to_string(file).unwrap()))
+        .collect();
+    let mut found = Vec::new();
+    for (file, source) in &sources {
+        let code = source.split("#[cfg(test)]").next().unwrap_or_default();
+        for (line, text) in code_lines(code) {
+            let rest = FIRST_NAME
+                .iter()
+                .fold(text.to_string(), |rest, kept| rest.replace(kept, ""));
+            if rest.to_lowercase().contains("station") {
+                found.push(format!("{}:{line}: `{}`", file.display(), text.trim()));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "the panel is called ActiveAdmin:\n{}",
+        found.join("\n")
+    );
+    // Renaming one of these would lose files, sign people out or break apps.
+    for kept in FIRST_NAME {
+        assert!(
+            sources.iter().any(|(_, source)| source.contains(kept)),
+            "{kept} is gone"
+        );
+    }
+}

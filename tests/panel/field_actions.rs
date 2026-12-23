@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -114,11 +114,11 @@ async fn mount_refuses_a_button_that_does_not_suit_its_field() {
             "no label",
         ),
     ] {
-        let station = Station::new("T")
+        let active_admin = ActiveAdmin::new("T")
             .resource(products_with(wrong))
             .resource(categories_resource())
             .authorize(|_, _| async { true });
-        let error = station
+        let error = active_admin
             .mount(Router::new(), &ctx)
             .err()
             .unwrap_or_else(|| panic!("mount accepted {why}"))

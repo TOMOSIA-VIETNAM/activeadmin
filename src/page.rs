@@ -30,7 +30,7 @@ pub struct PageRequest {
 /// same key:
 ///
 /// ```ignore
-/// Station::new("My App")
+/// ActiveAdmin::new("My App")
 ///     .page(Page::new("reports", "Reports").load(|request| async move {
 ///         let users = users::Entity::find().count(&request.ctx.db).await;
 ///         Ok(json!({ "users": users.map_err(|e| e.to_string())? }))
@@ -39,7 +39,7 @@ pub struct PageRequest {
 /// ```
 ///
 /// ```js
-/// station.page('reports', {
+/// activeadmin.page('reports', {
 ///   render(el, data) { el.textContent = `${data.users} users`; },
 /// });
 /// ```

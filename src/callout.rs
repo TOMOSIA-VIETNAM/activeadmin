@@ -139,7 +139,7 @@ impl Callout {
     }
 
     /// Why this can't be mounted, if it can't. `whole_panel` is whether it
-    /// belongs to the station, which has no records to ask.
+    /// belongs to the panel, which has no records to ask.
     pub(crate) fn wrong(&self, whole_panel: bool) -> Option<String> {
         if self.text.trim().is_empty() {
             return Some("a callout has no words".into());

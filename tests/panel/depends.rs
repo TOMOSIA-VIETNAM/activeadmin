@@ -1,6 +1,6 @@
 //! Choices that follow another field.
 
-use activeadmin::{Choosing, Field, Resource, Rows, Station};
+use activeadmin::{ActiveAdmin, Choosing, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
@@ -96,11 +96,11 @@ fn trips_resource(fields: Vec<Field>) -> Resource {
     fields.into_iter().fold(resource, Resource::field)
 }
 
-fn station(trips: Resource) -> Station {
+fn active_admin(trips: Resource) -> ActiveAdmin {
     let towns = Resource::new::<towns::Entity, towns::ActiveModel>("towns", "Towns")
         .field(Field::text("name"))
         .field(Field::text("region"));
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(towns)
         .resource(trips)
         .authorize(|_, _| async { true })
@@ -129,7 +129,7 @@ async fn database() -> AppContext {
 async fn app() -> App {
     let ctx = database().await;
     let fields = vec![Field::text("name"), region(), town(), stop()];
-    let router = station(trips_resource(fields))
+    let router = active_admin(trips_resource(fields))
         .mount(Router::new(), &ctx)
         .unwrap();
     App { router }
@@ -216,7 +216,7 @@ async fn changing_what_it_depends_on_checks_a_choice_again() {
 async fn a_locked_choice_keeps_what_it_follows_from_moving() {
     let ctx = database().await;
     let fields = vec![Field::text("name"), region(), town().readonly_on_edit()];
-    let router = station(trips_resource(fields))
+    let router = active_admin(trips_resource(fields))
         .mount(Router::new(), &ctx)
         .unwrap();
     let app = App { router };
@@ -268,7 +268,7 @@ async fn tagged_app() -> App {
             _ => Rows::All,
         }
     });
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })
@@ -306,7 +306,7 @@ async fn a_choice_out_of_sight_keeps_what_it_follows_from_moving() {
     let ctx = database().await;
     let hidden = town().visible_if(|_, pid| async move { pid == "boss" });
     let fields = vec![Field::text("name"), region(), hidden];
-    let router = station(trips_resource(fields))
+    let router = active_admin(trips_resource(fields))
         .mount(Router::new(), &ctx)
         .unwrap();
     let app = App { router };
@@ -390,7 +390,7 @@ async fn dependencies_that_cannot_work_are_refused_at_boot() {
             "others depending",
         ),
     ] {
-        let error = station(resource)
+        let error = active_admin(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
         assert!(error.to_string().contains(wrong), "{error}");

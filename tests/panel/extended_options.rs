@@ -1,4 +1,4 @@
-use activeadmin::{DatePickerOptions, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, DatePickerOptions, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -85,7 +85,7 @@ async fn configured_options_reach_storage_exports_and_history() {
         ctx.db.execute(&table).await.unwrap();
     }
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(resource())
             .resource(
@@ -207,7 +207,7 @@ async fn mount_refuses_options_on_incompatible_fields() {
         let resource =
             Resource::new::<bookings::Entity, bookings::ActiveModel>("bookings", "Bookings")
                 .field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(mounted.is_err(), "{mounted:?}");

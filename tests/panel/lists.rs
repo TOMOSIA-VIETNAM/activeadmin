@@ -1,6 +1,6 @@
 //! Search, sorting and pages.
 
-use activeadmin::{Action, Card, CardDensity, Density, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Card, Density, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -70,7 +70,7 @@ async fn search_ignores_case_and_reads_numbers_as_text() {
         .field(Field::text("name").searchable())
         .field(Field::number("price").searchable())
         .field(Field::select("status", &[("draft", "Draft")]));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -87,7 +87,7 @@ async fn search_ignores_case_and_reads_numbers_as_text() {
 #[tokio::test]
 async fn a_list_starts_in_its_own_order_and_page_size() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().default_sort("price").per_page(2))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -151,7 +151,7 @@ async fn a_list_cannot_be_declared_wrong() {
             "`group_by` lists can't be reordered",
         ),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -164,7 +164,7 @@ async fn a_list_cannot_be_declared_wrong() {
 #[tokio::test]
 async fn a_list_can_load_more_instead_of_paging() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().infinite_scroll())
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -179,7 +179,7 @@ async fn a_list_can_load_more_instead_of_paging() {
 #[tokio::test]
 async fn a_list_offers_the_columns_it_can_be_grouped_by() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(
             products_resource()
                 .group_by(&["price"])
@@ -221,7 +221,7 @@ async fn grouping_respects_field_visibility_and_row_permissions() {
             }
         });
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(resource)
             .authorize(|_, _| async { true })
             .mount(Router::new(), &context().await)
@@ -248,13 +248,13 @@ async fn grouping_respects_field_visibility_and_row_permissions() {
 #[tokio::test]
 async fn the_station_sets_page_sizes_for_every_list() {
     let ctx = context().await;
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .per_page(2)
         .per_page_steps(&[2, 4])
         .resource(products_resource())
         .resource(categories_resource().per_page(3))
         .authorize(|_, _| async { true });
-    let router = station.mount(Router::new(), &ctx).unwrap();
+    let router = active_admin.mount(Router::new(), &ctx).unwrap();
     let app = App { router };
     let meta = app.get("/admin/api/meta").await.1;
     assert_eq!(meta["resources"][0]["per_page"], 2);
@@ -311,8 +311,8 @@ async fn a_countless_list_says_only_whether_more_follows() {
 #[tokio::test]
 async fn station_density_reaches_resource_tables_and_dashboard_cards() {
     let ctx = context().await;
-    let station = || {
-        Station::new("Test")
+    let active_admin = || {
+        ActiveAdmin::new("Test")
             .resource(categories_resource().has_many("products", "category_id"))
             .resource(products_resource())
             .card(Card::list("recent", "Recent", "products", &["name"], 5))
@@ -320,17 +320,17 @@ async fn station_density_reaches_resource_tables_and_dashboard_cards() {
                 Card::table("table", "Overview", &[("name", "Name")], |_| async {
                     Ok(vec![])
                 })
-                .density(CardDensity::Normal),
+                .density(Density::Normal),
             )
             .authorize(|_, _| async { true })
     };
-    for (station, expected) in [
-        (station(), "normal"),
-        (station().density(Density::Tight), "tight"),
-        (station().density("relaxed"), "relaxed"),
+    for (active_admin, expected) in [
+        (active_admin(), "normal"),
+        (active_admin().density(Density::Tight), "tight"),
+        (active_admin().density("relaxed"), "relaxed"),
     ] {
         let app = App {
-            router: station.mount(Router::new(), &ctx).unwrap(),
+            router: active_admin.mount(Router::new(), &ctx).unwrap(),
         };
         let (status, meta) = app.get("/admin/api/meta").await;
         assert_eq!(status, StatusCode::OK);
@@ -349,7 +349,7 @@ async fn station_density_reaches_resource_tables_and_dashboard_cards() {
 
 #[tokio::test]
 async fn mount_refuses_an_unknown_row_density() {
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .density("compressed")
         .mount(Router::new(), &context().await)
         .expect_err("mounted")
@@ -361,18 +361,21 @@ async fn mount_refuses_an_unknown_row_density() {
 #[tokio::test]
 async fn refuses_page_settings_that_cannot_work() {
     let ctx = context().await;
-    let station = || Station::new("Test").resource(categories_resource());
+    let active_admin = || ActiveAdmin::new("Test").resource(categories_resource());
     let counted = products_resource()
         .scope("all", "All", sea_orm::Condition::all)
         .count_scopes()
         .countless();
-    for (station, said) in [
-        (station().per_page(0), "`per_page`"),
-        (station().per_page_steps(&[]), "`per_page_steps`"),
-        (station().per_page_steps(&[10, 500]), "`per_page_steps`"),
-        (station().resource(counted), "count_scopes"),
+    for (active_admin, said) in [
+        (active_admin().per_page(0), "`per_page`"),
+        (active_admin().per_page_steps(&[]), "`per_page_steps`"),
+        (
+            active_admin().per_page_steps(&[10, 500]),
+            "`per_page_steps`",
+        ),
+        (active_admin().resource(counted), "count_scopes"),
     ] {
-        let refused = station
+        let refused = active_admin
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
             .to_string();

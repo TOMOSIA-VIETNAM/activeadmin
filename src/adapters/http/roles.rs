@@ -6,7 +6,7 @@ use axum::{extract::Path, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     history,
@@ -17,8 +17,8 @@ use crate::{
 const ACTIONS: [&str; 4] = ["read", "create", "update", "delete"];
 
 /// Only superadmins may set roles.
-async fn guard(admin: &Admin, state: &StationState) -> Result<std::sync::Arc<Roles>, Error> {
-    let roles = state.station.roles.clone().ok_or(Error::NotFound)?;
+async fn guard(admin: &Admin, state: &AppState) -> Result<std::sync::Arc<Roles>, Error> {
+    let roles = state.active_admin.roles.clone().ok_or(Error::NotFound)?;
     if roles.is_super(&state.ctx, &admin.pid).await {
         Ok(roles)
     } else {
@@ -27,8 +27,8 @@ async fn guard(admin: &Admin, state: &StationState) -> Result<std::sync::Arc<Rol
 }
 
 /// Whether the user may open the roles page.
-pub(super) async fn manages(state: &StationState, pid: &str) -> bool {
-    match &state.station.roles {
+pub(super) async fn manages(state: &AppState, pid: &str) -> bool {
+    match &state.active_admin.roles {
         Some(roles) => roles.is_super(&state.ctx, pid).await,
         None => false,
     }
@@ -71,7 +71,7 @@ pub(super) async fn list(
     let roles = guard(&admin, &state).await?;
     let messages = &admin.lang.messages;
     let resources: Vec<Value> = state
-        .station
+        .active_admin
         .resources
         .iter()
         .map(|r| {
@@ -111,9 +111,9 @@ fn problem(admin: &Admin, field: &str, key: &str) -> Error {
 
 /// What is kept, from what was sent: only resources, actions and fields that
 /// exist.
-fn clean(state: &StationState, input: &Input) -> Value {
+fn clean(state: &AppState, input: &Input) -> Value {
     let mut permissions = Map::new();
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         let Some(sent) = input.permissions.get(&resource.name) else {
             continue;
         };
@@ -160,7 +160,7 @@ fn members(input: &Input) -> Vec<String> {
 /// the roles again.
 async fn keep_a_superadmin(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     roles: &Roles,
     after: &[Role],
 ) -> Result<(), Error> {
@@ -174,18 +174,18 @@ async fn keep_a_superadmin(
 }
 
 async fn note(
-    state: &StationState,
+    state: &AppState,
     admin: &Admin,
     id: Id,
     action: &str,
     changes: Option<Map<String, Value>>,
 ) {
-    let Some(repo) = &state.station.history else {
+    let Some(repo) = &state.active_admin.history else {
         return;
     };
     let event = history::Event {
         table: state
-            .station
+            .active_admin
             .roles
             .as_ref()
             .map_or_else(String::new, |r| r.repo.table()),

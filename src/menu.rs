@@ -1,6 +1,6 @@
 //! The sidebar, when the app wants an order of its own.
 //!
-//! Without [`Station::menu`](crate::Station::menu) the panel still lists every
+//! Without [`ActiveAdmin::menu`](crate::ActiveAdmin::menu) the panel still lists every
 //! resource, page and dashboard under the group it was given. A declared menu
 //! can also nest a group, tint an icon, offer a shortcut, run a standalone
 //! action, draw a slot, and add links to the profile menu and the top of the
@@ -419,7 +419,7 @@ impl Section {
         })
     }
 
-    /// A place the app's script draws, under [`window.station.slots`](crate::Resource::slot).
+    /// A place the app's script draws, under [`window.activeadmin.slots`](crate::Resource::slot).
     /// The key is the name the script registered.
     #[must_use]
     pub fn slot(self, key: &str) -> Self {

@@ -6,7 +6,7 @@ use loco_rs::auth::jwt::JWT;
 use serde_json::json;
 use tower::ServiceExt;
 
-use crate::support::{context, item, station, App, PRODUCTS, SECRET};
+use crate::support::{active_admin, context, item, App, PRODUCTS, SECRET};
 
 async fn app() -> App {
     let mut ctx = context().await;
@@ -19,7 +19,7 @@ async fn app() -> App {
         .unwrap(),
     );
     App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -73,7 +73,7 @@ async fn another_site_cannot_act_with_the_cookie() {
         signed,
         json,
         ("sec-fetch-site", "same-origin"),
-        ("x-station-request", "1"),
+        ("x-activeadmin-request", "1"),
     ];
     assert_eq!(
         call(&app, "POST", PRODUCTS, &ours).await,

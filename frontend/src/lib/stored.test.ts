@@ -22,11 +22,11 @@ test('a list is kept as it was', () => {
 
 test('what was kept badly is nothing, not an error', () => {
   const place = memory();
-  place.all.set('station_menu', '{not json');
+  place.all.set('activeadmin_menu', '{not json');
   assert.deepEqual(recallList('menu', place), []);
-  place.all.set('station_menu', '{"a":1}');
+  place.all.set('activeadmin_menu', '{"a":1}');
   assert.deepEqual(recallList('menu', place), []);
-  place.all.set('station_menu', '["a", 3, "b"]');
+  place.all.set('activeadmin_menu', '["a", 3, "b"]');
   assert.deepEqual(recallList('menu', place), ['a', 'b']);
 });
 

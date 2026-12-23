@@ -1,11 +1,11 @@
-use activeadmin::{Field, GridCard, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, GridCard, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
 use crate::support::{categories_resource, context, products, App, PRODUCTS};
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
@@ -29,7 +29,7 @@ pub fn station() -> Station {
 async fn grid_uses_list_paging_and_only_projects_visible_columns() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (_, meta) = app.get("/admin/api/meta").await;
     assert_eq!(meta["resources"][0]["grid"]["default"], true);
@@ -69,14 +69,14 @@ async fn grid_uses_list_paging_and_only_projects_visible_columns() {
 #[tokio::test]
 async fn invalid_grid_declarations_fail_at_mount() {
     let ctx = context().await;
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(categories_resource().default_grid())
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("default_grid"));
     let single =
         Resource::singleton::<products::Entity, products::ActiveModel>("products", "Product")
             .grid(|_| GridCard::default());
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(single)
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("grid"));

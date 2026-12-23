@@ -5,20 +5,21 @@
 //! ```ignore
 //! // in `impl Hooks for App`
 //! async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-//!     let station = Station::new("My App")
+//!     let active_admin = ActiveAdmin::new("My App")
 //!         .resource(
 //!             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
 //!                 .field(Field::text("name").searchable())
 //!                 .field(Field::number("price").sortable()),
 //!         )
 //!         .authorize(|ctx, user_pid| async move { is_admin(&ctx, &user_pid).await });
-//!     station.mount(router, ctx)
+//!     active_admin.mount(router, ctx)
 //! }
 //! ```
 //!
-//! Sign-in uses the app's `POST /api/auth/login`. Until [`Station::authorize`]
+//! Sign-in uses the app's `POST /api/auth/login`. Until [`ActiveAdmin::authorize`]
 //! is set, nobody is let in.
 
+mod active_admin;
 mod adapters;
 mod appearance;
 mod assistant;
@@ -55,7 +56,6 @@ mod repo;
 mod resource;
 mod rest_api;
 mod slot;
-mod station;
 mod tenant;
 #[cfg(feature = "testing")]
 pub use adapters::loco::testing;
@@ -65,6 +65,7 @@ mod views;
 mod webhooks;
 mod write;
 
+pub use active_admin::{ActiveAdmin, Density};
 pub use appearance::Appearance;
 pub use assistant::{
     Assistant, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole,
@@ -114,8 +115,14 @@ pub use resource::{
 };
 pub use rest_api::{RestApi, RestToken};
 pub use slot::Slot;
-pub use station::Density as CardDensity;
-pub use station::{Density, Station};
 pub use tenant::Tenant;
 #[cfg(feature = "loco")]
 pub use webhooks::{Event, Webhook};
+
+/// The name [`ActiveAdmin`] had before.
+#[deprecated(note = "renamed to `ActiveAdmin`")]
+pub type Station = ActiveAdmin;
+
+/// Another name for [`Density`].
+#[deprecated(note = "use `Density`")]
+pub type CardDensity = Density;

@@ -1,4 +1,6 @@
-use activeadmin::{Context, Notification, NotificationLevel, Notifications, Rows, Station, Tenant};
+use activeadmin::{
+    ActiveAdmin, Context, Notification, NotificationLevel, Notifications, Rows, Tenant,
+};
 use axum::{http::StatusCode, Router};
 use chrono::{Duration, Utc};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};
@@ -53,8 +55,8 @@ pub(super) async fn create_table(ctx: &Context) {
         .unwrap();
 }
 
-fn station() -> Station {
-    Station::new("Inbox")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Inbox")
         .locales(&["en", "vi"])
         .authorize(|_, pid| async move { matches!(pid.as_str(), "admin" | "staff") })
         .resource(products_resource().rows(|_, pid| async move {
@@ -81,7 +83,7 @@ async fn recipients_rows_read_state_and_expiration_limit_the_inbox() {
     create_table(&data).await;
     let inbox = notifications();
     let app = App {
-        router: station()
+        router: active_admin()
             .notifications(inbox.clone())
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -208,7 +210,7 @@ async fn tenant_inboxes_keep_same_pid_notices_separate_and_page_results() {
         .await
         .unwrap();
     let app = App {
-        router: station()
+        router: active_admin()
             .tenants(
                 [
                     Tenant::new("north", "North", north),
@@ -255,13 +257,13 @@ async fn tenant_inboxes_keep_same_pid_notices_separate_and_page_results() {
 async fn validates_the_opt_in_model_at_mount() {
     let ctx = context().await;
     let model = Notifications::new::<products::Entity, products::ActiveModel>();
-    let error = station()
+    let error = active_admin()
         .notifications(model)
         .mount(Router::new(), &ctx)
         .unwrap_err();
     assert!(error.to_string().contains("recipient_pid"), "{error}");
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (status, meta) = app.get("/admin/api/meta").await;
     assert_eq!(status, StatusCode::OK);
@@ -278,7 +280,7 @@ async fn validates_primary_key_type_and_delivers_to_a_uuid_table() {
         .send(&data, "staff", Notification::new("Invalid"))
         .await
         .is_err());
-    let problem = station()
+    let problem = active_admin()
         .notifications(invalid)
         .mount(Router::new(), &ctx)
         .unwrap_err();
@@ -295,7 +297,7 @@ async fn validates_primary_key_type_and_delivers_to_a_uuid_table() {
         .unwrap();
     assert!(matches!(id, activeadmin::Id::Uuid(_)));
     let app = App {
-        router: station()
+        router: active_admin()
             .notifications(inbox)
             .mount(Router::new(), &ctx)
             .unwrap(),

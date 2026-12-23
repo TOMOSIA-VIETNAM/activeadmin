@@ -1,6 +1,6 @@
 //! Dashboards besides the cards on the front page.
 
-use activeadmin::{Card, Dashboard, Station};
+use activeadmin::{ActiveAdmin, Card, Dashboard};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -18,14 +18,14 @@ fn sales() -> Dashboard {
         .card(orders(7))
 }
 
-async fn mounted(station: Station) -> App {
+async fn mounted(active_admin: ActiveAdmin) -> App {
     App {
-        router: station.mount(Router::new(), &context().await).unwrap(),
+        router: active_admin.mount(Router::new(), &context().await).unwrap(),
     }
 }
 
-fn station() -> Station {
-    Station::new("Test")
+fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .card(Card::value("count", "Categories", |_| async { Ok(2) }))
         .dashboard(sales())
         .authorize(|_, pid| async move { pid == "admin" || pid == "staff" })
@@ -33,7 +33,7 @@ fn station() -> Station {
 
 #[tokio::test]
 async fn a_dashboard_has_its_own_page_cards_and_menu_entry() {
-    let app = mounted(station()).await;
+    let app = mounted(active_admin()).await;
     let page = "/admin/api/dashboards/sales";
     let card = "/admin/api/dashboards/sales/orders";
 
@@ -81,7 +81,7 @@ async fn a_dashboard_has_its_own_page_cards_and_menu_entry() {
 async fn someone_who_fails_authorize_is_not_told_the_dashboard_exists() {
     let hidden = sales().authorize(|_, pid| async move { pid == "admin" });
     let app = mounted(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .dashboard(hidden)
             .authorize(|_, pid| async move { pid == "admin" || pid == "staff" }),
     )
@@ -112,7 +112,7 @@ async fn someone_who_fails_authorize_is_not_told_the_dashboard_exists() {
 
 #[tokio::test]
 async fn a_missing_dashboard_is_not_found() {
-    let app = mounted(station()).await;
+    let app = mounted(active_admin()).await;
     assert_eq!(
         app.get("/admin/api/dashboards/missing").await.0,
         StatusCode::NOT_FOUND
@@ -125,28 +125,30 @@ async fn refuses_dashboards_that_cant_work() {
     let card = || Card::value("orders", "Orders", |_| async { Ok(1) });
     let cases = [
         (
-            Station::new("Test").dashboard(Dashboard::new("sales", "Sales")),
+            ActiveAdmin::new("Test").dashboard(Dashboard::new("sales", "Sales")),
             "dashboard `sales` needs a card",
         ),
         (
-            Station::new("Test").dashboard(Dashboard::new("Bad key", "Sales").card(card())),
+            ActiveAdmin::new("Test").dashboard(Dashboard::new("Bad key", "Sales").card(card())),
             "dashboard `Bad key` needs a key of letters, digits, `-` and `_`",
         ),
         (
-            Station::new("Test").dashboard(Dashboard::new("", "Sales").card(card())),
+            ActiveAdmin::new("Test").dashboard(Dashboard::new("", "Sales").card(card())),
             "dashboard `` needs a key of letters, digits, `-` and `_`",
         ),
         (
-            Station::new("Test").dashboard(sales()).dashboard(sales()),
+            ActiveAdmin::new("Test")
+                .dashboard(sales())
+                .dashboard(sales()),
             "dashboard `sales` is added twice",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .dashboard(Dashboard::new("sales", "Sales").card(card()).card(card())),
             "dashboard `sales`: card `orders` is added twice",
         ),
         (
-            Station::new("Test").dashboard(
+            ActiveAdmin::new("Test").dashboard(
                 Dashboard::new("sales", "Sales")
                     .card_divider(" ")
                     .card(card()),
@@ -154,7 +156,7 @@ async fn refuses_dashboards_that_cant_work() {
             "dashboard `sales` divider \" \" needs a label",
         ),
         (
-            Station::new("Test").dashboard(
+            ActiveAdmin::new("Test").dashboard(
                 Dashboard::new("sales", "Sales")
                     .card(card())
                     .card_divider("Later"),
@@ -162,8 +164,11 @@ async fn refuses_dashboards_that_cant_work() {
             "dashboard `sales` divider \"Later\" needs at least one card after it",
         ),
     ];
-    for (station, expected) in cases {
-        let error = station.mount(Router::new(), &ctx).unwrap_err().to_string();
+    for (active_admin, expected) in cases {
+        let error = active_admin
+            .mount(Router::new(), &ctx)
+            .unwrap_err()
+            .to_string();
         assert!(error.contains(expected), "expected {expected:?} in {error}");
     }
 }

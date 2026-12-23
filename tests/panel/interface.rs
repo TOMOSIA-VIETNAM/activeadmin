@@ -1,6 +1,6 @@
 //! The panel itself: mounting, languages, the interface, menu and dashboard.
 
-use activeadmin::{Card, ChartSeries, Field, Resource, Station, Tone};
+use activeadmin::{ActiveAdmin, Card, ChartSeries, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -12,7 +12,7 @@ use crate::support::{
 #[tokio::test]
 async fn locale_describes_text_direction_and_the_calendar_catalog() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi", "ar-EG", "he-IL"])
             .mount(Router::new(), &context().await)
             .unwrap(),
@@ -38,7 +38,7 @@ async fn locale_describes_text_direction_and_the_calendar_catalog() {
 async fn invalid_language_tags_stop_mount() {
     let ctx = context().await;
     for code in ["", "../en", "en_US", "en--US", "he/IL"] {
-        let err = Station::new("Test")
+        let err = ActiveAdmin::new("Test")
             .locales(&["en", code])
             .mount(Router::new(), &ctx)
             .unwrap_err();
@@ -82,7 +82,7 @@ async fn errors_are_worded_in_the_requested_language() {
 #[tokio::test]
 async fn save_confirmation_is_opt_in_and_does_not_change_api_writes() {
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(categories_resource().confirm_on_save())
             .resource(products_resource())
             .authorize(|_, _| async { true })
@@ -115,7 +115,7 @@ async fn invalid_resource_with_save_confirmation_is_rejected_at_mount() {
     let resource = categories_resource()
         .confirm_on_save()
         .field(Field::text("missing_column"));
-    let Err(error) = Station::new("Test")
+    let Err(error) = ActiveAdmin::new("Test")
         .resource(resource)
         .mount(Router::new(), &context().await)
     else {
@@ -166,7 +166,7 @@ async fn refuses_a_resource_at_an_address_the_panel_uses() {
         let resource =
             Resource::new::<categories::Entity, categories::ActiveModel>(name, "Categories")
                 .field(Field::text("name"));
-        let panel = Station::new("Test").resource(resource);
+        let panel = ActiveAdmin::new("Test").resource(resource);
         assert!(panel.mount(Router::new(), &ctx).is_err(), "{name}");
     }
 }
@@ -175,18 +175,18 @@ async fn refuses_a_resource_at_an_address_the_panel_uses() {
 async fn refuses_to_mount_a_wrong_declaration() {
     let ctx = context().await;
     let bad_column =
-        Station::new("Test").resource(categories_resource().field(Field::text("colour")));
+        ActiveAdmin::new("Test").resource(categories_resource().field(Field::text("colour")));
     assert!(bad_column.mount(Router::new(), &ctx).is_err());
 
     // `products` points at `categories`, which isn't registered here.
-    let missing_target = Station::new("Test").resource(products_resource());
+    let missing_target = ActiveAdmin::new("Test").resource(products_resource());
     assert!(missing_target.mount(Router::new(), &ctx).is_err());
 }
 
 #[tokio::test]
 async fn refuses_two_resources_with_one_name() {
     let ctx = context().await;
-    let twice = Station::new("Test")
+    let twice = ActiveAdmin::new("Test")
         .resource(categories_resource())
         .resource(categories_resource());
     assert!(twice.mount(Router::new(), &ctx).is_err());
@@ -195,7 +195,7 @@ async fn refuses_two_resources_with_one_name() {
 #[tokio::test]
 async fn the_dashboard_loads_the_cards_a_user_may_see() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(categories_resource())
         .card(Card::value("count", "Categories", |ctx| async move {
             use sea_orm::{EntityTrait, PaginatorTrait};
@@ -256,7 +256,7 @@ async fn list_refresh_is_exposed_in_mounted_resource_metadata() {
 
     let ctx = context().await;
     let app = App {
-        router: Station::new("Refresh")
+        router: ActiveAdmin::new("Refresh")
             .resource(products_resource().refresh_every(Duration::from_millis(1500)))
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -290,9 +290,9 @@ async fn invalid_list_refresh_intervals_fail_at_mount() {
         Duration::from_millis(i32::MAX as u64 + 1),
         Duration::MAX,
     ] {
-        let station =
-            Station::new("Refresh").resource(categories_resource().refresh_every(interval));
-        let Err(error) = station.mount(Router::new(), &ctx) else {
+        let active_admin =
+            ActiveAdmin::new("Refresh").resource(categories_resource().refresh_every(interval));
+        let Err(error) = active_admin.mount(Router::new(), &ctx) else {
             panic!("mounted an unsupported refresh interval");
         };
         assert!(error.to_string().contains("`refresh_every`"));
@@ -315,8 +315,8 @@ async fn the_menu_knows_groups_and_icons() {
 async fn refuses_two_cards_with_one_key() {
     let ctx = context().await;
     let card = || Card::value("a", "A", |_| async { Ok(1) });
-    let station = Station::new("Test").card(card()).card(card());
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    let active_admin = ActiveAdmin::new("Test").card(card()).card(card());
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
 #[tokio::test]
@@ -333,7 +333,7 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
     }
 
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .card(Card::line("line", "Trend", |_| async { Ok(timeline()) }))
             .card(Card::area("area", "Volume", |_| async { Ok(timeline()) }))
@@ -459,7 +459,7 @@ async fn dashboard_charts_keep_series_aligned_and_fail_independently() {
 
 #[tokio::test]
 async fn refuses_invalid_chart_declarations_before_loading() {
-    use activeadmin::CardDensity;
+    use activeadmin::Density;
 
     fn chart(key: &str, label: &str) -> Card {
         Card::line(key, label, |_| async {
@@ -473,7 +473,7 @@ async fn refuses_invalid_chart_declarations_before_loading() {
         (chart("trend.total", "Trend"), "a chart needs a key"),
         (chart("trend", " "), "a chart needs a key"),
         (
-            chart("trend", "Trend").density(CardDensity::Tight),
+            chart("trend", "Trend").density(Density::Tight),
             "uses `density`",
         ),
         (
@@ -485,7 +485,7 @@ async fn refuses_invalid_chart_declarations_before_loading() {
             "only a chart card uses `color`",
         ),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(categories_resource())
             .card(card)
             .mount(Router::new(), &ctx);

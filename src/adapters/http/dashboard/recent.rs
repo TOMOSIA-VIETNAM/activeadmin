@@ -5,26 +5,26 @@ use serde_json::{json, Value};
 
 use crate::{history, Action, Id, Resource, Rows};
 
-use super::super::{auth::Admin, history::action_label, StationState};
+use super::super::{auth::Admin, history::action_label, AppState};
 
 const SHOWN: usize = 10;
 const BATCH: u64 = 50;
 
 /// History identifies a table, which can have multiple resource pages. Use
 /// the first page in declaration order that currently allows the record.
-pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Value>, DbErr> {
-    let Some(repo) = &state.station.history else {
+pub(super) async fn load(admin: &Admin, state: &AppState) -> Result<Vec<Value>, DbErr> {
+    let Some(repo) = &state.active_admin.history else {
         return Ok(Vec::new());
     };
     let mut resources: HashMap<String, Vec<(Resource, Rows)>> = HashMap::new();
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         if admin.may(state, resource, Action::Read).await {
             let resource = resource.for_user(&state.ctx, &admin.pid).await.into_owned();
             let rows = resource.live(&admin.rows(state, &resource).await);
             if !matches!(rows, Rows::None) {
                 resources
                     .entry(history::subject(
-                        state.station.base(),
+                        state.active_admin.base(),
                         resource.repo.table(),
                     ))
                     .or_default()

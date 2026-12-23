@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -58,8 +58,8 @@ fn parcels_resource(fields: Vec<Field>) -> Resource {
     fields.into_iter().fold(resource, Resource::field)
 }
 
-fn station(fields: Vec<Field>) -> Station {
-    Station::new("Test")
+fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(parcels_resource(fields).exportable())
         .authorize(|_, _| async { true })
 }
@@ -79,7 +79,7 @@ async fn app() -> (App, Open) {
     .multiple();
     let fields = vec![Field::text("name"), depots(&open).filterable(), extras];
     let ctx = database().await;
-    let router = station(fields).mount(Router::new(), &ctx).unwrap();
+    let router = active_admin(fields).mount(Router::new(), &ctx).unwrap();
     (App { router }, open)
 }
 
@@ -168,13 +168,13 @@ async fn what_needs_choices_at_boot_is_refused() {
         (depots(&open).filterable_many(), "`filterable_many`"),
         (depots(&open).filter_default("north"), "filter_default"),
     ] {
-        let error = station(vec![field])
+        let error = active_admin(vec![field])
             .mount(Router::new(), &ctx)
             .expect_err("mounted");
         assert!(error.to_string().contains(wrong), "{error}");
     }
     let money = Field::money("total").currency_in("depot");
-    let error = station(vec![money, depots(&open)])
+    let error = active_admin(vec![money, depots(&open)])
         .mount(Router::new(), &ctx)
         .expect_err("mounted");
     assert!(error.to_string().contains("currency_in"), "{error}");

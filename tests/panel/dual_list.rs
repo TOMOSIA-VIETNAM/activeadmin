@@ -1,11 +1,11 @@
-use activeadmin::{Field, Station};
+use activeadmin::{ActiveAdmin, Field};
 use axum::Router;
 
 use crate::pivots::memberships;
 use crate::support::{categories_resource, context, products_resource};
 
-fn tagged(field: Field) -> Station {
-    Station::new("Test")
+fn tagged(field: Field) -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .resource(products_resource().field(field))
         .resource(categories_resource())
         .authorize(|_, _| async { true })

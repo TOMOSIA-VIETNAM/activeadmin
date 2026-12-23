@@ -898,7 +898,7 @@ mod tests {
 
     #[test]
     fn app_file_overrides_and_falls_back_to_english() {
-        let dir = std::env::temp_dir().join(format!("station-i18n-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("activeadmin-i18n-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fr.yml"), "actions:\n  save: Enregistrer\n").unwrap();
         let fr = Messages::load("fr", &dir).unwrap();
@@ -909,7 +909,7 @@ mod tests {
 
     #[test]
     fn reads_split_files_for_the_locale_only() {
-        let dir = std::env::temp_dir().join(format!("station-split-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("activeadmin-split-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let write = |name: &str, yaml: &str| std::fs::write(dir.join(name), yaml).unwrap();
         write("en.yml", "actions:\n  save: Main\n  new: Create\n");

@@ -1,6 +1,6 @@
 //! A value shown as a state.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -135,7 +135,7 @@ async fn refuses_a_status_that_makes_no_sense() {
         (Field::status("price").success(&["1"]), "a text column"),
         (Field::text("status").loading(&["a"]), "are for a `status`"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(with(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

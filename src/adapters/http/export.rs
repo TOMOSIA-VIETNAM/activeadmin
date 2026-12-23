@@ -16,7 +16,7 @@ use super::{
     auth::Admin,
     error::Error,
     jobs::{self, Job},
-    records, totals, StationState,
+    records, totals, AppState,
 };
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
@@ -147,7 +147,7 @@ pub(super) async fn download(
 /// The list's query for `page` of `per_page` rows, as `params` and `ids` narrow it.
 async fn query_of(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     params: &HashMap<String, String>,
     ids: Option<&[Id]>,
@@ -177,7 +177,7 @@ async fn query_of(
 /// `rows` as the export shows them.
 async fn presented(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     mut rows: Vec<Value>,
 ) -> Result<Vec<Value>, Error> {
@@ -196,13 +196,13 @@ async fn presented(
 /// The file's bytes.
 fn build(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     resource: &Resource,
     format: ExportFormat,
     columns: &[String],
     rows: &[Value],
 ) -> Result<Vec<u8>, Error> {
-    let (messages, display) = (&admin.lang.messages, state.station.display());
+    let (messages, display) = (&admin.lang.messages, state.active_admin.display());
     Ok(match format {
         ExportFormat::Csv => resource
             .csv(rows, messages, &display, columns, true)
@@ -231,7 +231,7 @@ fn queued(job: &Job) -> (axum::http::StatusCode, Json<Value>) {
 }
 
 /// Make the file in the background, and keep it for the user to fetch.
-fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> Result<Job, Error> {
+fn queue(state: AppState, admin: Admin, resource: Resource, plan: Plan) -> Result<Job, Error> {
     let label = admin.lang.messages.t(
         "export.job",
         &[("name", &admin.lang.messages.resource_label(&resource))],
@@ -268,7 +268,7 @@ fn queue(state: StationState, admin: Admin, resource: Resource, plan: Plan) -> R
                 let found = presented(&admin, &state, &resource, found)
                     .await
                     .map_err(|e| e.reason(&admin.lang))?;
-                let (messages, display) = (&admin.lang.messages, state.station.display());
+                let (messages, display) = (&admin.lang.messages, state.active_admin.display());
                 match format {
                     ExportFormat::Xlsx => rows.extend(found),
                     ExportFormat::Csv => {

@@ -1,10 +1,10 @@
-//! A reusable Station component for text badges.
+//! A reusable ActiveAdmin component for text badges.
 
-use activeadmin::{Field, Menu, MenuTarget, Plugin, Station};
+use activeadmin::{ActiveAdmin, Field, Menu, MenuTarget, Plugin};
 
 const COMPONENT: &str = "example-text-badge";
 
-/// A text field with a badge renderer, using Station's text validation.
+/// A text field with a badge renderer, using ActiveAdmin's text validation.
 pub fn badge(key: &str) -> Field {
     Field::text(key).registered_component(COMPONENT)
 }
@@ -18,13 +18,13 @@ impl Plugin for BadgePlugin {
         "example-badge"
     }
 
-    fn register(&self, station: Station) -> Station {
-        station
+    fn register(&self, active_admin: ActiveAdmin) -> ActiveAdmin {
+        active_admin
             .register_field(COMPONENT, include_str!("badge.js"))
             .register_view_type("example-compact", "Compact list", include_str!("list.js"))
             .extend_style(include_str!("badge.css"))
             .extend_menu(Menu::new().link(
-                "Station guide",
+                "ActiveAdmin guide",
                 "https://github.com/TOMOSIA-VIETNAM/activeadmin",
                 MenuTarget::External,
             ))

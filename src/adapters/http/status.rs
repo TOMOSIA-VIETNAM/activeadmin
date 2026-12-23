@@ -17,11 +17,11 @@ pub(super) async fn show(
     RequestState(state): RequestState,
 ) -> Result<([(HeaderName, &'static str); 1], Json<Value>), Error> {
     let staff_role = state
-        .station
+        .active_admin
         .staff_role_of(&state.identity, &admin.pid)
         .await;
     if !state
-        .station
+        .active_admin
         .shows_status(&state.ctx, &admin.pid, staff_role)
         .await
     {
@@ -31,7 +31,7 @@ pub(super) async fn show(
     let mut resources = Vec::new();
     let mut uses_files = false;
     let mut uses_public_pictures = false;
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         if !admin.may(&state, resource, Action::Read).await
             || matches!(admin.rows(&state, resource).await, Rows::None)
         {
@@ -52,9 +52,9 @@ pub(super) async fn show(
         StorageKind::Local => ("local", false),
         StorageKind::External => ("external", false),
     };
-    let history = state.station.history.is_some();
-    let unruled = &state.station.unruled;
-    let closed = state.station.explicit_authorization;
+    let history = state.active_admin.history.is_some();
+    let unruled = &state.active_admin.unruled;
+    let closed = state.active_admin.explicit_authorization;
     // Of the open ones, only those listed above: the viewer can read them.
     let open: Vec<&str> = resources
         .iter()
@@ -92,7 +92,7 @@ pub(super) async fn show(
         "warnings": warnings,
         "security": {
             "explicit_authorization": closed,
-            "panel_csp": state.station.csp.is_some(),
+            "panel_csp": state.active_admin.csp.is_some(),
             "public_pictures": uses_public_pictures,
         },
     });

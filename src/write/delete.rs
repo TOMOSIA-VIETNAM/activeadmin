@@ -28,7 +28,7 @@ impl<'a> Actor<'a> {
             return Ok(());
         }
         // Refuse to leave other rows pointing at nothing.
-        let all = &self.station.resources;
+        let all = &self.active_admin.resources;
         self.check_unused(target, id).await?;
         target
             .deleting(self.ctx, self.pid, &before)
@@ -93,7 +93,7 @@ impl<'a> Actor<'a> {
             "delete"
         };
         let kept = self
-            .station
+            .active_admin
             .keep_deleted_values
             .then(|| target.changes(before, &Value::Object(Map::new())));
         self.note(target, id, done, kept).await;
@@ -102,7 +102,7 @@ impl<'a> Actor<'a> {
     }
 
     pub(super) async fn check_unused(&self, target: &Resource, id: Id) -> Result<(), Failure> {
-        let all = &self.station.resources;
+        let all = &self.active_admin.resources;
         if let Some((by, field, count)) = relations::used_by(&self.ctx.db, all, target, id).await? {
             // The count covers every row, so only say it to someone who sees them all.
             let sees_all = matches!(self.rows(by).await, Rows::All);

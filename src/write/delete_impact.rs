@@ -50,7 +50,7 @@ impl Actor<'_> {
             return Ok(DeleteImpact::default());
         }
 
-        let resources = &self.station.resources;
+        let resources = &self.active_admin.resources;
         let mut sources = BTreeMap::new();
         for source in resources {
             let fields = relations::incoming(resources, source, &owner, ids)?;

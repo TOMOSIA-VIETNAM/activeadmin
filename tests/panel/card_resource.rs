@@ -1,4 +1,4 @@
-use activeadmin::{Action, Card, Rows, Station, View};
+use activeadmin::{Action, ActiveAdmin, Card, Rows, View};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -77,7 +77,7 @@ async fn index_cards_follow_filters_search_scope_and_rows_across_pages() {
 
 #[tokio::test]
 async fn show_cards_get_the_open_id_after_permission_checks() {
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(support::categories_resource())
@@ -116,7 +116,7 @@ async fn show_cards_get_the_open_id_after_permission_checks() {
                 ),
         );
     let app = App {
-        router: station.mount(Router::new(), &context().await).unwrap(),
+        router: active_admin.mount(Router::new(), &context().await).unwrap(),
     };
     let open = app.product("Open", 1).await;
     let hidden = app.product("Hidden", 100).await;
@@ -180,7 +180,7 @@ async fn invalid_resource_card_declarations_fail_at_mount() {
         let resource = cards
             .into_iter()
             .fold(products_resource(), |resource, card| resource.card(card));
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(support::categories_resource())
             .mount(Router::new(), &ctx);
@@ -190,7 +190,7 @@ async fn invalid_resource_card_declarations_fail_at_mount() {
         );
     }
 
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .card(count_card("wrong"))
         .mount(Router::new(), &ctx);
     assert!(

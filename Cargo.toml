@@ -40,8 +40,8 @@ required-features = ["loco"]
 
 [features]
 default = ["loco"]
-# Loco integration: `Station::mount` for a Loco app, and its sign-in, storage
-# and error types. Without it the panel mounts with `Station::mount_with`.
+# Loco integration: `ActiveAdmin::mount` for a Loco app, and its sign-in, storage
+# and error types. Without it the panel mounts with `ActiveAdmin::mount_with`.
 loco = ["dep:loco-rs", "dep:reqwest"]
 # In-process tests of a panel mounted in a Loco app.
 testing = ["loco", "dep:tower"]

@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::Router;
 use serde_json::{json, Value};
 
@@ -114,7 +114,7 @@ async fn refuses_wrong_sort_declarations() {
             "at most",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

@@ -16,7 +16,7 @@ cli_scaffold:
   module: "Add the module declaration to src/admin/mod.rs:"
   register_builder: "Add this to the builder chain in %{file}:"
   register_resource: "Bind your builder to `resource` in %{file}, then return:"
-  register_station: "Bind your builder to `station` in %{file}, then return:"
+  register_active_admin: "Bind your builder to `%{variable}` in %{file}, then return:"
   users_left: "left out `users`, the sign-in table: add it with `cargo activeadmin resource users` if admins should manage it"
   all_none: "No models found in %{dir}/."
   unreadable: "left out %{table}: %{error}"
@@ -248,7 +248,7 @@ configuration:
   database_backend: Database backend
   title: "Configuration status"
   runtime: "Runtime configuration"
-  version: "Station version"
+  version: "ActiveAdmin version"
   storage: "Storage configuration"
   storage_default: "Loco default"
   storage_local: "Local filesystem"
@@ -265,7 +265,7 @@ configuration:
   security:
     title: "Security overview"
     explicit_authorization: "Explicit resource authorization mode"
-    panel_csp: "Station Content Security Policy"
+    panel_csp: "ActiveAdmin Content Security Policy"
     public_pictures: "Public pictures in visible rich-text fields"
     pictures_public: "Anyone with a picture URL can view it."
     no_visible_picture_fields: "No visible rich-text field enables public pictures."
@@ -719,7 +719,7 @@ comments:
   invalid_body: "Enter a plain-text comment of at most 4,000 characters."
   invalid_cursor: "Choose a valid comment to load older entries."
   invalid_id: "Record comments require an integer id column."
-  invalid_resource: "Comments need a record detail page and Station::comments."
+  invalid_resource: "Comments need a record detail page and ActiveAdmin::comments."
 
 history:
   title: History
@@ -1299,7 +1299,7 @@ rest_api:
 
 record_cli:
   usage: |-
-    Read and write records through the Station REST API.
+    Read and write records through the ActiveAdmin REST API.
 
     cargo activeadmin records list <resource> [--page <number>] [--per-page <number>]
     cargo activeadmin records show <resource> <id>
@@ -1308,37 +1308,37 @@ record_cli:
     cargo activeadmin records delete <resource> <id>
     cargo activeadmin records openapi
 
-    Set STATION_URL and STATION_API_TOKEN before sending requests.
-    Use STATION_LOCALE for the language and STATION_MFA_TOKEN for MFA.
+    Set ACTIVEADMIN_URL and ACTIVEADMIN_API_TOKEN before sending requests.
+    Use ACTIVEADMIN_LOCALE for the language and ACTIVEADMIN_MFA_TOKEN for MFA.
   resource: "Use a resource name made of ASCII letters, digits, hyphens, or underscores."
   id: "Enter a record ID of 1 to 254 bytes, without `./` or `../`."
   pagination: "Use positive integers for --page and --per-page."
-  url: "Set STATION_URL to the full HTTP or HTTPS base URL of REST API v1."
-  insecure: "Use HTTPS for STATION_URL. Plain HTTP is only allowed for localhost, 127.0.0.1 and ::1, because requests carry the API token."
-  token: "Set STATION_API_TOKEN to a valid bearer token."
-  locale: "Set STATION_LOCALE to a valid locale code."
-  mfa: "STATION_MFA_TOKEN contains an invalid session proof."
+  url: "Set ACTIVEADMIN_URL to the full HTTP or HTTPS base URL of REST API v1."
+  insecure: "Use HTTPS for ACTIVEADMIN_URL. Plain HTTP is only allowed for localhost, 127.0.0.1 and ::1, because requests carry the API token."
+  token: "Set ACTIVEADMIN_API_TOKEN to a valid bearer token."
+  locale: "Set ACTIVEADMIN_LOCALE to a valid locale code."
+  mfa: "ACTIVEADMIN_MFA_TOKEN contains an invalid session proof."
   input_read: "Could not read the request input."
   input_json: "Provide a JSON object as request input."
-  connection: "Could not complete the request to Station."
-  status: "Station rejected the request."
-  response_json: "Station did not return JSON."
+  connection: "Could not complete the request to ActiveAdmin."
+  status: "ActiveAdmin rejected the request."
+  response_json: "ActiveAdmin did not return JSON."
   output: "Could not write the API response to standard output."
 
 mcp:
-  usage: "Run cargo activeadmin mcp to serve the Station REST API over MCP stdio. It only reads unless started with --allow-writes, which adds the tools that create, update and delete records. Set STATION_URL and STATION_API_TOKEN in the client environment."
+  usage: "Run cargo activeadmin mcp to serve the ActiveAdmin REST API over MCP stdio. It only reads unless started with --allow-writes, which adds the tools that create, update and delete records. Set ACTIVEADMIN_URL and ACTIVEADMIN_API_TOKEN in the client environment."
   read_only: "This MCP server is read-only. Restart it with --allow-writes to create, update or delete records."
-  stream: "Could not run the Station MCP session."
-  instructions: "Use station_openapi to discover available resources, fields and write requirements. Station applies the configured REST credential and panel policies on every call."
-  contract: "Station did not return an OpenAPI document with resource paths."
-  tool: "Unknown Station MCP tool."
-  arguments: "Provide arguments that match the Station tool schema."
-  station_openapi: "Describe the REST operations and fields available to this credential."
-  station_list_records: "Read one page of records in a Station resource."
-  station_get_record: "Read a Station record by its ID."
-  station_create_record: "Create a Station record with the supplied writable fields."
-  station_update_record: "Update a Station record. Include the last read _version in data when optimistic locking is enabled."
-  station_delete_record: "Delete a Station record using its configured trash behavior."
+  stream: "Could not run the ActiveAdmin MCP session."
+  instructions: "Use activeadmin_openapi to discover available resources, fields and write requirements. ActiveAdmin applies the configured REST credential and panel policies on every call."
+  contract: "ActiveAdmin did not return an OpenAPI document with resource paths."
+  tool: "Unknown ActiveAdmin MCP tool."
+  arguments: "Provide arguments that match the ActiveAdmin tool schema."
+  activeadmin_openapi: "Describe the REST operations and fields available to this credential."
+  activeadmin_list_records: "Read one page of records in an ActiveAdmin resource."
+  activeadmin_get_record: "Read an ActiveAdmin record by its ID."
+  activeadmin_create_record: "Create an ActiveAdmin record with the supplied writable fields."
+  activeadmin_update_record: "Update an ActiveAdmin record. Include the last read _version in data when optimistic locking is enabled."
+  activeadmin_delete_record: "Delete an ActiveAdmin record using its configured trash behavior."
 
 assistant:
   title: "Assistant"
@@ -1382,7 +1382,7 @@ media_library:
   title: "Media library"
   file: "File"
   invalid_resource: "A media library needs a database resource with a list."
-  missing_permission: "A media library needs an authorization rule or station roles."
+  missing_permission: "A media library needs an authorization rule or panel roles."
   invalid_file: "Media field %{field} must be a single-file field on the list and detail pages. Use per-user field visibility."
 
 kanban:

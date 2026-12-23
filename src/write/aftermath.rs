@@ -50,11 +50,11 @@ impl Actor<'_> {
         changes: Option<Map<String, Value>>,
         session: Option<&str>,
     ) {
-        let Some(repo) = &self.station.history else {
+        let Some(repo) = &self.active_admin.history else {
             return;
         };
         let event = history::Event {
-            table: history::subject(self.station.base(), resource.repo.table()),
+            table: history::subject(self.active_admin.base(), resource.repo.table()),
             id,
             action,
             user_pid: self.pid,
@@ -67,7 +67,7 @@ impl Actor<'_> {
 
     /// Tell open panels that a record changed, if the app has `realtime`.
     pub(crate) fn publish(&self, resource: &Resource, id: Id) {
-        if let Some(realtime) = &self.station.realtime {
+        if let Some(realtime) = &self.active_admin.realtime {
             // The person at the keyboard: whoever they are signed in as
             // is told of it like anyone else.
             let by = self.impersonator.unwrap_or(self.pid);
@@ -85,7 +85,7 @@ impl Actor<'_> {
 
     /// Only the webhooks' part of [`Actor::announce`].
     fn hook(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
-        let Some(sender) = &self.station.webhook_sender else {
+        let Some(sender) = &self.active_admin.webhook_sender else {
             return;
         };
         let change = webhooks::Change {
@@ -95,14 +95,14 @@ impl Actor<'_> {
             record,
             tenant: self.tenant,
         };
-        webhooks::announce(&**sender, &self.station.webhooks, change);
+        webhooks::announce(&**sender, &self.active_admin.webhooks, change);
     }
 
     /// The same, reading the record as it is stored now.
     pub(super) async fn announce_stored(&self, resource: &Resource, id: Id, action: &str) {
         self.publish(resource, id);
-        if self.station.webhook_sender.is_none()
-            || !webhooks::listening(&self.station.webhooks, action)
+        if self.active_admin.webhook_sender.is_none()
+            || !webhooks::listening(&self.active_admin.webhooks, action)
         {
             return;
         }
@@ -130,7 +130,7 @@ impl Actor<'_> {
         // Every resource on this table, since each may show different columns.
         let table = resource.repo.table();
         let sharing = self
-            .station
+            .active_admin
             .resources
             .iter()
             .filter(|r| r.repo.table() == table);

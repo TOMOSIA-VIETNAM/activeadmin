@@ -71,7 +71,7 @@ impl Resource {
     }
 
     /// Like [`Resource::rows`], with the resolved tenant key as a third
-    /// argument. Requires [`crate::Station::tenants`].
+    /// argument. Requires [`crate::ActiveAdmin::tenants`].
     #[must_use]
     pub fn tenant_rows<F, Fut, R>(mut self, rule: F) -> Self
     where

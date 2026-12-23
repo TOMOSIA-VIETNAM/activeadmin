@@ -1,6 +1,6 @@
 //! Settings edited as rows of a key and a value.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -29,10 +29,10 @@ mod gadgets {
     impl ActiveModelBehavior for ActiveModel {}
 }
 
-fn station(fields: Vec<Field>) -> Station {
+fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     let resource =
         Resource::new::<gadgets::Entity, gadgets::ActiveModel>("gadgets", "Gadgets").exportable();
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(fields.into_iter().fold(resource, Resource::field))
         .authorize(|_, _| async { true })
 }
@@ -53,7 +53,7 @@ async fn app() -> App {
             .row_hint("color", "A name like red"),
     ];
     App {
-        router: station(fields).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(fields).mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -162,7 +162,7 @@ async fn refuses_fixed_keys_that_cannot_work() {
         vec![Field::key_value("meta").fixed_keys(&["a", "a"])],
         vec![Field::key_value("meta").fixed_keys(&[" "])],
     ] {
-        let error = station(fields).mount(Router::new(), &ctx).unwrap_err();
+        let error = active_admin(fields).mount(Router::new(), &ctx).unwrap_err();
         assert!(error.to_string().contains("key"), "{error}");
     }
 }

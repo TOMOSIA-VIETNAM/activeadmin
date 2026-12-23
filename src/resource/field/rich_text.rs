@@ -12,8 +12,8 @@ use std::{
 use ammonia::{Builder, UrlRelative};
 
 use crate::{
+    active_admin::DEFAULT_PATH,
     resource::{picture::Picture, Field, Kind},
-    station::DEFAULT_PATH,
 };
 
 /// What the editor can make, and the common spellings of the same things.
@@ -75,7 +75,7 @@ fn addresses<'u>(
                 .any(|scheme| lower.starts_with(scheme))
         }
         ("img", "src") => {
-            // Only serve recognized Station picture keys at this mount,
+            // Only serve recognized ActiveAdmin picture keys at this mount,
             // including keys in HTML saved under a previous mount path.
             let (picture, tenant) = Picture::at(value, base)?;
             return Some(Cow::Owned(picture.url(base, tenant)));

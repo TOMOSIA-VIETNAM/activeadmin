@@ -2,7 +2,7 @@
 
 Tell another system when a record is created, changed or deleted: a signed
 `POST` for each, sent in the background, tried again when it fails and written
-down. Webhooks need Loco (the default `loco` feature) and `Station::mount`.
+down. Webhooks need Loco (the default `loco` feature) and `ActiveAdmin::mount`.
 
 ```sh
 cargo activeadmin webhooks   # with your database running
@@ -14,7 +14,7 @@ Then declare where to send:
 ```rust
 use activeadmin::{Event, Webhook};
 
-Station::new("Admin")
+ActiveAdmin::new("Admin")
     .webhook_deliveries::<admin_webhook_deliveries::Entity, admin_webhook_deliveries::ActiveModel>()
     .webhook(
         Webhook::new("https://example.com/hooks/admin")
@@ -144,7 +144,9 @@ Where the deliveries wait depends on the app's Loco `workers.mode`:
 
   ```rust
   async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
-      crate::admin::station().connect_webhooks(ctx, queue).await
+      crate::admin::active_admin()
+          .connect_webhooks(ctx, queue)
+          .await
   }
   ```
 

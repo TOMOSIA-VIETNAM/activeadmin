@@ -11,8 +11,8 @@ use std::{
 };
 
 use activeadmin::{
-    Context, Environment, Field, Identity, Pagination, Resource, Station, Storage, StorageDriver,
-    StorageError, StorageKind, StoredFile, Summary,
+    ActiveAdmin, Context, Environment, Field, Identity, Pagination, Resource, Storage,
+    StorageDriver, StorageError, StorageKind, StoredFile, Summary,
 };
 use async_trait::async_trait;
 use axum::{
@@ -325,7 +325,7 @@ async fn host() -> Host {
         Environment::Test,
         (),
     );
-    let router = Station::new("Databases")
+    let router = ActiveAdmin::new("Databases")
         .signing_key("a key for the tests, long enough to sign with")
         .resource(goods)
         .resource(shelves)
@@ -363,7 +363,7 @@ impl Host {
                 format!("{API}/{url}")
             })
             .header("x-user", user)
-            .header("x-station-request", "1")
+            .header("x-activeadmin-request", "1")
             .header(header::CONTENT_TYPE, kind)
             .header(header::CONTENT_LENGTH, body.len())
             .body(Body::from(body))

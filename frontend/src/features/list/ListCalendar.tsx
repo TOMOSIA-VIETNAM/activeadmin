@@ -88,7 +88,7 @@ export default function ListCalendar({ resource, filters, version, hidden, onErr
         timeZone="UTC"
         initialView="dayGridMonth"
         headerToolbar={{ start: 'title', center: 'dayGridMonth,timeGridWeek', end: 'prev,today,next' }}
-        scopeClass="station-calendar-theme"
+        scopeClass="activeadmin-calendar-theme"
         toolbarClass="flex-wrap"
         buttonDisplay="text"
         buttons={{

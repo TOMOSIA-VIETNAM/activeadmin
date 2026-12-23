@@ -1,4 +1,4 @@
-use activeadmin::{CheckboxOption, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CheckboxOption, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -40,7 +40,7 @@ async fn app() -> App {
         ctx.db.execute(&table).await.unwrap();
     }
     App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(accounts("groups", group()))
             .resource(accounts("lists", list()))
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -108,7 +108,7 @@ async fn stores_checkbox_list_ids_and_validates_declarations() {
         let resource =
             Resource::new::<accounts::Entity, accounts::ActiveModel>("accounts", "Accounts")
                 .field(field);
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

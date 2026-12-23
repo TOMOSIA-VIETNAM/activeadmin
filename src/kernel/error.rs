@@ -1,11 +1,11 @@
-//! Station's own `Error` and `Result`.
+//! ActiveAdmin's own `Error` and `Result`.
 //!
 //! What the kernel reports when a declaration is wrong or a file cannot be
 //! read, in place of `loco_rs::{Error, Result}`. A host adapter turns it into
 //! the host's own error where the host expects one: for Loco, `From<Error> for
 //! loco_rs::Error` in `adapters::loco`.
 //!
-//! This is the error of setting the panel up (`Station::mount` and the checks
+//! This is the error of setting the panel up (`ActiveAdmin::mount` and the checks
 //! behind it). Errors while serving a request are
 //! `adapters::http::error::Error`, which knows how to become an HTTP response;
 //! the kernel knows neither.
@@ -21,7 +21,7 @@ pub enum Error {
     Io(std::io::Error),
 }
 
-/// `Result` with Station's [`Error`].
+/// `Result` with ActiveAdmin's [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 impl fmt::Display for Error {
@@ -54,11 +54,8 @@ mod tests {
 
     #[test]
     fn a_message_reads_as_itself() {
-        let error = Error::Message("admin station: `path` must start with `/`".into());
-        assert_eq!(
-            error.to_string(),
-            "admin station: `path` must start with `/`"
-        );
+        let error = Error::Message("activeadmin: `path` must start with `/`".into());
+        assert_eq!(error.to_string(), "activeadmin: `path` must start with `/`");
     }
 
     #[test]

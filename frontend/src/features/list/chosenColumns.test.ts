@@ -56,6 +56,6 @@ test('is kept by user and resource, and what is unreadable is nothing', () => {
   setColumnsOwner('ann');
   rememberChosen('products', undefined, place);
   assert.equal(recallChosen('products', place), undefined);
-  store['station_columns_ann_products'] = '{broken';
+  store['activeadmin_columns_ann_products'] = '{broken';
   assert.equal(recallChosen('products', place), undefined);
 });

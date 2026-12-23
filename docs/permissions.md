@@ -1,7 +1,7 @@
 # Permissions
 
-`Station::authorize` decides who gets into the panel. To limit what they can do
-with one resource, give it a rule:
+`ActiveAdmin::authorize` decides who gets into the panel. To limit what they can
+do with one resource, give it a rule:
 
 ```rust
 use activeadmin::Action;
@@ -44,7 +44,7 @@ handy to start with and easy to forget later. To have a forgotten rule close the
 resource instead:
 
 ```rust
-Station::new("App")
+ActiveAdmin::new("App")
     .explicit_authorization()
     .resource(posts::resource().authorize(editors))
     .resource(invoices::resource()) // no rule: nobody can use it
@@ -69,15 +69,15 @@ resources without a rule, whether this is on or not.
 
 ## Multiple tenants
 
-Enable a tenant switcher with `Station::tenants`. Register each tenant with a
-stable key, a display label, and its Loco app context. Give each context its
+Enable a tenant switcher with `ActiveAdmin::tenants`. Register each tenant with
+a stable key, a display label, and its Loco app context. Give each context its
 own database or schema, plus a dedicated storage namespace and appropriately
 scoped services for any app callbacks that use them.
 
 ```rust,ignore
-use activeadmin::{Rows, Station, Tenant};
+use activeadmin::{ActiveAdmin, Rows, Tenant};
 
-let panel = Station::new("Shops")
+let panel = ActiveAdmin::new("Shops")
     .authorize(may_use_admin)
     .tenants(
         [
@@ -95,7 +95,7 @@ let panel = Station::new("Shops")
 panel.mount(router, &identity_app)?;
 ```
 
-Run the resources' migrations and any enabled Station migrations for
+Run the resources' migrations and any enabled ActiveAdmin migrations for
 history, versions, locks, saved views and roles in each tenant database.
 Sign-in, the membership lookup and two-step sign-in use the identity context
 passed to `mount`. The tenant discovery route lists only the registered keys
@@ -186,7 +186,8 @@ pages stay on the child's permissions.
 To give people roles without changing code, keep them in a table:
 
 ```rust
-Station::new("App").roles::<admin_roles::Entity, admin_roles::ActiveModel>()
+ActiveAdmin::new("App")
+    .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
 ```
 
 The table needs, besides `id`: `name` (text), `superadmin` (boolean),
@@ -206,8 +207,8 @@ new one shows up at once.
 
 - A user may have several roles; what they allow adds up. A user in none may do
   nothing. A superadmin may do everything and set the roles.
-- It comes **on top of** the rest: `Station::authorize` still decides who gets
-  in, and a resource's `authorize` rule and a field's `visible_if` and
+- It comes **on top of** the rest: `ActiveAdmin::authorize` still decides who
+  gets in, and a resource's `authorize` rule and a field's `visible_if` and
   `editable_if` must also say yes. [`rows`](#rows-per-user) still limits which
   records.
 - Allowing anything allows reading; a hidden field is gone as described under
@@ -239,7 +240,7 @@ Besides the password, ask for a code from an authenticator app (any TOTP app:
 Google Authenticator, 1Password, Authy…):
 
 ```rust
-Station::new("App")
+ActiveAdmin::new("App")
     .mfa::<admin_mfa::Entity, admin_mfa::ActiveModel>()
     .require_mfa() // optional: everyone must have it
 ```
@@ -296,7 +297,7 @@ whether this admin may impersonate this record.
 - The record page has **Impersonate**. A banner says who you are signed in as,
   with **Stop** to return.
 - The temporary token lasts an hour. It is signed with the app's JWT secret, or
-  with `Station::signing_key` on an app that isn't a Loco app.
+  with `ActiveAdmin::signing_key` on an app that isn't a Loco app.
 - It works only in the tenant it began in. **Stop** ends it at once, and so does
   losing the right to start it: that is asked again on every request. A stopped
   token is remembered by the server process that stopped it, so with several
@@ -319,9 +320,9 @@ The REST API does not accept an impersonation token.
 Sequential ids can be written as sqids, so a URL doesn't count the rows:
 
 ```rust
-use activeadmin::{Sqids, Station};
+use activeadmin::{ActiveAdmin, Sqids};
 
-Station::new("App").obfuscate_ids(Sqids::default())
+ActiveAdmin::new("App").obfuscate_ids(Sqids::default())
 ```
 
 - Every panel URL and JSON id of an integer record is the encoded form, including foreign keys, filters, history and search.

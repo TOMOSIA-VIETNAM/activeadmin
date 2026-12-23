@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, GridCard, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, GridCard, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -25,7 +25,7 @@ fn stages() -> Field {
 async fn board_metadata_cards_and_moves_share_panel_rules() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Work")
+        router: ActiveAdmin::new("Work")
             .authorize(|_, _| async { true })
             .resource(
                 resource(stages().visible_if(|_, pid| async move { pid != "no-board" }))
@@ -110,8 +110,8 @@ async fn board_metadata_cards_and_moves_share_panel_rules() {
 #[tokio::test]
 async fn rejects_invalid_board_declarations_at_mount() {
     let ctx = context().await;
-    let station = || {
-        Station::new("Work")
+    let active_admin = || {
+        ActiveAdmin::new("Work")
             .locale("vi")
             .authorize(|_, _| async { true })
     };
@@ -120,7 +120,7 @@ async fn rejects_invalid_board_declarations_at_mount() {
         resource(stages().hide_on_index()),
         resource(Field::select("status", &[("draft", "Draft")])),
     ] {
-        let error = station()
+        let error = active_admin()
             .resource(declaration)
             .mount(Router::new(), &ctx)
             .unwrap_err();

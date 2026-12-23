@@ -4,7 +4,7 @@ use std::{collections::HashSet, future::Future, pin::Pin};
 
 use crate::Context;
 
-use crate::Station;
+use crate::ActiveAdmin;
 
 /// A tenant with its own application data context. The mount context still
 /// supplies sign-in, two-step verification and the membership lookup.
@@ -69,7 +69,7 @@ impl Tenancy {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Enable tenant-specific data routes. The membership lookup receives the
     /// mount context and the signed-in user's PID. Return the keys they may
     /// use. Membership is checked on every tenant request.

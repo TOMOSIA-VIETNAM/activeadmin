@@ -1,15 +1,15 @@
-use crate::project::Project;
+use crate::project::{builder, Project};
 
-const DEPENDENCY: &str = "activeadmin = \"0.1\"\n";
+const DEPENDENCY: &str = "activeadmin = \"0.1.1\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
-use activeadmin::{Context, Station};
+use activeadmin::{ActiveAdmin, Context};
 
 use crate::models::users as user_model;
 
-pub fn station() -> Station {
-    Station::new("Admin")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Admin")
         // A resource with no rule of its own is closed to everyone.
         .explicit_authorization()
         .authorize(is_admin)
@@ -30,7 +30,7 @@ async fn is_admin(ctx: Context, pid: String) -> bool {
 
 const HOOK: &str =
     "    async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-        crate::admin::station().mount(router, ctx)
+        crate::admin::active_admin().mount(router, ctx)
     }
 
 ";
@@ -54,11 +54,22 @@ pub fn run(project: &Project) -> Result<(), String> {
         Some(add_dependency(&cargo)?)
     };
     let lib = add_module(&lib);
-    let (app, manual) = if app.contains("crate::admin::station()") {
+    // An app installed before may still call it `station`.
+    let builder = match project.read("src/admin/mod.rs") {
+        Ok(admin) => builder(&admin),
+        Err(_) => "active_admin",
+    };
+    let (app, manual) = if ["active_admin", "station"]
+        .iter()
+        .any(|name| app.contains(&format!("crate::admin::{name}()")))
+    {
         (None, false)
     } else {
         match add_hook(&app) {
-            Some(app) => (Some(app), false),
+            Some(app) => (
+                Some(app.replace("admin::active_admin()", &format!("admin::{builder}()"))),
+                false,
+            ),
             None => (None, true),
         }
     };
@@ -80,7 +91,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     if manual {
         println!(
             "\nsrc/app.rs already has `after_routes`. Add this to it yourself:\n\n    \
-             crate::admin::station().mount(router, ctx)"
+             crate::admin::{builder}().mount(router, ctx)"
         );
     }
     println!(

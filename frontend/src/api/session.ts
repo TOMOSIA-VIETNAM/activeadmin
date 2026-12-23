@@ -2,10 +2,10 @@ import { panelStorageKey } from '../lib/panelPath.ts';
 import { clearTenant } from './tenant.ts';
 import { identityOf, movedUnder } from './identity.ts';
 
-const TOKEN = 'station_token';
-const PROOF = 'station_mfa';
-const ORIGINAL = 'station_impersonator_token';
-const ORIGINAL_PROOF = 'station_impersonator_mfa';
+const TOKEN = 'activeadmin_token';
+const PROOF = 'activeadmin_mfa';
+const ORIGINAL = 'activeadmin_impersonator_token';
+const ORIGINAL_PROOF = 'activeadmin_impersonator_mfa';
 export let hostSession = false;
 /** Who this tab is showing. */
 let pinned: string | undefined;

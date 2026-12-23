@@ -1,4 +1,4 @@
-use activeadmin::{Field, Id, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Id, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{
     ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbBackend, Schema, Statement,
@@ -53,13 +53,13 @@ fn tags() -> Field {
         .on_unlink(|db, pid, owner, target| Box::pin(audit(db, pid, owner, target, false)))
 }
 
-pub fn station(table: bool) -> Station {
+pub fn active_admin(table: bool) -> ActiveAdmin {
     let field = if table {
         tags().as_association_table()
     } else {
         tags()
     };
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(products_resource().title("name").field(field))
         .resource(
@@ -74,7 +74,7 @@ pub fn station(table: bool) -> Station {
 async fn fixture(table: bool) -> (App, DatabaseConnection) {
     let ctx = context().await;
     tables(&ctx.db).await;
-    let router = station(table).mount(Router::new(), &ctx).unwrap();
+    let router = active_admin(table).mount(Router::new(), &ctx).unwrap();
     (App { router }, ctx.db)
 }
 
@@ -268,7 +268,7 @@ async fn mount_refuses_callbacks_on_unsupported_declarations() {
             .field(tags())
             .save_with(|_| async { Ok(Id::from(1)) }),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(owner)
             .resource(categories_resource())
             .mount(Router::new(), &ctx);
@@ -280,7 +280,7 @@ async fn mount_refuses_callbacks_on_unsupported_declarations() {
             .has_many("products", "category_id")
             .on_unlink(|_, _, _, _| Box::pin(async { Ok(()) })),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(parent)
             .resource(products_resource())
             .mount(Router::new(), &ctx);

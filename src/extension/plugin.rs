@@ -1,19 +1,19 @@
-//! Crate-provided extensions for a station.
+//! Crate-provided extensions for a panel.
 
 use std::collections::HashSet;
 
 use crate::kernel::error::{Error, Result};
 
-use crate::{i18n::Messages, Menu, Station};
+use crate::{i18n::Messages, ActiveAdmin, Menu};
 
 /// A Rust crate can implement this trait and let the host install it with
-/// [`Station::plugin`]. Registration runs as the station is built.
+/// [`ActiveAdmin::plugin`]. Registration runs as the panel is built.
 pub trait Plugin {
     /// A stable, unique key such as `"catalog-tools"`.
     fn name(&self) -> &str;
 
-    /// Add the plugin's declarations and return the station.
-    fn register(&self, station: Station) -> Station;
+    /// Add the plugin's declarations and return the panel.
+    fn register(&self, active_admin: ActiveAdmin) -> ActiveAdmin;
 }
 
 #[derive(Default)]
@@ -32,7 +32,7 @@ pub(crate) struct Renderer {
 impl Renderer {
     pub(crate) fn script(&self, method: &str) -> String {
         let key = serde_json::Value::String(self.key.clone());
-        format!("station.{method}({key}, (\n{}\n));", self.source)
+        format!("activeadmin.{method}({key}, (\n{}\n));", self.source)
     }
 }
 
@@ -74,14 +74,14 @@ pub(crate) fn valid_key(key: &str) -> bool {
         })
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Install a plugin in declaration order. Duplicate or invalid names
-    /// cause `Station::mount` to fail.
+    /// cause `ActiveAdmin::mount` to fail.
     #[must_use]
     pub fn plugin(self, plugin: impl Plugin) -> Self {
-        let mut station = plugin.register(self);
-        station.plugins.names.push(plugin.name().to_string());
-        station
+        let mut active_admin = plugin.register(self);
+        active_admin.plugins.names.push(plugin.name().to_string());
+        active_admin
     }
 
     /// Register a reusable field renderer. `javascript` is a JavaScript
@@ -120,7 +120,7 @@ impl Station {
     }
 
     /// Add a plugin stylesheet. Additional styles are served in registration
-    /// order, before the application's own [`Station::style`].
+    /// order, before the application's own [`ActiveAdmin::style`].
     #[must_use]
     pub fn extend_style(mut self, css: &str) -> Self {
         self.plugins.styles.push(css.into());

@@ -1,6 +1,6 @@
 //! Fields locked or left out depending on the record.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -117,7 +117,7 @@ async fn refuses_a_condition_that_cannot_work() {
     ] {
         let resource =
             Resource::new::<products::Entity, products::ActiveModel>("products", "P").field(field);
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
             .expect_err("mounted")
@@ -127,7 +127,7 @@ async fn refuses_a_condition_that_cannot_work() {
     let resource = Resource::new::<products::Entity, products::ActiveModel>("products", "P")
         .field(name().readonly_on_edit())
         .bulk_editable(&["name"]);
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(resource)
         .mount(Router::new(), &ctx)
         .expect_err("mounted")

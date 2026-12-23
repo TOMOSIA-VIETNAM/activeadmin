@@ -6,7 +6,7 @@ use crate::kernel::error::{Error, Result};
 use crate::Context;
 use http::{request::Parts, HeaderMap};
 
-use crate::Station;
+use crate::ActiveAdmin;
 
 /// A user verified by the host app. When the panel uses MFA, include the
 /// stable, unique identifier of the verified login session as well.
@@ -40,7 +40,7 @@ pub(crate) type Authenticate = Box<
 
 /// Reads who is signed in from a request that carries a bearer token (for
 /// Loco, its JWT), or `None` when there is none or it is not valid. The host
-/// adapter provides it unless the app uses [`Station::authenticate`].
+/// adapter provides it unless the app uses [`ActiveAdmin::authenticate`].
 pub(crate) type Bearer = Box<dyn Fn(&Parts) -> Option<String> + Send + Sync>;
 
 pub(crate) struct AuthPaths {
@@ -48,10 +48,10 @@ pub(crate) struct AuthPaths {
     pub(crate) logout: String,
 }
 
-impl Station {
+impl ActiveAdmin {
     /// Use a host app's verified identity instead of Loco JWT authentication.
-    /// The app still needs an [authorization rule](Station::authorize) and
-    /// [sign-in and sign-out paths](Station::auth_paths).
+    /// The app still needs an [authorization rule](ActiveAdmin::authorize) and
+    /// [sign-in and sign-out paths](ActiveAdmin::auth_paths).
     #[must_use]
     pub fn authenticate<F, Fut, I>(mut self, authenticate: F) -> Self
     where
@@ -70,7 +70,7 @@ impl Station {
     /// list cursors with.
     ///
     /// A Loco app needs not set it: the JWT secret is used. Any other app
-    /// that turns on [`Station::mfa`] or
+    /// that turns on [`ActiveAdmin::mfa`] or
     /// [`Pagination::Cursor`](crate::Pagination::Cursor) must, and should keep
     /// it as strong as a password.
     #[must_use]
@@ -91,16 +91,16 @@ impl Station {
     }
 
     pub(super) fn check_authentication(&self) -> Result<()> {
-        let bad = |reason| Err(Error::Message(format!("admin station: {reason}")));
+        let bad = |reason| Err(Error::Message(format!("activeadmin: {reason}")));
         if self.authenticate.is_none() && self.bearer.is_none() {
             return bad(
-                "nothing signs users in: call `Station::authenticate` with `auth_paths` \
+                "nothing signs users in: call `ActiveAdmin::authenticate` with `auth_paths` \
                  (a Loco app is signed in by `mount`)",
             );
         }
         match (&self.authenticate, &self.auth_paths) {
             (None, None) => return Ok(()),
-            (None, Some(_)) => return bad("`auth_paths` needs `Station::authenticate`"),
+            (None, Some(_)) => return bad("`auth_paths` needs `ActiveAdmin::authenticate`"),
             (Some(_), None) => {
                 return bad("`authenticate` needs sign-in and sign-out `auth_paths`")
             }
@@ -117,7 +117,7 @@ impl Station {
                 .is_some_and(|key| !key.trim().is_empty())
         {
             return bad("custom authentication with MFA needs a signing key: call \
-                 `Station::signing_key`, or set a Loco JWT signing secret");
+                 `ActiveAdmin::signing_key`, or set a Loco JWT signing secret");
         }
         if self
             .resources
@@ -129,7 +129,7 @@ impl Station {
                 .is_some_and(|key| !key.trim().is_empty())
         {
             return bad("impersonation needs a signing key: call \
-                 `Station::signing_key`, or set a Loco JWT signing secret");
+                 `ActiveAdmin::signing_key`, or set a Loco JWT signing secret");
         }
         Ok(())
     }

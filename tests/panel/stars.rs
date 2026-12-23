@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -21,7 +21,7 @@ async fn saves_and_clears_whole_ratings_and_keeps_readable_exports_and_history()
         .await
         .unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .locales(&["en", "vi"])
             .resource(products(7))
             .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -69,7 +69,7 @@ async fn mount_checks_rating_scale_and_backing_column() {
         Field::stars("price").max(3.5),
         Field::stars("price").max(3).default(4),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(
                 Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                     .field(field),

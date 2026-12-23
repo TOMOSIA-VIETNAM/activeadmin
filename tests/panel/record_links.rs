@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -16,7 +16,7 @@ fn products(field: Field) -> Resource {
 #[tokio::test]
 async fn links_use_the_mounted_field_metadata_and_readable_rows() {
     let ctx = context().await;
-    let router = Station::new("Links")
+    let router = ActiveAdmin::new("Links")
         .resource(categories_with_products())
         .resource(
             products(
@@ -104,7 +104,7 @@ async fn rejects_record_links_that_conflict_with_the_list_field_at_mount() {
             .component("custom_price")
             .link_to_record(),
     ] {
-        let Err(error) = Station::new("Links")
+        let Err(error) = ActiveAdmin::new("Links")
             .resource(categories_with_products())
             .resource(products(field))
             .mount(Router::new(), &ctx)

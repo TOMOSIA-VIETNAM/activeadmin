@@ -10,7 +10,7 @@ use axum::{
 };
 use include_dir::{include_dir, Dir};
 
-use super::{error::Error, StationState};
+use super::{error::Error, AppState};
 use crate::csp;
 
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
@@ -48,7 +48,7 @@ fn unless_known(request: &HeaderMap, body: Vec<u8>, mut response: Response) -> R
 }
 
 /// What the app's scripts call to register their components and pages.
-const REGISTRY: &str = "window.station = {
+const REGISTRY: &str = "window.activeadmin = {
   fields: Object.create(null),
   field(name, component) { this.fields[name] = component; },
   pages: {},
@@ -60,25 +60,27 @@ const REGISTRY: &str = "window.station = {
   cards: Object.create(null),
   card(key, component) { this.cards[key] = component; },
 };
+// The name it had before.
+window.station = window.activeadmin;
 ";
 
 /// The app's scripts, each in its own scope.
-pub(super) async fn custom(State(state): State<StationState>, request: HeaderMap) -> Response {
-    let station = &state.station;
-    let registered = station
+pub(super) async fn custom(State(state): State<AppState>, request: HeaderMap) -> Response {
+    let active_admin = &state.active_admin;
+    let registered = active_admin
         .plugins
         .fields
         .iter()
         .map(|renderer| renderer.script("field"))
         .chain(
-            station
+            active_admin
                 .plugins
                 .views
                 .iter()
                 .map(|renderer| renderer.script("view")),
         );
     let scripts: String = registered
-        .chain(station.scripts.iter().cloned())
+        .chain(active_admin.scripts.iter().cloned())
         .map(|script| format!(";(() => {{\n{script}\n}})();\n"))
         .collect();
     let response = [(header::CONTENT_TYPE, JAVASCRIPT)].into_response();
@@ -91,16 +93,16 @@ pub(super) async fn custom(State(state): State<StationState>, request: HeaderMap
 
 /// A stylesheet supplied by the app, shared by every panel page.
 pub(super) async fn style(
-    State(state): State<StationState>,
+    State(state): State<AppState>,
     request: HeaderMap,
 ) -> Result<Response, Error> {
     let mut css = String::new();
-    for style in &state.station.plugins.styles {
+    for style in &state.active_admin.plugins.styles {
         css.push_str(style);
         css.push('\n');
     }
-    css.push_str(state.station.style.as_deref().unwrap_or_default());
-    css.push_str(&state.station.appearance.css());
+    css.push_str(state.active_admin.style.as_deref().unwrap_or_default());
+    css.push_str(&state.active_admin.appearance.css());
     if css.is_empty() {
         return Err(Error::NotFound);
     }
@@ -116,11 +118,11 @@ pub(super) async fn style(
 }
 
 pub(super) async fn ui(
-    State(state): State<StationState>,
+    State(state): State<AppState>,
     uri: Uri,
     request: HeaderMap,
 ) -> Result<Response, Error> {
-    let base = state.station.base();
+    let base = state.active_admin.base();
     let path = uri
         .path()
         .strip_prefix(base)
@@ -146,15 +148,15 @@ pub(super) async fn ui(
     };
     let mut body = file.contents().to_vec();
     // For this page only, which the styles the editors add to it carry.
-    let nonce = (path == "index.html" && state.station.csp.is_some()).then(csp::nonce);
-    let embedded = path == "index.html" && state.station.is_embed_path(uri.path());
+    let nonce = (path == "index.html" && state.active_admin.csp.is_some()).then(csp::nonce);
+    let embedded = path == "index.html" && state.active_admin.is_embed_path(uri.path());
     if path == "index.html" {
-        let appearance = &state.station.appearance;
+        let appearance = &state.active_admin.appearance;
         let embed = state
-            .station
+            .active_admin
             .embed_route
             .as_deref()
-            .map(|route| format!(" data-station-embed=\"{route}\""))
+            .map(|route| format!(" data-activeadmin-embed=\"{route}\""))
             .unwrap_or_default();
         // Rsbuild emits relative entry URLs and infers the lazy chunk prefix
         // from the entry script. Make entry URLs absolute for deep links.
@@ -164,7 +166,7 @@ pub(super) async fn ui(
             .replacen(
                 "<html>",
                 &format!(
-                    "<html {} data-station-path=\"{base}\"{embed}>",
+                    "<html {} data-activeadmin-path=\"{base}\"{embed}>",
                     appearance.attributes()
                 ),
                 1,
@@ -185,7 +187,7 @@ pub(super) async fn ui(
                 1,
             );
         }
-        if !state.station.scripts.is_empty() || state.station.plugins.has_renderers() {
+        if !state.active_admin.scripts.is_empty() || state.active_admin.plugins.has_renderers() {
             // Deferred scripts run in order, so this one goes before the panel's.
             page = page.replacen(
                 "<head>",
@@ -193,8 +195,8 @@ pub(super) async fn ui(
                 1,
             );
         }
-        if state.station.style.is_some()
-            || !state.station.plugins.styles.is_empty()
+        if state.active_admin.style.is_some()
+            || !state.active_admin.plugins.styles.is_empty()
             || appearance.has_palette()
         {
             page = page.replacen(
@@ -216,9 +218,9 @@ pub(super) async fn ui(
             .headers_mut()
             .insert(header::X_FRAME_OPTIONS, "DENY".parse().expect("a header"));
     }
-    if let (Some(policy), Some(nonce)) = (&state.station.csp, &nonce) {
+    if let (Some(policy), Some(nonce)) = (&state.active_admin.csp, &nonce) {
         let policy = if embedded {
-            policy.header_for(nonce, &state.station.embed_ancestors_value())
+            policy.header_for(nonce, &state.active_admin.embed_ancestors_value())
         } else {
             policy.header(nonce)
         }
@@ -228,9 +230,12 @@ pub(super) async fn ui(
             .headers_mut()
             .insert(header::CONTENT_SECURITY_POLICY, policy);
     } else if embedded {
-        let policy = format!("frame-ancestors {}", state.station.embed_ancestors_value())
-            .parse()
-            .expect("a header");
+        let policy = format!(
+            "frame-ancestors {}",
+            state.active_admin.embed_ancestors_value()
+        )
+        .parse()
+        .expect("a header");
         response
             .headers_mut()
             .insert(header::CONTENT_SECURITY_POLICY, policy);

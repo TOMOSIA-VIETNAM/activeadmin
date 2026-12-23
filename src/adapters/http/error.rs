@@ -10,7 +10,7 @@ use axum::{
 use sea_orm::DbErr;
 use serde_json::{json, Map, Value};
 
-use super::{locale::Lang, StationState};
+use super::{locale::Lang, AppState};
 use crate::{write::Failure, Resource};
 
 /// Every way a request can fail. Handlers return it with `?`; [`translate`]
@@ -217,12 +217,12 @@ impl IntoResponse for Error {
 
 /// Middleware: write the body of failed requests.
 pub(super) async fn translate(
-    State(state): State<StationState>,
+    State(state): State<AppState>,
     request: Request,
     next: Next,
 ) -> Response {
     let lang = Lang::of(&state, request.headers());
-    let path = request.uri().path().strip_prefix(state.station.base());
+    let path = request.uri().path().strip_prefix(state.active_admin.base());
     let rest = path.is_some_and(|path| {
         path.strip_prefix(super::rest::PREFIX)
             .is_some_and(|tail| tail.is_empty() || tail.starts_with('/'))
@@ -234,7 +234,7 @@ pub(super) async fn translate(
                 || path.starts_with("/api/notifications/")
                 || path == "/api/tenants"
                 || path.starts_with("/api/tenants/")
-                || (state.station.authenticate.is_some() && path.starts_with("/api/"))
+                || (state.active_admin.authenticate.is_some() && path.starts_with("/api/"))
         });
     let mut response = next.run(request).await;
     if let Some(error) = response.extensions_mut().remove::<Arc<Error>>() {

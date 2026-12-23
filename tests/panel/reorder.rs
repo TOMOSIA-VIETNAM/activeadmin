@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -14,8 +14,8 @@ fn resource() -> Resource {
         .authorize_record(|_, pid, _, row| async move { pid != "staff" || row["name"] != "Locked" })
 }
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(resource().reorderable("price").per_page(3))
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -29,7 +29,7 @@ async fn panel() -> (App, sea_orm::DatabaseConnection) {
         .await
         .unwrap();
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     (app, ctx.db)
 }
@@ -115,7 +115,7 @@ async fn mount_rejects_invalid_position_declarations() {
             .field(Field::number("price").readonly())
             .reorderable("price"),
     ] {
-        let error = Station::new("Test")
+        let error = ActiveAdmin::new("Test")
             .resource(declaration)
             .mount(Router::new(), &ctx)
             .unwrap_err()
@@ -154,7 +154,7 @@ async fn open_panels_are_told_of_the_records_moved() {
         .await
         .unwrap();
     let (realtime, announced) = announcements();
-    let router = station()
+    let router = active_admin()
         .realtime_with(realtime)
         .mount(Router::new(), &ctx)
         .unwrap();

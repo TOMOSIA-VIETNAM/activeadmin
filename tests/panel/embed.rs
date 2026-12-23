@@ -1,6 +1,6 @@
 //! Resource pages under an embed prefix, without the panel chrome.
 
-use activeadmin::{Csp, Rows, Station};
+use activeadmin::{ActiveAdmin, Csp, Rows};
 use axum::{
     body::{to_bytes, Body},
     http::{header, Request, StatusCode},
@@ -22,13 +22,13 @@ async fn fetch(app: &App, url: &str) -> (StatusCode, axum::http::HeaderMap, Stri
     (status, headers, String::from_utf8(body.to_vec()).unwrap())
 }
 
-async fn panel(station: Station) -> App {
+async fn panel(active_admin: ActiveAdmin) -> App {
     let ctx = context().await;
     ctx.db
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_changes::Entity))
         .await
         .unwrap();
-    let router = station
+    let router = active_admin
         .resource(products_resource())
         .resource(categories_resource())
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
@@ -41,7 +41,7 @@ async fn panel(station: Station) -> App {
 #[tokio::test]
 async fn embed_pages_drop_the_frame_denial_and_keep_the_rest_of_the_panel_closed() {
     let app = panel(
-        Station::new("Test")
+        ActiveAdmin::new("Test")
             .embed_route("/embed")
             .embed_ancestors(&["'self'", "https://shop.example"])
             .csp(Csp::strict()),
@@ -50,7 +50,7 @@ async fn embed_pages_drop_the_frame_denial_and_keep_the_rest_of_the_panel_closed
 
     let (status, headers, page) = fetch(&app, "/admin/embed/products?f.status=draft").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(page.contains("data-station-embed=\"embed\""), "{page}");
+    assert!(page.contains("data-activeadmin-embed=\"embed\""), "{page}");
     assert!(headers.get(header::X_FRAME_OPTIONS).is_none());
     let policy = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
     assert!(
@@ -64,12 +64,12 @@ async fn embed_pages_drop_the_frame_denial_and_keep_the_rest_of_the_panel_closed
     assert_eq!(headers[header::X_FRAME_OPTIONS], "DENY");
     let policy = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
     assert!(policy.contains("frame-ancestors 'none'"), "{policy}");
-    assert!(page.contains("data-station-embed=\"embed\""), "{page}");
+    assert!(page.contains("data-activeadmin-embed=\"embed\""), "{page}");
 }
 
 #[tokio::test]
 async fn embed_pages_name_their_ancestors_even_without_a_full_policy() {
-    let app = panel(Station::new("Test").embed_route("/embed")).await;
+    let app = panel(ActiveAdmin::new("Test").embed_route("/embed")).await;
     let (_, headers, _) = fetch(&app, "/admin/embed/products").await;
     assert!(headers.get(header::X_FRAME_OPTIONS).is_none());
     assert_eq!(
@@ -90,7 +90,7 @@ async fn embed_pages_still_require_sign_in_and_the_same_rules() {
         .await
         .unwrap();
     let drafts = Condition::all().add(products::Column::Status.eq("draft"));
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .embed_route("/embed")
         .resource(products_resource().rows(move |_, pid| {
             let drafts = drafts.clone();
@@ -162,44 +162,44 @@ async fn embed_pages_still_require_sign_in_and_the_same_rules() {
 #[tokio::test]
 async fn refuses_a_bad_embed_declaration() {
     let ctx = context().await;
-    for (station, says) in [
-        (Station::new("Test").embed_route(""), "embed_route"),
+    for (active_admin, says) in [
+        (ActiveAdmin::new("Test").embed_route(""), "embed_route"),
         (
-            Station::new("Test").embed_route("/embed/products"),
+            ActiveAdmin::new("Test").embed_route("/embed/products"),
             "embed_route",
         ),
-        (Station::new("Test").embed_route("/api"), "embed_route"),
+        (ActiveAdmin::new("Test").embed_route("/api"), "embed_route"),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .resource(products_resource())
                 .resource(categories_resource())
                 .embed_route("/products"),
             "resource",
         ),
         (
-            Station::new("Test").embed_ancestors(&["'self'"]),
+            ActiveAdmin::new("Test").embed_ancestors(&["'self'"]),
             "embed_ancestors",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .embed_route("/embed")
                 .embed_ancestors(&["*"]),
             "embed_ancestors",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .embed_route("/embed")
                 .embed_ancestors(&["https://shop.example;"]),
             "embed_ancestors",
         ),
         (
-            Station::new("Test")
+            ActiveAdmin::new("Test")
                 .embed_route("/embed")
                 .embed_ancestors(&[]),
             "embed_ancestors",
         ),
     ] {
-        let error = station
+        let error = active_admin
             .authorize(|_, _| async { true })
             .mount(Router::new(), &ctx)
             .unwrap_err()

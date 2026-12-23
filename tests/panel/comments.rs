@@ -1,4 +1,4 @@
-use activeadmin::{Action, Change, Field, Resource, Rows, Station, Tenant};
+use activeadmin::{Action, ActiveAdmin, Change, Field, Resource, Rows, Tenant};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, EntityTrait, Schema, Set};
 use serde_json::json;
@@ -70,8 +70,8 @@ async fn setup(db: &sea_orm::DatabaseConnection) {
         .unwrap();
 }
 
-fn panel() -> Station {
-    Station::new("Test")
+fn panel() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .authorize(|_, _| async { true })
         .locales(&["en", "vi"])
         .comments::<notes::Entity, notes::ActiveModel>()
@@ -268,7 +268,7 @@ async fn older_comments_have_a_stable_cursor() {
 #[tokio::test]
 async fn mount_rejects_missing_comment_storage_and_wrong_tables() {
     let ctx = context().await;
-    let missing = Station::new("Test")
+    let missing = ActiveAdmin::new("Test")
         .locale("vi")
         .resource(resource())
         .mount(Router::new(), &ctx)
@@ -277,7 +277,7 @@ async fn mount_rejects_missing_comment_storage_and_wrong_tables() {
         missing.to_string().contains("Bình luận cần trang chi tiết"),
         "{missing}"
     );
-    let wrong = Station::new("Test")
+    let wrong = ActiveAdmin::new("Test")
         .comments::<products::Entity, products::ActiveModel>()
         .mount(Router::new(), &ctx)
         .unwrap_err();

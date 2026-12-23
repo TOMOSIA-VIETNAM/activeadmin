@@ -1,4 +1,4 @@
-//! Station's own request/host context.
+//! ActiveAdmin's own request/host context.
 //!
 //! Replaces `loco_rs::app::AppContext` inside the kernel. The panel reads very
 //! little from it: the database connection (`ctx.db`), file storage
@@ -6,7 +6,7 @@
 //!
 //! A host adapter builds a [`Context`] from its own application state. For
 //! Loco that is a `From<&AppContext>` in `adapters::loco`, so
-//! `Station::mount(router, &ctx)` keeps working as it does today.
+//! `ActiveAdmin::mount(router, &ctx)` keeps working as it does today.
 //!
 //! The one thing it does not carry is the app's sign-in configuration (the JWT
 //! secret). That belongs to the auth port and is still read from the Loco
@@ -117,8 +117,8 @@ impl Context {
         self.request.as_deref()
     }
 
-    /// The typed value built for this request by [`crate::Station::context`]
-    /// or [`crate::Station::try_context`].
+    /// The typed value built for this request by [`crate::ActiveAdmin::context`]
+    /// or [`crate::ActiveAdmin::try_context`].
     pub fn shared<T: Any>(&self) -> Option<&T> {
         self.shared.as_ref()?.downcast_ref()
     }

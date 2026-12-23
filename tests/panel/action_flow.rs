@@ -1,4 +1,4 @@
-use activeadmin::{ActionResult, CustomAction, Field, FileAction, Station};
+use activeadmin::{ActionResult, ActiveAdmin, CustomAction, Field, FileAction};
 use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use sea_orm::{ColumnTrait, Condition};
@@ -48,8 +48,8 @@ fn apply() -> CustomAction {
     )
 }
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .resource(products_resource().action(pick()).action(apply()))
@@ -69,7 +69,7 @@ fn upload(token: &Value, id: i64, name: &str) -> Value {
 async fn choices_are_rechecked_and_a_step_keeps_its_owner_state_and_selection() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let allowed = category(&app, "Allowed shelf").await;
     let refused = category(&app, "Other shelf").await;
@@ -125,7 +125,7 @@ async fn choices_are_rechecked_and_a_step_keeps_its_owner_state_and_selection() 
 async fn required_and_forbidden_files_cannot_be_replaced_with_a_path() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let category = category(&app, "Allowed shelf").await;
     let id = app.product("Selected", 1).await;
@@ -170,7 +170,7 @@ async fn unknown_unreachable_and_background_steps_fail_at_mount() {
                 .field(Field::files("files")),
         ),
     ] {
-        assert!(Station::new("Test")
+        assert!(ActiveAdmin::new("Test")
             .resource(categories_resource())
             .resource(resource)
             .mount(Router::new(), &ctx)

@@ -1,4 +1,4 @@
-use activeadmin::{Hotkeys, Menu, MenuBar, MenuTarget, Resource, Station};
+use activeadmin::{ActiveAdmin, Hotkeys, Menu, MenuBar, MenuTarget, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -30,7 +30,7 @@ async fn mount_serves_defaults_and_overrides_for_the_page() {
             json!(null),
         ),
     ] {
-        let router = Station::new("Shop")
+        let router = ActiveAdmin::new("Shop")
             .locales(&["en", "vi"])
             .hotkeys(hotkeys)
             .authorize(|_, _| async { true })
@@ -72,7 +72,7 @@ async fn bad_shortcuts_fail_at_mount() {
         ),
         (Hotkeys::new().bind("create", Some("e")), "is used twice"),
     ] {
-        let result = Station::new("Shop")
+        let result = ActiveAdmin::new("Shop")
             .hotkeys(hotkeys)
             .mount(Router::new(), &ctx);
         assert!(
@@ -80,7 +80,7 @@ async fn bad_shortcuts_fail_at_mount() {
             "{result:?}"
         );
     }
-    let conflicting = Station::new("Shop")
+    let conflicting = ActiveAdmin::new("Shop")
         .header_menu(
             MenuBar::new()
                 .link("Shop", "/admin", MenuTarget::Here)
@@ -96,7 +96,7 @@ async fn bad_shortcuts_fail_at_mount() {
 #[tokio::test]
 async fn resource_identity_uses_the_same_permissions_and_locales_as_the_menu() {
     let ctx = context().await;
-    let router = Station::new("Shop")
+    let router = ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .authorize(|_, _| async { true })
         .resource(
@@ -143,25 +143,25 @@ async fn invalid_resource_identity_and_ambiguous_sequences_fail_at_mount() {
     let ctx = context().await;
     for (panel, message) in [
         (
-            Station::new("Shop").resource(products_resource().color("#bad")),
+            ActiveAdmin::new("Shop").resource(products_resource().color("#bad")),
             "color needs a six-digit hex value",
         ),
         (
-            Station::new("Shop").resource(products_resource().hotkey("g  p")),
+            ActiveAdmin::new("Shop").resource(products_resource().hotkey("g  p")),
             "needs one to three letters or digits",
         ),
         (
-            Station::new("Shop").resource(products_resource().hotkey("n p")),
+            ActiveAdmin::new("Shop").resource(products_resource().hotkey("n p")),
             "conflicts with a menu hotkey",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .resource(products_resource().hotkey("g p"))
                 .resource(categories_resource().hotkey("g p")),
             "is used twice",
         ),
         (
-            Station::new("Shop")
+            ActiveAdmin::new("Shop")
                 .resource(products_resource().hotkey("g p"))
                 .header_menu(
                     MenuBar::new()
@@ -171,7 +171,7 @@ async fn invalid_resource_identity_and_ambiguous_sequences_fail_at_mount() {
             "share a prefix",
         ),
         (
-            Station::new("Shop").resource(
+            ActiveAdmin::new("Shop").resource(
                 Resource::singleton::<products::Entity, products::ActiveModel>(
                     "settings", "Settings",
                 )

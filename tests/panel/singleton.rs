@@ -1,6 +1,6 @@
 //! A resource with one record.
 
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -106,11 +106,11 @@ async fn is_only_a_singleton_if_declared() {
 #[tokio::test]
 async fn keeps_to_who_may_reach_it() {
     let ctx = context().await;
-    let station = |rule: bool| {
+    let active_admin = |rule: bool| {
         let resource =
             settings().authorize(move |_, _, action| async move { rule || action == Action::Read });
         App {
-            router: Station::new("Test")
+            router: ActiveAdmin::new("Test")
                 .resource(resource)
                 .resource(categories_resource())
                 .authorize(|_, _| async { true })
@@ -118,11 +118,11 @@ async fn keeps_to_who_may_reach_it() {
                 .unwrap(),
         }
     };
-    let (code, _) = station(false).post(PRODUCTS, body("a")).await;
+    let (code, _) = active_admin(false).post(PRODUCTS, body("a")).await;
     assert_eq!(code, StatusCode::FORBIDDEN);
-    let (code, _) = station(true).post(PRODUCTS, body("a")).await;
+    let (code, _) = active_admin(true).post(PRODUCTS, body("a")).await;
     assert_eq!(code, StatusCode::CREATED);
-    let (code, one) = station(false).get(&format!("{PRODUCTS}/single")).await;
+    let (code, one) = active_admin(false).get(&format!("{PRODUCTS}/single")).await;
     assert_eq!(code, StatusCode::OK);
     assert_eq!(one["id"], 1);
 }
@@ -135,7 +135,7 @@ async fn refuses_what_only_a_list_has() {
         (settings().duplicable(), "can't be duplicated"),
         (settings().bulk_editable(&["name"]), "bulk"),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .mount(Router::new(), &ctx)

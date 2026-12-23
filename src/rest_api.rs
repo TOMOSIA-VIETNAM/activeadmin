@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, future::Future, pin::Pin};
 
-use crate::{Action, Context, Station};
+use crate::{Action, ActiveAdmin, Context};
 
 type Verify = dyn Fn(Context, String) -> Pin<Box<dyn Future<Output = Option<RestToken>> + Send>>
     + Send
@@ -26,7 +26,7 @@ impl Grants {
     }
 }
 
-/// A bearer credential verified by the host. Its grants narrow the station's
+/// A bearer credential verified by the host. Its grants narrow the panel's
 /// declarations and the user's panel permissions.
 pub struct RestToken {
     pub(crate) pid: String,
@@ -62,7 +62,7 @@ impl RestToken {
     }
 
     /// The stable ID of the verified session that owns this credential,
-    /// as supplied to [`crate::Identity::session`]. Required when the station
+    /// as supplied to [`crate::Identity::session`]. Required when the panel
     /// uses MFA. The caller still needs the panel's proof for that session.
     #[must_use]
     pub fn session(mut self, id: &str) -> Self {
@@ -109,8 +109,8 @@ impl RestApi {
         self.grants.allows(resource, action)
     }
 
-    pub(crate) fn check(&self, station: &Station) -> Result<(), String> {
-        let messages = &station.translations[&station.locales[0]];
+    pub(crate) fn check(&self, active_admin: &ActiveAdmin) -> Result<(), String> {
+        let messages = &active_admin.translations[&active_admin.locales[0]];
         let invalid = |key, name| messages.t(key, &[("resource", name)]);
         if self.grants.0.is_empty() {
             return Err(invalid("rest_api.no_resources", ""));
@@ -120,7 +120,7 @@ impl RestApi {
             if !crate::tenant::valid_key(name) {
                 return Err(invalid("rest_api.invalid_name", name));
             }
-            let resource = station
+            let resource = active_admin
                 .resources
                 .iter()
                 .find(|resource| &resource.name == name);
@@ -141,8 +141,8 @@ impl RestApi {
     }
 }
 
-impl Station {
-    /// Enable REST v1 under the configured station path. The browser API
+impl ActiveAdmin {
+    /// Enable REST v1 under the configured panel path. The browser API
     /// remains available with its own authentication.
     #[must_use]
     pub fn rest_api(mut self, api: RestApi) -> Self {

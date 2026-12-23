@@ -251,7 +251,7 @@ That creates an `admin_locks` table and adds it to your panel:
 ```rust
 use std::time::Duration;
 
-Station::new("My App")
+ActiveAdmin::new("My App")
     .locks::<admin_locks::Entity, admin_locks::ActiveModel>()
     .resource(products::resource().lockable(Duration::from_secs(300)))
 ```
@@ -295,8 +295,8 @@ before.
 
 This is separate from [edit conflicts](#edit-conflicts), which notice that a
 record changed under you; use both if you like. `mount` refuses `lockable`
-without `Station::locks`, a time outside that range, and a table without those
-columns.
+without `ActiveAdmin::locks`, a time outside that range, and a table without
+those columns.
 
 The lock is a row, one for each record, which the unique index sees to: of two
 people who open the same record in the same instant, one gets it. Without the
@@ -353,10 +353,10 @@ pages and API should show those with `status = 'published'`.
 
 Use a page form for a panel operation that has no backing model of its own.
 Declare who can open and submit it, then pass validated inputs to a Rust
-handler. Station supplies the panel context, user PID and locale.
+handler. ActiveAdmin supplies the panel context, user PID and locale.
 
 ```rust
-use activeadmin::{Field, Page, PageForm, Station};
+use activeadmin::{ActiveAdmin, Field, Page, PageForm};
 
 let settings = Page::new("settings", "Settings");
 let message = Page::new("send-message", "Send a message")
@@ -371,7 +371,7 @@ let message = Page::new("send-message", "Send a message")
         .field(Field::text("subject").required())
         .field(Field::textarea("body").required()),
     );
-let panel = Station::new("Admin").page(settings).page(message);
+let panel = ActiveAdmin::new("Admin").page(settings).page(message);
 ```
 
 A root page can organize subpages, render a form, or use the existing
@@ -396,6 +396,6 @@ Add `.prefill_from("orders", &[("name", "subject")])` to the form, then link to
 to a form field of the same kind. Without the record parameter, the form
 opens with its ordinary defaults. Prefill opens only readable records and
 copies only declared detail fields visible to the user on that record.
-Station checks read access again on submission and passes the verified
+ActiveAdmin checks read access again on submission and passes the verified
 record ID as `request.record_id`. The form itself makes no writes to the
 source record.

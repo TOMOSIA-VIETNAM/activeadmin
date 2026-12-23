@@ -1,4 +1,4 @@
-# station docs
+# ActiveAdmin docs
 
 | Page | What's in it |
 |---|---|
@@ -20,5 +20,5 @@
 | [Your own UI](customization.md) | A dashboard, your own pages and field components, and [embedded tables](customization.md#embedded-tables). |
 | [Languages](languages.md) | Translate labels and messages. |
 
-Working on station itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
+Working on ActiveAdmin itself? See [CONVENTIONS.md](../CONVENTIONS.md) and
 [the roadmap](../ROADMAP.md).

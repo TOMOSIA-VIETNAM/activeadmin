@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records::find_record, StationState};
+use super::{auth::Admin, error::Error, records::find_record, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::id::Segment;
 use crate::{
@@ -32,22 +32,27 @@ fn private(body: Value) -> Private {
 
 /// Whether the developer tools are this user's. Someone acting as another user
 /// needs them both as themselves and as that user.
-pub(super) async fn allowed(admin: &Admin, state: &StationState) -> bool {
+pub(super) async fn allowed(admin: &Admin, state: &AppState) -> bool {
     if !state
-        .station
+        .active_admin
         .has_developer_tools(&state.ctx, &admin.pid)
         .await
     {
         return false;
     }
     match &admin.impersonator {
-        Some(pid) => state.station.has_developer_tools(&state.ctx, pid).await,
+        Some(pid) => {
+            state
+                .active_admin
+                .has_developer_tools(&state.ctx, pid)
+                .await
+        }
         None => true,
     }
 }
 
 /// To anyone else there's no such page.
-async fn open(admin: &Admin, state: &StationState) -> Result<(), Error> {
+async fn open(admin: &Admin, state: &AppState) -> Result<(), Error> {
     if allowed(admin, state).await {
         Ok(())
     } else {
@@ -70,17 +75,12 @@ fn same_table(one: &Resource, other: &Resource) -> bool {
 
 /// What is masked of `declared`'s records, `theirs` being the resource as this
 /// user has it. What any resource on the table keeps secret is secret.
-async fn masks(
-    admin: &Admin,
-    state: &StationState,
-    declared: &Resource,
-    theirs: &Resource,
-) -> Masks {
+async fn masks(admin: &Admin, state: &AppState, declared: &Resource, theirs: &Resource) -> Masks {
     let mut always = HashSet::new();
     // Read by a field this user doesn't get.
     let mut unseen = HashSet::new();
     for other in state
-        .station
+        .active_admin
         .resources
         .iter()
         .filter(|other| same_table(declared, other))
@@ -142,7 +142,7 @@ pub(super) async fn raw(
     let id = resource.id(&id).ok_or(Error::NotFound)?;
     let row = find_record(&admin, &state, &resource, id).await?;
     let declared =
-        relations::find(&state.station.resources, &resource.name).ok_or(Error::NotFound)?;
+        relations::find(&state.active_admin.resources, &resource.name).ok_or(Error::NotFound)?;
     let masks = masks(&admin, &state, declared, &resource).await;
     let (json, masked) = developer_tools::raw(&resource.repo.columns(), &row, &masks);
     Ok(private(json!({ "json": json, "masked": masked })))
@@ -154,9 +154,9 @@ struct Listed<'a> {
     theirs: Cow<'a, Resource>,
 }
 
-async fn listed<'a>(admin: &'a Admin, state: &'a StationState) -> Vec<Listed<'a>> {
+async fn listed<'a>(admin: &'a Admin, state: &'a AppState) -> Vec<Listed<'a>> {
     let mut all = Vec::new();
-    for declared in &state.station.resources {
+    for declared in &state.active_admin.resources {
         let Ok(theirs) = admin.resource(state, &declared.name, Action::Read).await else {
             continue;
         };
@@ -202,7 +202,7 @@ pub(super) async fn columns(
 /// The columns of one table, whose resources are `table`.
 fn describe_table(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     all: &[Listed],
     table: &[&Listed],
     masks: &Masks,
@@ -211,7 +211,7 @@ fn describe_table(
     let owner = table[0].declared;
     // Coverage counts every resource of the table, seen or not.
     let declared: Vec<&Resource> = state
-        .station
+        .active_admin
         .resources
         .iter()
         .filter(|other| same_table(owner, other))
@@ -383,7 +383,7 @@ pub(super) async fn reference(
 }
 
 /// One resource of the reference, but for its actions.
-fn describe(admin: &Admin, state: &StationState, all: &[Listed], listed: &Listed) -> Value {
+fn describe(admin: &Admin, state: &AppState, all: &[Listed], listed: &Listed) -> Value {
     let messages = &admin.lang.messages;
     let resource = &*listed.theirs;
     let link = |name: &str| {
@@ -465,7 +465,7 @@ fn describe(admin: &Admin, state: &StationState, all: &[Listed], listed: &Listed
     })
     .collect();
     let cluster = state
-        .station
+        .active_admin
         .clusters
         .iter()
         .find(|cluster| cluster.resources.contains(&resource.name))

@@ -1,4 +1,4 @@
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 
 use crate::support::{self, products};
@@ -78,7 +78,7 @@ async fn refuses_field_hints_that_would_not_work_at_mount() {
             "`autocomplete`",
         ),
     ] {
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(products().field(field))
             .mount(Router::new(), &ctx);
         assert!(

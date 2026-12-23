@@ -1,15 +1,15 @@
 //! `belongs_to`, `has_many`, many-to-many, and picking among records.
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 
 use crate::support::{
-    admin_changes, categories, categories_resource, categories_with_products, category, context,
-    limited_app, names, product_tags, products_resource, station, tags_field, App, CATEGORIES,
-    PRODUCTS,
+    active_admin, admin_changes, categories, categories_resource, categories_with_products,
+    category, context, limited_app, names, product_tags, products_resource, tags_field, App,
+    CATEGORIES, PRODUCTS,
 };
 
 #[tokio::test]
@@ -53,7 +53,7 @@ async fn deleting_through_another_resource_of_the_table_is_still_protected() {
     let groups = Resource::new::<categories::Entity, categories::ActiveModel>("groups", "Groups")
         .field(Field::text("name"));
     let app = App {
-        router: station()
+        router: active_admin()
             .resource(groups)
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -75,7 +75,7 @@ async fn deleting_through_another_resource_of_the_table_is_still_protected() {
 async fn has_many_lists_only_the_rows_pointing_at_the_record() {
     let ctx = context().await;
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(products_resource())
             .resource(categories_with_products())
             .authorize(|_, pid| async move { pid == "admin" })
@@ -129,7 +129,7 @@ async fn nested_record_requires_the_declared_parent_and_preserves_history() {
         .await
         .unwrap();
     let app = App {
-        router: Station::new("Test")
+        router: ActiveAdmin::new("Test")
             .resource(
                 products_resource()
                     .nested_in("categories", "category_id")
@@ -263,7 +263,7 @@ async fn refuses_nested_records_without_a_matching_has_many_and_belongs_to() {
         ("categories", "price", categories_with_products()),
         ("categories", "category_id", categories_resource()),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(products_resource().nested_in(resource, key))
             .resource(parent)
             .mount(Router::new(), &ctx);
@@ -278,11 +278,11 @@ async fn refuses_nested_records_without_a_matching_has_many_and_belongs_to() {
 async fn refuses_a_has_many_without_a_matching_belongs_to() {
     let ctx = context().await;
     for (resource, key) in [("products", "price"), ("nothing", "category_id")] {
-        let station = Station::new("Test")
+        let active_admin = ActiveAdmin::new("Test")
             .resource(products_resource())
             .resource(categories_resource().has_many(resource, key));
         assert!(
-            station.mount(Router::new(), &ctx).is_err(),
+            active_admin.mount(Router::new(), &ctx).is_err(),
             "{resource}.{key}"
         );
     }
@@ -300,7 +300,7 @@ async fn tagged_app_with_db() -> (App, AppContext) {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(product_tags::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products_resource().field(tags_field(("product_id", "category_id"))))
         .resource(categories_resource())
         .authorize(|_, _| async { true })
@@ -371,10 +371,10 @@ async fn refuses_a_wrong_many_to_many() {
         tags_field(("product_id", "category_id")).sortable(),
         tags_field(("product_id", "category_id")).filterable(),
     ] {
-        let station = Station::new("Test")
+        let active_admin = ActiveAdmin::new("Test")
             .resource(products_resource().field(field))
             .resource(categories_resource());
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 

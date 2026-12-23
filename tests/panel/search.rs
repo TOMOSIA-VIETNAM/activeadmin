@@ -1,6 +1,6 @@
 //! Searching every resource at once.
 
-use activeadmin::{Action, Field, Resource, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -18,7 +18,7 @@ fn named_categories() -> Resource {
 
 async fn app_of(products: Resource, categories: Resource) -> App {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories)
         .authorize(|_, _| async { true })

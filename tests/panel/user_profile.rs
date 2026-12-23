@@ -1,4 +1,4 @@
-use activeadmin::{Field, MenuBar, MenuTarget, Profile, Resource, StaffRole, Station};
+use activeadmin::{ActiveAdmin, Field, MenuBar, MenuTarget, Profile, Resource, StaffRole};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -7,8 +7,8 @@ use crate::support::{categories, categories_resource, context, App};
 const META: &str = "/admin/api/meta";
 const STATUS: &str = "/admin/api/status";
 
-pub(super) fn station() -> Station {
-    Station::new("Shop")
+pub(super) fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Shop")
         .locales(&["en", "vi"])
         .resource(categories_resource())
         .authorize(|_, pid| async move { pid != "blocked" })
@@ -40,7 +40,9 @@ pub(super) fn station() -> Station {
 #[tokio::test]
 async fn profile_uses_the_signed_in_user_and_keeps_menu_links() {
     let app = App {
-        router: station().mount(Router::new(), &context().await).unwrap(),
+        router: active_admin()
+            .mount(Router::new(), &context().await)
+            .unwrap(),
     };
     for (pid, name, avatar, role) in [
         (
@@ -100,7 +102,7 @@ async fn profile_uses_the_signed_in_user_and_keeps_menu_links() {
 async fn staff_role_gates_status_and_developer_diagnostics() {
     let ctx = context().await;
     let panel = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let (status, admin) = panel.get(STATUS).await;
     assert_eq!(status, StatusCode::OK);
@@ -121,7 +123,7 @@ async fn staff_role_gates_status_and_developer_diagnostics() {
     );
 
     let restricted = App {
-        router: station()
+        router: active_admin()
             .status_page(|_, pid| async move { pid == "admin" })
             .mount(Router::new(), &ctx)
             .unwrap(),
@@ -139,7 +141,7 @@ async fn staff_role_gates_status_and_developer_diagnostics() {
 #[tokio::test]
 async fn invalid_profile_menu_and_staff_status_collision_fail_at_mount() {
     let ctx = context().await;
-    let invalid = station().profile_menu(MenuBar::new().link(
+    let invalid = active_admin().profile_menu(MenuBar::new().link(
         "Edit",
         "javascript:alert(1)",
         MenuTarget::Here,
@@ -147,11 +149,11 @@ async fn invalid_profile_menu_and_staff_status_collision_fail_at_mount() {
     assert!(
         matches!(invalid.mount(Router::new(), &ctx), Err(e) if e.to_string().contains("needs a path starting with /"))
     );
-    let collision = station().resource(
+    let collision = active_admin().resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("status", "Status")
             .field(Field::text("name")),
     );
     assert!(
-        matches!(collision.mount(Router::new(), &ctx), Err(e) if e.to_string().contains("conflicts with `Station::staff_role`"))
+        matches!(collision.mount(Router::new(), &ctx), Err(e) if e.to_string().contains("conflicts with `ActiveAdmin::staff_role`"))
     );
 }

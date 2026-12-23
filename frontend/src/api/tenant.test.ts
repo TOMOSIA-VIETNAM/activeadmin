@@ -25,7 +25,7 @@ test('pins the current document to its verified tenant until navigation', () => 
   assert.equal(tenantApi('/admin/api/locale'), '/admin/api/locale');
   assert.deepEqual(bindTenant([north]), { selected: north, replaced: true });
   Object.defineProperty(globalThis, 'document', {
-    value: { documentElement: { dataset: { stationPath: '/staff/office' } } },
+    value: { documentElement: { dataset: { activeadminPath: '/staff/office' } } },
     configurable: true,
   });
   try {

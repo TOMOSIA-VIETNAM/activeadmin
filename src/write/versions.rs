@@ -18,7 +18,7 @@ impl Actor<'_> {
         row: &Value,
         session: Option<&str>,
     ) {
-        let (Some(most), Some(repo)) = (resource.versions, &self.station.versions) else {
+        let (Some(most), Some(repo)) = (resource.versions, &self.active_admin.versions) else {
             return;
         };
         let kept = versions::keep(

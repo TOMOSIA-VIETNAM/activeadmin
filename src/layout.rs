@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::Station;
+use crate::ActiveAdmin;
 
 const MIN_SIDEBAR: u16 = 160;
 const MAX_SIDEBAR: u16 = 480;
@@ -52,7 +52,7 @@ impl Default for PanelLayout {
     }
 }
 
-impl Station {
+impl ActiveAdmin {
     /// The initial width of the expanded desktop sidebar, in pixels.
     /// A saved browser preference takes precedence while resizing is enabled.
     #[must_use]

@@ -1,4 +1,4 @@
-use activeadmin::{Action, Nested, Rows, Station};
+use activeadmin::{Action, ActiveAdmin, Nested, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -7,7 +7,7 @@ use crate::support::{
     categories_resource, context, products, products_resource, App, CATEGORIES, PRODUCTS,
 };
 
-pub fn station() -> Station {
+pub fn active_admin() -> ActiveAdmin {
     let parent = categories_resource()
         .title("name")
         .has_many("products", "category_id")
@@ -22,7 +22,7 @@ pub fn station() -> Station {
             }
         })
         .authorize(|_, pid, action| async move { pid != "no_delete" || action != Action::Delete });
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(parent)
         .resource(child)
@@ -40,7 +40,7 @@ fn child(name: &str, price: i64) -> Value {
 async fn app() -> App {
     let ctx = context().await;
     App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -149,7 +149,7 @@ async fn nested_forms_refuse_wrong_declarations_and_oversized_requests() {
             .has_many("products", "category_id")
             .nested(Nested::on_form().limit(101)),
     ] {
-        let result = Station::new("Test")
+        let result = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(products_resource())
             .mount(Router::new(), &ctx);

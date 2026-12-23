@@ -9,7 +9,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, locale::Lang, totals, StationState};
+use super::{auth::Admin, locale::Lang, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::callout;
 use crate::menu::{Face, Item, Link, Menu, MenuEntry, Section};
@@ -18,18 +18,18 @@ use crate::Action;
 use crate::{SaveDestination, View};
 
 /// The panel's text. Public: the sign-in page needs it.
-pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap) -> Json<Value> {
+pub(super) async fn locale(State(state): State<AppState>, headers: HeaderMap) -> Json<Value> {
     let lang = Lang::of(&state, &headers);
     let offered: Vec<_> = state
-        .station
+        .active_admin
         .locales
         .iter()
         .map(|code| {
-            let name = state.station.translations[code].t("language.name", &[]);
+            let name = state.active_admin.translations[code].t("language.name", &[]);
             json!({ "code": code, "name": name })
         })
         .collect();
-    let auth = state.station.auth_paths.as_ref().map(|paths| {
+    let auth = state.active_admin.auth_paths.as_ref().map(|paths| {
         json!({
             "login": paths.login,
             "logout": paths.logout,
@@ -37,12 +37,12 @@ pub(super) async fn locale(State(state): State<StationState>, headers: HeaderMap
     });
     Json(json!({
         "auth": auth,
-        "appearance": state.station.appearance.data(),
-        "title": state.station.title,
+        "appearance": state.active_admin.appearance.data(),
+        "title": state.active_admin.title,
         "locale": lang.code,
         "direction": crate::i18n::direction(&lang.code),
         "locales": offered,
-        "tenancy": state.station.tenancy.is_some(),
+        "tenancy": state.active_admin.tenancy.is_some(),
         "messages": lang.messages.0,
     }))
 }
@@ -114,7 +114,7 @@ pub(super) async fn meta(
 ) -> ([(header::HeaderName, &'static str); 1], Json<Value>) {
     let messages = &admin.lang.messages;
     let mut readable = Vec::new();
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         if admin.may(&state, resource, Action::Read).await {
             let theirs = resource.for_user(&state.ctx, &admin.pid).await;
             let theirs = admin.actor(&state).with_through(theirs).await;
@@ -156,7 +156,7 @@ pub(super) async fn meta(
                     reference.targets.retain(|target| {
                         readable.iter().any(|candidate| {
                             candidate.name == target.resource
-                                && relations::find(&state.station.resources, &target.resource)
+                                && relations::find(&state.active_admin.resources, &target.resource)
                                     .is_some_and(|original| {
                                         !original.fields.iter().any(|f| f.key == target.display)
                                             || candidate
@@ -339,15 +339,15 @@ pub(super) async fn meta(
             "prefill": prefill,
             "confirm_on_save": r.confirm_on_save,
             "name": r.name,
-            "click_row_to_view": state.station.click_row_to_view,
+            "click_row_to_view": state.active_admin.click_row_to_view,
             "label": messages.resource_label(r),
             "editor_url": state.editor_links.get(&r.name),
             "group": r.group.as_deref().map(|g| messages.group_label(g)),
             "icon": r.icon,
-            "in_menu": !r.hidden_from_menu && !state.station.clusters.iter().any(|cluster| cluster.resources.contains(&r.name)),
+            "in_menu": !r.hidden_from_menu && !state.active_admin.clusters.iter().any(|cluster| cluster.resources.contains(&r.name)),
             "fields": fields,
             "mobile_card": r.mobile_card_fields(),
-            "row_controls": r.row_controls.unwrap_or(state.station.row_controls),
+            "row_controls": r.row_controls.unwrap_or(state.active_admin.row_controls),
             "row_actions": row_actions,
             "sections": sections,
             "section_nav": r.section_nav,
@@ -374,7 +374,7 @@ pub(super) async fn meta(
                 .empty_state(r)
                 .map(|(title, text)| json!({ "title": title, "text": text })),
             "callouts": callout::visible(&r.callouts, &state.ctx, &admin.pid).await,
-            "history": state.station.history.is_some(),
+            "history": state.active_admin.history.is_some(),
             "trash": r.trash.is_some(),
             "undo_seconds": r.undo_seconds,
             "can": {
@@ -477,7 +477,7 @@ pub(super) async fn meta(
         }
         if !r.view_types.is_empty() {
             let items = r.view_types.iter().filter_map(|key| {
-                let (_, label) = state.station.view_types.iter().find(|(name, _)| name == key)?;
+                let (_, label) = state.active_admin.view_types.iter().find(|(name, _)| name == key)?;
                 let message = format!("view_types.{key}");
                 let local = messages.t(&message, &[]);
                 Some(json!({ "key": key, "label": if local == message { label } else { &local } }))
@@ -502,7 +502,7 @@ pub(super) async fn meta(
         if let Some(key) = &r.date_hierarchy {
             metadata["date_hierarchy"] = key.clone().into();
         }
-        if r.versions.is_some() && state.station.versions.is_some() {
+        if r.versions.is_some() && state.active_admin.versions.is_some() {
             metadata["versions"] = true.into();
         }
         if let Some((status, _)) = &r.drafts {
@@ -514,7 +514,7 @@ pub(super) async fn meta(
         }
         if let Some(time) = r
             .lockable
-            .filter(|_| state.station.edit_locks.is_some() && update)
+            .filter(|_| state.active_admin.edit_locks.is_some() && update)
         {
             metadata["lock_seconds"] = time.as_secs().into();
         }
@@ -527,7 +527,7 @@ pub(super) async fn meta(
                 .collect();
             metadata["autosave"] = json!({ "after": after.as_millis() as u64, "fields": fields });
         }
-        if state.station.saved_views.is_some() {
+        if state.active_admin.saved_views.is_some() {
             metadata["views"] = json!({ "share": update });
         }
         metadata["reorderable_columns"] = r.reorderable_columns.into();
@@ -540,7 +540,7 @@ pub(super) async fn meta(
         resources.push(metadata);
     }
     let mut dashboard = false;
-    for card in &state.station.cards {
+    for card in &state.active_admin.cards {
         if card
             .resource()
             .is_none_or(|name| readable.iter().any(|r| r.name == name))
@@ -551,9 +551,9 @@ pub(super) async fn meta(
         }
     }
     let mut pages = Vec::new();
-    for page in &state.station.pages {
+    for page in &state.active_admin.pages {
         if page
-            .visible_in(&state.station.pages, &state.ctx, &admin.pid)
+            .visible_in(&state.active_admin.pages, &state.ctx, &admin.pid)
             .await
         {
             let mut entry = json!({
@@ -571,14 +571,14 @@ pub(super) async fn meta(
             if page.form.is_some() {
                 entry["form"] = true.into();
             }
-            if page.has_subpages(&state.station.pages) {
+            if page.has_subpages(&state.active_admin.pages) {
                 entry["navigation"] = true.into();
             }
             pages.push(entry);
         }
     }
     let mut dashboards = Vec::new();
-    for board in &state.station.dashboards {
+    for board in &state.active_admin.dashboards {
         if board.visible_to(&state.ctx, &admin.pid).await {
             dashboards.push(json!({
                 "key": board.key,
@@ -590,7 +590,7 @@ pub(super) async fn meta(
         }
     }
     let search = readable.iter().any(|r| r.global_search && r.searches());
-    let profile = match &state.station.user_profile {
+    let profile = match &state.active_admin.user_profile {
         Some(lookup) => lookup(state.identity.clone(), admin.pid.clone()).await,
         None => None,
     };
@@ -598,14 +598,14 @@ pub(super) async fn meta(
         .as_ref()
         .map(|profile| profile.name.trim())
         .filter(|name| !name.is_empty());
-    let user = match (name, &state.station.user_name) {
+    let user = match (name, &state.active_admin.user_name) {
         (Some(name), _) => Some(name.to_string()),
         (None, Some(lookup)) => lookup(state.ctx.clone(), admin.pid.clone()).await,
         (None, None) => None,
     };
     let impersonating = match &admin.impersonation {
         Some(token) => {
-            let name = match &state.station.user_name {
+            let name = match &state.active_admin.user_name {
                 Some(lookup) => lookup(state.ctx.clone(), token.target.clone()).await,
                 None => None,
             };
@@ -617,32 +617,32 @@ pub(super) async fn meta(
         None => Value::Null,
     };
     let staff_role = state
-        .station
+        .active_admin
         .staff_role_of(&state.identity, &admin.pid)
         .await;
-    let two_step = match state.station.mfa {
+    let two_step = match state.active_admin.mfa {
         Some(_) => Some(json!({
             "enabled": super::mfa::enabled(&state, &admin.pid).await,
-            "required": state.station.mfa_required,
+            "required": state.active_admin.mfa_required,
         })),
         None => None,
     };
     let mut body = json!({
         "mfa": two_step,
-        "hotkeys": state.station.hotkeys,
+        "hotkeys": state.active_admin.hotkeys,
         "roles": super::roles::manages(&state, &admin.pid).await,
-        "status_page": state.station.shows_status(&state.ctx, &admin.pid, staff_role).await,
+        "status_page": state.active_admin.shows_status(&state.ctx, &admin.pid, staff_role).await,
         "staff_role": staff_role,
         "user_avatar": profile.as_ref().and_then(crate::Profile::avatar_url),
-        "audit_log": state.station.shows_audit_log(&state.ctx, &admin.pid).await,
-        "webhook_log": state.station.shows_webhook_log(&state.ctx, &admin.pid).await,
-        "title": state.station.title,
-        "layout": state.station.layout,
-        "breadcrumbs": state.station.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
-        "callouts": callout::visible(&state.station.callouts, &state.ctx, &admin.pid).await,
-        "display": state.station.display().json(),
-        "home": state.station.home,
-        "notice_timeout": state.station.notice_timeout.map(|t| t.as_millis() as u64),
+        "audit_log": state.active_admin.shows_audit_log(&state.ctx, &admin.pid).await,
+        "webhook_log": state.active_admin.shows_webhook_log(&state.ctx, &admin.pid).await,
+        "title": state.active_admin.title,
+        "layout": state.active_admin.layout,
+        "breadcrumbs": state.active_admin.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
+        "callouts": callout::visible(&state.active_admin.callouts, &state.ctx, &admin.pid).await,
+        "display": state.active_admin.display().json(),
+        "home": state.active_admin.home,
+        "notice_timeout": state.active_admin.notice_timeout.map(|t| t.as_millis() as u64),
         "user": user,
         "impersonating": impersonating,
         "search": search,
@@ -651,11 +651,11 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
-    if let Some(route) = &state.station.embed_route {
+    if let Some(route) = &state.active_admin.embed_route {
         body["embed"] = route.as_str().into();
     }
     let clusters: Vec<_> = state
-        .station
+        .active_admin
         .clusters
         .iter()
         .filter_map(|cluster| {
@@ -676,16 +676,16 @@ pub(super) async fn meta(
     if !clusters.is_empty() {
         body["clusters"] = json!(clusters);
     }
-    if state.station.notifications.is_some() {
+    if state.active_admin.notifications.is_some() {
         body["notifications"] = true.into();
     }
-    if state.station.realtime.is_some() {
+    if state.active_admin.realtime.is_some() {
         body["realtime"] = true.into();
     }
     if developer {
         body["developer_tools"] = true.into();
     }
-    if let Some(assistant) = &state.station.assistant {
+    if let Some(assistant) = &state.active_admin.assistant {
         let resources: Vec<_> = readable
             .iter()
             .filter(|resource| assistant.fields(&resource.name).is_some())
@@ -693,17 +693,17 @@ pub(super) async fn meta(
             .collect();
         body["assistant"] = json!({ "resources": resources });
     }
-    if let Some(menu) = &state.station.menu {
+    if let Some(menu) = &state.active_admin.menu {
         body["menu"] = sidebar(menu, &admin, &state, &readable, &body).await;
-    } else if let Some(menu) = &state.station.menu_extension {
+    } else if let Some(menu) = &state.active_admin.menu_extension {
         body["menu_extension"] = sidebar(menu, &admin, &state, &readable, &body).await;
     }
-    if state.station.profile_menu.is_some() || state.station.header_menu.is_some() {
+    if state.active_admin.profile_menu.is_some() || state.active_admin.header_menu.is_some() {
         let messages = &admin.lang.messages;
-        if let Some(menu) = &state.station.profile_menu {
+        if let Some(menu) = &state.active_admin.profile_menu {
             body["profile"] = bar(&admin, &state, messages, menu.links()).await;
         }
-        if let Some(menu) = &state.station.header_menu {
+        if let Some(menu) = &state.active_admin.header_menu {
             body["header"] = bar(&admin, &state, messages, menu.links()).await;
         }
     }
@@ -714,7 +714,7 @@ pub(super) async fn meta(
 async fn sidebar(
     menu: &Menu,
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
 ) -> Value {
@@ -741,7 +741,7 @@ async fn sidebar(
 
 async fn heading(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
     messages: &crate::i18n::Messages,
@@ -778,7 +778,7 @@ async fn heading(
 
 fn item_row<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     readable: &'a [Cow<'a, Resource>],
     body: &'a Value,
     messages: &'a crate::i18n::Messages,
@@ -789,7 +789,7 @@ fn item_row<'a>(
 
 async fn item_row_inner(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
     messages: &crate::i18n::Messages,
@@ -846,7 +846,7 @@ async fn item_row_inner(
 
 async fn link_row(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
     messages: &crate::i18n::Messages,
@@ -871,7 +871,7 @@ async fn link_row(
 
 async fn adorn(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
     messages: &crate::i18n::Messages,
@@ -904,7 +904,7 @@ async fn adorn(
 
 async fn bar(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     messages: &crate::i18n::Messages,
     links: &[Link],
 ) -> Value {
@@ -957,7 +957,7 @@ fn link_item(messages: &crate::i18n::Messages, link: &crate::menu::Link) -> Valu
 /// Associations this user may see, with the actions a rule still allows.
 async fn shown_associations(
     admin: &Admin,
-    state: &StationState,
+    state: &AppState,
     relations: &[relations::HasMany],
     readable: &[Cow<'_, Resource>],
 ) -> Vec<Value> {
@@ -1005,9 +1005,9 @@ async fn shown_associations(
 
 /// Where a figure leads: the list of what's counted if it can be filtered down
 /// to it, else the record's own page if that lists them.
-fn linked(state: &StationState, owner: &Resource, tally: &Tally) -> Value {
+fn linked(state: &AppState, owner: &Resource, tally: &Tally) -> Value {
     let filterable =
-        relations::find(&state.station.resources, &tally.resource).is_some_and(|child| {
+        relations::find(&state.active_admin.resources, &tally.resource).is_some_and(|child| {
             child
                 .fields
                 .iter()

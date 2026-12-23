@@ -83,7 +83,7 @@ impl Actor<'_> {
         }
         let mut clean = self.checked(&part, &input, write, before.as_ref()).await?;
         self.check_files(&part, &clean, before.as_ref()).await?;
-        take_links(&self.station.resources, whole, &mut clean);
+        take_links(&self.active_admin.resources, whole, &mut clean);
         take_virtual(&part, &mut clean);
         if let Some(kind) = &whole.discriminator {
             clean.insert(kind.column.clone(), kind.value.as_str().into());

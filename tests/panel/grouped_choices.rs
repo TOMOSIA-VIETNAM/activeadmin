@@ -1,6 +1,6 @@
 //! Choices listed under headings.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
@@ -79,11 +79,11 @@ async fn app() -> App {
             Resource::field,
         )
         .exportable();
-    let station = Station::new("Test")
+    let active_admin = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true });
     App {
-        router: station.mount(Router::new(), &ctx).unwrap(),
+        router: active_admin.mount(Router::new(), &ctx).unwrap(),
     }
 }
 

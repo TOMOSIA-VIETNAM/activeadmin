@@ -1,6 +1,6 @@
 //! A color picked or typed as hex.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::json;
@@ -30,9 +30,9 @@ mod brands {
     impl ActiveModelBehavior for ActiveModel {}
 }
 
-fn station(fields: Vec<Field>) -> Station {
+fn active_admin(fields: Vec<Field>) -> ActiveAdmin {
     let resource = Resource::new::<brands::Entity, brands::ActiveModel>("brands", "Brands");
-    Station::new("Test")
+    ActiveAdmin::new("Test")
         .resource(fields.into_iter().fold(resource, Resource::field))
         .authorize(|_, _| async { true })
 }
@@ -47,7 +47,7 @@ async fn app() -> App {
         Field::color_picker("accent"),
     ];
     App {
-        router: station(fields).mount(Router::new(), &ctx).unwrap(),
+        router: active_admin(fields).mount(Router::new(), &ctx).unwrap(),
     }
 }
 
@@ -128,7 +128,7 @@ async fn refuses_a_color_that_cannot_work() {
         ),
         (vec![Field::color_picker("brand_color").unique()], "unique"),
     ] {
-        let error = station(fields).mount(Router::new(), &ctx).unwrap_err();
+        let error = active_admin(fields).mount(Router::new(), &ctx).unwrap_err();
         assert!(error.to_string().contains(why), "{why}: {error}");
     }
 }

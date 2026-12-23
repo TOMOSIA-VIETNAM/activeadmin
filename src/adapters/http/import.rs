@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use super::{action_steps::Owner, auth::Admin, error::Error, StationState};
+use super::{action_steps::Owner, auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::csv_import::Sheet, Action, Resource};
 
@@ -150,7 +150,7 @@ pub(super) async fn commit(
 
 async fn target<'a>(
     admin: &'a Admin,
-    state: &'a StationState,
+    state: &'a AppState,
     name: &str,
 ) -> Result<Cow<'a, Resource>, Error> {
     admin.resource(state, name, Action::Read).await?;

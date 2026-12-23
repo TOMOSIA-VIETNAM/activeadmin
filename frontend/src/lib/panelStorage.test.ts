@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 test('panels on one origin keep separate browser settings and sign-ins', async () => {
-  const { window } = new JSDOM('<html data-station-path="/admin"></html>', {
+  const { window } = new JSDOM('<html data-activeadmin-path="/admin"></html>', {
     url: 'https://panel.test/admin?locale=en',
   });
   Object.assign(globalThis, {
@@ -30,10 +30,10 @@ test('panels on one origin keep separate browser settings and sign-ins', async (
     remember('columns', 'name');
     browse.remember('products', trail);
     chooseScheme('light');
-    assert.equal(localStorage.getItem('station_token'), 'admin-session');
+    assert.equal(localStorage.getItem('activeadmin_token'), 'admin-session');
     assert.equal(chosenLocale(), 'en');
 
-    root.dataset.stationPath = '/seller';
+    root.dataset.activeadminPath = '/seller';
     assert.equal(session.get(), null);
     assert.equal(session.proof(), null);
     assert.equal(chosenLocale(), null);
@@ -50,7 +50,7 @@ test('panels on one origin keep separate browser settings and sign-ins', async (
     session.endImpersonation();
     assert.equal(session.get(), 'seller-session');
     assert.equal(session.proof(), 'seller-proof');
-    localStorage.setItem(panelStorageKey('station_locale'), 'vi');
+    localStorage.setItem(panelStorageKey('activeadmin_locale'), 'vi');
     remember('columns', 'price');
     browse.remember('products', { ...trail, ids: [2] });
     session.clear();
@@ -59,7 +59,7 @@ test('panels on one origin keep separate browser settings and sign-ins', async (
     assert.equal(browse.recall('products'), undefined);
     assert.equal(chosenLocale(), 'vi');
 
-    root.dataset.stationPath = '/admin';
+    root.dataset.activeadminPath = '/admin';
     assert.equal(session.get(), 'admin-session');
     assert.equal(session.proof(), 'admin-proof');
     assert.equal(chosenLocale(), 'en');
@@ -67,9 +67,9 @@ test('panels on one origin keep separate browser settings and sign-ins', async (
     assert.deepEqual(browse.recall('products'), trail);
     assert.equal(bindTenant(tenants).selected?.key, 'south');
 
-    root.dataset.stationPath = '';
+    root.dataset.activeadminPath = '';
     assert.equal(session.get(), null);
-    assert.notEqual(panelStorageKey('station_token'), 'station_token');
+    assert.notEqual(panelStorageKey('activeadmin_token'), 'activeadmin_token');
   } finally {
     window.close();
   }

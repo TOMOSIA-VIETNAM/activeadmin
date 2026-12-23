@@ -6,7 +6,7 @@ use std::sync::{
     Arc,
 };
 
-use activeadmin::{Field, Resource, Sqids, Station, Tenant};
+use activeadmin::{ActiveAdmin, Field, Resource, Sqids, Tenant};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT};
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, EntityTrait, Schema, Set};
@@ -127,7 +127,7 @@ async fn panel() -> Panel {
     let categories =
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "Categories")
             .field(Field::text("name").searchable());
-    let router = Station::new("Shops")
+    let router = ActiveAdmin::new("Shops")
         .tenants(
             [
                 Tenant::new("north", "North", north),

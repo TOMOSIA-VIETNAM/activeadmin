@@ -19,7 +19,7 @@ export type Trail = {
   ids: Id[];
 };
 
-const KEY = 'station.trail.';
+const KEY = 'activeadmin.trail.';
 
 export const remember = (resource: string, trail: Trail) =>
   sessionStorage.setItem(panelStorageKey(KEY + resource), JSON.stringify(trail));

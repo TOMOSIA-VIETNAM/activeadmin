@@ -1,5 +1,5 @@
 // With a Content Security Policy, the server puts a nonce in the page, which a
-// `<style>` the page adds has to carry (`Station::csp`). The same `<meta>` is
+// `<style>` the page adds has to carry (`ActiveAdmin::csp`). The same `<meta>` is
 // where Trix looks for it.
 
 /** This page's nonce, or empty where no policy was set. */

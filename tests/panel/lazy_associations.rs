@@ -1,4 +1,4 @@
-use activeadmin::Station;
+use activeadmin::ActiveAdmin;
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::json;
@@ -8,7 +8,7 @@ use crate::support::{categories_resource, context, products, products_resource, 
 #[tokio::test]
 async fn lazy_association_keeps_the_normal_read_rules() {
     let app = App {
-        router: Station::new("Associations")
+        router: ActiveAdmin::new("Associations")
             .resource(categories_resource().has_many_lazy("products", "category_id"))
             .resource(
                 products_resource()
@@ -75,7 +75,7 @@ async fn mount_rejects_invalid_or_duplicate_lazy_associations() {
             "registered twice",
         ),
     ] {
-        let Err(error) = Station::new("Associations")
+        let Err(error) = ActiveAdmin::new("Associations")
             .resource(resource)
             .resource(products_resource())
             .mount(Router::new(), &ctx)

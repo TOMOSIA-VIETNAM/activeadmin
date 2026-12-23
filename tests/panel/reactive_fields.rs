@@ -1,4 +1,4 @@
-use activeadmin::{Action, Field, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -156,7 +156,7 @@ async fn fails_to_mount_for_unsupported_reactive_declarations() {
         (Field::text("description").react_on("name"), "`depends_on`"),
     ] {
         let resource = products().field(Field::text("name")).field(field);
-        let mounted = Station::new("Test")
+        let mounted = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx);
         assert!(

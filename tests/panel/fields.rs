@@ -1,14 +1,14 @@
 //! Kinds of field, and how a record is laid out.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
 
 use crate::support::{
-    accounts, app_with, categories, context, documents, page, products, products_resource,
-    renamable, station, App, DOCUMENTS, PRODUCTS,
+    accounts, active_admin, app_with, categories, context, documents, page, products,
+    products_resource, renamable, App, DOCUMENTS, PRODUCTS,
 };
 
 #[tokio::test]
@@ -38,7 +38,7 @@ async fn undeclared_columns_never_leave_the_server() {
     let narrow = Resource::new::<products::Entity, products::ActiveModel>("narrow", "Narrow")
         .field(Field::text("name"));
     let ctx = context().await;
-    let router = station()
+    let router = active_admin()
         .resource(narrow)
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -73,7 +73,7 @@ async fn accounts_app() -> (App, AppContext) {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(accounts::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(accounts_resource())
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -190,8 +190,8 @@ async fn refuses_to_search_or_sort_secrets() {
         let resource =
             Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
                 .field(field);
-        let station = Station::new("Test").resource(resource);
-        assert!(station.mount(Router::new(), &ctx).is_err());
+        let active_admin = ActiveAdmin::new("Test").resource(resource);
+        assert!(active_admin.mount(Router::new(), &ctx).is_err());
     }
 }
 
@@ -265,7 +265,7 @@ async fn panels_and_tabs_group_fields() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(documents::Entity))
         .await
         .unwrap();
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
@@ -294,8 +294,8 @@ async fn panels_and_tabs_group_fields() {
 #[tokio::test]
 async fn refuses_two_sections_with_one_name() {
     let ctx = context().await;
-    let station = Station::new("Test").resource(grouped_categories().tab("Basics", []));
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    let active_admin = ActiveAdmin::new("Test").resource(grouped_categories().tab("Basics", []));
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }
 
 #[tokio::test]
@@ -305,7 +305,7 @@ async fn section_nav_requires_named_panels_and_tabs_at_mount() {
         grouped_categories().panel(" ", []).section_nav(),
         grouped_categories().tab("", []).section_nav(),
     ] {
-        let Err(error) = Station::new("Test")
+        let Err(error) = ActiveAdmin::new("Test")
             .resource(resource)
             .mount(Router::new(), &ctx)
         else {
@@ -320,12 +320,12 @@ async fn section_nav_requires_named_panels_and_tabs_at_mount() {
 #[tokio::test]
 async fn a_field_can_be_drawn_by_the_apps_script() {
     let ctx = context().await;
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(
             Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
                 .field(Field::text("name").component("shout")),
         )
-        .script("station.field('shout', {})")
+        .script("activeadmin.field('shout', {})")
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -335,8 +335,8 @@ async fn a_field_can_be_drawn_by_the_apps_script() {
     assert_eq!(meta["resources"][0]["fields"][0]["component"], "shout");
     let (status, script) = page(&app, "/admin/custom.js").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(script.starts_with("window.station"), "{script}");
-    assert!(script.contains("station.field('shout', {})"));
+    assert!(script.starts_with("window.activeadmin"), "{script}");
+    assert!(script.contains("activeadmin.field('shout', {})"));
     // Loaded ahead of the panel's own script.
     let html = page(&app, "/admin").await.1;
     let custom = html.find("/admin/custom.js").unwrap();
@@ -349,9 +349,9 @@ async fn without_a_script_the_page_loads_none_and_components_are_refused() {
     assert!(!page(&app, "/admin").await.1.contains("custom.js"));
 
     let ctx = context().await;
-    let station = Station::new("Test").resource(
+    let active_admin = ActiveAdmin::new("Test").resource(
         Resource::new::<categories::Entity, categories::ActiveModel>("categories", "C")
             .field(Field::text("name").component("shout")),
     );
-    assert!(station.mount(Router::new(), &ctx).is_err());
+    assert!(active_admin.mount(Router::new(), &ctx).is_err());
 }

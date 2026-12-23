@@ -8,7 +8,7 @@ const HEROICONS: &str = include_str!("../frontend/public/static/icons/heroicons.
 pub struct Icon(String);
 
 impl Icon {
-    /// A Heroicons 24px Outline icon, such as `"cube"`. The station checks
+    /// A Heroicons 24px Outline icon, such as `"cube"`. The panel checks
     /// the name when it mounts.
     #[must_use]
     pub fn heroicon(name: &str) -> Self {

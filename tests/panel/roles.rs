@@ -1,6 +1,6 @@
 //! Roles kept in the database.
 
-use activeadmin::{Action, Station};
+use activeadmin::{Action, ActiveAdmin};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
@@ -45,7 +45,7 @@ async fn panel_with_db(products: activeadmin::Resource) -> (App, loco_rs::app::A
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(products)
         .resource(categories_resource())
         .roles::<admin_roles::Entity, admin_roles::ActiveModel>()
@@ -307,7 +307,7 @@ async fn what_is_kept_is_only_what_exists() {
 #[tokio::test]
 async fn refuses_to_mount_with_a_table_that_cannot_hold_it() {
     let ctx = context().await;
-    let wrong = Station::new("Test")
+    let wrong = ActiveAdmin::new("Test")
         .resource(products_resource())
         .roles::<crate::support::categories::Entity, crate::support::categories::ActiveModel>()
         .authorize(|_, _| async { true })

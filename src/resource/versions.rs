@@ -6,7 +6,7 @@ use super::{Field, Kind, Resource};
 
 impl Resource {
     /// Keep the last `most` versions of each record, to compare and to go
-    /// back to; the table is [`Station::versions`](crate::Station::versions).
+    /// back to; the table is [`ActiveAdmin::versions`](crate::ActiveAdmin::versions).
     ///
     /// ```ignore
     /// posts::resource().versions(50)

@@ -1,4 +1,4 @@
-use activeadmin::{Field, Resource, Station, Tone};
+use activeadmin::{ActiveAdmin, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};
 
@@ -6,8 +6,8 @@ use crate::support::{
     categories_with_products, category, context, products, App, CATEGORIES, PRODUCTS,
 };
 
-pub fn station() -> Station {
-    Station::new("Test")
+pub fn active_admin() -> ActiveAdmin {
+    ActiveAdmin::new("Test")
         .locales(&["en", "vi"])
         .resource(categories_with_products())
         .resource(
@@ -30,7 +30,7 @@ pub fn station() -> Station {
 async fn tone_is_calculated_from_visible_fields_in_lists_and_related_lists() {
     let ctx = context().await;
     let app = App {
-        router: station().mount(Router::new(), &ctx).unwrap(),
+        router: active_admin().mount(Router::new(), &ctx).unwrap(),
     };
     let owner = category(&app, "Shelf").await;
     for (name, price) in [("Normal", 7), ("Stock low", 1), ("Sold out", 0)] {
@@ -63,7 +63,7 @@ async fn singleton_cannot_declare_row_tone() {
     let singleton =
         Resource::singleton::<products::Entity, products::ActiveModel>("product", "Product")
             .row_tone(|_| Some(Tone::Info));
-    let result = Station::new("Test")
+    let result = ActiveAdmin::new("Test")
         .resource(singleton)
         .mount(Router::new(), &ctx);
     assert!(result.unwrap_err().to_string().contains("row_tone"));

@@ -1,6 +1,6 @@
 //! The app writing and deleting records itself.
 
-use activeadmin::{Deletion, Field, Id, Resource, Saving, Station};
+use activeadmin::{ActiveAdmin, Deletion, Field, Id, Resource, Saving};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};
 use serde_json::{json, Value};
@@ -76,7 +76,7 @@ async fn says_when_the_app_saved_out_of_reach() {
         .field(Field::number("price"))
         .rows(|_, _| async { Condition::all().add(products::Column::Status.eq("published")) })
         .save_with(shout);
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)

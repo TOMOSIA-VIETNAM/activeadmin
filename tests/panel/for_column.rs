@@ -1,6 +1,6 @@
 //! One column, seen two ways.
 
-use activeadmin::{Field, Resource, Station};
+use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 
@@ -138,7 +138,7 @@ async fn refuses_what_would_not_work() {
             "can't be `unique`",
         ),
     ] {
-        let refused = Station::new("Test")
+        let refused = ActiveAdmin::new("Test")
             .resource(with(field))
             .resource(categories_resource())
             .mount(Router::new(), &ctx)
@@ -148,7 +148,7 @@ async fn refuses_what_would_not_work() {
         assert!(refused.contains(said), "{said}: {refused}");
     }
     // A column whose own field shows another is no column to read.
-    let refused = Station::new("Test")
+    let refused = ActiveAdmin::new("Test")
         .resource(
             Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
                 .field(Field::text("name").for_column("description"))
@@ -165,8 +165,8 @@ async fn refuses_what_would_not_work() {
 #[tokio::test]
 async fn is_hidden_with_the_column_it_shows() {
     let ctx = context().await;
-    let station = |resource: Resource| {
-        let router = Station::new("Test")
+    let active_admin = |resource: Resource| {
+        let router = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource())
             .authorize(|_, _| async { true })
@@ -191,12 +191,12 @@ async fn is_hidden_with_the_column_it_shows() {
                     .for_column("status"),
             )
     };
-    let (code, body) = station(declared(false))
+    let (code, body) = active_admin(declared(false))
         .post(PRODUCTS, product("a", "draft"))
         .await;
     assert_eq!(code, StatusCode::CREATED, "{body}");
 
-    let (_, list) = station(declared(true)).get(PRODUCTS).await;
+    let (_, list) = active_admin(declared(true)).get(PRODUCTS).await;
     let row = &list["rows"][0];
     assert_eq!(row["name"], "a", "{list}");
     assert!(row.get("status").is_none(), "{list}");

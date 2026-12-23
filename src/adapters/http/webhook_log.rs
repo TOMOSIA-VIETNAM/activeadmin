@@ -30,19 +30,19 @@ pub(super) async fn show(
     Query(asking): Query<Asking>,
 ) -> Result<Json<Value>, Error> {
     let repo = state
-        .station
+        .active_admin
         .webhook_deliveries
         .as_ref()
         .ok_or(Error::NotFound)?;
     if !state
-        .station
+        .active_admin
         .shows_webhook_log(&state.ctx, &admin.pid)
         .await
     {
         return Err(Error::NotFound);
     }
     let mut readable = HashMap::new();
-    for resource in &state.station.resources {
+    for resource in &state.active_admin.resources {
         if let Some(theirs) = Readable::of(&admin, &state, resource).await {
             readable.insert(resource.name.as_str(), [theirs]);
         }

@@ -101,7 +101,7 @@ Loco アプリを動くパネルにするまでの手順は [はじめに](docs/
 ```rust
 use activeadmin::testing::{ActionRequest, Client};
 
-let admin = Client::mount(station, &ctx)?.as_user("admin-pid");
+let admin = Client::mount(active_admin, &ctx)?.as_user("admin-pid");
 let (status, result) = admin.action("products", "publish", ActionRequest {
     ids: &[product_id.into()],
     ..ActionRequest::default()

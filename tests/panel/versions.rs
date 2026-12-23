@@ -1,6 +1,6 @@
 //! Versions of a record: kept, compared, gone back to.
 
-use activeadmin::{Action, Resource, Station};
+use activeadmin::{Action, ActiveAdmin, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ColumnTrait, ConnectionTrait, DbBackend, Schema, Set};
@@ -48,7 +48,7 @@ async fn app_with(resource: Resource) -> (App, AppContext) {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    let router = Station::new("Test")
+    let router = ActiveAdmin::new("Test")
         .resource(resource)
         .resource(categories_resource())
         .versions::<admin_versions::Entity, admin_versions::ActiveModel>()
@@ -350,21 +350,21 @@ async fn refuses_what_would_not_work() {
     let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(admin_versions::Entity);
     ctx.db.execute(&table).await.unwrap();
     let with = |resource: Resource, table: bool| {
-        let station = Station::new("Test")
+        let active_admin = ActiveAdmin::new("Test")
             .resource(resource)
             .resource(categories_resource());
-        let station = if table {
-            station.versions::<admin_versions::Entity, admin_versions::ActiveModel>()
+        let active_admin = if table {
+            active_admin.versions::<admin_versions::Entity, admin_versions::ActiveModel>()
         } else {
-            station
+            active_admin
         };
-        station
+        active_admin
             .mount(Router::new(), &ctx)
             .err()
             .map(|e| e.to_string())
             .unwrap_or_default()
     };
-    assert!(with(kept(5), false).contains("needs `Station::versions`"));
+    assert!(with(kept(5), false).contains("needs `ActiveAdmin::versions`"));
     assert!(with(kept(0), true).contains("from 1 to"));
     assert!(with(kept(501), true).contains("from 1 to"));
     assert!(with(kept(5), true).is_empty());

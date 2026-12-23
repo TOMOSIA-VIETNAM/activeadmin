@@ -5,7 +5,7 @@ use axum::{
     http::{header, request::Parts, HeaderValue, Method},
 };
 
-use super::{error::Error, locale::Lang, request_context, StationState};
+use super::{error::Error, locale::Lang, request_context, AppState};
 use crate::{
     authentication::Bearer,
     resource::{relations::Targets, Searched},
@@ -40,10 +40,10 @@ impl Admin {
     }
 
     /// This user, as what changes records knows them.
-    pub(super) fn actor<'a>(&'a self, state: &'a StationState) -> Actor<'a> {
+    pub(super) fn actor<'a>(&'a self, state: &'a AppState) -> Actor<'a> {
         Actor {
             ctx: &state.ctx,
-            station: &state.station,
+            active_admin: &state.active_admin,
             pid: &self.pid,
             impersonator: self.impersonator.as_deref(),
             tenant: state.tenant.as_deref(),
@@ -52,12 +52,7 @@ impl Admin {
         }
     }
 
-    pub(super) async fn may(
-        &self,
-        state: &StationState,
-        resource: &Resource,
-        action: Action,
-    ) -> bool {
+    pub(super) async fn may(&self, state: &AppState, resource: &Resource, action: Action) -> bool {
         self.actor(state).may(resource, action).await
     }
 
@@ -65,7 +60,7 @@ impl Admin {
     /// only the fields they may see.
     pub(super) async fn resource<'a>(
         &'a self,
-        state: &'a StationState,
+        state: &'a AppState,
         name: &str,
         action: Action,
     ) -> Result<Cow<'a, Resource>, Error> {
@@ -74,14 +69,14 @@ impl Admin {
     }
 
     /// The rows of `resource` this user may reach.
-    pub(super) async fn rows(&self, state: &StationState, resource: &Resource) -> Rows {
+    pub(super) async fn rows(&self, state: &AppState, resource: &Resource) -> Rows {
         self.actor(state).rows(resource).await
     }
 
     /// The same, for each resource `owner` points to.
     pub(super) async fn target_rows<'a>(
         &self,
-        state: &StationState,
+        state: &AppState,
         owner: &'a Resource,
     ) -> Targets<'a> {
         self.actor(state).target_rows(owner).await
@@ -90,7 +85,7 @@ impl Admin {
     /// Names of the resources `owner` points to that this user may not read.
     pub(super) async fn hidden_targets<'a>(
         &self,
-        state: &StationState,
+        state: &AppState,
         owner: &'a Resource,
     ) -> HashSet<&'a str> {
         self.actor(state).hidden_targets(owner).await
@@ -116,20 +111,20 @@ fn bearer_token(parts: &Parts) -> Option<&str> {
         .and_then(|value| value.strip_prefix("Bearer "))
 }
 
-impl FromRequestParts<StationState> for Signed {
+impl FromRequestParts<AppState> for Signed {
     type Rejection = Error;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &StationState,
+        state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        if state.station.authenticate.is_some() && !from_the_panel(parts) {
+        if state.active_admin.authenticate.is_some() && !from_the_panel(parts) {
             return Err(Error::SessionOrigin);
         }
         let impersonation = match bearer_token(parts) {
             Some(token) if crate::impersonate::looks_like(token) => {
                 let key = state
-                    .station
+                    .active_admin
                     .signing_key
                     .as_deref()
                     .filter(|key| !key.trim().is_empty())
@@ -137,7 +132,8 @@ impl FromRequestParts<StationState> for Signed {
                 Some(
                     crate::impersonate::valid(key, token)
                         .filter(|credential| {
-                            credential.panel == state.station.base() && !state.ended.has(credential)
+                            credential.panel == state.active_admin.base()
+                                && !state.ended.has(credential)
                         })
                         .ok_or(Error::Unauthorized)?,
                 )
@@ -146,7 +142,7 @@ impl FromRequestParts<StationState> for Signed {
         };
         let (pid, session) = if let Some(token) = &impersonation {
             (token.target.clone(), Some(token_text(parts)))
-        } else if let Some(authenticate) = &state.station.authenticate {
+        } else if let Some(authenticate) = &state.active_admin.authenticate {
             let identity = authenticate(state.identity.clone(), parts.headers.clone())
                 .await
                 .filter(|identity| !identity.pid.trim().is_empty())
@@ -154,12 +150,16 @@ impl FromRequestParts<StationState> for Signed {
             let session = identity
                 .session
                 .filter(|session| !session.trim().is_empty());
-            if state.station.mfa.is_some() && session.is_none() {
+            if state.active_admin.mfa.is_some() && session.is_none() {
                 return Err(Error::Unauthorized);
             }
             (identity.pid, session)
         } else {
-            let bearer = state.station.bearer.as_ref().ok_or(Error::Unauthorized)?;
+            let bearer = state
+                .active_admin
+                .bearer
+                .as_ref()
+                .ok_or(Error::Unauthorized)?;
             let pid = bearer(parts).ok_or(Error::Unauthorized)?;
             let cookie = signing_cookie(parts, bearer, &pid);
             // The browser adds a cookie to whatever any page asks for.
@@ -195,10 +195,10 @@ fn from_the_panel(parts: &Parts) -> bool {
         .headers
         .get("sec-fetch-site")
         .is_none_or(|site| site == "same-origin" || (safe && site == "none"));
-    let marked = parts
-        .headers
-        .get("x-station-request")
-        .is_some_and(|value| value == "1");
+    // The second is the name the header had before.
+    let marked = ["x-activeadmin-request", "x-station-request"]
+        .iter()
+        .any(|name| parts.headers.get(*name).is_some_and(|value| value == "1"));
     allowed_site && (safe || marked)
 }
 
@@ -246,12 +246,12 @@ fn token_text(parts: &Parts) -> String {
     bearer_token(parts).unwrap_or_default().to_string()
 }
 
-impl FromRequestParts<StationState> for Admin {
+impl FromRequestParts<AppState> for Admin {
     type Rejection = Error;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &StationState,
+        state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let Signed {
             pid,
@@ -268,7 +268,7 @@ impl Admin {
     /// authentication entry point has verified the calling identity.
     pub(super) async fn verified(
         parts: &Parts,
-        state: &StationState,
+        state: &AppState,
         pid: String,
         lang: Lang,
         session: &str,
@@ -282,7 +282,7 @@ impl Admin {
                 .unwrap_or_default();
             super::mfa::gate(state, &pid, session, token).await?;
         }
-        if let (Some(key), Some(tenancy)) = (&state.tenant, &state.station.tenancy) {
+        if let (Some(key), Some(tenancy)) = (&state.tenant, &state.active_admin.tenancy) {
             if !(tenancy.memberships)(request_context::identity(parts, state)?, pid.clone())
                 .await
                 .contains(key)
