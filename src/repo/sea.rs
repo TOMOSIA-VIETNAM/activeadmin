@@ -849,6 +849,7 @@ where
         db: &DatabaseConnection,
         name: &str,
         text: &str,
+        typed: &[Id],
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr> {
@@ -856,12 +857,8 @@ where
         if !text.is_empty() {
             let backend = db.get_database_backend();
             let mut any = Condition::any().add(holds(backend, column::<E>(name)?, text));
-            let typed = match self.id_kind("id") {
-                Some(IdKind::Text) => Id::text(text),
-                kind => kind.and_then(|kind| kind.parse(text.trim_start_matches('#'))),
-            };
-            if let Some(typed) = typed.filter(|id| self.names_record(*id)) {
-                any = any.add(self.is(typed)?);
+            for id in typed.iter().filter(|id| self.names_record(**id)) {
+                any = any.add(self.is(*id)?);
             }
             select = select.filter(any);
         }

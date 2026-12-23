@@ -66,3 +66,7 @@ export function movedOn(fresh: Values, values: Values, baseline: Values, keys: s
 /** Names one editing session, so the history can keep it as one entry. */
 export const newSession = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/** How long to wait before saving: longer each time it failed, up to a minute. */
+export const retryAfter = (after: number, tries: number) =>
+  tries === 0 ? after : Math.min(60_000, Math.max(after, 2_000) * 2 ** tries);

@@ -310,12 +310,13 @@ pub(crate) trait Repo: Send + Sync {
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr>;
     /// The newest `limit` rows with `text` somewhere in `column`, or whose id
-    /// it is.
+    /// is one of `typed`.
     async fn matching(
         &self,
         db: &DatabaseConnection,
         column: &str,
         text: &str,
+        typed: &[Id],
         limit: u64,
         rows: &Rows,
     ) -> Result<Vec<Value>, DbErr>;

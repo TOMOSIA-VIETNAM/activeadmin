@@ -207,6 +207,14 @@ impl Resource {
                         }
                     }
                 }
+                Kind::Repeater | Kind::Blocks => each_link(field, value, &mut |part, id| {
+                    let target = part.target.as_ref();
+                    if let Some(target) =
+                        target.and_then(|target| relations::find(resources, &target.resource))
+                    {
+                        reveal_one(target, id);
+                    }
+                }),
                 _ => {}
             }
         }
@@ -262,11 +270,42 @@ impl Resource {
                         conceal_number(coder, id);
                     }
                 }
+                Kind::Repeater | Kind::Blocks => {
+                    each_link(field, value, &mut |_, id| conceal_number(coder, id));
+                }
                 _ => {}
             }
         }
         relabel(map.get_mut("_labels"), coder, &worded);
         relabel(map.get_mut("_association_resources"), coder, &worded);
+    }
+}
+
+/// Call `change` with each `belongs_to` in the items of `value`, that of the
+/// list `field`, however deep.
+fn each_link(field: &Field, value: &mut Value, change: &mut dyn FnMut(&Field, &mut Value)) {
+    for item in value.as_array_mut().into_iter().flatten() {
+        let (group, item) = if field.kind == Kind::Blocks {
+            let Some(block) = field.block_of(item) else {
+                continue;
+            };
+            (block, item.get_mut("data"))
+        } else {
+            (field, Some(item))
+        };
+        let Some(item) = item.and_then(Value::as_object_mut) else {
+            continue;
+        };
+        for part in &group.look.list.fields {
+            let Some(value) = item.get_mut(&part.key) else {
+                continue;
+            };
+            if part.is_list() {
+                each_link(part, value, change);
+            } else if part.kind == Kind::BelongsTo {
+                change(part, value);
+            }
+        }
     }
 }
 

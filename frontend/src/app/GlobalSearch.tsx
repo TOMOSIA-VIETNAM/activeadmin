@@ -48,6 +48,11 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
   const [text, setText] = useState('');
   const [found, setFound] = useState<{ for: string; groups: Group[] }>();
   const [at, setAt] = useState(0);
+  // The keyboard goes back to where it was.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => { if (!document.activeElement || document.activeElement === document.body) opener?.focus(); };
+  }, []);
   const wanted = text.trim();
 
   useEffect(() => {
@@ -85,7 +90,10 @@ function Panel({ onClose, onError }: { onClose: () => void; onError: (e: unknown
   };
 
   const key = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.key === 'Tab') {
+      // The box is all there is to stop at: the page behind isn't.
+      event.preventDefault();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setAt((now) => Math.min(Math.max(now + step, 0), links.length - 1));

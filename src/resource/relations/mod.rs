@@ -172,13 +172,13 @@ pub(crate) async fn choices(
                     return Ok(tree);
                 }
             }
+            let typed = typed_ids(other, &text);
             if named || text.is_empty() {
                 other
                     .repo
-                    .matching(db, column, &text, CHOICES, &offered)
+                    .matching(db, column, &text, &typed, CHOICES, &offered)
                     .await?
             } else {
-                let typed = typed_ids(other, &text);
                 other.repo.pick(db, Some(typed), CHOICES, &offered).await?
             }
         }

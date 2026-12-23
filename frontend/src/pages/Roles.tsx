@@ -21,6 +21,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sure, setSure] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const load = () =>
     request<Matrix>(apiPath('roles'))
@@ -37,10 +38,12 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
   };
 
   const save = () => {
-    if (!role) return;
+    if (!role || busy) return;
     const body = { ...role, members: parseMembers(members) };
     const call = role.id === undefined ? request<{ id: number | string }>(apiPath('roles'), 'POST', body) : request(apiPath(`roles/${role.id}`), 'PUT', body);
     setErrors({});
+    setSaved(false);
+    setBusy(true);
     call
       .then(async (done) => {
         await load();
@@ -48,11 +51,13 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
         setRole({ ...body, id });
         setSaved(true);
       })
-      .catch((e) => (e.fields && Object.keys(e.fields).length ? setErrors(e.fields) : onError(e)));
+      .catch((e) => (e.fields && Object.keys(e.fields).length ? setErrors(e.fields) : onError(e)))
+      .finally(() => setBusy(false));
   };
 
   const remove = () => {
-    if (role?.id === undefined) return;
+    if (role?.id === undefined || busy) return;
+    setBusy(true);
     request(apiPath(`roles/${role.id}`), 'DELETE')
       .then(async () => {
         setRole(undefined);
@@ -62,7 +67,8 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
         setSure(false);
         if (e.fields && Object.keys(e.fields).length) setErrors(e.fields);
         else onError(e);
-      });
+      })
+      .finally(() => setBusy(false));
   };
 
   if (!matrix) return <div className="card p-4 md:w-56"><Skeleton /></div>;
@@ -80,6 +86,7 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
             <button
               key={r.id}
               type="button"
+              disabled={busy}
               aria-current={role?.id === r.id ? 'true' : undefined}
               className="cursor-pointer truncate rounded-md px-2.5 py-1.5 text-start text-sm hover:bg-slate-100 aria-[current=true]:bg-brand-50 aria-[current=true]:font-semibold"
               onClick={() => choose(r)}
@@ -88,13 +95,14 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
               {r.superadmin && <span className="ms-1 text-xs text-slate-500">★</span>}
             </button>
           ))}
-          <button type="button" className="btn mt-2" onClick={() => choose(blank())}>
+          <button type="button" className="btn mt-2" disabled={busy} onClick={() => choose(blank())}>
             {t('roles.new')}
           </button>
         </div>
         {!role && <p className="text-sm text-slate-500 md:self-center">{t('roles.choose')}</p>}
         {role && (
           <form
+            inert={busy}
             className="card min-w-0 flex-1 space-y-4 p-4"
             onSubmit={(e) => {
               e.preventDefault();
@@ -195,10 +203,10 @@ export default function Roles({ onError }: { onError: (e: unknown) => void }) {
               </div>
             )}
             <div className="flex items-center gap-2">
-              <button type="submit" className="btn-primary">{t('roles.save')}</button>
+              <button type="submit" className="btn-primary" disabled={busy}>{t('roles.save')}</button>
               {role.id !== undefined &&
                 (sure ? (
-                  <button type="button" className="btn-danger" onClick={remove}>{t('roles.delete_sure')}</button>
+                  <button type="button" className="btn-danger" disabled={busy} onClick={remove}>{t('roles.delete_sure')}</button>
                 ) : (
                   <button type="button" className="btn" onClick={() => setSure(true)}>{t('roles.delete')}</button>
                 ))}

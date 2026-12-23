@@ -287,7 +287,7 @@ pub(in crate::adapters::http) async fn field_action(
             record,
         })
         .await
-        .map_err(&refused)?;
+        .map_err(refused)?;
     if !matches!(value, Value::String(_) | Value::Number(_)) {
         return Err(refused(
             admin.lang.messages.t("errors.field_action_value", &[]),

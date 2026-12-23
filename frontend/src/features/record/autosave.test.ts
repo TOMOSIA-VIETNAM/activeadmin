@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { absorbed, movedOn, newSession, outdated, pending, same } from './autosave.ts';
+import { absorbed, movedOn, newSession, outdated, pending, same, retryAfter } from './autosave.ts';
 
 test('undoing what was typed is no change', () => {
   assert.equal(same(''), same(null));
@@ -53,4 +53,11 @@ test('a record has moved on by its version, or else by what it holds', () => {
   assert.equal(movedOn({ _version: 1, name: 'b' }, { _version: 1 }, { name: 'a' }, ['name']), false);
   assert.equal(movedOn({ name: 'b' }, { name: 'mine' }, { name: 'a' }, ['name']), true);
   assert.equal(movedOn({ name: 'a' }, { name: 'mine' }, { name: 'a' }, ['name']), false);
+});
+
+test('a save that failed in passing is tried again, less and less often', () => {
+  assert.equal(retryAfter(500, 0), 500);
+  assert.equal(retryAfter(500, 1), 4000);
+  assert.equal(retryAfter(500, 2), 8000);
+  assert.equal(retryAfter(500, 20), 60_000);
 });

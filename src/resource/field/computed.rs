@@ -99,7 +99,12 @@ impl Resource {
         }
         self.mark_conditions(&record, &mut shown);
         if let Some(title) = &self.title {
-            shown.insert("_title".to_string(), record[title].clone());
+            let told = if self.shows(title, &record) {
+                record[title].clone()
+            } else {
+                Value::Null
+            };
+            shown.insert("_title".to_string(), told);
         }
         if self.trashed(&record) {
             shown.insert("_trashed".to_string(), Value::Bool(true));

@@ -612,6 +612,8 @@ export default function List({ resource, resources, onError, related, headingInP
     setSearch('');
     setColumnDraft({});
     setFilters({});
+    setConditions([]);
+    setDate('');
     setScope(usualScope(trashed));
     setQuery((c) => ({ ...c, q: '', columnSearch: {}, page: 1 }));
   };

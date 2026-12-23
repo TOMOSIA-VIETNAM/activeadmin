@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, request, type Row } from '../../api/api';
 import { timeText } from '../../lib/datetime';
 import { locale, t } from '../../lib/i18n';
-import { newSession } from './autosave';
+import { newSession, retryAfter } from './autosave';
 
 type Values = Record<string, unknown>;
 type Status = { state: 'idle' | 'saving' | 'paused' } | { state: 'saved'; at: Date } | { state: 'failed'; reason: string };
@@ -38,11 +38,15 @@ export function useAutosave(props: Props) {
   const running = useRef<Promise<void>>(undefined);
   // What the server said no to: not sent again until it differs.
   const refused = useRef<string>(undefined);
+  // Times in a row the server couldn't be reached, or couldn't answer.
+  const tries = useRef(0);
   const key = JSON.stringify(props.changes);
 
   const failed = (error: unknown, sent: string) => {
     const code = error instanceof ApiError ? error.status : 0;
+    const passing = !(error instanceof ApiError) || code === 429 || code >= 500;
     if ([401, 403, 404, 409].includes(code)) setStopped(true);
+    else if (passing) tries.current += 1;
     else refused.current = sent;
     if (code === 401) latest.current.onExpired(error);
     if (code === 409) {
@@ -63,6 +67,7 @@ export function useAutosave(props: Props) {
       .then(
         (row) => {
           refused.current = undefined;
+          tries.current = 0;
           onSaved(changes, row);
           setStatus({ state: 'saved', at: new Date() });
         },
@@ -76,7 +81,7 @@ export function useAutosave(props: Props) {
 
   useEffect(() => {
     if (!props.after || props.held || stopped || running.current || key === '{}' || key === refused.current) return;
-    const timer = setTimeout(send, props.after);
+    const timer = setTimeout(send, retryAfter(props.after, tries.current));
     return () => clearTimeout(timer);
   }, [key, props.after, props.held, stopped, round]);
 
@@ -86,6 +91,7 @@ export function useAutosave(props: Props) {
     /** Start again, on a record loaded afresh. */
     resume: () => {
       refused.current = undefined;
+      tries.current = 0;
       setStopped(false);
       setStatus({ state: 'idle' });
     },

@@ -301,6 +301,8 @@ async fn a_title_left_off_a_record_isnt_told_by_search_or_breadcrumbs() {
             .find(|hit| hit["id"] == id)
             .unwrap();
         assert_eq!(hit["title"], title, "{found}");
+        let (_, shown) = app.get(&format!("{CATEGORIES}/{id}")).await;
+        assert_eq!(shown["_title"], title, "{shown}");
         let url = format!("{CATEGORIES}/{id}/has_many/products/category_id/parent");
         let (status, parent) = app.get(&url).await;
         assert_eq!(status, StatusCode::OK, "{parent}");

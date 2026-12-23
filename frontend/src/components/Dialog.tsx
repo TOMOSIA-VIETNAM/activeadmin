@@ -19,10 +19,12 @@ type Props = {
   /** The caller renders its own form and buttons. */
   formless?: boolean;
   preventCancel?: boolean;
+  /** Asked when Esc is pressed. */
+  mayCancel?: () => boolean;
 };
 
 /** A modal form, open for as long as it's shown. */
-export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onOpen, onCancel, children, formless, preventCancel }: Props) {
+export default function Dialog({ title, submit, submitDisabled, danger, wide, closesOnBackdrop, onSubmit, onOpen, onCancel, children, formless, preventCancel, mayCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // `showModal` rather than the `open` attribute, to trap focus and close on Esc.
@@ -55,7 +57,7 @@ export default function Dialog({ title, submit, submitDisabled, danger, wide, cl
       aria-label={title}
       // Stopped here: a dialog opened from inside another closes by itself.
       onClose={(event) => { event.stopPropagation(); onCancel(); }}
-      onCancel={(event) => { event.stopPropagation(); if (preventCancel) event.preventDefault(); }}
+      onCancel={(event) => { event.stopPropagation(); if (preventCancel || mayCancel?.() === false) event.preventDefault(); }}
       onMouseDown={(e) => (pressedOutside.current = e.target === dialog.current && outside(e))}
       onClick={(e) => {
         if (closesOnBackdrop && pressedOutside.current && e.target === dialog.current && outside(e)) {

@@ -3,10 +3,13 @@
 
 use activeadmin::{Card, CardRow, CustomAction, Field, Resource, Sqids, Station};
 use axum::{http::StatusCode, Router};
+use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};
 use serde_json::{json, Value};
 
+use crate::repeater_fields::albums;
 use crate::support::{
-    categories_with_products, context, item, products_resource, App, CATEGORIES, PRODUCTS,
+    categories_resource, categories_with_products, context, item, products_resource, App,
+    CATEGORIES, PRODUCTS,
 };
 
 fn products() -> Resource {
@@ -132,4 +135,54 @@ async fn a_table_cards_rows_link_by_encoded_ids() {
             { "cells": ["All"], "record": null }
         ])
     );
+}
+
+#[tokio::test]
+async fn links_in_items_are_encoded_and_read_back() {
+    let ctx = context().await;
+    ctx.db
+        .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity))
+        .await
+        .unwrap();
+    let resource = Resource::new::<albums::Entity, albums::ActiveModel>("albums", "Albums")
+        .field(Field::text("name"))
+        .field(Field::repeater(
+            "shots",
+            [Field::belongs_to("owner_id", "categories", "name")],
+        ));
+    let router = Station::new("Test")
+        .obfuscate_ids(Sqids::default())
+        .resource(resource)
+        .resource(categories_resource())
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (_, category) = app.post(CATEGORIES, json!({ "name": "Tools" })).await;
+    let id = category["id"].clone();
+    let body = json!({ "name": "A", "shots": [{ "owner_id": id }] });
+    let (status, row) = app.post("/admin/api/resources/albums", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{row}");
+    let stored = albums::Entity::find().one(&ctx.db).await.unwrap().unwrap();
+    let stored = serde_json::to_value(stored).unwrap();
+    assert_eq!(stored["shots"], json!([{ "owner_id": 1 }]));
+
+    let url = format!("/admin/api/resources/albums/{}", text(&row["id"]));
+    let (_, shown) = app.get(&url).await;
+    assert_eq!(shown["shots"], json!([{ "owner_id": id }]), "{shown}");
+    assert_eq!(
+        shown["_labels"]["shots.owner_id"],
+        json!({ text(&id): "Tools" }),
+        "{shown}"
+    );
+}
+
+#[tokio::test]
+async fn a_number_typed_among_choices_is_no_id() {
+    let (app, category, _) = panel().await;
+    let options = format!("{PRODUCTS}/options/category_id?q=");
+    let (_, raw) = app.get(&format!("{options}1")).await;
+    assert_eq!(raw, json!([]));
+    let (_, encoded) = app.get(&format!("{options}{}", text(&category))).await;
+    assert_eq!(encoded[0]["id"], category);
 }

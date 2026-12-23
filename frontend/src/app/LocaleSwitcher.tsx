@@ -1,4 +1,4 @@
-import { chooseLocale, locale, locales } from '../lib/i18n';
+import { chooseLocale, locale, locales, t } from '../lib/i18n';
 import { PATHS } from '../lib/icons';
 import { mayLeave } from './route';
 
@@ -11,7 +11,7 @@ export default function LocaleSwitcher() {
         <path d={PATHS.globe} />
       </svg>
       <select
-        aria-label="Language"
+        aria-label={t('app.language')}
         className="h-7 cursor-pointer appearance-none rounded-md bg-transparent ps-8 pe-2 text-sm text-slate-700 pointer-coarse:h-10"
         value={locale()}
         onChange={(e) => mayLeave() && chooseLocale(e.target.value)}

@@ -63,6 +63,8 @@ type Props = {
     onSave: (row: Row) => void | Promise<void>;
     onCancel: () => void;
     onSaving?: (saving: boolean) => void;
+    /** Kept saying whether something was typed. */
+    unsaved?: { current: () => boolean };
   };
 };
 
@@ -83,11 +85,13 @@ type CreateRecordDialogProps = Pick<Props, 'resource' | 'resources' | 'onError'>
 export function CreateRecordDialog({ resource, resources, parent, onSave, onCancel, onError }: CreateRecordDialogProps) {
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState('');
+  const unsaved = useRef<() => boolean>(() => false);
+  const mayCancel = () => !unsaved.current() || window.confirm(t('form.leave'));
   const title = parent
     ? t('quick_create.related_title', { resource: resource.label, parent: parent.label })
     : t('quick_create.title', { resource: resource.label });
   return (
-    <Dialog formless wide title={title} preventCancel={saving} onCancel={onCancel}
+    <Dialog formless wide title={title} preventCancel={saving} mayCancel={mayCancel} onCancel={onCancel}
       onOpen={(dialog) => focusField(dialog.querySelector('form'))}>
       {failure && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">{failure}</p>}
       <Form
@@ -98,7 +102,7 @@ export function CreateRecordDialog({ resource, resources, parent, onSave, onCanc
           if (error instanceof ApiError && error.status === 401) onError(error);
           else setFailure(error instanceof Error ? error.message : String(error));
         }}
-        embedded={{ parent, onSave, onCancel, onSaving: (pending) => {
+        embedded={{ parent, onSave, unsaved, onCancel: () => { if (mayCancel()) onCancel(); }, onSaving: (pending) => {
           if (pending) setFailure('');
           setSaving(pending);
         } }}
@@ -301,6 +305,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => !done.current && (nested.payload.length > 0
     || (!!opened.current && !!values && differs(opened.current, values)));
+  if (embedded?.unsaved) embedded.unsaved.current = unsaved.current;
   // Kept up with a save that lands between renders.
   const current = useRef(values);
   current.current = values;
@@ -382,14 +387,21 @@ export default function Form({ resource, resources, query, id, start, onError, e
   };
   // Once the step is drawn, and then its tab: what's hidden takes no focus.
   useEffect(() => {
-    if (!toFocus) return;
+    if (!toFocus || saving) return;
     const soon = setTimeout(() => {
       const input = formElement.current?.querySelector<HTMLElement>(`#${CSS.escape(controlId(toFocus.key))}`);
       input?.scrollIntoView({ block: 'center' });
       input?.focus({ preventScroll: true });
     });
     return () => clearTimeout(soon);
-  }, [toFocus]);
+  }, [toFocus, saving]);
+  // The form takes no input while it's saved. What had the keyboard gets it back.
+  const typing = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (saving || !typing.current) return;
+    if (document.activeElement === document.body) typing.current.focus();
+    typing.current = null;
+  }, [saving]);
 
   /** Show why the server said no, under the fields or below the form. */
   const showRefused = (error: ApiError, errors: Record<string, string>, failure: 'create_failed' | 'update_failed') => {
@@ -519,6 +531,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
 
   /** Save what's in the form over `version` of the record. */
   const save = async (version?: unknown, another = false, publish?: boolean) => {
+    typing.current = document.activeElement as HTMLElement | null;
+    setToFocus(undefined);
     setSaving(true);
     sending.current = true;
     embedded?.onSaving?.(true);
@@ -775,7 +789,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
         </div>
       )}
       {values && (
-        <form ref={attachForm} onSubmit={submit} noValidate className="max-w-7xl space-y-4">
+        <form ref={attachForm} inert={saving} onSubmit={submit} noValidate className="max-w-7xl space-y-4">
           {hiddenInputs.map((field) => (
             <input key={field.key} type="hidden" name={field.key} value={String(values[field.key] ?? '')} />
           ))}

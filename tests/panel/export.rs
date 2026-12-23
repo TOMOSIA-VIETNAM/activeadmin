@@ -1,6 +1,6 @@
 //! Downloading a list as CSV.
 
-use activeadmin::Station;
+use activeadmin::{ExportFormat, Station};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;
 use serde_json::json;
@@ -293,7 +293,11 @@ async fn refuses_formats_that_make_no_sense() {
 async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() {
     let ctx = context().await;
     let router = Station::new("Test")
-        .resource(categories_resource().export_in_background())
+        .resource(
+            categories_resource()
+                .export_in_background()
+                .export_formats(&[ExportFormat::Csv, ExportFormat::Json]),
+        )
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -337,6 +341,22 @@ async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() 
         .contains("categories.csv"));
     let text = String::from_utf8(bytes).unwrap();
     assert_eq!(text.trim_start_matches('\u{feff}').lines().count(), 10_002);
+    let (_, reply) = app.get(&format!("{CATEGORIES}/export?format=json")).await;
+    let json = format!(
+        "/admin/api/jobs/{}/file",
+        reply["job"]["id"].as_str().unwrap()
+    );
+    let mut made = Vec::new();
+    for _ in 0..400 {
+        let (status, _, bytes) = app.raw("GET", &json, "admin", Vec::new()).await;
+        if status == StatusCode::OK {
+            made = bytes;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    let made: Vec<serde_json::Value> = serde_json::from_slice(&made).unwrap();
+    assert_eq!(made.len(), 10_001);
     // Only the one who asked may fetch it.
     let (status, _, _) = app.raw("GET", &file, "someone", Vec::new()).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
