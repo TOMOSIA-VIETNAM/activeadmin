@@ -1,5 +1,8 @@
 //! Chromeless pages of the panel, for an iframe in the host app.
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
+
 /// Path segments the panel already uses, so an embed prefix can't take them.
 /// Its own pages besides these start with `_`.
 const TAKEN: &[&str] = &[
@@ -74,6 +77,46 @@ pub(crate) fn is_embed_path(base: &str, route: &str, uri_path: &str) -> bool {
         || rest
             .strip_prefix(route)
             .is_some_and(|tail| tail.starts_with('/'))
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_embed(&self) -> Result<()> {
+        if self.embed_ancestors.is_some() && self.embed_route.is_none() {
+            return Err(Error::Message(
+                "activeadmin: `embed_ancestors` needs `embed_route`".into(),
+            ));
+        }
+        let Some(path) = &self.embed_route else {
+            return Ok(());
+        };
+        let route = crate::embed::normalize_route(path)
+            .map_err(|error| Error::Message(format!("activeadmin: `embed_route`: {error}")))?;
+        if self.resources.iter().any(|resource| resource.name == route) {
+            return Err(Error::Message(format!(
+                "activeadmin: `embed_route`: `{path}` is already a resource"
+            )));
+        }
+        if let Some(ancestors) = &self.embed_ancestors {
+            if ancestors.is_empty() {
+                return Err(Error::Message(
+                    "activeadmin: `embed_ancestors`: name at least one source".into(),
+                ));
+            }
+            if ancestors.iter().any(|source| source == "'none'") && ancestors.len() > 1 {
+                return Err(Error::Message(
+                    "activeadmin: `embed_ancestors`: `'none'` stands alone".into(),
+                ));
+            }
+            for source in ancestors {
+                if !crate::embed::valid_ancestor(source) {
+                    return Err(Error::Message(format!(
+                        "activeadmin: `embed_ancestors`: `{source}` is not `'self'`, `'none'` or an origin"
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

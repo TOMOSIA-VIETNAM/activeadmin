@@ -3,7 +3,7 @@
 use crate::adapters::http::request_context::RequestState;
 use crate::id::Segment;
 use crate::Id;
-use axum::{extract::Path, Json};
+use axum::{extract::Path, routing, Json, Router};
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
@@ -12,6 +12,15 @@ use crate::{
     resource::{relations, rich_text},
     Action, Field, Kind, Resource, Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/{id}/history", routing::get(show))
+        .route(
+            "/resources/{name}/{id}/history/{event}/revert",
+            routing::post(revert),
+        )
+}
 
 /// History includes visible fields and changes to hidden inputs. Password
 /// changes appear with their values redacted.
@@ -194,13 +203,7 @@ pub(super) async fn show(
 ) -> Result<Json<Vec<Value>>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Read).await?;
     let repo = state.active_admin.history.as_ref().ok_or(Error::NotFound)?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(&state, resource).await;
-    let subject = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (id, subject) = admin.record(&state, resource, &id).await?;
     admin
         .actor(&state)
         .check_record(resource, Action::Read, &subject)

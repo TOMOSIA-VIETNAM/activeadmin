@@ -449,7 +449,18 @@ fn every_route_beside_a_record_is_reserved() {
     let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
     let lists = ["src/id.rs", "frontend/src/lib/ids.ts", "cli/src/api.rs"]
         .map(|path| (path, read(path).replace('\'', "\"")));
-    let routes = read("src/adapters/http/mod.rs");
+    let mut routes = String::new();
+    let mut folders = vec![root.join("src/adapters/http")];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else {
+                routes += &std::fs::read_to_string(path).unwrap();
+            }
+        }
+    }
     let mut found = 0;
     for route in routes.split("\"/resources/{name}/").skip(1) {
         let word = route.split(['/', '"']).next().unwrap();

@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use uuid::Uuid;
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
+
 /// How long an impersonation token lasts.
 pub(crate) const TOKEN_LIFE: u64 = 60 * 60;
 
@@ -137,6 +140,31 @@ pub(crate) fn valid(key: &str, text: &str) -> Option<Token> {
 /// Whether `text` is shaped like an impersonation token, valid or not.
 pub(crate) fn looks_like(text: &str) -> bool {
     text.starts_with(PREFIX)
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_impersonate(&self) -> Result<()> {
+        if !self
+            .resources
+            .iter()
+            .any(|resource| resource.impersonate.is_some())
+        {
+            return Ok(());
+        }
+        if self
+            .signing_key
+            .as_deref()
+            .is_some_and(|key| !key.trim().is_empty())
+        {
+            Ok(())
+        } else {
+            Err(Error::Message(
+                "activeadmin: `impersonate` needs a signing key: call \
+                 `ActiveAdmin::signing_key`, or set a Loco JWT signing secret"
+                    .into(),
+            ))
+        }
+    }
 }
 
 #[cfg(test)]

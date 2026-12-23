@@ -13,6 +13,8 @@ use std::{
     sync::Arc,
 };
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::Context;
 
 type Rule =
@@ -873,5 +875,70 @@ async fn allows(rule: &Option<Rule>, ctx: &Context, pid: &str) -> bool {
     match rule {
         Some(rule) => rule(ctx.clone(), pid.to_string()).await,
         None => true,
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_menu(&self) -> Result<()> {
+        let resources = self
+            .resources
+            .iter()
+            .map(|resource| resource.name.as_str())
+            .collect();
+        let pages = self.pages.iter().map(|page| page.key.as_str()).collect();
+        let dashboards = self
+            .dashboards
+            .iter()
+            .map(|board| board.key.as_str())
+            .collect();
+        let mut actions: HashMap<&str, HashSet<&str>> = HashMap::new();
+        for resource in &self.resources {
+            actions.insert(
+                resource.name.as_str(),
+                resource
+                    .actions
+                    .iter()
+                    .filter(|action| {
+                        action.standalone && !action.follow_up && action.association.is_none()
+                    })
+                    .map(|action| action.key.as_str())
+                    .collect(),
+            );
+        }
+        let mut hotkeys = HashSet::new();
+        for resource in &self.resources {
+            let error =
+                |message| Error::Message(format!("admin resource `{}`: {message}", resource.name));
+            if resource
+                .color
+                .as_deref()
+                .is_some_and(|color| !crate::appearance::valid_hex_color(color))
+            {
+                return Err(error(
+                    "color needs a six-digit hex value such as #16a34a".to_owned(),
+                ));
+            }
+            if let Some(keys) = &resource.hotkey {
+                if resource.singleton {
+                    return Err(error("a resource hotkey needs a list".to_owned()));
+                }
+                crate::menu::reserve_hotkey(keys, &mut hotkeys).map_err(error)?;
+            }
+        }
+        if let Some(menu) = self.menu.as_ref().or(self.menu_extension.as_ref()) {
+            menu.check(&resources, &pages, &dashboards, &actions, &mut hotkeys)
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
+        }
+        if let Some(menu) = &self.profile_menu {
+            menu.check("profile", &mut hotkeys)
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
+        }
+        if let Some(menu) = &self.header_menu {
+            menu.check("header", &mut hotkeys)
+                .map_err(|error| Error::Message(format!("activeadmin: {error}")))?;
+        }
+        self.hotkeys
+            .check(&hotkeys)
+            .map_err(|error| Error::Message(format!("activeadmin: {error}")))
     }
 }

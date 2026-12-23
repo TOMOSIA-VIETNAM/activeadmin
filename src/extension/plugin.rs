@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use crate::kernel::error::{Error, Result};
 
-use crate::{i18n::Messages, ActiveAdmin, Menu};
+use crate::{i18n::Messages, ActiveAdmin, Menu, Resource};
 
 /// A Rust crate can implement this trait and let the host install it with
 /// [`ActiveAdmin::plugin`]. Registration runs as the panel is built.
@@ -129,5 +129,89 @@ impl ActiveAdmin {
 
     pub(crate) fn check_plugins(&self) -> Result<()> {
         self.plugins.check(&self.translations[&self.locales[0]])
+    }
+
+    /// A field that names a component has a script to draw it.
+    pub(crate) fn check_components(&self, resource: &Resource) -> Result<(), String> {
+        let actions = resource.actions.iter().flat_map(|a| &a.fields);
+        for field in resource.fields.iter().chain(actions) {
+            self.check_field_component(field)?;
+        }
+        let mut offered = HashSet::new();
+        for key in &resource.view_types {
+            if !offered.insert(key) {
+                return Err(format!("view type `{key}` is enabled twice"));
+            }
+            if key != "split" && !self.view_types.iter().any(|(name, _)| name == key) {
+                return Err(format!(
+                    "view type `{key}` is not registered with ActiveAdmin::view_type"
+                ));
+            }
+            if resource.singleton {
+                return Err("a singleton has no alternative list layout".into());
+            }
+        }
+        if let Some(key) = &resource.default_view_type {
+            let offered = offered.contains(key) || (key == "tree" && resource.tree.is_some());
+            if !offered || resource.default_grid || resource.default_map {
+                return Err(format!(
+                    "default view type `{key}` needs an enabled view and must be the only default"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_field_component(&self, field: &crate::Field) -> Result<(), String> {
+        if let Some(name) = &field.component {
+            let registered = self
+                .plugins
+                .fields
+                .iter()
+                .any(|renderer| &renderer.key == name);
+            if !registered && field.registered_component {
+                let messages = &self.translations[&self.locales[0]];
+                return Err(messages.t(
+                    "plugins.missing_field",
+                    &[("field", &field.key), ("name", name)],
+                ));
+            }
+            if !registered && self.scripts.is_empty() {
+                return Err(format!(
+                    "field `{}` names a component, but no script is \
+                     added with `ActiveAdmin::script`",
+                    field.key
+                ));
+            }
+        }
+        for child in field.look.list.fields.iter().chain(&field.pivot_fields) {
+            self.check_field_component(child)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_view_types(&self) -> Result<()> {
+        if self.scripts.is_empty()
+            && self.view_types.iter().any(|(key, _)| {
+                !self
+                    .plugins
+                    .views
+                    .iter()
+                    .any(|renderer| &renderer.key == key)
+            })
+        {
+            return Err(Error::Message("admin view types require a script".into()));
+        }
+        let mut declared = HashSet::new();
+        for (key, label) in &self.view_types {
+            let valid = crate::extension::plugin::valid_key(key)
+                && !matches!(key.as_str(), "table" | "grid" | "map");
+            if !valid || label.trim().is_empty() || !declared.insert(key) {
+                return Err(Error::Message(format!(
+                    "admin view type `{key}`: expected a unique custom key and a label"
+                )));
+            }
+        }
+        Ok(())
     }
 }

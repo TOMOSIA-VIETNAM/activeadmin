@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use axum::{extract::Query, Json};
+use axum::{extract::Query, routing, Json, Router};
 use chrono::NaiveDate;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -14,6 +14,10 @@ use super::{
 };
 use crate::adapters::http::{request_context::RequestState, AppState};
 use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/history", routing::get(show))
+}
 
 const SHOWN: usize = 25;
 const BATCH: u64 = 100;

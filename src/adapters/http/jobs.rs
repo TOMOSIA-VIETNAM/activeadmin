@@ -12,7 +12,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use axum::{extract::Path, http::StatusCode, Json};
+use axum::{extract::Path, http::StatusCode, routing, Json, Router};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -22,6 +22,13 @@ use crate::{
     resource::{ActionContext, ActionFeedback, ActionResult},
     CustomAction, Id, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/jobs", routing::get(list))
+        .route("/jobs/{id}/cancel", routing::post(cancel))
+        .route("/jobs/{id}/file", routing::get(file))
+}
 
 /// How long a finished job is kept to be looked at.
 const KEEP: Duration = Duration::from_secs(60 * 60);

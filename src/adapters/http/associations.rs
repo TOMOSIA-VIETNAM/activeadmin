@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use axum::{
     extract::{Path, Query},
     http::{Method, StatusCode},
-    Json,
+    routing, Json, Router,
 };
 use sea_orm::{
     sea_query::{Alias, Expr},
@@ -21,6 +21,22 @@ use crate::{
     resource::relations::{label_of, typed_ids, AssocAction, HasMany},
     Action, Id, Kind, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/options",
+            routing::get(options),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members/{member}",
+            routing::put(change).delete(change),
+        )
+        .route(
+            "/resources/{name}/{id}/has_many/{child}/{key}/members",
+            routing::post(attach_many),
+        )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Association {
@@ -55,13 +71,7 @@ impl Association {
         if !association.permits(&state.ctx, &admin.pid, action).await {
             return Err(Error::NotAllowed);
         }
-        let parent_id = parent.id(&self.id).ok_or(Error::NotFound)?;
-        let rows = admin.rows(state, &parent).await;
-        parent
-            .repo
-            .find(&state.ctx.db, parent_id, &parent.live(&rows))
-            .await?
-            .ok_or(Error::NotFound)?;
+        let (parent_id, _) = admin.live_record(state, &parent, &self.id).await?;
         let child = admin.resource(state, &self.child, Action::Read).await?;
         if !admin.may(state, &child, Action::Update).await
             || !child

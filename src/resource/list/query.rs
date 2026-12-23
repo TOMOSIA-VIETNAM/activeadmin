@@ -47,7 +47,7 @@ impl Resource {
         let search_also = if ranked {
             vec![Condition::all().add(Expr::val(1).eq(0))]
         } else {
-            text.and_then(|q| self.search_with.as_ref().map(|build| build(q)))
+            text.and_then(|q| self.search.with.as_ref().map(|build| build(q)))
                 .into_iter()
                 .collect()
         };

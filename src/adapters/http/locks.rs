@@ -7,7 +7,7 @@ use axum::{
     extract::{Path, Query},
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -18,6 +18,13 @@ use crate::{
     edit_locks::{self, Taken},
     Action, Id, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route(
+        "/resources/{name}/{id}/lock",
+        routing::post(take).delete(release),
+    )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Taking {
@@ -42,14 +49,7 @@ async fn lockable(
     if state.active_admin.edit_locks.is_none() {
         return Err(Error::NotFound);
     }
-    let id = resource.id(id).ok_or(Error::NotFound)?;
-    // As far as they can tell, there's no such record if it isn't theirs to reach.
-    let reach = admin.rows(state, &resource).await;
-    let record = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (id, record) = admin.record(state, &resource, id).await?;
     Ok((resource, time, id, record))
 }
 

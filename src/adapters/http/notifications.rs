@@ -8,7 +8,7 @@ use std::{
 use axum::{
     extract::{rejection::QueryRejection, Path, Query},
     http::StatusCode,
-    Json,
+    routing, Json, Router,
 };
 use chrono::Utc;
 use serde::Deserialize;
@@ -21,6 +21,13 @@ use crate::{
     repo::{Repo, Written},
     Action, Id, Notifications,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/notifications", routing::get(list))
+        .route("/notifications/unread", routing::get(unread))
+        .route("/notifications/{id}/read", routing::patch(mark_read))
+}
 
 const PAGE_SIZE: usize = 20;
 const BATCH: u64 = 64;

@@ -98,9 +98,20 @@ pub(crate) type SaveWith = Arc<dyn Fn(Saving) -> Boxed<Result<Id, String>> + Sen
 pub(crate) type BeforeSave = Arc<dyn Fn(Saving) -> Boxed<Result<Saving, String>> + Send + Sync>;
 pub(crate) type AfterSave = Arc<dyn Fn(Saved) -> Boxed<Result<(), String>> + Send + Sync>;
 
+/// What the app declared of them, in the order they run.
+#[derive(Clone, Default)]
+pub(super) struct Hooks {
+    before_save: Option<BeforeSave>,
+    pub(super) save_with: Option<SaveWith>,
+    destroy_with: Option<DeleteHook>,
+    after_save: Vec<AfterSave>,
+    before_delete: Vec<DeleteHook>,
+    after_delete: Vec<DeleteHook>,
+}
+
 impl Resource {
     pub(crate) fn destroys_itself(&self) -> bool {
-        self.destroy_with.is_some()
+        self.hooks.destroy_with.is_some()
     }
 
     /// Run your code before a record is created or edited through the panel,
@@ -124,7 +135,7 @@ impl Resource {
         Fut: Future<Output = Result<Saving, String>> + Send + 'static,
     {
         let hook: BeforeSave = Arc::new(move |saving| Box::pin(hook(saving)));
-        self.before_save = Some(match self.before_save.take() {
+        self.hooks.before_save = Some(match self.hooks.before_save.take() {
             Some(earlier) => Arc::new(move |saving| {
                 let (earlier, hook) = (earlier.clone(), hook.clone());
                 Box::pin(async move {
@@ -156,7 +167,8 @@ impl Resource {
         F: Fn(Saved) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
-        self.after_save
+        self.hooks
+            .after_save
             .push(Arc::new(move |saved| Box::pin(hook(saved))));
         self
     }
@@ -187,10 +199,10 @@ impl Resource {
         F: Fn(Saving) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Id, String>> + Send + 'static,
     {
-        if self.save_with.is_some() {
+        if self.hooks.save_with.is_some() {
             self.repeated = Some("save_with");
         }
-        self.save_with = Some(Arc::new(move |saving| Box::pin(save(saving))));
+        self.hooks.save_with = Some(Arc::new(move |saving| Box::pin(save(saving))));
         self
     }
 
@@ -215,10 +227,10 @@ impl Resource {
         F: Fn(Deletion) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
-        if self.destroy_with.is_some() {
+        if self.hooks.destroy_with.is_some() {
             self.repeated = Some("destroy_with");
         }
-        self.destroy_with = Some(Arc::new(move |deletion| Box::pin(destroy(deletion))));
+        self.hooks.destroy_with = Some(Arc::new(move |deletion| Box::pin(destroy(deletion))));
         self
     }
 
@@ -239,7 +251,8 @@ impl Resource {
         F: Fn(Deletion) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
-        self.before_delete
+        self.hooks
+            .before_delete
             .push(Arc::new(move |deletion| Box::pin(hook(deletion))));
         self
     }
@@ -252,7 +265,8 @@ impl Resource {
         F: Fn(Deletion) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
-        self.after_delete
+        self.hooks
+            .after_delete
             .push(Arc::new(move |deletion| Box::pin(hook(deletion))));
         self
     }
@@ -264,14 +278,14 @@ impl Resource {
         user_pid: &str,
         record: &Value,
     ) -> Result<(), String> {
-        for hook in &self.before_delete {
+        for hook in &self.hooks.before_delete {
             hook(deletion(ctx, user_pid, record)).await?;
         }
         Ok(())
     }
 
     pub(crate) async fn deleted(&self, ctx: &Context, user_pid: &str, record: &Value) {
-        for hook in &self.after_delete {
+        for hook in &self.hooks.after_delete {
             if let Err(error) = hook(deletion(ctx, user_pid, record)).await {
                 tracing::error!(target: "loco_rs::station", resource = %self.name, %error, "after_delete failed");
             }
@@ -285,13 +299,13 @@ impl Resource {
         user_pid: &str,
         record: &Value,
     ) -> Option<Result<(), String>> {
-        let destroy = self.destroy_with.as_ref()?;
+        let destroy = self.hooks.destroy_with.as_ref()?;
         Some(destroy(deletion(ctx, user_pid, record)).await)
     }
 
     /// Whether the app writes records itself, instead of the panel.
     pub(crate) fn saves_itself(&self) -> bool {
-        self.save_with.is_some()
+        self.hooks.save_with.is_some()
     }
 
     /// Write a record with the app's own code, if it brought any.
@@ -303,7 +317,7 @@ impl Resource {
         values: &Map<String, Value>,
         inputs: &Map<String, Value>,
     ) -> Option<Result<Id, String>> {
-        let save = self.save_with.as_ref()?;
+        let save = self.hooks.save_with.as_ref()?;
         let saving = Saving {
             ctx: ctx.clone(),
             user_pid: user_pid.to_string(),
@@ -325,7 +339,7 @@ impl Resource {
         values: Map<String, Value>,
         inputs: &Map<String, Value>,
     ) -> Result<Map<String, Value>, Refused> {
-        let Some(hook) = &self.before_save else {
+        let Some(hook) = &self.hooks.before_save else {
             return Ok(values);
         };
         let saving = Saving {
@@ -357,7 +371,7 @@ impl Resource {
         record: &Value,
         inputs: Map<String, Value>,
     ) {
-        if self.after_save.is_empty() {
+        if self.hooks.after_save.is_empty() {
             return;
         }
         let saved = Saved {
@@ -367,7 +381,7 @@ impl Resource {
             record: record.clone(),
             inputs,
         };
-        for hook in &self.after_save {
+        for hook in &self.hooks.after_save {
             if let Err(error) = hook(saved.clone()).await {
                 tracing::error!(target: "loco_rs::station", resource = %self.name, %error, "after_save failed");
             }

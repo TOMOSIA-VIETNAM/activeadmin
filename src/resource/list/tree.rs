@@ -61,7 +61,7 @@ impl Resource {
         if tree.parent.is_empty() {
             return Err("`tree_order` needs `tree`".into());
         }
-        if self.singleton || self.save_with.is_some() || self.repo.custom() {
+        if self.singleton || self.hooks.save_with.is_some() || self.repo.custom() {
             return Err("`tree` requires a list of database records saved by the panel".into());
         }
         if self.position.is_some() {

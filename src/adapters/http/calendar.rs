@@ -6,15 +6,19 @@ use axum::{
     extract::{Path, Query},
     http::header::CACHE_CONTROL,
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::Serialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records};
+use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{repo::Filter, Action, Kind, Resource, Tone, View};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/resources/{name}/calendar", routing::get(show))
+}
 
 const MAX_EVENTS: usize = 500;
 const BATCH: u64 = 250;

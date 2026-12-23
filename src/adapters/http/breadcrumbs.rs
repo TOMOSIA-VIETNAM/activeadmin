@@ -3,14 +3,21 @@
 use crate::id::Segment;
 use axum::{
     extract::{Path, Query},
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::relations::AssocAction, Action};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route(
+        "/resources/{name}/{id}/has_many/{child}/{key}/parent",
+        routing::get(parent),
+    )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Child {
@@ -41,13 +48,7 @@ pub(super) async fn parent(
 
     let id = parent.id(&id).ok_or(Error::NotFound)?;
     if let Some(record) = query.record {
-        let child_id = child.id(&record).ok_or(Error::NotFound)?;
-        let reach = admin.rows(&state, &child).await;
-        let row = child
-            .repo
-            .find(&state.ctx.db, child_id, &reach)
-            .await?
-            .ok_or(Error::NotFound)?;
+        let (_, row) = admin.record(&state, &child, &record).await?;
         if parent.id_kind().read(&row[&key]) != Some(id) {
             return Err(Error::NotFound);
         }
@@ -59,12 +60,7 @@ pub(super) async fn parent(
         return Err(Error::NotFound);
     }
 
-    let reach = admin.rows(&state, &parent).await;
-    let row = parent
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let row = admin.find(&state, &parent, id).await?;
     let title = parent
         .title
         .as_ref()

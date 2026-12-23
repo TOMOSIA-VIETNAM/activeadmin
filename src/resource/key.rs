@@ -2,7 +2,11 @@
 
 use std::collections::HashSet;
 
-use super::Resource;
+use super::{relations, Kind, Resource};
+use crate::id::IdKind;
+use crate::kernel::error::{Error, Result};
+use crate::resource::repeater::every_field;
+use crate::ActiveAdmin;
 
 /// The columns of a composite key, for [`Resource::primary_key`]: a tuple of up
 /// to four names, or an array or slice of them.
@@ -195,6 +199,102 @@ impl Resource {
             return Err(format!(
                 "field `{column}` is part of the key, so it can't be edited in bulk"
             ));
+        }
+        Ok(())
+    }
+}
+
+impl ActiveAdmin {
+    /// Each composite key is the table's own, and nothing keeps the id of its
+    /// records in one column.
+    pub(crate) fn check_composite_keys(&self) -> Result<()> {
+        let refused = |resource: &Resource, wrong: String| {
+            Err(Error::Message(format!(
+                "admin resource `{}`: {wrong}",
+                resource.name
+            )))
+        };
+        for resource in &self.resources {
+            if let Err(wrong) = resource.check_key() {
+                return refused(resource, wrong);
+            }
+        }
+        let keyed = |name: &str| {
+            relations::find(&self.resources, name).filter(|other| other.declared_key.is_some())
+        };
+        for resource in &self.resources {
+            // An edit of the children inside their parent's form sets the column
+            // that says whose they are, which a key can't have set twice.
+            for link in &resource.has_many {
+                let in_key = keyed(&link.resource).is_some_and(|child| {
+                    child
+                        .declared_key
+                        .iter()
+                        .flatten()
+                        .any(|column| column == &link.key)
+                });
+                if link.nested.is_some() && in_key {
+                    return refused(
+                        resource,
+                        format!(
+                            "`nested` can't edit `{}`, whose `{}` is part of its composite key; \
+                             leave `nested` off and edit them on their own pages",
+                            link.resource, link.key
+                        ),
+                    );
+                }
+            }
+            let actions = resource.actions.iter().flat_map(|action| &action.fields);
+            let targets = every_field(&resource.fields)
+                .into_iter()
+                .map(|(_, field)| field)
+                .chain(actions)
+                .flat_map(|field| {
+                    let any = field.reference.iter().flat_map(|r| &r.targets);
+                    let targets = field.target.iter().chain(any);
+                    targets.map(move |target| (field, target))
+                });
+            for (field, target) in targets {
+                if keyed(&target.resource).is_some() {
+                    return refused(
+                        resource,
+                        format!(
+                            "field `{}` points at `{}`, which has a composite key that no one \
+                             column can hold; show the key's columns as ordinary fields, or \
+                             give that table an `id` column",
+                            field.key, target.resource
+                        ),
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A column that points at a string id has to be able to hold it.
+    pub(crate) fn check_string_keys(&self) -> Result<()> {
+        for resource in &self.resources {
+            for field in &resource.fields {
+                if field.kind != Kind::BelongsTo || field.through.is_some() {
+                    continue;
+                }
+                let Some(target) = field
+                    .target
+                    .as_ref()
+                    .and_then(|target| relations::find(&self.resources, &target.resource))
+                else {
+                    continue;
+                };
+                let held = resource.repo.id_kind(field.column_name());
+                if target.id_kind() == IdKind::Text && held.is_some_and(|held| held != IdKind::Text)
+                {
+                    return Err(Error::Message(format!(
+                        "admin resource `{}`: field `{}` must be a string column to hold the \
+                         ids of `{}`",
+                        resource.name, field.key, target.name
+                    )));
+                }
+            }
         }
         Ok(())
     }

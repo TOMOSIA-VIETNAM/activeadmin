@@ -12,13 +12,13 @@ use std::{
 };
 
 use axum::{
-    extract::{FromRequestParts, State},
+    extract::{DefaultBodyLimit, FromRequestParts, State},
     http::{header, request::Parts, HeaderName},
     response::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
     },
-    Json,
+    routing, Json, Router,
 };
 use futures_util::stream;
 use sea_orm::DbErr;
@@ -32,6 +32,13 @@ use crate::{
     resource::relations,
     Action, Id, Resource, Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route(
+        "/realtime",
+        routing::post(stream).layer(DefaultBodyLimit::max(256 * 1024)),
+    )
+}
 
 /// How long changes are gathered before they are looked at together.
 const COALESCE: Duration = Duration::from_millis(500);

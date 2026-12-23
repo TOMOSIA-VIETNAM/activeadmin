@@ -6,7 +6,7 @@ use axum::{
     extract::{Path, Query},
     http::header::CACHE_CONTROL,
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -17,6 +17,12 @@ use crate::{
     page::Prefill, resource::validate_labelled, Action, Id, Page, PageFormRequest, PageRequest,
     Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/pages/{key}", routing::get(show))
+        .route("/pages/{key}/form", routing::get(form).post(submit))
+}
 
 pub(super) async fn show(
     admin: Admin,
@@ -164,13 +170,6 @@ async fn prefill_record<'a>(
     let resource = admin
         .resource(state, &prefill.resource, Action::Read)
         .await?;
-    let id = resource.id(&raw_id).ok_or(Error::NotFound)?;
-    let rows = admin.rows(state, &resource).await;
-    let row = resource
-        .repo
-        .find(&state.ctx.db, id, &rows)
-        .await?
-        .filter(|row| !resource.trashed(row))
-        .ok_or(Error::NotFound)?;
+    let (id, row) = admin.live_record(state, &resource, &raw_id).await?;
     Ok(Some((id, resource, row)))
 }

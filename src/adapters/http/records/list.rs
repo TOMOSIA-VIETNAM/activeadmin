@@ -84,16 +84,7 @@ pub(in crate::adapters::http) async fn related_one(
     {
         return Err(Error::NotFound);
     }
-    let id = parent.id(&id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(&state, &parent).await;
-    let owner = parent
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
-    if parent.trashed(&owner) {
-        return Err(Error::NotFound);
-    }
+    let (id, _) = admin.live_record(&state, &parent, &id).await?;
     let resource = admin.resource(&state, &child, Action::Read).await?;
     let field = resource
         .fields
@@ -318,12 +309,7 @@ pub(in crate::adapters::http) async fn related_owner<'a>(
     if !child.fields.iter().any(|f| f.key == key) {
         return Err(Error::NotFound);
     }
-    let reach = admin.rows(state, &parent).await;
-    parent
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    admin.find(state, &parent, id).await?;
     Ok((child, id))
 }
 

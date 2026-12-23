@@ -6,7 +6,7 @@ use axum::{
     extract::Path,
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -16,6 +16,12 @@ use uuid::Uuid;
 use super::{action_steps::Owner, auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{resource::csv_import::Sheet, Action, Resource};
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/resources/{name}/import/preview", routing::post(preview))
+        .route("/resources/{name}/import", routing::post(commit))
+}
 
 const SAMPLE: usize = 5;
 

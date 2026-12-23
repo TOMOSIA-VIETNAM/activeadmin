@@ -62,7 +62,8 @@ impl Resource {
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
-        self.row_rules
+        self.access
+            .rows
             .push(RowRule::User(Arc::new(move |ctx, pid, ()| {
                 let rows = rule(ctx, pid);
                 Box::pin(async move { rows.await.into() })
@@ -79,7 +80,8 @@ impl Resource {
         Fut: Future<Output = R> + Send + 'static,
         R: Into<Rows>,
     {
-        self.row_rules
+        self.access
+            .rows
             .push(RowRule::Tenant(Arc::new(move |ctx, pid, tenant| {
                 let rows = rule(ctx, pid, tenant);
                 Box::pin(async move { rows.await.into() })
@@ -89,13 +91,13 @@ impl Resource {
 
     pub(crate) fn needs_tenant(&self) -> bool {
         let tenants = |rule: &RowRule| matches!(rule, RowRule::Tenant(_));
-        self.row_rules.iter().any(tenants)
+        self.access.rows.iter().any(tenants)
     }
 
     /// What user `pid` may reach here.
     pub(crate) async fn rows_for(&self, ctx: &Context, pid: &str, tenant: Option<&str>) -> Rows {
         let mut rows = Rows::All;
-        for rule in &self.row_rules {
+        for rule in &self.access.rows {
             let these = match (rule, tenant) {
                 (RowRule::User(rule), _) => rule(ctx.clone(), pid.to_string(), ()).await,
                 (RowRule::Tenant(rule), Some(key)) => {

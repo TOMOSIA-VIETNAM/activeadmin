@@ -6,18 +6,38 @@ use std::collections::HashMap;
 use axum::{
     extract::{Path, Query},
     http::StatusCode,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use super::{auth::Admin, error::Error};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::relations::{self, Wanted},
     write::PivotWrite,
     Id,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}",
+            routing::get(page),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/options",
+            routing::get(options),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members",
+            routing::post(attach),
+        )
+        .route(
+            "/resources/{name}/{id}/many_to_many/{key}/members/{target}",
+            routing::patch(edit).delete(detach),
+        )
+}
 
 pub(super) async fn page(
     admin: Admin,

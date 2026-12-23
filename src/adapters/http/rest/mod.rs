@@ -195,14 +195,7 @@ async fn show(
     Path((name, id)): Path<(String, Segment)>,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Read).await?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let reach = client.admin.rows(&state, &resource).await;
-    let mut row = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .filter(|row| !resource.trashed(row))
-        .ok_or(Error::NotFound)?;
+    let (_, mut row) = client.admin.live_record(&state, &resource, &id).await?;
     relations::load_links_for(
         &state.ctx.db,
         &resource,

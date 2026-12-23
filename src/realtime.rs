@@ -19,6 +19,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::Id;
 
 /// The most changed records a stream holds before it is told to refresh.
@@ -353,6 +355,23 @@ impl Drop for Subscription {
         let mut open = locked(&self.hub.open);
         open.listeners
             .retain(|other| !Arc::ptr_eq(other, &self.listener));
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_realtime(&self) -> Result<()> {
+        let Some(realtime) = &self.realtime else {
+            return Ok(());
+        };
+        let day = std::time::Duration::from_secs(24 * 60 * 60);
+        let wrong = if realtime.streams_per_user == 0 {
+            "`streams_per_user` must be at least 1"
+        } else if realtime.recheck.is_zero() || realtime.recheck > day {
+            "`recheck_every` must be more than zero and at most a day"
+        } else {
+            return Ok(());
+        };
+        Err(Error::Message(format!("activeadmin: `realtime`: {wrong}")))
     }
 }
 

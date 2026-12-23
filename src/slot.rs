@@ -1,5 +1,9 @@
 //! A place on a resource page where the app's script draws its own content.
 
+use std::collections::HashSet;
+
+use crate::{ActiveAdmin, Resource};
+
 /// Where a [`Resource::slot`](crate::Resource::slot) is drawn.
 ///
 /// The panel keeps its own fields, list and form. A slot adds content beside
@@ -35,5 +39,36 @@ impl Slot {
 
     pub(crate) fn on_index(self) -> bool {
         matches!(self, Self::IndexBefore | Self::IndexAfter)
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_slots(&self, resource: &Resource) -> std::result::Result<(), String> {
+        let mut seen = HashSet::new();
+        for (place, key) in &resource.slots {
+            let plain = !key.is_empty()
+                && key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if !plain {
+                return Err(format!(
+                    "slot `{key}` needs a key of letters, digits, `-` and `_`"
+                ));
+            }
+            if !seen.insert((*place, key.as_str())) {
+                return Err(format!("slot `{key}` is added twice"));
+            }
+            if resource.singleton && place.on_index() {
+                return Err(format!(
+                    "slot `{key}` is for a list, and this resource is a singleton"
+                ));
+            }
+            if self.scripts.is_empty() {
+                return Err(format!(
+                    "slot `{key}` has nothing to draw it: add a script with `ActiveAdmin::script`"
+                ));
+            }
+        }
+        Ok(())
     }
 }

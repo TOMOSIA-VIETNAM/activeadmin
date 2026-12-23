@@ -11,6 +11,8 @@ use sea_orm::{
 };
 use serde_json::{Map, Value};
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{
     history::UserName,
     repo::{Filter, Holds, Query, Repo, TableSpec, Written},
@@ -230,5 +232,33 @@ pub(crate) async fn name_of(ctx: &Context, user_name: Option<&UserName>, pid: &s
             .await
             .unwrap_or_else(|| pid.to_string()),
         None => pid.to_string(),
+    }
+}
+
+impl ActiveAdmin {
+    /// `lockable` needs the table of locks, and a time that makes sense.
+    pub(crate) fn check_edit_locks(&self) -> Result<()> {
+        use crate::edit_locks::{LONGEST, SHORTEST};
+        for resource in &self.resources {
+            let Some(time) = resource.lockable else {
+                continue;
+            };
+            if self.edit_locks.is_none() {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `lockable` needs `ActiveAdmin::locks`",
+                    resource.name
+                )));
+            }
+            if !(SHORTEST..=LONGEST).contains(&time) {
+                return Err(Error::Message(format!(
+                    "admin resource `{}`: `lockable` takes from 10 seconds to a day",
+                    resource.name
+                )));
+            }
+        }
+        match &self.edit_locks {
+            Some(locks) => Self::check_table(&crate::edit_locks::TABLE, &**locks),
+            None => Ok(()),
+        }
     }
 }

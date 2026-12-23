@@ -6,9 +6,9 @@ use crate::Id;
 use std::collections::HashMap;
 
 use axum::{
-    extract::{Path, Query},
+    extract::{DefaultBodyLimit, Path, Query},
     http::{header, HeaderMap},
-    Json,
+    routing, Json, Router,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
@@ -20,9 +20,41 @@ use crate::{
         relations, safe_name, validate_input, ActionContext, ActionFile, ActionResult,
         MOST_RECORDS_IN_BACKGROUND,
     },
-    Action, ActionParent, CustomAction, Field, FileAction, Kind, Resource, Rows,
+    Action, ActionParent, ActiveAdmin, CustomAction, Field, FileAction, Kind, Resource, Rows,
 };
 use uuid::Uuid;
+
+/// Room for every file an action may be given, as text in its body.
+fn size_limit(active_admin: &ActiveAdmin) -> usize {
+    let limit = active_admin
+        .resources
+        .iter()
+        .flat_map(|resource| &resource.actions)
+        .map(|action| {
+            action
+                .fields
+                .iter()
+                .filter(|field| field.holds_files())
+                .map(|field| field.size_limit().div_ceil(3).saturating_mul(4))
+                .fold(0u64, u64::saturating_add)
+        })
+        .max()
+        .unwrap_or(0)
+        .saturating_add(2 * 1024 * 1024);
+    usize::try_from(limit).unwrap_or(usize::MAX)
+}
+
+pub(super) fn routes(active_admin: &ActiveAdmin) -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/actions/{key}",
+            routing::post(run).layer(DefaultBodyLimit::max(size_limit(active_admin))),
+        )
+        .route(
+            "/resources/{name}/actions/{key}/options/{field}",
+            routing::get(options),
+        )
+}
 
 /// Most records one run, or one bulk edit, may cover.
 pub(super) const MAX_RECORDS: usize = 500;

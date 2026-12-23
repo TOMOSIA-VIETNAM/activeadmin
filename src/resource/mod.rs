@@ -63,7 +63,7 @@ pub(crate) use depends::Choices;
 pub use discreet::{Discreet, DiscreetLink};
 pub(crate) use field::{
     area, array, key_value, picture, repeater, rich_text, safe_name, validate_input,
-    validate_labelled, FieldOrder, Tally, Through, Unique, Write, MAX_BYTES,
+    validate_labelled, FieldOrder, HoldsIds, Tally, Through, Unique, Write, MAX_BYTES,
 };
 pub use field::{
     Align, Block, CheckboxOption, Choice, DatePickerOptions, Field, FieldActionContext, Kind,
@@ -168,12 +168,6 @@ pub struct Resource {
     pub(crate) count_scopes: bool,
     /// Set by [`Resource::list_where`].
     list_where: Option<Arc<dyn Fn() -> Condition + Send + Sync>>,
-    /// Set by [`Resource::search_with`].
-    search_with: Option<list::SearchWith>,
-    /// Set by [`Resource::search_ids`].
-    search_ids: Option<list::SearchIds>,
-    /// Set by [`Resource::search_timeout`].
-    search_timeout: Option<std::time::Duration>,
     /// Set by [`Resource::hide_from_menu`].
     pub(crate) hidden_from_menu: bool,
     /// Whether its list can be downloaded.
@@ -239,21 +233,15 @@ pub struct Resource {
     pub(crate) trash: Option<String>,
     /// Set by [`Resource::undoable_delete`]: how many seconds to wait.
     pub(crate) undo_seconds: Option<u64>,
-    /// `None` allows everything.
-    rule: Option<access::Rule>,
-    /// Set by [`Resource::authorize_record`].
-    record_rule: Option<access::RecordRule>,
-    /// Set by [`Resource::rows`]; `None` means every row.
-    row_rules: Vec<access::RowRule>,
+    /// Who may do what, and with which records.
+    access: access::Rules,
+    /// The app's own code around saving and deleting.
+    hooks: hooks::Hooks,
+    /// The app's own ways to search.
+    search: list::Search,
     /// What was set twice though only one can be meant.
     repeated: Option<&'static str>,
     pub(crate) checks: Vec<checks::Check>,
-    before_save: Option<hooks::BeforeSave>,
-    save_with: Option<hooks::SaveWith>,
-    destroy_with: Option<hooks::DeleteHook>,
-    after_save: Vec<hooks::AfterSave>,
-    before_delete: Vec<hooks::DeleteHook>,
-    after_delete: Vec<hooks::DeleteHook>,
     pub(crate) repo: Arc<dyn Repo>,
     /// Set by [`Resource::primary_key`].
     pub(crate) declared_key: Option<Vec<String>>,
@@ -368,9 +356,6 @@ impl Resource {
             global_search: true,
             hidden_from_menu: false,
             list_where: None,
-            search_with: None,
-            search_ids: None,
-            search_timeout: None,
             default_scope: None,
             without_all: false,
             count_scopes: false,
@@ -402,17 +387,11 @@ impl Resource {
             lock: None,
             trash: None,
             undo_seconds: None,
-            rule: None,
-            record_rule: None,
-            row_rules: Vec::new(),
+            access: access::Rules::default(),
+            hooks: hooks::Hooks::default(),
+            search: list::Search::default(),
             repeated: None,
             checks: Vec::new(),
-            before_save: None,
-            save_with: None,
-            destroy_with: None,
-            after_save: Vec::new(),
-            before_delete: Vec::new(),
-            after_delete: Vec::new(),
             repo,
             declared_key: None,
             ids: None,

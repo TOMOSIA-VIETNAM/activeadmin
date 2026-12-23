@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use axum::{
     extract::{Path, Query},
     http::header::{self, HeaderName},
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -25,6 +25,17 @@ use crate::{
 };
 
 use cache::LoadPolicy;
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/dashboard", routing::get(show))
+        .route("/dashboard/{key}", routing::get(card).post(refresh))
+        .route("/dashboards/{key}", routing::get(named))
+        .route(
+            "/dashboards/{key}/{card}",
+            routing::get(named_card).post(named_refresh),
+        )
+}
 
 type DashboardReply = ([(HeaderName, &'static str); 1], Json<Value>);
 

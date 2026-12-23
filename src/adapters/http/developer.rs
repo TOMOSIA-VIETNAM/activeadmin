@@ -7,11 +7,11 @@ use std::{borrow::Cow, collections::HashSet};
 use axum::{
     extract::Path,
     http::header::{self, HeaderName},
-    Json,
+    routing, Json, Router,
 };
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, records::find_record, AppState};
+use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
 use crate::id::Segment;
 use crate::{
@@ -22,6 +22,13 @@ use crate::{
     },
     Action, Kind, Resource, Rows,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/developer/reference", routing::get(reference))
+        .route("/developer/columns", routing::get(columns))
+        .route("/resources/{name}/{id}/raw", routing::get(raw))
+}
 
 /// What these pages answer with is never kept by a browser or a proxy.
 type Private = ([(HeaderName, &'static str); 1], Json<Value>);
@@ -139,8 +146,7 @@ pub(super) async fn raw(
 ) -> Result<Private, Error> {
     open(&admin, &state).await?;
     let resource = admin.resource(&state, &name, Action::Read).await?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let row = find_record(&admin, &state, &resource, id).await?;
+    let (_, row) = admin.record(&state, &resource, &id).await?;
     let declared =
         relations::find(&state.active_admin.resources, &resource.name).ok_or(Error::NotFound)?;
     let masks = masks(&admin, &state, declared, &resource).await;

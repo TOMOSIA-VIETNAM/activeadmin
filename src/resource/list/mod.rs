@@ -23,8 +23,8 @@ mod reorder;
 mod scope;
 mod search;
 
+pub(super) use search::Search;
 pub use search::SearchRequest;
-pub(super) use search::{SearchIds, SearchWith};
 pub(crate) use search::{Searched, SEARCH_UNAVAILABLE};
 mod summary;
 mod timeline;

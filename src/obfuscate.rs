@@ -4,10 +4,12 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{
     id::{listed, IdKind},
     resource::relations,
-    resource::{Field, Kind, Resource},
+    resource::{Field, HoldsIds, Kind, Resource},
     Id,
 };
 
@@ -174,8 +176,8 @@ impl Resource {
             let Some(value) = input.get_mut(&field.key) else {
                 continue;
             };
-            match field.kind {
-                Kind::BelongsTo => {
+            match field.kind.holds_ids() {
+                HoldsIds::One => {
                     if let Some(target) = field
                         .target
                         .as_ref()
@@ -184,7 +186,7 @@ impl Resource {
                         reveal_one(target, value);
                     }
                 }
-                Kind::ManyToMany => {
+                HoldsIds::Many => {
                     if let Some(target) = field
                         .target
                         .as_ref()
@@ -197,7 +199,7 @@ impl Resource {
                         }
                     }
                 }
-                Kind::BelongsToAny => {
+                HoldsIds::Typed => {
                     if let Some(id) = value.get("id").cloned() {
                         let kind = value.get("type").and_then(Value::as_str).unwrap_or("");
                         if let Some(target) = relations::find(resources, kind) {
@@ -207,7 +209,7 @@ impl Resource {
                         }
                     }
                 }
-                Kind::Repeater | Kind::Blocks => each_link(field, value, &mut |part, id| {
+                HoldsIds::InItems => each_link(field, value, &mut |part, id| {
                     let target = part.target.as_ref();
                     if let Some(target) =
                         target.and_then(|target| relations::find(resources, &target.resource))
@@ -215,7 +217,7 @@ impl Resource {
                         reveal_one(target, id);
                     }
                 }),
-                _ => {}
+                HoldsIds::None => {}
             }
         }
     }
@@ -256,24 +258,24 @@ impl Resource {
             let Some(value) = map.get_mut(&field.key) else {
                 continue;
             };
-            match field.kind {
-                Kind::BelongsTo | Kind::RecordLink => conceal_number(coder, value),
-                Kind::ManyToMany => {
+            match field.kind.holds_ids() {
+                HoldsIds::One => conceal_number(coder, value),
+                HoldsIds::Many => {
                     if let Value::Array(items) = value {
                         for item in items {
                             conceal_number(coder, item);
                         }
                     }
                 }
-                Kind::BelongsToAny => {
+                HoldsIds::Typed => {
                     if let Some(id) = value.get_mut("id") {
                         conceal_number(coder, id);
                     }
                 }
-                Kind::Repeater | Kind::Blocks => {
+                HoldsIds::InItems => {
                     each_link(field, value, &mut |_, id| conceal_number(coder, id));
                 }
-                _ => {}
+                HoldsIds::None => {}
             }
         }
         relabel(map.get_mut("_labels"), coder, &worded);
@@ -432,6 +434,17 @@ fn resource_target_id(resource: &Resource, text: &str) -> Option<String> {
         .as_ref()
         .and_then(|coder| coder.decode(text))
         .map(|id| id.to_string())
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_obfuscate_ids(&self) -> Result<()> {
+        let Some(sqids) = &self.obfuscate_ids else {
+            return Ok(());
+        };
+        sqids
+            .check()
+            .map_err(|error| Error::Message(format!("activeadmin: `obfuscate_ids`: {error}")))
+    }
 }
 
 #[cfg(test)]

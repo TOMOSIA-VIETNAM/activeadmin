@@ -5,10 +5,10 @@ use std::{fmt::Write as _, path::Path as StoragePath};
 
 use axum::{
     body::{Body, Bytes},
-    extract::{Path, Query, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{header, StatusCode},
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -18,11 +18,37 @@ use crate::adapters::http::request_context::RequestState;
 use crate::{
     resource::{
         picture::{self, Picture},
-        repeater::split_address,
-        safe_name, thumbnail,
+        repeater::{every_field, split_address},
+        safe_name, thumbnail, MAX_BYTES,
     },
-    Action, Field, FileAction, Resource,
+    Action, ActiveAdmin, Field, FileAction, Resource,
 };
+
+/// Room for the biggest file any field takes; each upload is then held to its
+/// own field's limit.
+fn biggest(active_admin: &ActiveAdmin) -> usize {
+    let biggest = active_admin
+        .resources
+        .iter()
+        .flat_map(|r| every_field(&r.fields))
+        .map(|(_, field)| field)
+        .filter(|field| !field.direct_upload)
+        .filter_map(|f| f.max_size)
+        .fold(MAX_BYTES, u64::max);
+    usize::try_from(biggest).unwrap_or(usize::MAX)
+}
+
+pub(super) fn routes(active_admin: &ActiveAdmin) -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/uploads/{field}",
+            routing::post(upload).layer(DefaultBodyLimit::max(biggest(active_admin))),
+        )
+        .route(
+            "/resources/{name}/{id}/files/{field}",
+            routing::get(download),
+        )
+}
 
 #[derive(Deserialize)]
 pub(super) struct Named {
@@ -216,12 +242,7 @@ pub(super) async fn download(
     if declared.denies(FileAction::Download) {
         return Err(Error::NotAllowed);
     }
-    let reach = admin.rows(&state, resource).await;
-    let row = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let row = admin.find(&state, resource, id).await?;
     if resource.media_file.is_some() && resource.trashed(&row) {
         return Err(Error::NotFound);
     }

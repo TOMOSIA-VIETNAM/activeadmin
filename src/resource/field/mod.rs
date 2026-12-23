@@ -36,6 +36,7 @@ mod image_editor;
 mod kept_items;
 pub(crate) mod key_value;
 mod kind;
+pub(crate) use kind::HoldsIds;
 mod layout;
 mod look;
 mod money;

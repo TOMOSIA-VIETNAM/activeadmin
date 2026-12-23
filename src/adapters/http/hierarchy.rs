@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use axum::{
     extract::{Path, Query},
-    Json,
+    routing, Json, Router,
 };
 use serde_json::{json, Value};
 
@@ -15,6 +15,10 @@ use crate::{
     resource::{days_in, Span},
     Action, Resource,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new().route("/resources/{name}/date_hierarchy", routing::get(show))
+}
 
 /// How many years the bar goes back at most.
 const YEARS: i32 = 200;

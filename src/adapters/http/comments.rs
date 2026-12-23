@@ -5,7 +5,7 @@ use axum::{
     extract::{Path, Query},
     http::{header::CACHE_CONTROL, StatusCode},
     response::IntoResponse,
-    Json,
+    routing, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -16,6 +16,18 @@ use crate::{
     comments::{Thread, MAX_BODY, PAGE},
     Action, Id,
 };
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/resources/{name}/{id}/comments",
+            routing::get(list).post(post),
+        )
+        .route(
+            "/resources/{name}/{id}/comments/{comment}",
+            routing::delete(remove),
+        )
+}
 
 async fn thread<'a>(
     admin: &Admin,
@@ -32,14 +44,7 @@ async fn thread<'a>(
     if resource.comments.is_none() {
         return Err(Error::NotFound);
     }
-    let record = resource.id(raw_record).ok_or(Error::NotFound)?;
-    let rows = admin.rows(state, &resource).await;
-    let row = resource
-        .repo
-        .find(&state.ctx.db, record, &rows)
-        .await?
-        .filter(|row| !resource.trashed(row))
-        .ok_or(Error::NotFound)?;
+    let (record, row) = admin.live_record(state, &resource, raw_record).await?;
     admin
         .actor(state)
         .check_record(&resource, Action::Read, &row)

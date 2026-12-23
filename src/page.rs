@@ -1,12 +1,19 @@
 //! Pages of the app's own, inside the panel.
 
-use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    future::Future,
+    pin::Pin,
+    sync::Arc,
+};
 
 mod form;
 
 pub(crate) use form::{valid_key, Prefill};
 pub use form::{PageForm, PageFormRequest};
 
+use crate::kernel::error::{Error, Result};
+use crate::ActiveAdmin;
 use crate::{resource::access::Gate, Context};
 use serde_json::Value;
 
@@ -171,5 +178,49 @@ impl Page {
             Some(load) => load(request).await,
             None => Ok(Value::Null),
         }
+    }
+}
+
+impl ActiveAdmin {
+    pub(crate) fn check_pages(&self) -> Result<()> {
+        let mut pages = HashSet::new();
+        for page in &self.pages {
+            crate::breadcrumb::check(&page.breadcrumbs)
+                .map_err(|error| Error::Message(format!("admin page `{}`: {error}", page.key)))?;
+            let messages = &self.translations[&self.locales[0]];
+            let wrong =
+                |message: String| Error::Message(format!("admin page `{}`: {message}", page.key));
+            if !crate::page::valid_key(&page.key) {
+                return Err(wrong("needs a key of letters, digits, `-` and `_`".into()));
+            }
+            if !pages.insert(&page.key) {
+                return Err(wrong("is added twice".into()));
+            }
+            if let Some(key) = &page.parent {
+                if key == &page.key
+                    || !self
+                        .pages
+                        .iter()
+                        .any(|parent| parent.key == *key && parent.parent.is_none())
+                {
+                    return Err(wrong(
+                        messages.t("page_form.invalid_parent", &[("page", key)]),
+                    ));
+                }
+            }
+            if let Some(form) = &page.form {
+                if !page.has_rule() || page.load.is_some() {
+                    return Err(wrong(messages.t("page_form.invalid_page", &[])));
+                }
+                form.check(&self.resources, messages).map_err(wrong)?;
+            } else if self.scripts.is_empty()
+                && (page.load.is_some() || !page.has_subpages(&self.pages))
+            {
+                return Err(wrong(
+                    "has nothing to draw it: add a script with `ActiveAdmin::script`".into(),
+                ));
+            }
+        }
+        Ok(())
     }
 }

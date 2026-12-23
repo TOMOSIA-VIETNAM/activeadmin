@@ -40,8 +40,8 @@ impl Resource {
         F: Fn(Context, String, Action, Value) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = bool> + Send + 'static,
     {
-        let earlier = self.record_rule.take();
-        self.record_rule = Some(Arc::new(
+        let earlier = self.access.record.take();
+        self.access.record = Some(Arc::new(
             move |ctx: Context, pid: String, action, record: Value| {
                 let earlier = earlier
                     .as_ref()
@@ -54,14 +54,14 @@ impl Resource {
     }
 
     pub(crate) fn judges_records(&self) -> bool {
-        self.record_rule.is_some() || self.actions.iter().any(|a| a.depends_on_record())
+        self.access.record.is_some() || self.actions.iter().any(|a| a.depends_on_record())
     }
 
     /// Whether user `pid` may do `action` to `record`, as far as the record
     /// goes: what they may do with the resource is asked separately.
     /// Whether what may be done depends on the record itself.
     pub(crate) fn has_record_rule(&self) -> bool {
-        self.record_rule.is_some()
+        self.access.record.is_some()
     }
 
     pub(crate) async fn allows_record(
@@ -71,7 +71,7 @@ impl Resource {
         action: Action,
         record: &Value,
     ) -> bool {
-        match &self.record_rule {
+        match &self.access.record {
             Some(rule) => rule(ctx.clone(), pid.to_string(), action, record.clone()).await,
             None => true,
         }

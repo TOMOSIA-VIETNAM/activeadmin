@@ -93,7 +93,7 @@ pub(in crate::adapters::http) async fn add_labels(
     let db = &state.ctx.db;
     relations::add_labels(db, all, resource, &hidden, &unnamed, &targets, rows).await?;
     actor.label_references(resource, rows).await?;
-    super::routes::attach(admin, state, resource, rows).await?;
+    super::destinations::attach(admin, state, resource, rows).await?;
     Ok(())
 }
 
@@ -121,8 +121,7 @@ pub(in crate::adapters::http) async fn show(
     Query(options): Query<ShowOptions>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Read).await?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let row = find_record(&admin, &state, &resource, id).await?;
+    let (id, row) = admin.record(&state, &resource, &id).await?;
     render(&admin, &state, &resource, id, row, options).await
 }
 
@@ -215,8 +214,7 @@ pub(in crate::adapters::http) async fn tab(
         .get(index)
         .filter(|section| section.visible && section.tab && section.deferred())
         .ok_or(Error::NotFound)?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let mut row = find_record(&admin, &state, &resource, id).await?;
+    let (_, mut row) = admin.record(&state, &resource, &id).await?;
     if !section.shown(&row) {
         return Err(Error::NotFound);
     }
@@ -239,20 +237,6 @@ pub(in crate::adapters::http) async fn tab(
             ) || shown.fields.iter().any(|field| field.key == *key)
         });
     Ok(Json(row))
-}
-
-pub(in crate::adapters::http) async fn find_record(
-    admin: &Admin,
-    state: &AppState,
-    resource: &Resource,
-    id: Id,
-) -> Result<Value, Error> {
-    let reach = admin.rows(state, resource).await;
-    resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)
 }
 
 async fn load_record_fields(
@@ -280,13 +264,7 @@ pub(in crate::adapters::http) async fn preview(
         .iter()
         .find(|field| field.kind == Kind::Preview)
         .ok_or(Error::NotFound)?;
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let reach = admin.rows(&state, &resource).await;
-    let row = resource
-        .repo
-        .find(&state.ctx.db, id, &reach)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (_, row) = admin.record(&state, &resource, &id).await?;
     if trigger
         .show_when
         .as_ref()
@@ -312,8 +290,7 @@ pub(in crate::adapters::http) async fn expansion(
     if !resource.has_expanded_fields() {
         return Err(Error::NotFound);
     }
-    let id = resource.id(&id).ok_or(Error::NotFound)?;
-    let row = find_record(&admin, &state, &resource, id).await?;
+    let (_, row) = admin.record(&state, &resource, &id).await?;
     let mut preview = resource.as_ref().clone();
     preview.fields = resource
         .expanded_fields
