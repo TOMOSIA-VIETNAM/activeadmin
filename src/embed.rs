@@ -1,17 +1,12 @@
 //! Chromeless pages of the panel, for an iframe in the host app.
 
 /// Path segments the panel already uses, so an embed prefix can't take them.
+/// Its own pages besides these start with `_`.
 const TAKEN: &[&str] = &[
     "api",
     "static",
     "pictures",
     "status",
-    "_roles",
-    "_history",
-    "_webhooks",
-    "_pages",
-    "_dashboards",
-    "_clusters",
     "custom.css",
     "custom.js",
 ];
@@ -28,7 +23,7 @@ pub(crate) fn normalize_route(path: &str) -> Result<String, String> {
     {
         return Err(format!("`{path}` is not one path segment such as `/embed`"));
     }
-    if TAKEN.contains(&route) {
+    if TAKEN.contains(&route) || route.starts_with('_') {
         return Err(format!("`{path}` is already a path of the panel"));
     }
     Ok(route.to_string())
@@ -93,6 +88,8 @@ mod tests {
         assert!(normalize_route("/").is_err());
         assert!(normalize_route("/embed/products").is_err());
         assert!(normalize_route("/api").is_err());
+        assert!(normalize_route("/_roles").is_err());
+        assert!(normalize_route("/_developer").is_err());
         assert!(normalize_route("/embed products").is_err());
     }
 
