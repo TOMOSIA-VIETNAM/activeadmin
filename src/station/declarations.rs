@@ -795,7 +795,8 @@ impl Station {
             }
         }
         if let Some(key) = &resource.default_view_type {
-            if !offered.contains(key) || resource.default_grid || resource.default_map {
+            let offered = offered.contains(key) || (key == "tree" && resource.tree.is_some());
+            if !offered || resource.default_grid || resource.default_map {
                 return Err(format!(
                     "default view type `{key}` needs an enabled view and must be the only default"
                 ));

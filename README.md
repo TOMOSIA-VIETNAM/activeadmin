@@ -103,6 +103,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
 | [Files and rich text](docs/files-and-rich-text.md) | Upload limits, direct uploads to object storage, formatted text and pictures. |
 | [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
+| [Tree view](docs/lists.md#tree-view) | Show nested records as a tree, move them by drag and drop or from a menu, and pick a parent from an indented dropdown. |
 | [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |
 | [Lists and search](docs/lists.md) | Search, [an external search engine](docs/lists.md#use-a-search-engine), filters, scopes, grid, map, custom layouts, [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), [expandable rows](docs/lists.md#expand-rows), [row grouping](docs/lists.md#group-rows), [infinite scrolling](docs/lists.md#load-more-instead-of-pages), [list loading](docs/lists.md#list-loading-and-association-queries), [row colors](docs/lists.md#row-colors), [record previews](docs/lists.md#record-previews), [manual ordering](docs/lists.md#manual-record-ordering), and export. |
 | [CSV import](docs/lists.md#import-records-from-csv) | Map columns, preview validation errors and create records through the panel writer. |

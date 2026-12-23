@@ -27,6 +27,7 @@ pub(super) use search::{SearchIds, SearchWith};
 pub(crate) use search::{Searched, SEARCH_UNAVAILABLE};
 mod summary;
 mod timeline;
+pub(crate) mod tree;
 mod user_columns;
 
 pub use custom_filter::CustomFilter;

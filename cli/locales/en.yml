@@ -310,6 +310,23 @@ row_tone:
   success: Success
   warning: Warning
   danger: Danger
+tree:
+  title: Tree
+  expand: "Expand %{record}"
+  collapse: "Collapse %{record}"
+  drag: "Drag to move %{record}"
+  drop_top: Drop here to move to the top level
+  move_to: "Move to…"
+  move_up: Move up
+  move_down: Move down
+  move_record: "Move %{record}"
+  top_level: Top level
+  move: Move record
+  moved: Record moved.
+  show_more: Show more
+  flat: Matching records are listed without the tree. Clear the search, filters and sorting to see the tree again.
+  cycle: A record can't be placed under itself or one of its own descendants.
+  invalid: This record could not be placed there.
 reorder:
   drag: "Drag to move record #%{id}"
   up: "Move record #%{id} up"

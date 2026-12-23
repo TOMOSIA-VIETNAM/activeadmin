@@ -21,8 +21,10 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 mod nested;
 mod reorder;
 mod step;
+mod tree;
 
 pub(crate) use reorder::MoveRecords;
+pub(crate) use tree::MoveNode;
 
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
@@ -264,10 +266,11 @@ impl<'a> Actor<'a> {
     async fn apply_update(&self, mut plan: Planned<'a>) -> Result<Value, Failure> {
         let edits = std::mem::take(&mut plan.edits);
         if edits.is_empty() {
-            let row = if plan
-                .links
-                .iter()
-                .any(|(field, _)| field.link_hooks.configured())
+            let row = if plan.reparents().is_some()
+                || plan
+                    .links
+                    .iter()
+                    .any(|(field, _)| field.link_hooks.configured())
             {
                 let transaction = self.ctx.db.begin().await?;
                 let row = self.update_in(&mut plan, &transaction).await?;
@@ -465,6 +468,7 @@ impl<'a> Actor<'a> {
                 input.insert(column.clone(), whole.next_version(column, Some(&before)));
             }
         }
+        Self::keep_parent(whole, &before, &input, &mut expected);
         Ok(Planned {
             resource,
             whole,
@@ -551,6 +555,9 @@ impl<'a> Actor<'a> {
         plan: &mut Planned<'a>,
         transaction: &DatabaseTransaction,
     ) -> Result<Value, Failure> {
+        if let Some(parent) = plan.reparents() {
+            self.check_cycle(plan, parent, &[], transaction).await?;
+        }
         let columns = plan.input.keys().cloned().collect::<Vec<_>>();
         if plan.expected.is_empty()
             && plan

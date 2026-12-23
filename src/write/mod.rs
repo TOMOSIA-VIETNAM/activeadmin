@@ -20,7 +20,7 @@ mod versions;
 
 pub(crate) use pivots::PivotWrite;
 pub(crate) use revert::revertible;
-pub(crate) use save::MoveRecords;
+pub(crate) use save::{MoveNode, MoveRecords};
 
 use std::{borrow::Cow, collections::HashSet};
 

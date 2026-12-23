@@ -14,6 +14,21 @@ impl Resource {
         self.fields.iter().find(|field| field.key == key)
     }
 
+    /// Whether `position` can hold a record's place among others.
+    pub(crate) fn position_column(&self, position: &str) -> bool {
+        position != "id"
+            && self.lock.as_deref() != Some(position)
+            && self.repo.integer_range(position).is_some()
+            && self.fields.iter().any(|field| {
+                field.key == position
+                    && field.kind == Kind::Number
+                    && field.column_name() == position
+                    && field.writable()
+                    && field.constraints.unique.is_none()
+                    && field.field_order.is_none()
+            })
+    }
+
     pub(crate) fn check_reorder(&self) -> Result<(), String> {
         let Some(position) = self.position.as_deref() else {
             return Ok(());
@@ -21,22 +36,8 @@ impl Resource {
         if self.singleton || self.save_with.is_some() {
             return Err("reorderable requires a list and station-managed saves".into());
         }
-        if position == "id" || self.repo.integer_range(position).is_none() {
-            return Err(format!(
-                "reorderable needs an integer position column, got `{position}`"
-            ));
-        }
-        if self.lock.as_deref() == Some(position) {
-            return Err("reorderable cannot use the version column as its position".into());
-        }
-        if !self.position_field().is_some_and(|field| {
-            field.kind == Kind::Number
-                && field.column_name() == position
-                && field.writable()
-                && field.constraints.unique.is_none()
-                && field.field_order.is_none()
-        }) {
-            return Err(format!("reorderable needs a writable number field for `{position}` with no uniqueness rule or custom order"));
+        if !self.position_column(position) {
+            return Err(format!("reorderable needs a writable number field on an integer column `{position}`, not the id or the version column, with no uniqueness rule or custom order"));
         }
         if !self.sort.is_empty()
             && !matches!(self.sort.as_slice(), [(column, false)] if column == position)
