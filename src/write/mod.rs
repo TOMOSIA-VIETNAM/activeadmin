@@ -43,6 +43,8 @@ pub(crate) struct Actor<'a> {
     pub ctx: &'a Context,
     pub station: &'a Station,
     pub pid: &'a str,
+    /// Who is really acting, while signed in as `pid`.
+    pub impersonator: Option<&'a str>,
     pub tenant: Option<&'a str>,
     /// For what they're told, in their language.
     pub messages: &'a Messages,

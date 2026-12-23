@@ -65,10 +65,26 @@ impl Actor<'_> {
         }
     }
 
-    /// Tell the webhooks about a committed change to a record of `resource`,
-    /// which has every field; `action` is as the history words it. Sending
-    /// happens elsewhere: this neither waits nor fails.
+    /// Tell open panels that a record changed, if the app has `realtime`.
+    pub(crate) fn publish(&self, resource: &Resource, id: Id) {
+        if let Some(realtime) = &self.station.realtime {
+            // The person at the keyboard: whoever they are signed in as
+            // is told of it like anyone else.
+            let by = self.impersonator.unwrap_or(self.pid);
+            realtime.publish(self.tenant, &resource.name, id, Some(by));
+        }
+    }
+
+    /// Tell open panels and the webhooks about a committed change to a record of
+    /// `resource`, which has every field; `action` is as the history words it.
+    /// Sending happens elsewhere: this neither waits nor fails.
     pub(super) fn announce(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
+        self.publish(resource, id);
+        self.hook(resource, id, action, record);
+    }
+
+    /// Only the webhooks' part of [`Actor::announce`].
+    fn hook(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
         let Some(sender) = &self.station.webhook_sender else {
             return;
         };
@@ -84,6 +100,7 @@ impl Actor<'_> {
 
     /// The same, reading the record as it is stored now.
     pub(super) async fn announce_stored(&self, resource: &Resource, id: Id, action: &str) {
+        self.publish(resource, id);
         if self.station.webhook_sender.is_none()
             || !webhooks::listening(&self.station.webhooks, action)
         {
@@ -98,7 +115,7 @@ impl Actor<'_> {
             Ok::<_, sea_orm::DbErr>(Some(row))
         };
         match read.await {
-            Ok(Some(row)) => self.announce(resource, id, action, &row),
+            Ok(Some(row)) => self.hook(resource, id, action, &row),
             Ok(None) => {}
             Err(error) => {
                 tracing::error!(target: "loco_rs::station", %error, "couldn't read a changed record for the webhooks");

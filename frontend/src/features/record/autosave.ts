@@ -54,6 +54,15 @@ export function absorbed(
   return next;
 }
 
+/**
+ * Whether the record, as `fresh`, is no longer what the form started from: by
+ * its `_version`, or without one by what its `keys` hold.
+ */
+export function movedOn(fresh: Values, values: Values, baseline: Values, keys: string[]) {
+  if (fresh._version !== undefined) return fresh._version !== values._version;
+  return keys.some((key) => key in fresh && same(fresh[key]) !== same(baseline[key]));
+}
+
 /** Names one editing session, so the history can keep it as one entry. */
 export const newSession = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');

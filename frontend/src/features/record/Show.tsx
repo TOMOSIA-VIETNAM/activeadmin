@@ -7,7 +7,7 @@ import DiscreetInformation from './DiscreetInformation';
 import RecordPicture from './RecordPicture';
 import Crumbs from '../../components/Crumbs';
 import EditorLink from '../../components/EditorLink';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Actions, { actionsOn, offeredActions } from '../actions/Actions';
 import PageToolbar, { namedActions } from '../../components/PageToolbar';
 import { around, recall } from '../list/browse';
@@ -41,6 +41,8 @@ import type { RecordParent } from '../../app/place';
 import { nestedRecord, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import Slots from '../slots/Slots';
+import UpdatesBar from '../realtime/UpdatesBar';
+import { useRealtime } from '../realtime/useRealtime';
 
 type Props = {
   resource: Resource; resources: Resource[]; id: string; query: string; onError: (e: unknown) => void;
@@ -70,11 +72,25 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
   // Why there's no record to show.
   const [failed, setFailed] = useState<Error>();
 
+  // Someone else changed the record since it was asked for.
+  const [outdated, setOutdated] = useState(false);
+  const heard = useRef(0);
+  const asOf = useRef(0);
+  useRealtime(resource.name, row && [row.id], (told) => {
+    if (told !== 'stale' && !told.includes(String(row!.id))) return;
+    heard.current++;
+    setOutdated(true);
+  }, asOf);
+
   const load = () => {
     setFailed(undefined);
+    const before = heard.current;
+    const started = performance.now();
     request<Row>(`${nested?.url ?? recordUrl}?cards=1&defer_tabs=1`)
       .then((record) => {
+        asOf.current = started;
         setRow(record);
+        if (heard.current === before) setOutdated(false);
         setRevision((value) => value + 1);
       })
       .catch((e: Error) => {
@@ -159,6 +175,10 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
 
   return (
     <>
+      <UpdatesBar shown={outdated} onRefresh={() => {
+        setOutdated(false);
+        load();
+      }} />
       {!pane && <>
         <Crumbs links={nested ? related.links : [...related.links, { href: list, label: resource.label }]} current={heading} />
         <PageTitle text={heading} />

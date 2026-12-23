@@ -192,7 +192,9 @@ pub(super) async fn run(
     }
     let done = format!("action:{key}");
     for &id in &ids {
-        admin.actor(&state).note(resource, id, &done, None).await;
+        let actor = admin.actor(&state);
+        actor.note(resource, id, &done, None).await;
+        actor.publish(resource, id);
     }
     let mut reply = json!({ "message": message, "skipped": refused });
     if !feedback.is_empty() {

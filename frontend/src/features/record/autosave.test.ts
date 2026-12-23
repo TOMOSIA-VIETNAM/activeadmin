@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { absorbed, newSession, outdated, pending, same } from './autosave.ts';
+import { absorbed, movedOn, newSession, outdated, pending, same } from './autosave.ts';
 
 test('undoing what was typed is no change', () => {
   assert.equal(same(''), same(null));
@@ -46,4 +46,11 @@ test('an error goes once its field is saved or put back', () => {
   assert.deepEqual(outdated(errors, ['name', 'price', 'items'], ['price', 'items']),
     { 'items.0.n': 'bad', password: 'short' });
   assert.equal(outdated(errors, ['price'], []), errors);
+});
+
+test('a record has moved on by its version, or else by what it holds', () => {
+  assert.equal(movedOn({ _version: 2, name: 'a' }, { _version: 1 }, {}, ['name']), true);
+  assert.equal(movedOn({ _version: 1, name: 'b' }, { _version: 1 }, { name: 'a' }, ['name']), false);
+  assert.equal(movedOn({ name: 'b' }, { name: 'mine' }, { name: 'a' }, ['name']), true);
+  assert.equal(movedOn({ name: 'a' }, { name: 'mine' }, { name: 'a' }, ['name']), false);
 });

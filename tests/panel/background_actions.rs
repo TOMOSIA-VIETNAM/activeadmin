@@ -261,3 +261,30 @@ async fn refuses_batches_that_make_no_sense() {
         assert!(error.contains("touch") && error.contains(said), "{error}");
     }
 }
+
+#[tokio::test]
+async fn open_panels_are_told_of_a_background_batch() {
+    let action = CustomAction::new("touch", "Touch", |_, _| async { Ok("ok".to_string()) });
+    let (realtime, announced) = crate::support::announcements();
+    let router = Station::new("Test")
+        .resource(products_resource().action(action.in_background()))
+        .resource(categories_resource())
+        .realtime_with(realtime)
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &context().await)
+        .unwrap();
+    let app = crate::support::App { router };
+    let id = app.product("Lamp", 1).await;
+    announced.take();
+    let url = format!("{}/actions/touch", crate::support::PRODUCTS);
+    app.post(&url, serde_json::json!({ "ids": [id] })).await;
+    let mut told = Vec::new();
+    for _ in 0..100 {
+        told = announced.take();
+        if !told.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(told, [format!("products/{id}")]);
+}

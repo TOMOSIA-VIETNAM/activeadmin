@@ -65,6 +65,23 @@ impl Station {
         Ok(())
     }
 
+    fn check_realtime(&self) -> Result<()> {
+        let Some(realtime) = &self.realtime else {
+            return Ok(());
+        };
+        let day = std::time::Duration::from_secs(24 * 60 * 60);
+        let wrong = if realtime.streams_per_user == 0 {
+            "`streams_per_user` must be at least 1"
+        } else if realtime.recheck.is_zero() || realtime.recheck > day {
+            "`recheck_every` must be more than zero and at most a day"
+        } else {
+            return Ok(());
+        };
+        Err(Error::Message(format!(
+            "admin station: `realtime`: {wrong}"
+        )))
+    }
+
     /// Catch typos at boot rather than on first use.
     pub(super) fn check_declarations(&self) -> Result<()> {
         self.context_factory
@@ -87,6 +104,7 @@ impl Station {
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;
+        self.check_realtime()?;
         self.check_webhooks()?;
         if !self.webhooks.is_empty() && self.webhook_sender.is_none() {
             return Err(Error::Message(

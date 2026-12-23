@@ -3,7 +3,7 @@ use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};
 
-use crate::support::{admin_changes, context, products, App, PRODUCTS};
+use crate::support::{admin_changes, announcements, context, products, App, PRODUCTS};
 
 fn resource() -> Resource {
     Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
@@ -143,4 +143,30 @@ async fn database_failure_rolls_back_the_entire_move() {
         .await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(page(&app, 1).await, [(first, 2), (second, 3)]);
+}
+
+#[tokio::test]
+async fn open_panels_are_told_of_the_records_moved() {
+    let ctx = context().await;
+    let schema = Schema::new(DbBackend::Sqlite);
+    ctx.db
+        .execute(&schema.create_table_from_entity(admin_changes::Entity))
+        .await
+        .unwrap();
+    let (realtime, announced) = announcements();
+    let router = station()
+        .realtime_with(realtime)
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let first = app.product("First", 3).await;
+    let second = app.product("Second", 12).await;
+    announced.take();
+    let movement = move_record(&[first, second], second, first);
+    let url = format!("{PRODUCTS}/reorder");
+    assert_eq!(app.post(&url, movement).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        announced.take(),
+        [format!("products/{first}"), format!("products/{second}")]
+    );
 }

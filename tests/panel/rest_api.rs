@@ -559,3 +559,24 @@ async fn mount_rejects_invalid_rest_declarations() {
         assert!(error.to_string().contains(message), "{error}");
     }
 }
+
+#[tokio::test]
+async fn open_panels_are_told_of_what_the_api_writes() {
+    let (realtime, announced) = crate::support::announcements();
+    let app = station()
+        .rest_api(credentials())
+        .realtime_with(realtime)
+        .mount(Router::new(), &context().await)
+        .unwrap();
+    let (status, _, created) = call(
+        &app,
+        "POST",
+        PRODUCTS,
+        Some("root-token"),
+        Some(item("One", "draft")),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(announced.take(), [format!("products/{}", created["id"])]);
+}

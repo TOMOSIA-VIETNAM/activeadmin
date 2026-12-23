@@ -13,7 +13,8 @@ import { clearDependents } from '../../fields/values/depends';
 import { addTags } from '../../fields/values/tags';
 import Crumbs from '../../components/Crumbs';
 import { useRecordLock } from './useRecordLock';
-import { absorbed, outdated, pending, same } from './autosave';
+import { absorbed, movedOn, outdated, pending, same } from './autosave';
+import { useRealtime } from '../realtime/useRealtime';
 import { useAutosave } from './useAutosave';
 import { type FormEvent, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type ActionParent, ApiError, endpoint, type Choice, type Field, type NoticeContent, request, type Resource, type Row, titleOf } from '../../api/api';
@@ -240,6 +241,13 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const [title, setTitle] = useState<string>();
   // The record as someone else saved it while this form was open.
   const [theirs, setTheirs] = useState<Row>();
+  // Said by the server while typing, rather than found out on saving.
+  const [pushed, setPushed] = useState(false);
+  // Deleted, or taken out of the user's reach, while this form was open.
+  const [gone, setGone] = useState(false);
+  const sending = useRef(false);
+  // When the record in the form was asked for.
+  const asOf = useRef(0);
   // Editing, not copying: the record says what doesn't apply or is locked.
   const hidden = (id && saved?._hidden) || [];
   const locked = [...((id && saved?._locked) || []), ...(parentRecord ? [parentRecord.key] : [])];
@@ -321,6 +329,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const load = () => {
     if (!source) return;
     setFailed(undefined);
+    asOf.current = performance.now();
     request<Row>(recordUrl)
       .then(copy ? fill : show)
       .catch((e: Error) => (e instanceof ApiError && e.status === 401 ? onError(e) : setFailed(e)));
@@ -392,7 +401,10 @@ export default function Form({ resource, resources, query, id, start, onError, e
   /** Fetch a record that changed meanwhile, to say what's different. */
   const fetchTheirs = () =>
     request<Row>(recordUrl)
-      .then(setTheirs)
+      .then((row) => {
+        setPushed(false);
+        setTheirs(row);
+      })
       .catch((error) => onError(recordFailure(resource.name, 'update_failed', error)));
 
   // Only the Edit page saves by itself, and never what is live already.
@@ -442,6 +454,33 @@ export default function Form({ resource, resources, query, id, start, onError, e
     onConflict: fetchTheirs,
   });
 
+  /** Someone else changed the record: see whether this form is behind. */
+  const lookAgain = async (): Promise<void> => {
+    // An autosave under way moves the record's version on.
+    await autosave.settle();
+    if (done.current || sending.current) return;
+    const from = opened.current;
+    let fresh: Row;
+    try {
+      fresh = await request<Row>(recordUrl);
+    } catch (error) {
+      // Anything else passes; saving will say if it matters.
+      if (error instanceof ApiError && (error.status === 403 || error.status === 404)) setGone(true);
+      return;
+    }
+    // The form saved itself meanwhile, so what came back may be older.
+    await autosave.settle();
+    if (opened.current !== from) return lookAgain();
+    if (done.current || sending.current || !opened.current) return;
+    setGone(false);
+    if (!movedOn(editable(fields, fresh), current.current!, opened.current, fields.map((f) => f.key))) return;
+    setPushed(true);
+    setTheirs(fresh);
+  };
+  useRealtime(resource.name, id && saved ? [saved.id] : undefined, (told) => {
+    if (told === 'stale' || told.includes(String(saved!.id))) void lookAgain();
+  }, asOf);
+
   /** Have the server check the open step, and go on if it passes. */
   const next = (step: Step) => {
     if (!values || checking || saving || uploads > 0) return;
@@ -479,6 +518,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   /** Save what's in the form over `version` of the record. */
   const save = async (version?: unknown, another = false, publish?: boolean) => {
     setSaving(true);
+    sending.current = true;
     embedded?.onSaving?.(true);
     setErrors({});
     nested.showErrors({});
@@ -514,6 +554,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
         showRefused(e, parentErrors, failure);
       })
       .finally(() => {
+        sending.current = false;
         setSaving(false);
         embedded?.onSaving?.(false);
       });
@@ -664,6 +705,31 @@ export default function Form({ resource, resources, query, id, start, onError, e
       )}
     </FieldGrid>
   );
+  const conflict = theirs && (
+    <div role={pushed ? undefined : 'alert'} className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      {!pushed && <p className="mb-1 font-medium">{recordMessage(resource.name, 'update_failed')}</p>}
+      <p>{t('conflict.title')}</p>
+      {changed.length > 0 && (
+        <p className="mt-1">{t('conflict.changed', { fields: changed.map((f) => f.label).join(', ') })}</p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            show(theirs);
+            setTheirs(undefined);
+            autosave.resume();
+          }}
+        >
+          {t('conflict.reload')}
+        </button>
+        <button type="button" className="btn" disabled={saving || uploads > 0 || nested.blocked} onClick={() => confirmSave(theirs._version)}>
+          {t('conflict.overwrite')}
+        </button>
+      </div>
+    </div>
+  );
   const sections = { resource, fields: shown, status: id ? saved?._sections : undefined, linked: !embedded, render: renderFields };
   const pageTitle = (
     <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -726,37 +792,19 @@ export default function Form({ resource, resources, query, id, start, onError, e
           <div hidden={!!wizard && !wizard.last} className="empty:hidden">
             <NestedEditors state={nested} saving={saving} onBusy={(busy) => setUploads((count) => count + (busy ? 1 : -1))} onError={onError} />
           </div>
-          {theirs && (
-            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <p className="font-medium">{recordMessage(resource.name, 'update_failed')}</p>
-              <p className="mt-1">{t('conflict.title')}</p>
-              {changed.length > 0 && (
-                <p className="mt-1">{t('conflict.changed', { fields: changed.map((f) => f.label).join(', ') })}</p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    show(theirs);
-                    setTheirs(undefined);
-                    autosave.resume();
-                  }}
-                >
-                  {t('conflict.reload')}
-                </button>
-                <button type="button" className="btn" disabled={saving || uploads > 0 || nested.blocked} onClick={() => confirmSave(theirs._version)}>
-                  {t('conflict.overwrite')}
-                </button>
-              </div>
-            </div>
-          )}
+          {!pushed && conflict}
           {refusal && (
             <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {refusal}
             </p>
           )}
           <div className={`flex flex-wrap justify-end gap-2 ${embedded ? 'sticky bottom-0 bg-white py-1' : 'sticky bottom-0 border-t border-slate-200 bg-slate-50 py-3'}`}>
+            {/* Where it's seen on a long form, without moving what's typed into. */}
+            <div role="status" className="basis-full empty:sr-only">
+              {gone ? (
+                <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">{t('realtime.unavailable')}</p>
+              ) : pushed && conflict}
+            </div>
             {automatic && (
               <p role="status" className={`me-auto min-w-0 basis-full self-center text-sm wrap-anywhere sm:basis-0 sm:grow ${autosave.failed ? 'text-red-700' : 'text-slate-500'}`}>
                 {live ? t('autosave.published') : <>

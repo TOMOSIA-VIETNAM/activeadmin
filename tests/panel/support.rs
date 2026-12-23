@@ -1,6 +1,6 @@
 //! The test app: its tables, its resources and how to call it.
 
-use activeadmin::{CustomAction, Field, Resource, Station};
+use activeadmin::{CustomAction, Field, Realtime, Resource, Station};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT, tests_cfg::app::get_app_context};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DbBackend, Schema};
@@ -506,4 +506,30 @@ impl App {
 
 pub fn item(name: &str, status: &str) -> Value {
     json!({ "name": name, "price": 1, "status": status })
+}
+
+/// The records a [`Realtime`] has announced, as `resource/id`.
+#[derive(Clone, Default)]
+pub struct Announced(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+impl Announced {
+    /// The records announced since this was last asked, each once, in order.
+    pub fn take(&self) -> Vec<String> {
+        let mut records = std::mem::take(&mut *self.0.lock().unwrap());
+        records.sort();
+        records.dedup();
+        records
+    }
+}
+
+pub fn announcements() -> (Realtime, Announced) {
+    let announced = Announced::default();
+    let kept = announced.clone();
+    let realtime = Realtime::new().relay(move |message| {
+        let message: Value = serde_json::from_str(&message).unwrap();
+        let resource = message["resource"].as_str().unwrap();
+        let record = format!("{resource}/{}", message["id"]);
+        kept.0.lock().unwrap().push(record);
+    });
+    (realtime, announced)
 }

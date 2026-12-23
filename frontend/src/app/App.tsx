@@ -21,6 +21,7 @@ import Callouts from '../components/Callouts';
 import { setDisplay } from '../lib/display';
 import { setColumnsOwner } from '../features/list/chosenColumns';
 import { setNoticeTimeout } from '../lib/noticeTimeout';
+import { setRealtime } from '../lib/realtime';
 import List from '../features/list/List';
 import Login from '../pages/Login';
 import { shortcutsOf } from './Menu';
@@ -159,6 +160,7 @@ export default function App() {
       const loaded = await request<Meta>(apiPath('meta'));
       if (!active) return;
       setNoticeTimeout(loaded.notice_timeout);
+      setRealtime(!!loaded.realtime);
       setDisplay(loaded.display);
       setColumnsOwner(loaded.user);
       setResourceClusters(loaded.clusters);

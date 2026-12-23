@@ -191,3 +191,27 @@ async fn mount_refuses_wrong_pivot_declarations() {
         assert!(result.is_err());
     }
 }
+
+#[tokio::test]
+async fn open_panels_are_told_when_a_link_is_made_and_broken() {
+    let ctx = context().await;
+    let table = Schema::new(DbBackend::Sqlite).create_table_from_entity(memberships::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let (realtime, announced) = crate::support::announcements();
+    let router = station()
+        .realtime_with(realtime)
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let owner = app.product("Product", 5).await;
+    let (_, target) = app.post(CATEGORIES, json!({"name":"Engineering"})).await;
+    let members = format!("{PRODUCTS}/{owner}/many_to_many/members/members");
+    announced.take();
+    let link = json!({"id":target["id"].to_string(),"values":{"role":"member","position":1}});
+    let (status, body) = app.post(&members, link).await;
+    assert!(status.is_success(), "{body}");
+    assert_eq!(announced.take(), [format!("products/{owner}")]);
+    let (status, _) = app.delete(&format!("{members}/{}", target["id"])).await;
+    assert!(status.is_success());
+    assert_eq!(announced.take(), [format!("products/{owner}")]);
+}
