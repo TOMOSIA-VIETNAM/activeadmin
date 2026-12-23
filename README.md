@@ -17,8 +17,8 @@
 
 <p align="center">
   <a href="docs/getting-started.md">Get started</a> ·
-  <a href="#try-it-in-a-minute">Try the demo</a> ·
   <a href="docs/README.md">Docs</a> ·
+  <a href="https://tomosia-vietnam.github.io/activeadmin/">Website</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
@@ -51,29 +51,7 @@ and reads your [SeaORM](https://www.sea-ql.org/SeaORM/) entities.
 
 The [full list](docs/features.md) links each one to its page.
 
-## Try it in a minute
-
-No database, no setup. This runs a small shop panel with sample data:
-
-```sh
-git clone https://github.com/TOMOSIA-VIETNAM/activeadmin
-cd activeadmin
-cargo run -p activeadmin-demo
-```
-
-```
-listening on http://127.0.0.1:5150/admin
-```
-
-Open that address. You land on a dashboard, with products, orders and customers in the menu:
-
-<p align="center">
-  <img src="docs/images/products-search.gif" alt="Searching the products list" width="760">
-</p>
-
-The code is in [`examples/demo`](examples/demo/src/main.rs).
-
-## Add it to your app
+## Quick start
 
 In a Loco app created with the SaaS starter:
 
@@ -87,32 +65,11 @@ ADMIN_EMAILS=you@example.com cargo loco start
 Open `/admin` and sign in with that email. Not on Loco? [Getting started](docs/getting-started.md)
 covers plain axum and doing it by hand.
 
-## A resource is a few lines
-
-```rust
-Resource::new::<Entity, ActiveModel>("products", "Products")
-    .field(Field::text("name").searchable().sortable())
-    .field(Field::number("price").sortable())
-    .field(Field::select("status", &[("draft", "Draft"), ("published", "Published")]).filterable())
-    .field(Field::datetime("created_at").label("Created").sortable())
-```
-
-Mount it once:
-
-```rust
-Station::new("My App")
-    .resource(products::resource())
-    .authorize(is_admin)
-    .mount(router, ctx)
-```
-
-Only the fields you declare can be read or written, and nobody gets in until
-you say who may.
-
 ## Documentation
 
 - [Getting started](docs/getting-started.md): your first resource, step by step.
 - [Features](docs/features.md) and [all the docs](docs/README.md): one page per topic.
+- [Demo app](examples/demo/src/main.rs): `cargo run -p activeadmin-demo`, then open <http://127.0.0.1:5150/admin>.
 - [Production checklist](docs/features.md#before-deploying-to-production): read it before you deploy.
 - Using a coding agent? Point it at [`llms.txt`](llms.txt) and the [skill](skills/activeadmin-resource/SKILL.md).
 
