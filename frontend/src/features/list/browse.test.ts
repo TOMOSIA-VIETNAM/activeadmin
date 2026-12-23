@@ -42,3 +42,11 @@ test('after a record leaves the list, the first one moved up comes next', () => 
   assert.equal(movedUp(trail(1, [1, 2, 3]), '3', [1, 2, 4]), 4);
   assert.equal(movedUp(trail(1, [1, 2, 3]), '3', [1, 2]), undefined);
 });
+
+test('a list paged by cursor gives no position, and says where to look', () => {
+  const paged = { ...trail(1, [4, 5, 6]), total: null, cursors: { next: 'n', previous: 'p' } };
+  assert.deepEqual(around(paged, '5'), { position: undefined, before: { id: 4 }, after: { id: 6 } });
+  assert.deepEqual(around(paged, '4')?.before, { cursor: 'p' });
+  assert.deepEqual(around(paged, '6')?.after, { cursor: 'n' });
+  assert.equal(around({ ...paged, cursors: { next: null, previous: null } }, '6')?.after, undefined);
+});

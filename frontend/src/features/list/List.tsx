@@ -7,6 +7,7 @@ import Actions, { actionsOn } from '../actions/Actions';
 import FilterChips from './FilterChips';
 import Heading from './Heading';
 import { type Grown, heldPages, joinPages } from './infinite';
+import { cursorFor, loadPages, type Place, START } from './cursor';
 import Pager from './Pager';
 import Rows from './Rows';
 import ListSkeleton from './ListSkeleton';
@@ -119,6 +120,8 @@ export default function List({ resource, resources, onError, related, headingInP
     sort: writeOrder(readOrder(start.get('sort') ?? '', start.get('dir') ?? '')),
     per_page: start.get('per_page') ?? String(resource.per_page),
   });
+  // Where a list paged by cursor is, in place of a page number.
+  const [place, setPlace] = useState<Place>(() => ({ cursor: start.get('cursor') ?? '' }));
   const [trashed, setTrashed] = useState(resource.trash && start.get('trashed') === '1');
   const offerSplit = !!resource.split_view && !related && !trashed;
   const split = offerSplit && layout === 'split';
@@ -273,7 +276,8 @@ export default function List({ resource, resources, onError, related, headingInP
   // Uncounted lists only say how many match once they've all been asked for.
   const matching = data?.total ?? found;
   const offerAll =
-    allSelected && !!data && (data.page > 1 || data.more) && (matching === undefined || picked.length < matching);
+    allSelected && !!data && (data.page > 1 || data.more || !!data.cursors?.previous) &&
+    (matching === undefined || picked.length < matching);
   // Some of what's picked is out of sight.
   const unseen = picked.some((p) => !rows.some((r) => r.id === p.id));
 
@@ -318,6 +322,20 @@ export default function List({ resource, resources, onError, related, headingInP
     return all;
   };
 
+  // Another search, filter or order starts from the first page again.
+  const listOf = () => {
+    const asked = params();
+    asked.delete('page');
+    return asked.toString();
+  };
+  const list = listOf();
+  if (place.cursor && place.list !== list) {
+    setPlace(place.list === undefined ? { ...place, list } : START);
+  }
+  // Rows loaded one after another start at the first: no cursor places them.
+  const cursor = infinite ? '' : cursorFor(place, list);
+  const goTo = (next: string) => setPlace({ cursor: next, list });
+
   const chartField = hidden.size ? undefined : columns.find((field) => field.key === distribution && field.summarizable);
   const chartUrl = chartField && `${related?.url ?? endpoint(resource)}/summary/${encodeURIComponent(chartField.key)}?${params()}`;
 
@@ -331,6 +349,7 @@ export default function List({ resource, resources, onError, related, headingInP
     if (query.sort) kept.set('sort', query.sort);
     if (group !== usualGroup) kept.set('group', group);
     if (query.page > 1) kept.set('page', String(query.page));
+    if (cursor) kept.set('cursor', cursor);
     if (query.per_page !== String(resource.per_page)) kept.set('per_page', query.per_page);
     if (scope !== usualScope(trashed)) kept.set('scope', scope);
     if (trashed) kept.set('trashed', '1');
@@ -342,7 +361,7 @@ export default function List({ resource, resources, onError, related, headingInP
 
   useEffect(() => {
     if (!related) writeList(resource.name, address());
-  }, [query, filters, conditions, scope, trashed, date, layout, group]);
+  }, [query, filters, conditions, scope, trashed, date, layout, group, cursor]);
 
   useEffect(() => {
     let stale = false;
@@ -354,13 +373,18 @@ export default function List({ resource, resources, onError, related, headingInP
     const base = related?.url ?? endpoint(resource);
     if (!related) asked.set('cards', '1');
     if (columns.some((field) => field.summaries?.length)) asked.set('summaries', '1');
+    if (cursor) asked.set('cursor', cursor);
     const url = `${base}?${asked}`;
+    asked.delete('cursor');
     asked.delete('cards');
     asked.delete('summaries');
     const shown = address().toString();
     asked.delete('page');
     const listKey = `${version}:${asked}`;
-    const pageUrl = (n: number) => (n === query.page ? url : url.replace(/([?&])page=\d+/, `$1page=${n}`));
+    const pageUrl = (n: number, next: string) => {
+      const numbered = url.replace(/([?&])page=\d+/, `$1page=${n}`);
+      return next ? `${numbered}&cursor=${next}` : numbered;
+    };
     setRefreshStatus('on');
 
     const load = async (background: boolean) => {
@@ -379,11 +403,9 @@ export default function List({ resource, resources, onError, related, headingInP
         let lastRows: number;
         if (infinite && query.page > 1) {
           const kept = background ? [] : heldPages(grown.current, listKey, query.page);
-          const fresh = await Promise.all(
-            Array.from({ length: query.page - kept.length }, (_, i) => request<Page>(pageUrl(kept.length + i + 1))),
-          );
+          const fresh = await loadPages(kept, query.page, (n, next) => request<Page>(pageUrl(n, next)));
           const pages = [...kept, ...fresh];
-          lastRows = fresh[fresh.length - 1].rows.length;
+          lastRows = pages[pages.length - 1].rows.length;
           next = joinPages(pages);
           if (!stale) grown.current = { key: listKey, pages };
         } else {
@@ -394,6 +416,11 @@ export default function List({ resource, resources, onError, related, headingInP
         // An older response or a refresh arriving during editing can't replace the list.
         if (stale || (background && !canRefresh())) return;
         setRefreshStatus('on');
+        // Nothing is left where the cursor points.
+        if (lastRows === 0 && cursor) {
+          setPlace(START);
+          return;
+        }
         if (lastRows === 0 && next.page > 1) {
           // Uncounted, the last page is unknown: step back if this one emptied.
           const back = next.total_pages ?? (displayedPage === next.page ? next.page - 1 : 1);
@@ -407,7 +434,9 @@ export default function List({ resource, resources, onError, related, headingInP
         // For going through these from a record's page.
         if (!related) {
           remember(resource.name, {
-            query: asked.toString(),
+            query: cursor ? `${asked}&cursor=${cursor}` : asked.toString(),
+            // Rows loaded one after another start at the first: none before.
+            cursors: next.cursors && (infinite ? { ...next.cursors, previous: null } : next.cursors),
             address: shown,
             // Rows loaded one page after another are one long page to step through.
             page: infinite ? 1 : next.page,
@@ -426,6 +455,11 @@ export default function List({ resource, resources, onError, related, headingInP
         }
       } catch (error) {
         if (stale) return;
+        // A link to a page that is no longer one: show the first instead.
+        if (cursor && error instanceof ApiError && error.fields.cursor) {
+          setPlace(START);
+          return;
+        }
         denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
         if (background && !denied) {
           setRefreshStatus('failed');
@@ -450,7 +484,7 @@ export default function List({ resource, resources, onError, related, headingInP
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite, cursor]);
 
   // Picks last through pages and sorting, not a change of what's listed.
   useEffect(() => {
@@ -479,8 +513,9 @@ export default function List({ resource, resources, onError, related, headingInP
     asked.set('per_page', String(PAGE_SIZE));
     const from = listing.current;
     setGathering(true);
-    everyRow((page) => {
+    everyRow((page, next) => {
       asked.set('page', String(page));
+      if (next) asked.set('cursor', next);
       return request<Page>(`${related?.url ?? endpoint(resource)}?${asked}`);
     }, reach)
       // Unless what's listed changed meanwhile.
@@ -988,6 +1023,7 @@ export default function List({ resource, resources, onError, related, headingInP
             perPage={query.per_page}
             onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
             onPage={(page) => setQuery((c) => ({ ...c, page }))}
+            onCursor={goTo}
           />
         )}
       </div>

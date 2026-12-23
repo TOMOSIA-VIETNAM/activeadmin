@@ -66,11 +66,13 @@ impl Station {
         self
     }
 
-    /// The secret the panel signs two-step verification proof with.
+    /// The secret the panel signs two-step verification proof with, and seals
+    /// list cursors with.
     ///
     /// A Loco app needs not set it: the JWT secret is used. Any other app
-    /// that turns on [`Station::mfa`] must, and should keep it as strong as a
-    /// password.
+    /// that turns on [`Station::mfa`] or
+    /// [`Pagination::Cursor`](crate::Pagination::Cursor) must, and should keep
+    /// it as strong as a password.
     #[must_use]
     pub fn signing_key(mut self, key: impl Into<String>) -> Self {
         self.signing_key = Some(key.into());

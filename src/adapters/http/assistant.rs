@@ -114,7 +114,9 @@ async fn attach(
     let mut query = records::list_query(&admin.lang, &resource, &HashMap::new(), rows)?;
     query.per_page = query.per_page.min(5);
     records::prepare_query(admin, state, &resource, &mut query).await?;
-    let (rows, total, more) = records::fetch_page(state, &resource, &query).await?;
+    let records::Fetched {
+        rows, total, more, ..
+    } = records::fetch_page(admin, state, &resource, &query, None).await?;
     Ok(AssistantContext::List {
         resource: name,
         label,

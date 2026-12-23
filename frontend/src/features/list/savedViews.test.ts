@@ -16,7 +16,7 @@ const resource = {
 };
 
 test('keeps the address but not the page', () => {
-  assert.equal(keptQuery('?q=a&page=3&sort=-price'), 'q=a&sort=-price');
+  assert.equal(keptQuery('?q=a&page=3&cursor=x&sort=-price'), 'q=a&sort=-price');
   assert.equal(keptQuery(''), '');
 });
 

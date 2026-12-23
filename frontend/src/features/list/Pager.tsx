@@ -11,10 +11,13 @@ type Props = {
   perPage: string;
   onPerPage: (size: string) => void;
   onPage: (page: number) => void;
+  /** Go to another page of a list paged by cursor. */
+  onCursor?: (cursor: string) => void;
 };
 
 /** The count of rows under the table, the page size and the way to the next page. */
-export default function Pager({ resource, data, infinite = !!resource.infinite_scroll, loadingMore, perPage, onPerPage, onPage }: Props) {
+export default function Pager({ resource, data, infinite = !!resource.infinite_scroll, loadingMore, perPage, onPerPage, onPage, onCursor }: Props) {
+  const { cursors } = data;
   const end = useRef<HTMLDivElement>(null);
   const wanted = infinite && data.more && !loadingMore;
   // Reaching the end of the table asks for the next page; the button is for when it can't.
@@ -50,7 +53,7 @@ export default function Pager({ resource, data, infinite = !!resource.infinite_s
   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-sm text-slate-500">
     <div className="flex flex-wrap items-center gap-3">
       {data.total !== null && <span>{t('list.count', { count: data.total })}</span>}
-      {(data.total !== null ? data.total > resource.page_sizes[0] : data.page > 1 || data.more || data.rows.length > resource.page_sizes[0]) && (
+      {(data.total !== null ? data.total > resource.page_sizes[0] : data.page > 1 || data.more || !!cursors?.previous || data.rows.length > resource.page_sizes[0]) && (
         <select
           className="input w-auto"
           aria-label={t('list.page_size')}
@@ -64,11 +67,13 @@ export default function Pager({ resource, data, infinite = !!resource.infinite_s
       )}
     </div>
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className="btn" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>{t('actions.previous')}</button>
-      {data.total_pages === null
+      <button type="button" className="btn" disabled={cursors ? !cursors.previous || loadingMore : data.page <= 1}
+        onClick={() => (cursors ? onCursor?.(cursors.previous!) : onPage(data.page - 1))}>{t('actions.previous')}</button>
+      {!cursors && (data.total_pages === null
         ? t('list.page_only', { page: data.page })
-        : t('list.page', { page: data.page, total: data.total_pages })}
-      <button type="button" className="btn" disabled={!data.more} onClick={() => onPage(data.page + 1)}>{t('actions.next')}</button>
+        : t('list.page', { page: data.page, total: data.total_pages }))}
+      <button type="button" className="btn" disabled={cursors ? !cursors.next || loadingMore : !data.more}
+        onClick={() => (cursors ? onCursor?.(cursors.next!) : onPage(data.page + 1))}>{t('actions.next')}</button>
     </div>
   </div>
   );

@@ -8,7 +8,7 @@ use crate::adapters::http::request_context::RequestState;
 use crate::{
     adapters::http::{error::Error, records::readable},
     i18n::Messages,
-    Action, Resource, View,
+    Action, Pagination, Resource, View,
 };
 
 pub(super) async fn document(
@@ -27,7 +27,7 @@ pub(super) async fn document(
         };
 
         let show = record(&resource, View::Show, &client);
-        let list = json!({
+        let mut list = json!({
             "type": "object",
             "required": ["rows", "page", "per_page", "total", "total_pages", "more"],
             "additionalProperties": false,
@@ -41,12 +41,26 @@ pub(super) async fn document(
             },
         });
 
+        let by_cursor = resource.pagination == Pagination::Cursor;
+        let position = if by_cursor {
+            let cursor = json!({ "type": ["string", "null"] });
+            list["properties"]["cursors"] = json!({
+                "type": "object",
+                "required": ["next", "previous"],
+                "additionalProperties": false,
+                "properties": { "next": cursor.clone(), "previous": cursor },
+            });
+            json!({ "name": "cursor", "in": "query", "schema": { "type": "string" } })
+        } else {
+            json!({ "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } })
+        };
+
         let tags = [client.admin.lang.messages.resource_label(&resource)];
         let mut collection = json!({
             "get": {
                 "tags": tags,
                 "parameters": [
-                    { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+                    position,
                     { "name": "per_page", "in": "query", "schema": { "type": "integer", "enum": resource.page_sizes(), "default": resource.page_size() } },
                 ],
                 "responses": responses(messages, "200", "rest_api.openapi.page", Some(&list)),

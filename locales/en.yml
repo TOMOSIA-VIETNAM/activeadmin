@@ -819,6 +819,7 @@ errors:
   record_held: "%{name} is editing this record. Take it over to save."
   single_exists: "There is already a record, and there can only be one."
   confirmation: "Type %{text} exactly to confirm."
+  cursor: "This link to a page of the list no longer works. Open the list again to start from the first page."
   required: "%{field} can't be blank"
   invalid: "%{field} is invalid"
   too_few_items: "Add more items to %{field}: the minimum is %{min}"

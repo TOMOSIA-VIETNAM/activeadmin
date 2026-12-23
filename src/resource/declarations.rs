@@ -3,7 +3,8 @@
 
 use std::collections::HashSet;
 
-use super::{Field, Kind, Resource, View, Width, MAX_PER_PAGE, MAX_SORT};
+use super::{Field, Kind, Pagination, Resource, View, Width, MAX_PER_PAGE, MAX_SORT};
+use crate::repo::keyable;
 
 impl Resource {
     /// Why this resource can't be mounted, if it can't.
@@ -213,9 +214,10 @@ impl Resource {
         if sort.len() > MAX_SORT {
             return Err(format!("a list sorts by {MAX_SORT} columns at most"));
         }
-        if self.countless && self.count_scopes {
+        if self.pagination == Pagination::Countless && self.count_scopes {
             return Err("`countless` lists don't `count_scopes`".to_string());
         }
+        self.check_cursor_pagination()?;
         for (index, key) in self.group_by.iter().enumerate() {
             if !self.fields.iter().any(|f| {
                 &f.key == key
@@ -258,6 +260,49 @@ impl Resource {
                  the database doesn't have it",
                 field.key
             ));
+        }
+        Ok(())
+    }
+
+    /// What [`Pagination::Cursor`] can't go with: it compares rows by columns
+    /// of this table only.
+    fn check_cursor_pagination(&self) -> Result<(), String> {
+        if self.pagination != Pagination::Cursor {
+            return Ok(());
+        }
+        if self.repo.custom() {
+            return Err("custom sources don't take `Pagination::Cursor`".into());
+        }
+        if self.count_scopes {
+            return Err("`Pagination::Cursor` lists don't `count_scopes`".into());
+        }
+        if self.position.is_some() {
+            return Err("`Pagination::Cursor` lists can't be reordered".into());
+        }
+        let sortable = self.fields.iter().filter(|f| f.sortable);
+        if let Some(field) = sortable
+            .clone()
+            .find(|f| f.tally.is_some() || f.through.is_some() || f.field_order.is_some())
+        {
+            return Err(format!(
+                "`{}` can't be sortable with `Pagination::Cursor`, which orders by \
+                 the table's own columns",
+                field.key
+            ));
+        }
+        let columns = sortable
+            .map(|f| f.column_name().to_string())
+            .chain(self.starting_sort().into_iter().map(|(key, _)| {
+                let field = self.fields.iter().find(|f| f.key == key);
+                field.map_or(key, |f| f.column_name().to_string())
+            }))
+            .chain(["id".to_string()]);
+        for column in columns {
+            if !self.repo.column_type(&column).is_some_and(|k| keyable(&k)) {
+                return Err(format!(
+                    "`Pagination::Cursor` can't order by `{column}`, a column of its type"
+                ));
+            }
         }
         Ok(())
     }

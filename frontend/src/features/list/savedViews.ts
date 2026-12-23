@@ -19,6 +19,7 @@ export type SavedView = {
 export function keptQuery(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('page');
+  params.delete('cursor');
   return params.toString();
 }
 

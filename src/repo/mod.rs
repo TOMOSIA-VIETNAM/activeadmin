@@ -243,6 +243,18 @@ pub(crate) trait Repo: Send + Sync {
         offset: u64,
         limit: u64,
     ) -> Result<Vec<Value>, DbErr>;
+    /// Up to `limit` of the rows next to `from`, or the first ones, each with
+    /// the values that place it in the order. They come in the direction
+    /// walked: backwards, the nearest first.
+    async fn seek(
+        &self,
+        _db: &DatabaseConnection,
+        _query: &Query,
+        _from: Option<&Keyset>,
+        _limit: u64,
+    ) -> Result<Vec<(Value, Vec<Option<String>>)>, DbErr> {
+        no_sql_backend()
+    }
     /// The page `query` asks for, and how many rows there are in all.
     async fn list(
         &self,
@@ -453,10 +465,12 @@ pub(crate) trait Links: Send + Sync {
     async fn count_to(&self, db: &DatabaseConnection, other: Id) -> Result<u64, DbErr>;
 }
 
+mod keyset;
 mod sea;
 mod source;
 mod table;
 
+pub(crate) use keyset::{keyable, Keyset, UNREADABLE};
 pub(crate) use sea::{SeaLinks, SeaRepo};
 pub(crate) use source::{ArrayRepo, SourceRepo, SOURCE_UNAVAILABLE};
 pub use source::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};

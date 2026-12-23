@@ -487,6 +487,8 @@ export type List = {
   total: number | null;
   page: number;
   total_pages: number | null;
+  /** On a list paged by cursor: where the pages next to this one start. */
+  cursors?: { next: string | null; previous: string | null };
   /** Whether there is a next page. */
   more: boolean;
   /** Rows per tab, by scope; "All" is under ''. */

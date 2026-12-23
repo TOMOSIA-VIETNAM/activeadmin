@@ -56,6 +56,7 @@ mod copyable;
 mod country;
 mod counts;
 mod csp;
+mod cursor;
 mod custom_auth;
 mod custom_sources;
 mod custom_views;

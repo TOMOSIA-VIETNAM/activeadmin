@@ -891,6 +891,68 @@ The list shows no total and no number of pages, just **Previous** and **Next**,
 and doesn't go with `count_scopes`. Exporting still counts, to keep to its
 limit. Sorting and searching a large table still need the right indexes.
 
+## Cursor pagination
+
+A countless page is still found by skipping every row before it, so page 10,000
+is slow. With cursors, each page starts next to a row of the one before:
+
+```rust
+use activeadmin::Pagination;
+
+events::resource()
+    .default_sort_desc("occurred_at")
+    .pagination(Pagination::Cursor)
+```
+
+The list has **Previous** and **Next**, with no page number or total, and
+nothing is counted. Rows added or removed meanwhile don't repeat or skip the
+others. It works with search, filters, scopes, the trash, related lists,
+`infinite_scroll` and sorting by up to three columns, either way. `NULL`s stay
+where your database sorts them.
+
+`Pagination` also names the other two ways: `Numbered`, the default, and
+`Countless`, the same as `.countless()`.
+
+For pages to stay quick, index what the list is sorted by, followed by `id`,
+for example `(occurred_at, id)`.
+
+### The address and the cursor
+
+The address keeps a cursor, so reload and Back show the same place. A cursor
+holds the sort values and id of the row next to the page. It is therefore still
+good when that row has been changed or deleted, and the page is found from
+where the row was. It is encrypted with the signing key, so it shows nothing
+to the person holding it, and it opens no rows that `rows`, scopes and filters
+leave out. A cursor that was altered, or made for another resource, sort or
+signing key, is refused with a 422 naming `cursor`; the panel then shows the
+first page. A new search, filter or sort starts from the first page too.
+
+Going back to the start of the list shows a full first page, even when rows
+were removed in between. When nothing is left after a cursor, the panel returns
+to the first page.
+
+A Loco app signs with its JWT secret. Any other app must call
+[`Station::signing_key`](getting-started.md), or `mount` fails.
+
+### What can't be paged by cursor
+
+The order must come from columns of the resource's own table. `mount` refuses:
+
+- a `sortable` field that is computed (`sort_by`), ordered by the name it shows
+  (`sort_by_display`), a `count` or `sum`, or read `through` another record;
+- a sorted column whose type has no dependable order, such as JSON or binary;
+- `count_scopes`, `reorderable` and custom sources.
+
+A search answered by [`search_ids`](#use-a-search-engine) is shown in order of
+relevance, which is no column: those results are paged by number without a
+count, until the user sorts by a column.
+
+A cursor travels in the address, so don't sort by columns that hold long text:
+one over 16 KB is refused.
+Exporting and **Select all** take every matching row as before; a record's
+previous and next buttons show no position. Attaching records through a
+many-to-many keeps its numbered pages.
+
 ## Timeline
 
 Offer a chronological view grouped by calendar day:

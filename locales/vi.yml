@@ -819,6 +819,7 @@ errors:
   record_held: "%{name} đang sửa bản ghi này. Hãy tiếp quản để lưu."
   single_exists: "Đã có bản ghi, và chỉ có thể có một."
   confirmation: "Gõ đúng %{text} để xác nhận."
+  cursor: "Liên kết đến trang này của danh sách không còn dùng được. Hãy mở lại danh sách để xem từ trang đầu."
   required: "%{field} không được để trống"
   invalid: "%{field} không hợp lệ"
   too_few_items: "Thêm mục vào %{field}: tối thiểu %{min} mục"

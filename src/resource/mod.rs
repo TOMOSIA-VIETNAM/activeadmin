@@ -65,6 +65,8 @@ pub use field::{
 };
 pub(crate) use hooks::Refused;
 pub use hooks::{Deletion, Saved, Saving};
+pub(crate) use list::CursorError;
+pub use list::Pagination;
 pub use list::{
     Breakpoint, CustomFilter, ExportFormat, GridCard, MapLocation, RowControls, SearchRequest,
     Summary,
@@ -198,8 +200,8 @@ pub struct Resource {
     /// The station's page size and choices, set at `mount`.
     pub(crate) usual_page_size: u64,
     pub(crate) page_steps: Vec<u64>,
-    /// Set by [`Resource::countless`].
-    pub(crate) countless: bool,
+    /// Set by [`Resource::pagination`].
+    pub(crate) pagination: Pagination,
     /// Set by [`Resource::group_by`] and [`Resource::default_group`].
     pub(crate) group_by: Vec<String>,
     pub(crate) default_group: Option<String>,
@@ -366,7 +368,7 @@ impl Resource {
             per_page: None,
             usual_page_size: list::PER_PAGE,
             page_steps: list::PAGE_SIZES.to_vec(),
-            countless: false,
+            pagination: Pagination::Numbered,
             infinite_scroll: false,
             group_by: Vec::new(),
             default_group: None,
