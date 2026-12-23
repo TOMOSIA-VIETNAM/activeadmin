@@ -147,7 +147,9 @@ pub(super) async fn options(
                 .all(|locked| locked.key != field.key)
             && field.show_when.as_ref().is_none_or(|when| when.holds(&row))
         {
-            choices.push(json!({ "id": row["id"], "label": row[title] }));
+            let mut choice = json!({ "id": row["id"], "label": row[title] });
+            child.conceal_row(&mut choice);
+            choices.push(choice);
         }
     }
     Ok(Json(json!({ "choices": choices, "more": more })))

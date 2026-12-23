@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 use super::{
     auth::Admin,
     error::Error,
-    history::{action_label, hide_unseen_links, readable},
+    history::{action_label, conceal_changes, event_id, event_json, hide_unseen_links, readable},
 };
 use crate::adapters::http::{request_context::RequestState, StationState};
 use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
@@ -28,7 +28,7 @@ pub(super) struct Asking {
     action: Option<String>,
     from: Option<NaiveDate>,
     to: Option<NaiveDate>,
-    before: Option<i64>,
+    before: Option<String>,
 }
 
 /// A resource the viewer can read, as they have it.
@@ -154,7 +154,10 @@ pub(super) async fn show(
         action: filled(asking.action),
         from: asking.from.map(|day| format!("{day}T00:00:00Z")),
         to: asking.to.map(|day| format!("{day}T23:59:59Z")),
-        before: asking.before,
+        before: asking
+            .before
+            .as_deref()
+            .and_then(|text| event_id(&state, text)),
     };
     let mut entries = Vec::new();
     let mut next = None;
@@ -208,7 +211,7 @@ pub(super) async fn show(
                 .collect();
             let pid = event["user_pid"].as_str().unwrap_or_default();
             let mut entry = [json!({
-                "id": event_id,
+                "id": event_json(&state, &event["id"]),
                 "action": action,
                 "label": label,
                 "user": names.get(pid).map_or(pid, String::as_str),
@@ -216,17 +219,18 @@ pub(super) async fn show(
                 "at": event["created_at"],
                 "changes": changes,
                 "resource": resource.name,
-                "record": id,
+                "record": shown_record(resource, id),
                 "exists": live,
                 "revertible": *live
                     && seen.may_edit
                     && revertible(resource, stored, &event["changes"]),
             })];
             hide_unseen_links(&admin, &state, resource, &mut entry).await?;
-            let [entry] = entry;
+            let [mut entry] = entry;
+            conceal_changes(resource, &mut entry["changes"]);
             entries.push(entry);
             if entries.len() == SHOWN {
-                next = Some(event_id);
+                next = Some(event_json(&state, &event["id"]));
                 break 'reading;
             }
         }
@@ -234,7 +238,7 @@ pub(super) async fn show(
             break;
         }
         if batch + 1 == BATCHES {
-            next = asked.before;
+            next = asked.before.map(|id| event_json(&state, &json!(id)));
         }
     }
     Ok(Json(json!({
@@ -242,4 +246,12 @@ pub(super) async fn show(
         "next": next,
         "resources": offered,
     })))
+}
+
+fn shown_record(resource: &Resource, id: Id) -> Value {
+    if resource.ids.is_some() {
+        resource.address(id).into()
+    } else {
+        id.into()
+    }
 }

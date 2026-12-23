@@ -123,16 +123,14 @@ pub(super) async fn show(
         &resource,
         events
             .iter()
-            .filter_map(|event| event.id.parse::<Id>().ok())
+            .filter_map(|event| resource.id(&event.id))
             .collect(),
     )
     .await?;
     if !routes.is_empty() {
         for event in &mut events {
-            event.resource = event
-                .id
-                .parse::<Id>()
-                .ok()
+            event.resource = resource
+                .id(&event.id)
                 .and_then(|id| routes.get(&id))
                 .map(|name| (*name).to_owned());
         }
@@ -165,7 +163,10 @@ fn event(
     if start >= midnight(range.to) || (start < from && end.is_none_or(|end| end <= from)) {
         return None;
     }
-    let id = Id::from_json(&visible["id"])?.to_string();
+    let id = visible["id"]
+        .as_str()
+        .map(str::to_string)
+        .or_else(|| Id::from_json(&visible["id"]).map(|id| id.to_string()))?;
     let title = resource
         .title
         .as_ref()

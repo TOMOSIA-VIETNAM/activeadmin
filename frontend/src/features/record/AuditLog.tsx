@@ -9,7 +9,7 @@ import { t } from '../../lib/i18n';
 import { ChangeLines, type Entry, Undo, useNames } from './History';
 
 type Logged = Entry & { user_pid: string; resource: string; record: Id; exists: boolean };
-type Page = { entries: Logged[]; next: number | null; resources: { name: string; label: string }[] };
+type Page = { entries: Logged[]; next: Id | null; resources: { name: string; label: string }[] };
 
 const FILTERS = ['user', 'resource', 'action', 'from', 'to'] as const;
 type Filters = Record<(typeof FILTERS)[number], string>;
@@ -68,7 +68,7 @@ export default function AuditLog({ resources, onError }: { resources: Resource[]
   const [entries, setEntries] = useState<Logged[]>([]);
   const [loading, setLoading] = useState(true);
   // Which events to read on from, and a count to read again.
-  const [before, setBefore] = useState<number>();
+  const [before, setBefore] = useState<Id>();
   const [round, setRound] = useState(0);
 
   useEffect(() => {

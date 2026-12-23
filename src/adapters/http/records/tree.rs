@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use super::{list::allowed, show::present};
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, error::Error};
-use crate::{repo::Filter, write::MoveNode, Action, Id, View};
+use crate::{repo::Filter, Action, Id, View};
 
 /// Records of one level sent at once; "Show more" asks for the next ones.
 const LEVEL: u64 = 100;
@@ -75,7 +75,7 @@ pub(in crate::adapters::http) async fn level(
             let version = resource.lock.as_ref().map(|lock| row[lock].clone());
             let shown = present(resource, row, View::Index);
             let mut node = json!({
-                "id": id,
+                "id": shown["id"],
                 "_title": shown["_title"],
                 "children": children.cloned().unwrap_or_else(|| 0.into()),
             });
@@ -96,8 +96,17 @@ pub(in crate::adapters::http) async fn move_node(
     admin: Admin,
     RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
-    Json(movement): Json<MoveNode>,
+    Json(mut movement): Json<Value>,
 ) -> Result<StatusCode, Error> {
+    let resource = admin.resource(&state, &name, Action::Update).await?;
+    for key in ["parent", "from", "before", "after"] {
+        if let Some(id) = movement.get_mut(key) {
+            if !id.is_null() {
+                resource.reveal_ids(std::slice::from_mut(id));
+            }
+        }
+    }
+    let movement = serde_json::from_value(movement).map_err(|_| Error::BadSelection)?;
     admin.actor(&state).move_node(&name, &id, movement).await?;
     Ok(StatusCode::NO_CONTENT)
 }

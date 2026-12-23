@@ -119,17 +119,12 @@ pub(super) async fn mark(
     let (Some(_), Some(locks)) = (resource.lockable, state.station.edit_locks.as_deref()) else {
         return Ok(());
     };
-    let ids: Vec<Id> = rows
-        .iter()
-        .filter_map(|r| Id::from_json(&r["id"]))
-        .collect();
+    let ids: Vec<Id> = rows.iter().filter_map(|r| row_id(resource, r)).collect();
     let held = edit_locks::held_among(locks, &state.ctx.db, &resource.name, &ids).await?;
     let mut names: HashMap<String, String> = HashMap::new();
     for row in rows {
-        let Some(owner) = row["id"]
-            .as_i64()
-            .map(|n| n.to_string())
-            .or_else(|| row["id"].as_str().map(String::from))
+        let Some(owner) = row_id(resource, row)
+            .map(|id| id.to_string())
             .and_then(|key| held.get(&key))
             .filter(|owner| **owner != admin.pid)
         else {
@@ -143,4 +138,11 @@ pub(super) async fn mark(
         row["_held_by"] = names[owner].clone().into();
     }
     Ok(())
+}
+
+fn row_id(resource: &Resource, row: &Value) -> Option<Id> {
+    row["id"]
+        .as_str()
+        .and_then(|text| resource.id(text))
+        .or_else(|| Id::from_json(&row["id"]))
 }

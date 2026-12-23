@@ -102,6 +102,8 @@ impersonate:
   start: Impersonate
   banner: "Signed in as %{name}"
   stop: Stop
+obfuscate:
+  hidden: Record ids in links are encoded.
 hotkeys:
   next_record: Next record
   previous_record: Previous record

@@ -17,7 +17,7 @@ import useConfirm from '../../components/useConfirm';
 import { CommentForm, CommentLine, useRecordComments } from './Comments';
 
 export type Entry = {
-  id: number;
+  id: Id;
   action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version' | 'revert' | 'impersonate' | 'stop_impersonate';
   /** The action's name, for `action`. */
   label: string | null;
@@ -30,7 +30,7 @@ export type Entry = {
 };
 
 /** Takes back one edit, after asking. */
-export function Undo({ resource, id, event, onDone, onError }: { resource: Resource; id: Id; event: number; onDone: () => void; onError: (e: unknown) => void }) {
+export function Undo({ resource, id, event, onDone, onError }: { resource: Resource; id: Id; event: Id; onDone: () => void; onError: (e: unknown) => void }) {
   const { dialog, ask } = useConfirm();
   const [busy, setBusy] = useState(false);
   const undo = () =>

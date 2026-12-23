@@ -141,7 +141,7 @@ function fromAddress(field: Field, text: string): unknown {
       return addTags([], text, field.only_suggestions ? field.suggestions : undefined);
     case 'many_to_many':
       // Ids as the server sends them, so the boxes tick.
-      return text.split(',').filter(Boolean).map((id) => (/^\d+$/.test(id) ? Number(id) : id));
+      return text.split(',').filter(Boolean);
     default:
       return text;
   }

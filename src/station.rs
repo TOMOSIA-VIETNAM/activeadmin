@@ -170,6 +170,8 @@ pub struct Station {
     status_page: Option<Authorize>,
     /// Set by [`Station::field_defaults`].
     field_defaults: Option<FieldDefaults>,
+    /// Set by [`Station::obfuscate_ids`].
+    pub(crate) obfuscate_ids: Option<crate::Sqids>,
 }
 
 type FieldDefaults = Box<dyn Fn(crate::Kind, crate::Field) -> crate::Field + Send + Sync>;
@@ -253,7 +255,21 @@ impl Station {
             signing_key: None,
             status_page: None,
             field_defaults: None,
+            obfuscate_ids: None,
         }
+    }
+
+    /// Write record ids in URLs and JSON as sqids, so they don't count up.
+    ///
+    /// ```ignore
+    /// Station::new("App").obfuscate_ids(Sqids::default())
+    /// ```
+    ///
+    /// UUID ids are left as they are. A bad alphabet is refused at `mount`.
+    #[must_use]
+    pub fn obfuscate_ids(mut self, sqids: crate::Sqids) -> Self {
+        self.obfuscate_ids = Some(sqids);
+        self
     }
 
     /// Settings every field of a kind starts with, so they needn't be repeated.
@@ -1194,6 +1210,12 @@ impl Station {
             .iter()
             .map(|r| (r.name.clone(), r.repo.clone()))
             .collect();
+        if let Some(sqids) = &self.obfuscate_ids {
+            let coder = std::sync::Arc::new(sqids.clone());
+            for resource in &mut self.resources {
+                resource.ids = Some(coder.clone());
+            }
+        }
         for resource in &mut self.resources {
             resource.place_currencies();
             resource.place_through(&repos);

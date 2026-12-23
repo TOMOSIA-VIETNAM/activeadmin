@@ -54,7 +54,9 @@ pub(super) async fn show(
         let attempts = webhooks::page(&**repo, &state.ctx.db, before, BATCH).await?;
         let record = |attempt: &Value| -> Option<(&str, Id)> {
             let (name, candidates) = readable.get_key_value(attempt["resource"].as_str()?)?;
-            let id = candidates[0].resource.id(attempt["record_id"].as_str()?)?;
+            let id = candidates[0]
+                .resource
+                .stored_id(attempt["record_id"].as_str()?)?;
             Some((name, id))
         };
         let mut asked: HashMap<&str, Vec<Id>> = HashMap::new();
@@ -82,7 +84,7 @@ pub(super) async fn show(
                 "url": attempt["url"],
                 "event": attempt["event"],
                 "resource": name,
-                "record": record,
+                "record": shown_record(&readable[name][0].resource, record),
                 "exists": exists,
                 "attempt": attempt["attempt"],
                 "status": attempt["status"],
@@ -103,4 +105,12 @@ pub(super) async fn show(
         }
     }
     Ok(Json(json!({ "entries": entries, "next": next })))
+}
+
+fn shown_record(resource: &crate::Resource, id: Id) -> Value {
+    if resource.ids.is_some() {
+        resource.address(id).into()
+    } else {
+        id.into()
+    }
 }

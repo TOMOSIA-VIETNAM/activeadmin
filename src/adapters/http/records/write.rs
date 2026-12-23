@@ -19,7 +19,6 @@ use crate::{
         relations::{self, Wanted},
         Write,
     },
-    write::MoveRecords,
     Action, Resource,
 };
 
@@ -29,8 +28,18 @@ pub(in crate::adapters::http) async fn reorder(
     admin: Admin,
     RequestState(state): RequestState,
     Path(name): Path<String>,
-    Json(movement): Json<MoveRecords>,
+    Json(mut movement): Json<Value>,
 ) -> Result<StatusCode, Error> {
+    let resource = admin.resource(&state, &name, Action::Update).await?;
+    if let Some(ids) = movement.get_mut("ids").and_then(Value::as_array_mut) {
+        resource.reveal_ids(ids);
+    }
+    for key in ["from", "to"] {
+        if let Some(id) = movement.get_mut(key) {
+            resource.reveal_ids(std::slice::from_mut(id));
+        }
+    }
+    let movement = serde_json::from_value(movement).map_err(|_| Error::BadSelection)?;
     admin.actor(&state).reorder(&name, movement).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -39,8 +48,10 @@ pub(in crate::adapters::http) async fn create(
     admin: Admin,
     RequestState(state): RequestState,
     Path(name): Path<String>,
-    Json(input): Input,
+    Json(mut input): Input,
 ) -> Result<(StatusCode, Json<Value>), Error> {
+    let resource = admin.resource(&state, &name, Action::Create).await?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let row = admin.actor(&state).create(&name, &input).await?;
     Ok((
         StatusCode::CREATED,
@@ -55,8 +66,15 @@ pub(in crate::adapters::http) async fn check_step(
     RequestState(state): RequestState,
     Path((name, step)): Path<(String, usize)>,
     Query(params): Query<HashMap<String, String>>,
-    Json(input): Input,
+    Json(mut input): Input,
 ) -> Result<StatusCode, Error> {
+    let action = if params.contains_key("record") {
+        Action::Update
+    } else {
+        Action::Create
+    };
+    let resource = admin.resource(&state, &name, action).await?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let record = params.get("record").map(String::as_str);
     let actor = admin.actor(&state);
     actor.check_step(&name, step, record, &input).await?;
@@ -68,8 +86,10 @@ pub(in crate::adapters::http) async fn replace(
     admin: Admin,
     RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
-    Json(input): Input,
+    Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Update).await?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let actor = admin.actor(&state);
     let row = actor.update(&name, &id, &input, Write::Replace).await?;
     saved(&admin, &state, &name, row).await
@@ -80,8 +100,10 @@ pub(in crate::adapters::http) async fn modify(
     admin: Admin,
     RequestState(state): RequestState,
     Path((name, id)): Path<(String, String)>,
-    Json(input): Input,
+    Json(mut input): Input,
 ) -> Result<Json<Value>, Error> {
+    let resource = admin.resource(&state, &name, Action::Update).await?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let actor = admin.actor(&state);
     let row = actor.update(&name, &id, &input, Write::Patch).await?;
     saved(&admin, &state, &name, row).await
@@ -105,7 +127,9 @@ pub(in crate::adapters::http) async fn saved(
         .actor(state)
         .load_through(resource, std::slice::from_mut(&mut row))
         .await?;
-    Ok(Json(resource.present(row)))
+    let mut row = resource.present(row);
+    resource.conceal_row(&mut row);
+    Ok(Json(row))
 }
 
 /// `DELETE`: into the trash if the resource has one, unless `?forever=1`.
@@ -242,7 +266,7 @@ pub(in crate::adapters::http) async fn field_action(
         None => None,
     };
     // Only what the form could have held, not whatever was sent.
-    let values = input
+    let mut values: Map<String, Value> = input
         .values
         .into_iter()
         .filter(|(sent, _)| {
@@ -252,6 +276,7 @@ pub(in crate::adapters::http) async fn field_action(
                 .any(|f| &f.key == sent && f.writable())
         })
         .collect();
+    resource.reveal_input(&state.station.resources, &mut values);
     let refused = |message: String| Error::Invalid(Map::from_iter([(key.clone(), message.into())]));
     let value = button
         .run(crate::FieldActionContext {
@@ -358,16 +383,16 @@ pub(in crate::adapters::http) async fn options(
             ),
             None => Wanted::Matching(asked.q.trim().to_string(), None),
         };
-        return Ok(Json(
-            relations::choices(
-                &state.ctx.db,
-                &state.station.resources,
-                target,
-                &reach,
-                wanted,
-            )
-            .await?,
-        ));
+        let mut choices = relations::choices(
+            &state.ctx.db,
+            &state.station.resources,
+            target,
+            &reach,
+            wanted,
+        )
+        .await?;
+        conceal_choices(other, &mut choices);
+        return Ok(Json(choices));
     }
     let target = declared
         .and_then(|f| f.target.as_ref())
@@ -425,8 +450,9 @@ pub(in crate::adapters::http) async fn options(
         if let Some(condition) = narrowed {
             reach = reach.and(condition);
         }
-        let choices =
+        let mut choices =
             relations::choices(&state.ctx.db, all, target, &reach, Wanted::These(vec![id])).await?;
+        conceal_choices(other, &mut choices);
         return Ok(Json(choices));
     }
     let wanted = match asked.ids {
@@ -438,8 +464,15 @@ pub(in crate::adapters::http) async fn options(
         ),
         None => Wanted::Matching(asked.q.trim().to_string(), narrowed),
     };
-    let choices = relations::choices(&state.ctx.db, all, target, reach, wanted).await?;
+    let mut choices = relations::choices(&state.ctx.db, all, target, reach, wanted).await?;
+    conceal_choices(other, &mut choices);
     Ok(Json(choices))
+}
+
+fn conceal_choices(resource: &Resource, choices: &mut [Value]) {
+    for choice in choices {
+        resource.conceal_row(choice);
+    }
 }
 
 #[derive(Deserialize)]

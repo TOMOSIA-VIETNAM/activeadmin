@@ -56,8 +56,25 @@ pub(super) async fn run(
     RequestState(state): RequestState,
     Path((name, key)): Path<(String, String)>,
     headers: HeaderMap,
-    Json(chosen): Json<Chosen>,
+    Json(mut body): Json<Value>,
 ) -> Result<Json<Value>, Error> {
+    let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    if let Some(ids) = body.get_mut("ids").and_then(Value::as_array_mut) {
+        resource.reveal_ids(ids);
+    }
+    if let Some(parent) = body.get_mut("parent") {
+        if let (Some(owner), Some(id)) = (
+            parent
+                .get("resource")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            parent.get_mut("id"),
+        ) {
+            if let Some(target) = relations::find(&state.station.resources, &owner) {
+                target.reveal_ids(std::slice::from_mut(id));
+            }
+        }
+    }
     let Chosen {
         mut ids,
         mut input,
@@ -65,8 +82,8 @@ pub(super) async fn run(
         files: uploaded,
         continuation,
         mut parent,
-    } = chosen;
-    let resource = &*admin.resource(&state, &name, Action::Read).await?;
+    } = serde_json::from_value(body).map_err(|_| Error::BadSelection)?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let action = permitted(&admin, &state, resource, &key).await?;
     let owner = Owner {
         pid: &admin.pid,
@@ -239,7 +256,9 @@ async fn check_parent(
             admin,
             state,
             &parent.resource,
-            &parent.id.to_string(),
+            &relations::find(&state.station.resources, &parent.resource)
+                .map(|resource| resource.address(parent.id))
+                .unwrap_or_else(|| parent.id.to_string()),
             &resource.name,
             &parent.key,
         )
@@ -418,8 +437,10 @@ pub(super) async fn options(
     } else {
         match (asked.parent_resource, asked.parent_id, asked.parent_key) {
             (Some(resource), Some(id), Some(key)) => Some(ActionParent {
+                id: relations::find(&state.station.resources, &resource)
+                    .and_then(|owner| owner.id(&id))
+                    .ok_or(Error::NotFound)?,
                 resource,
-                id: id.parse().map_err(|_| Error::NotFound)?,
                 key,
             }),
             (None, None, None) => None,
