@@ -86,6 +86,27 @@ what is left below is not needed for it.
 - Key-value rows
 - Actions that hand over a file or open a page
 - Page sizes set for the whole panel, and lists that don't count their rows
+- Signed webhooks when records change
+- An outside search engine behind the search box
+- Dependent and multi-value filters
+- Repeater items that hold files, records, money, rich text and lists
+- Forms filled in one step at a time
+- Nested records as a tree, and moving them about it
+- Cursor pagination for very large lists
+- Saving the edit form by itself
+- A block builder field
+- Signing in as another user, and going back
+- Record ids hidden in URLs and JSON
+- Record pages scoped to a parent
+- Resource clusters with shared navigation
+- Cropping pictures before upload, aspect ratios and focal points
+- Panel tables embedded without the sidebar or header
+- Independent panels, kept apart by mount path
+- Open panels told when records change
+- Developer tools: a masked Raw tab, undeclared columns and a resource reference
+- String primary keys and composite primary keys
+- A split list and record view, a day-grouped timeline, and rows that expand
+- Field cards, a movable page heading and stacked labels across the app
 
 ## To do
 
