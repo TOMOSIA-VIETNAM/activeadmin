@@ -645,6 +645,9 @@ pub(super) async fn meta(
         "resources": resources,
         "dashboard": dashboard,
     });
+    if let Some(route) = &state.station.embed_route {
+        body["embed"] = route.as_str().into();
+    }
     if state.station.notifications.is_some() {
         body["notifications"] = true.into();
     }

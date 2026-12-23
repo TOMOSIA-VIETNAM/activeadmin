@@ -1,4 +1,4 @@
-import { apiPath } from '../lib/panelPath';
+import { apiPath, inEmbed } from '../lib/panelPath';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
@@ -192,6 +192,7 @@ export default function App() {
 
   const at = place(path.parts, meta);
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
+  const embedded = inEmbed();
 
   const attachment = resource && meta.assistant?.resources.includes(resource.name)
     && (at.page === 'show' || (at.page === 'list' && new URLSearchParams(path.query).get('trashed') !== '1'))
@@ -234,10 +235,10 @@ export default function App() {
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>
     <div className="min-h-screen md:flex print:block print:min-h-0">
-      <Sidebar meta={meta} current={current} open={menu} onOpen={setMenu} onError={onError} onDone={setSaid} />
-      <main ref={content} tabIndex={-1} className="min-w-0 flex-1 p-4 focus:outline-none md:px-6 md:py-4 print:p-0">
+      {!embedded && <Sidebar meta={meta} current={current} open={menu} onOpen={setMenu} onError={onError} onDone={setSaid} />}
+      <main ref={content} tabIndex={-1} aria-label={embedded ? t('embed.title') : undefined} className="min-w-0 flex-1 p-4 focus:outline-none md:px-6 md:py-4 print:p-0">
         <div className={`mx-auto ${CONTAINER_WIDTH[meta.layout.container_width]} print:max-w-none`}>
-          <header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 print:hidden">
+          {!embedded && <header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 print:hidden">
             {tenant && (
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                 <span>{t('app.tenant')}</span>
@@ -279,7 +280,7 @@ export default function App() {
               onTwoStep={meta.mfa && !meta.mfa.enabled ? () => setSettingUp(true) : undefined}
               onSignOut={() => { if (mayLeave()) signOut(); }}
             />
-          </header>
+          </header>}
           {meta.impersonating && (
             <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <span>{t('impersonate.banner', { name: meta.impersonating.name })}</span>
@@ -305,7 +306,7 @@ export default function App() {
           <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>
       </main>
-      {meta.layout.back_to_top !== null && <BackToTop threshold={meta.layout.back_to_top} target={content} />}
+      {!embedded && meta.layout.back_to_top !== null && <BackToTop threshold={meta.layout.back_to_top} target={content} />}
     </div>
     </HotkeySettings.Provider>
   );

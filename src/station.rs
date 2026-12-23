@@ -172,6 +172,10 @@ pub struct Station {
     field_defaults: Option<FieldDefaults>,
     /// Set by [`Station::obfuscate_ids`].
     pub(crate) obfuscate_ids: Option<crate::Sqids>,
+    /// Set by [`Station::embed_route`], without a leading slash.
+    pub(crate) embed_route: Option<String>,
+    /// Set by [`Station::embed_ancestors`]. Absent, embed pages allow `'self'`.
+    pub(crate) embed_ancestors: Option<Vec<String>>,
 }
 
 type FieldDefaults = Box<dyn Fn(crate::Kind, crate::Field) -> crate::Field + Send + Sync>;
@@ -256,6 +260,8 @@ impl Station {
             status_page: None,
             field_defaults: None,
             obfuscate_ids: None,
+            embed_route: None,
+            embed_ancestors: None,
         }
     }
 
@@ -270,6 +276,52 @@ impl Station {
     pub fn obfuscate_ids(mut self, sqids: crate::Sqids) -> Self {
         self.obfuscate_ids = Some(sqids);
         self
+    }
+
+    /// Serve the panel's resource pages under `path` without the sidebar and
+    /// header, so the host app can put a list in an iframe.
+    ///
+    /// ```ignore
+    /// Station::new("App").embed_route("/embed") // GET /admin/embed/products
+    /// ```
+    ///
+    /// Sign-in, `authorize`, `rows` and history still apply. The rest of the
+    /// panel stays unframeable. A bad path is refused at `mount`.
+    #[must_use]
+    pub fn embed_route(mut self, path: &str) -> Self {
+        self.embed_route = Some(path.to_string());
+        self
+    }
+
+    /// Who may frame the embed pages, as `frame-ancestors` sources such as
+    /// `'self'` or `https://shop.example`. The default is `'self'`. Needs
+    /// [`Station::embed_route`]. `mount` refuses `*`, several sources in one
+    /// string, and anything that isn't an origin.
+    #[must_use]
+    pub fn embed_ancestors(mut self, ancestors: &[&str]) -> Self {
+        self.embed_ancestors = Some(
+            ancestors
+                .iter()
+                .map(|source| (*source).to_string())
+                .collect(),
+        );
+        self
+    }
+
+    /// `frame-ancestors` for an embed page.
+    pub(crate) fn embed_ancestors_value(&self) -> String {
+        self.embed_ancestors
+            .as_ref()
+            .filter(|list| !list.is_empty())
+            .map(|list| list.join(" "))
+            .unwrap_or_else(|| "'self'".into())
+    }
+
+    /// Whether this address is an embed page of the panel.
+    pub(crate) fn is_embed_path(&self, uri_path: &str) -> bool {
+        self.embed_route
+            .as_deref()
+            .is_some_and(|route| crate::embed::is_embed_path(self.base(), route, uri_path))
     }
 
     /// Settings every field of a kind starts with, so they needn't be repeated.
@@ -1198,6 +1250,11 @@ impl Station {
         }
         self.check_view_types()?;
         self.check_declarations()?;
+        if let Some(path) = &self.embed_route {
+            self.embed_route = Some(
+                crate::embed::normalize_route(path).expect("checked with the other declarations"),
+            );
+        }
         self.check_direct_uploads(context)?;
         self.check_authentication()?;
         self.check_cursors()?;

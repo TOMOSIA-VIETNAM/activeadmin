@@ -90,6 +90,11 @@ impl Csp {
 
     /// The `Content-Security-Policy` for one page, whose styles may carry `nonce`.
     pub(crate) fn header(&self, nonce: &str) -> String {
+        self.header_for(nonce, "'none'")
+    }
+
+    /// The same policy, with `frame-ancestors` set for this page.
+    pub(crate) fn header_for(&self, nonce: &str, ancestors: &str) -> String {
         // What the directive starts from, with what was `allow`ed added to it.
         let directive = |name: &str, base: &str| {
             let added = self.extra.get(name).map(|sources| sources.join(" "));
@@ -112,7 +117,7 @@ impl Csp {
             "object-src 'none'".to_string(),
             "base-uri 'none'".to_string(),
             "form-action 'self'".to_string(),
-            "frame-ancestors 'none'".to_string(),
+            format!("frame-ancestors {ancestors}"),
         ]
         .join("; ")
     }

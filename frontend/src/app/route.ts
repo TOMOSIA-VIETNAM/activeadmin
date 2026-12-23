@@ -2,7 +2,7 @@
 // answers every one of them with the same page.
 
 import { t } from '../lib/i18n.ts';
-import { panelBase, panelPath as href } from '../lib/panelPath.ts';
+import { embedPrefix, inEmbed, pagePath as href, panelBase } from '../lib/panelPath.ts';
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
@@ -16,10 +16,17 @@ const SERVED = /^(api|static|pictures)(\/|$)|^custom\.(css|js)$/;
 export { href };
 
 /** The parts after the panel's mount path, and the query. */
-export const readRoute = () => ({
-  parts: location.pathname.slice(panelBase().length + 1).split('/'),
-  query: location.search.slice(1),
-});
+export const readRoute = () => {
+  let rest = location.pathname.slice(panelBase().length + 1);
+  if (inEmbed()) {
+    const prefix = embedPrefix();
+    rest = rest === prefix ? '' : rest.slice(prefix.length + 1);
+  }
+  return {
+    parts: rest.split('/'),
+    query: location.search.slice(1),
+  };
+};
 
 const here = () => location.pathname + location.search;
 const show = () => dispatchEvent(new Event(NAVIGATED));

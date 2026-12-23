@@ -80,6 +80,7 @@ mod duplicate;
 mod dynamic_filters;
 mod edit_locks;
 mod editor_links;
+mod embed;
 mod empty_state;
 mod explicit_authorization;
 mod export;

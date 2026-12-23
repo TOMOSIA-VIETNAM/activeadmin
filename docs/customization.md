@@ -772,6 +772,31 @@ by accident. Your own scripts still have to be files (`.script(..)`), not code
 written into a page. A component that adds a `<style>` element has to give it
 the nonce (`document.querySelector('meta[name="csp-nonce"]').content`).
 
+## Embedded tables
+
+Put a resource list in a page of the host app:
+
+```rust
+Station::new("App")
+    .embed_route("/embed")
+    .embed_ancestors(&["'self'", "https://shop.example"])
+```
+
+`GET /admin/embed/products?f.status=draft` then draws that list without the
+sidebar or header. Opening a record stays under `/admin/embed`. Sign-in,
+`authorize`, `rows` and history still apply. The API stays at `/admin/api`.
+
+The rest of the panel still sends `X-Frame-Options: DENY` and, with a strict
+policy, `frame-ancestors 'none'`. Embed pages omit `X-Frame-Options` and send
+the `frame-ancestors` you named. Without `embed_ancestors`, only `'self'` may
+frame them. `mount` refuses a path that isn't one segment, a reserved name, a
+resource name, `embed_ancestors` without `embed_route`, `*`, and a source that
+isn't `'self'`, `'none'` or an origin.
+
+```html
+<iframe src="/admin/embed/products?f.status=draft" title="Draft products"></iframe>
+```
+
 ## Menu
 
 Leave the menu alone and it lists every resource, page and dashboard. Resources

@@ -105,6 +105,8 @@ impersonate:
   stop: Stop
 obfuscate:
   hidden: Record ids in links are encoded.
+embed:
+  title: Embedded panel
 hotkeys:
   next_record: Next record
   previous_record: Previous record
