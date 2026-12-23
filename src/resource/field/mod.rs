@@ -32,6 +32,7 @@ pub use location::LocationStorage;
 pub(crate) mod blocks;
 pub(crate) mod hidden;
 mod hints;
+mod image_editor;
 pub(crate) mod key_value;
 mod kind;
 mod layout;
@@ -430,6 +431,18 @@ pub struct Field {
     pub(crate) max_size: Option<u64>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) direct_upload: bool,
+    /// Set by [`Field::image_editor`] and [`Field::aspect_ratio`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) image_editor: bool,
+    /// Set by [`Field::aspect_ratio`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aspect_ratio: Option<String>,
+    /// Set by [`Field::focal_point`]: the column.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) focal_point: Option<String>,
+    /// The file field whose focal point this one holds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) focal_of: Option<String>,
     /// Set by [`Field::choices_where`].
     #[serde(skip)]
     pub(crate) choices: Option<ChoiceRule>,
@@ -568,6 +581,10 @@ impl Field {
             accept: None,
             max_size: None,
             direct_upload: false,
+            image_editor: false,
+            aspect_ratio: None,
+            focal_point: None,
+            focal_of: None,
             choices: None,
             parser: None,
             formats: Formats::default(),

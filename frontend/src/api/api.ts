@@ -21,6 +21,14 @@ export type Field = {
   accept?: string[];
   /** What this user may not do with the field's files. */
   denied_files?: ('upload' | 'download' | 'delete')[];
+  /** Pictures are cropped in the browser before they're uploaded. */
+  image_editor?: boolean;
+  /** `width:height`. */
+  aspect_ratio?: string;
+  /** The column a file field's focal point is kept in. */
+  focal_point?: string;
+  /** The file field whose focal point this one holds. */
+  focal_of?: string;
   /** The biggest file a `file` field takes, in bytes, if it says. */
   max_size?: number;
   direct_upload?: boolean;
@@ -440,7 +448,7 @@ export type DiscreetItem =
 
 /** A record's primary key: a number, or a UUID as text. */
 export type Id = number | string;
-export type RecordImage = string | { field: string; path: string };
+export type RecordImage = string | { field: string; path: string; position?: string };
 
 export type Row = {
   /** The readable typed resource for this record and its rendered associations. */

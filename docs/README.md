@@ -6,7 +6,7 @@
 | [Resources](resources.md) | Titles, order, layout and the menu. |
 | [Fields](fields.md) | Field types, their options, validations and computed values. |
 | [Relations](relations.md) | `belongs_to`, `has_many` and many-to-many. |
-| [Files and rich text](files-and-rich-text.md) | Uploads, their limits, formatted text and pictures. |
+| [Files and rich text](files-and-rich-text.md) | Uploads, their limits, image cropping, formatted text and pictures. |
 | [Lists and search](lists.md) | Search (also [with Meilisearch or Elasticsearch](lists.md#use-a-search-engine)), filters, scopes, editing in place, [cursor pagination](lists.md#cursor-pagination) and export. |
 | [Forms](forms.md) | Saving, autosave, steps, duplicating, prefilling and edit conflicts. |
 | [Actions and bulk changes](actions.md) | Your own buttons, and changing or deleting many records. |

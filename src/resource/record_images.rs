@@ -83,7 +83,14 @@ impl Resource {
                     .into_iter()
                     .next()
                     .filter(|_| !field.denies(FileAction::Download))
-                    .map(|path| json!({ "field": field.key, "path": path }))
+                    .map(|path| {
+                        let mut image = json!({ "field": field.key, "path": path });
+                        let point = field.focal_point.as_deref().map(|column| &row[column]);
+                        if let Some(point) = point.filter(|point| point.is_string()) {
+                            image["position"] = point.clone();
+                        }
+                        image
+                    })
             } else {
                 Field::image_url(value)
             };

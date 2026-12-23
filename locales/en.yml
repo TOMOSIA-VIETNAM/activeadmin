@@ -207,6 +207,30 @@ bulk:
 files:
   enlarge: "Enlarge %{name}"
   download: "Download"
+image_editor:
+  title: "Crop picture"
+  apply: "Use picture"
+  hint: "Drag the selection or its corners. With a keyboard, use the arrow keys, holding Shift for bigger steps."
+  ratio: "Aspect ratio %{ratio}"
+  cannot_crop: "GIF, SVG and animated pictures can't be cropped. Choose one that's already %{ratio}, or a JPEG, PNG or WebP picture."
+  unreadable: "This picture couldn't be opened. Choose a JPEG, PNG or WebP picture."
+  failed: "The picture couldn't be cropped. Try a smaller one."
+  crop_area: "Crop selection. Use the arrow keys to move it."
+  handle_nw: "Top left handle. Use the arrow keys to resize the selection."
+  handle_n: "Top handle. Use the up and down arrow keys to resize the selection."
+  handle_ne: "Top right handle. Use the arrow keys to resize the selection."
+  handle_e: "Right handle. Use the left and right arrow keys to resize the selection."
+  handle_se: "Bottom right handle. Use the arrow keys to resize the selection."
+  handle_s: "Bottom handle. Use the up and down arrow keys to resize the selection."
+  handle_sw: "Bottom left handle. Use the arrow keys to resize the selection."
+  handle_w: "Left handle. Use the left and right arrow keys to resize the selection."
+focal_point:
+  hint: "Click the part of the picture to keep in view, or move the marker with the arrow keys."
+  picture: "Focal point"
+  across: "From left (%)"
+  down: "From top (%)"
+  clear: "Clear focal point"
+  empty: "Add a picture to set its focal point."
 configuration:
   environment: Environment
   database_backend: Database backend
@@ -883,6 +907,8 @@ errors:
   file_too_big: "%{field} can be at most %{size}"
   not_in_steps: "%{field} must be in steps of %{step}"
   file_type: "%{field} must be one of: %{types}"
+  aspect_ratio: "%{field} must be a JPEG, PNG, GIF or WebP picture with a %{ratio} aspect ratio"
+  focal_point: "%{field} must be two percentages from 0 to 100, such as 50% 30%"
   not_a_picture: Pictures must be PNG, JPEG, GIF or WebP
   outside_rows: "Not saved: you wouldn't be able to see this record afterwards"
   not_found: Not found

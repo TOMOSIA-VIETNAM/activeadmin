@@ -19,6 +19,7 @@ impl Resource {
         self.check_areas()?;
         self.check_arrays()?;
         self.check_reference_fields()?;
+        self.check_images()?;
         for field in self
             .fields
             .iter()

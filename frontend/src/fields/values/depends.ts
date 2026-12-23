@@ -2,10 +2,10 @@
 
 import type { Field } from '../../api/api';
 
-/** `values` after `changed`, without the choices that depended on it. */
+/** `values` after `changed`, without the choices and the focal point that depended on it. */
 export function clearDependents(fields: Field[], values: Record<string, unknown>, changed: string): Record<string, unknown> {
   return fields
-    .filter((f) => f.depends_on?.includes(changed))
+    .filter((f) => f.depends_on?.includes(changed) || f.focal_of === changed)
     .reduce((left, f) => {
       const blank = f.kind === 'multi_select' || f.kind === 'many_to_many' ? [] : null;
       return clearDependents(fields, { ...left, [f.key]: blank }, f.key);

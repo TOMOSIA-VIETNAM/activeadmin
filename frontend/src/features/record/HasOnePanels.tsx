@@ -36,7 +36,7 @@ function HasOnePanel({ resource, child, foreignKey, id, trail }: {
   const childTrail = [...trail, `${resource.name}/${id}/${foreignKey}`];
   const row = result?.record;
   const fields = row ? child.fields.filter((field) =>
-    field.on_show && field.key !== foreignKey && !row._hidden?.includes(field.key) && !row._blank?.includes(field.key),
+    field.on_show && !field.focal_of && field.key !== foreignKey && !row._hidden?.includes(field.key) && !row._blank?.includes(field.key),
   ) : [];
   const newSearch = new URLSearchParams({ [foreignKey]: id ?? '', from: resource.name });
   return (

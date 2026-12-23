@@ -124,6 +124,7 @@ impl PageForm {
                 || field.lock_when.is_some()
                 || field.lock_on_edit
                 || field.bad_extended_options(None).is_some()
+                || field.bad_picture().is_some()
             {
                 return Err(invalid(&field.key));
             }

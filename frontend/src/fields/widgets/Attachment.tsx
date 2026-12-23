@@ -13,13 +13,15 @@ type Props = {
   interactive?: boolean;
   /** The user may not fetch it: only its name is shown. */
   locked?: boolean;
+  /** The part to keep in view where the picture is cut to shape. */
+  position?: string;
 };
 
 /**
  * One saved file: its picture if it is one, and a click to download it. A
  * `large` picture opens over the page instead, with the download in there.
  */
-export default function Attachment({ url, path, large, interactive = true, locked }: Props) {
+export default function Attachment({ url, path, large, interactive = true, locked, position }: Props) {
   const name = fileName(path);
   const image = imageType(path) !== undefined;
   // Said by the file it's about.
@@ -32,7 +34,7 @@ export default function Attachment({ url, path, large, interactive = true, locke
   if (locked) return <span className="break-all">{name}</span>;
   if (!interactive) {
     return <span className="inline-flex flex-wrap items-center gap-2">
-      {image && <Picture source={url} path={path} large={large} />}{name}
+      {image && <Picture source={url} path={path} large={large} position={position} />}{name}
     </span>;
   }
   if (image && large) {
@@ -66,7 +68,7 @@ export default function Attachment({ url, path, large, interactive = true, locke
         className="flex cursor-pointer flex-col items-start gap-2 text-brand-600 hover:underline"
         onClick={save}
       >
-        {image && <Picture source={url} path={path} large={large} />}
+        {image && <Picture source={url} path={path} large={large} position={position} />}
         {/* In the table, a picture speaks for itself. */}
         {(large || !image) && name}
       </button>

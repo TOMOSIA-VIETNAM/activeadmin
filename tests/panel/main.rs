@@ -108,6 +108,7 @@ mod hooks;
 mod host_context;
 mod hotkeys;
 mod icons;
+mod image_editor;
 mod impersonate;
 mod import_csv;
 mod inline;

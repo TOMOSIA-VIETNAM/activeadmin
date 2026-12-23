@@ -164,6 +164,7 @@ impl Field {
                 "use `nullable` or `null_values`",
             ),
             (self.autofocus, "use `autofocus`"),
+            (self.focal_point.is_some(), "have a `focal_point`"),
             (self.copyable, "be `copyable`"),
             (self.summarizable, "be `summarizable`"),
             (!self.summaries.is_empty(), "declare list summaries"),
@@ -205,6 +206,7 @@ impl Field {
         }
         self.bad_hints(true, true)
             .map(String::from)
+            .or_else(|| self.bad_picture().map(String::from))
             .or_else(|| self.bad_look().map(String::from))
             .or_else(|| self.bad_source().map(String::from))
             .or_else(|| self.bad_upload_rule())

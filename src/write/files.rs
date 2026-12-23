@@ -7,7 +7,7 @@ use super::{Actor, Failure};
 use crate::{
     direct_uploads::{is_direct_path, Scope},
     resource::repeater::{every_field, split_address},
-    FileAction, Id, Resource,
+    Field, FileAction, Id, Resource,
 };
 
 impl Actor<'_> {
@@ -15,7 +15,7 @@ impl Actor<'_> {
     /// holds it. So the rules are asked about what a save changes, whichever
     /// way it arrived. `resource` is as the user has it, `input` what they
     /// sent once checked.
-    pub(super) fn check_files(
+    pub(super) async fn check_files(
         &self,
         resource: &Resource,
         input: &Map<String, Value>,
@@ -60,20 +60,40 @@ impl Actor<'_> {
                         ))
             }) {
                 "direct_upload.invalid_key"
+            } else if self.misshapen(field, &sent, &held).await {
+                "errors.aspect_ratio"
             } else {
                 continue;
             };
             let label = self.messages.address_label(resource, &address, field);
+            let ratio = field.aspect_ratio.as_deref().unwrap_or_default();
+            let params = [("field", label.as_str()), ("ratio", ratio)];
             // Said by the list: the item that held a file may be gone.
-            errors.insert(
-                column.to_string(),
-                self.messages.t(message, &[("field", &label)]).into(),
-            );
+            errors.insert(column.to_string(), self.messages.t(message, &params).into());
         }
         if errors.is_empty() {
             Ok(())
         } else {
             Err(Failure::Invalid(errors))
         }
+    }
+
+    /// Whether a file new to the record isn't of the shape the field asks for.
+    /// Uploading checks it too, but the same folder may be uploaded to through
+    /// another resource on the table. A direct upload was checked for this
+    /// very field when it was verified.
+    async fn misshapen(&self, field: &Field, sent: &[&str], held: &[&str]) -> bool {
+        if field.aspect_ratio.is_none() || field.direct_upload {
+            return false;
+        }
+        for path in sent {
+            if !held.contains(path)
+                && !is_direct_path(path)
+                && !field.stored_fits_ratio(self.ctx, path).await
+            {
+                return true;
+            }
+        }
+        false
     }
 }

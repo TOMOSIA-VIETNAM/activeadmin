@@ -169,6 +169,61 @@ This is about the files of a field. Deleting the record itself is for
 know of at all wants `visible_if`. If another resource on the same table shows
 the column, give its field the rule too.
 
+### Cropping and aspect ratio
+
+```rust
+Field::file("photo").image_editor()                    // crop before uploading
+Field::file("cover").image_editor().aspect_ratio("16:9") // only this shape
+Field::files("gallery").aspect_ratio("1:1")            // each file, cropped in turn
+```
+
+With `image_editor`, picking a picture opens it in a dialog. The selection is
+dragged and resized with a mouse, a finger or the keyboard: arrow keys move it,
+or move the focused handle, with Shift for bigger steps. It works for
+`Field::file`, `Field::files`, files inside a repeater or a block, file fields of actions
+and direct uploads. Rotating and zooming aren't offered.
+
+Cropping happens in the browser, so the server receives only the result:
+
+- A JPEG, PNG or WebP keeps its type (a browser that can't write WebP sends
+  PNG), so transparency stays. Photos are turned as their Exif data says.
+- A picture left uncut is uploaded as the original file.
+- A cropped picture has at most 16 million pixels (4096 × 4096), so very large
+  photos are scaled down. Cropping also drops the file's metadata.
+- GIF, SVG and animated PNG or WebP can't be cropped. Without a ratio they are
+  uploaded as they are.
+
+`aspect_ratio` is written `width:height` with whole numbers, and implies
+`image_editor`. The server checks it too, reading the picture's header: on
+upload, and whenever a save, from the form or the REST API, puts a new file in
+the record (CSV import takes no files). A side may be a pixel off, for rounding. Anything whose size can't
+be read (SVG, AVIF, PDF) is refused, and so is a GIF or animated picture of
+another shape. Files a record already holds aren't checked again. On a save,
+the panel reads each new file once; for a direct upload it reads it back from
+storage once, so set `max_size` accordingly.
+
+### Focal point
+
+```rust
+Field::file("photo").focal_point("photo_focus") // a nullable text column
+```
+
+The form shows the picture under the field, where clicking it (or the arrow
+keys, or two number inputs) marks the part to keep in view. The column holds
+it as CSS `object-position` takes it, such as `50% 30%`, or nothing. Use it in
+your own pages wherever the picture is cut to another shape:
+
+```html
+<img src="…" style="object-fit: cover; object-position: {{ photo_focus }}">
+```
+
+The panel does the same for the record's `avatar` and `cover` pictures and the
+file's thumbnail. Don't declare the column as a field: whoever may see or edit
+the picture may see or edit its focal point, the history records it, and it is
+validated (0 to 100 for each side) however it is written. Replacing the picture
+in the form clears it; the API keeps it until you change it. It needs a
+`Field::file` of a resource: not `files`, and not inside a repeater or a block.
+
 ### Thumbnails and the lightbox
 
 Lists and forms show a small version of an uploaded picture, at most 160 pixels

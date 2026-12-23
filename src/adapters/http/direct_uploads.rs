@@ -135,6 +135,10 @@ pub(super) async fn complete(
         if !field.accepts_file(&pending.name, &stored.prefix) {
             return Err(invalid(&admin, &key, "direct_upload.invalid_type"));
         }
+        // Read whole: where a picture says its size varies too much to guess.
+        if field.aspect_ratio.is_some() && !field.stored_fits_ratio(&state.ctx, &final_key).await {
+            return Err(files::misshapen(&admin, &resource, &key, field));
+        }
         grants
             .verified(final_key.clone(), pending.scope)
             .ok_or(Error::Request(

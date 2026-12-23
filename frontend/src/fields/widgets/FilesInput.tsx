@@ -4,6 +4,8 @@ import FieldError from '../../components/FieldError';
 import { t } from '../../lib/i18n';
 import Picture, { imageType } from '../../components/Picture';
 import { tooBig } from '../values/uploads';
+import { useFocusBack } from './useFocusBack';
+import { useImageEditor } from './useImageEditor';
 
 type Props = {
   field: Field;
@@ -24,6 +26,8 @@ export default function FilesInput({ field, controlId = field.key, value, onChan
   // New uploads aren't on the record yet, so preview what was picked.
   const [picked, setPicked] = useState<Record<string, File>>({});
   const [refused, setRefused] = useState('');
+  const { prepare, editor } = useImageEditor(field);
+  const input = useFocusBack(field.image_editor, uploading);
   // Files finish one at a time, and some may be taken off meanwhile.
   const latest = useRef(value);
   latest.current = value;
@@ -32,13 +36,16 @@ export default function FilesInput({ field, controlId = field.key, value, onChan
     setRefused('');
     setUploading(true);
     onBusy?.(true);
-    for (const file of files) {
-      const big = tooBig(field, file);
-      if (big) {
-        setRefused(big);
-        continue;
-      }
+    for (const chosen of files) {
       try {
+        // One at a time: each may be cropped first.
+        const file = await prepare(chosen);
+        if (!file) continue;
+        const big = tooBig(field, file);
+        if (big) {
+          setRefused(big);
+          continue;
+        }
         const path = await (field.direct_upload ? uploadDirect(uploadUrl, file, uploadRecord) : upload(uploadUrl, file));
         setPicked((known) => ({ ...known, [path]: file }));
         latest.current = [...latest.current, path];
@@ -83,10 +90,11 @@ export default function FilesInput({ field, controlId = field.key, value, onChan
       {!field.denied_files?.includes('upload') && <div className="relative flex flex-wrap items-center gap-3 text-sm">
         {/* The browser's own control speaks its own language and forgets the saved files. */}
         <input
+          ref={input}
           id={controlId}
           type="file"
           multiple
-          accept={field.accept?.join(',')}
+          accept={field.accept?.join(',') ?? (field.aspect_ratio ? 'image/*' : undefined)}
           className="peer sr-only"
           disabled={uploading}
           onChange={(e) => {
@@ -102,6 +110,7 @@ export default function FilesInput({ field, controlId = field.key, value, onChan
         {uploading && <span className="text-slate-500">{t('form.uploading')}</span>}
       </div>}
       {refused && <FieldError message={refused} />}
+      {editor}
     </>
   );
 }

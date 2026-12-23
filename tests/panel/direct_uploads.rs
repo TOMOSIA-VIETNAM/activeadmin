@@ -61,8 +61,17 @@ impl StorageDriver for TestStorage {
         panic!("the panel must not receive the direct upload body")
     }
 
-    async fn download(&self, _: &Path) -> Result<Vec<u8>, StorageError> {
-        panic!("direct upload verification must not download the whole object")
+    async fn download(&self, path: &Path) -> Result<Vec<u8>, StorageError> {
+        // Only a picture held to a shape is read back.
+        assert!(
+            path.extension().is_some_and(|extension| extension == "png"),
+            "direct upload verification must not download the whole object"
+        );
+        let objects = self.objects.lock().unwrap();
+        let (_, content) = objects
+            .get(path.to_str().unwrap())
+            .ok_or_else(|| StorageError::new("missing object"))?;
+        Ok(content.to_vec())
     }
 
     async fn delete(&self, path: &Path) -> Result<(), StorageError> {
@@ -159,6 +168,15 @@ fn panel() -> Station {
             Resource::new::<documents::Entity, documents::ActiveModel>("alias", "Alias")
                 .field(Field::text("name"))
                 .field(Field::file("attachment")),
+        )
+        .resource(
+            Resource::new::<documents::Entity, documents::ActiveModel>("banners", "Banners")
+                .field(Field::text("name"))
+                .field(
+                    Field::file("attachment")
+                        .aspect_ratio("16:9")
+                        .direct_upload(),
+                ),
         )
 }
 
@@ -496,4 +514,42 @@ async fn a_direct_upload_of_an_item_is_bound_to_its_own_field() {
     let body = json!({ "name": "A", "shots": [{ "more": [{ "scan": path }] }] });
     let (status, _, saved) = call(&router, "POST", albums, "admin", body).await;
     assert_eq!(status, StatusCode::CREATED, "{saved}");
+}
+
+#[tokio::test]
+async fn a_direct_upload_of_the_wrong_shape_is_refused() {
+    let storage = TestStorage::new("https://files.example.test");
+    let ctx = fixture(storage.clone()).await;
+    let router = panel().mount_with(Router::new(), ctx).unwrap();
+    let banners = "/admin/api/resources/banners";
+    let first = format!("{banners}/uploads/attachment/direct");
+    let done = format!("{first}/complete");
+
+    for (width, height, expected) in [
+        (20, 20, StatusCode::UNPROCESSABLE_ENTITY),
+        (32, 18, StatusCode::OK),
+    ] {
+        let mut picture = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(width, height)
+            .write_to(&mut picture, image::ImageFormat::Png)
+            .unwrap();
+        let picture = Bytes::from(picture.into_inner());
+        let request = json!({"filename":"a.png","size":picture.len()});
+        let (status, _, grant) = call(&router, "POST", &first, "admin", request).await;
+        assert_eq!(status, StatusCode::OK, "{grant}");
+        storage.store(&staging(&grant), picture.len() as u64, picture);
+        let complete = json!({"token":grant["token"]});
+        let (status, _, reply) = call(&router, "POST", &done, "admin", complete).await;
+        assert_eq!(status, expected, "{reply}");
+        if status == StatusCode::OK {
+            let record = json!({"name":"Banner","attachment":reply["path"]});
+            let (status, _, saved) = call(&router, "POST", banners, "admin", record).await;
+            assert_eq!(status, StatusCode::CREATED, "{saved}");
+        } else {
+            assert!(reply["errors"]["attachment"]
+                .as_str()
+                .unwrap()
+                .contains("16:9"));
+        }
+    }
 }

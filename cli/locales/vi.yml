@@ -207,6 +207,30 @@ bulk:
 files:
   enlarge: "Phóng to %{name}"
   download: "Tải xuống"
+image_editor:
+  title: "Cắt ảnh"
+  apply: "Dùng ảnh này"
+  hint: "Kéo vùng chọn hoặc các góc của nó. Nếu dùng bàn phím, hãy bấm phím mũi tên, giữ Shift để di chuyển nhanh hơn."
+  ratio: "Tỉ lệ khung hình %{ratio}"
+  cannot_crop: "Không thể cắt ảnh GIF, SVG và ảnh động. Hãy chọn ảnh đã đúng tỉ lệ %{ratio}, hoặc ảnh JPEG, PNG hay WebP."
+  unreadable: "Không mở được ảnh này. Hãy chọn ảnh JPEG, PNG hoặc WebP."
+  failed: "Không cắt được ảnh. Hãy thử với ảnh nhỏ hơn."
+  crop_area: "Vùng cắt. Dùng phím mũi tên để di chuyển."
+  handle_nw: "Điểm kéo góc trên bên trái. Dùng phím mũi tên để đổi kích thước vùng cắt."
+  handle_n: "Điểm kéo cạnh trên. Dùng phím mũi tên lên và xuống để đổi kích thước vùng cắt."
+  handle_ne: "Điểm kéo góc trên bên phải. Dùng phím mũi tên để đổi kích thước vùng cắt."
+  handle_e: "Điểm kéo cạnh phải. Dùng phím mũi tên trái và phải để đổi kích thước vùng cắt."
+  handle_se: "Điểm kéo góc dưới bên phải. Dùng phím mũi tên để đổi kích thước vùng cắt."
+  handle_s: "Điểm kéo cạnh dưới. Dùng phím mũi tên lên và xuống để đổi kích thước vùng cắt."
+  handle_sw: "Điểm kéo góc dưới bên trái. Dùng phím mũi tên để đổi kích thước vùng cắt."
+  handle_w: "Điểm kéo cạnh trái. Dùng phím mũi tên trái và phải để đổi kích thước vùng cắt."
+focal_point:
+  hint: "Nhấn vào phần ảnh cần giữ trong khung, hoặc dùng phím mũi tên để di chuyển điểm đánh dấu."
+  picture: "Điểm trọng tâm"
+  across: "Cách mép trái (%)"
+  down: "Cách mép trên (%)"
+  clear: "Xoá điểm trọng tâm"
+  empty: "Thêm ảnh để chọn điểm trọng tâm."
 configuration:
   environment: Môi trường
   database_backend: Hệ quản trị cơ sở dữ liệu
@@ -883,6 +907,8 @@ errors:
   file_too_big: "%{field} không được lớn hơn %{size}"
   not_in_steps: "%{field} phải theo bước %{step}"
   file_type: "%{field} chỉ nhận: %{types}"
+  aspect_ratio: "%{field} phải là ảnh JPEG, PNG, GIF hoặc WebP có tỉ lệ %{ratio}"
+  focal_point: "%{field} phải gồm hai số phần trăm từ 0 đến 100, ví dụ 50% 30%"
   not_a_picture: Ảnh phải là PNG, JPEG, GIF hoặc WebP
   outside_rows: "Không lưu được: sau khi lưu bạn sẽ không còn thấy bản ghi này"
   not_found: Không tìm thấy

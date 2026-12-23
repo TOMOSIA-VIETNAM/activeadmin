@@ -571,8 +571,12 @@ impl Resource {
         {
             field.required = true;
         }
+        let point = field.focal_companion();
         self.fields.push(field);
-        self
+        match point {
+            Some(point) => self.field(point),
+            None => self,
+        }
     }
 
     /// Open existing records in the context of a parent's `has_many` list.

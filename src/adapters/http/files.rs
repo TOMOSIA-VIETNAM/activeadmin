@@ -108,6 +108,8 @@ pub(super) fn check(
     let message = if !field.accepts_file(&safe_name(filename), content) {
         let kinds = field.accept.as_deref().unwrap_or_default().join(", ");
         messages.t("errors.file_type", &[("field", &label), ("types", &kinds)])
+    } else if !field.fits_ratio(content) {
+        return Err(misshapen(admin, resource, address, field));
     } else {
         return Ok(());
     };
@@ -126,6 +128,21 @@ pub(super) fn too_big(admin: &Admin, resource: &Resource, address: &str, field: 
         (field.size_limit() as f64 / 1_048_576.0 * 10.0).round() / 10.0
     );
     let message = messages.t("errors.file_too_big", &[("field", &label), ("size", &size)]);
+    Error::Invalid(
+        [(address.to_string(), message.into())]
+            .into_iter()
+            .collect(),
+    )
+}
+
+pub(super) fn misshapen(admin: &Admin, resource: &Resource, address: &str, field: &Field) -> Error {
+    let messages = &admin.lang.messages;
+    let label = messages.address_label(resource, address, field);
+    let ratio = field.aspect_ratio.as_deref().unwrap_or_default();
+    let message = messages.t(
+        "errors.aspect_ratio",
+        &[("field", &label), ("ratio", ratio)],
+    );
     Error::Invalid(
         [(address.to_string(), message.into())]
             .into_iter()
