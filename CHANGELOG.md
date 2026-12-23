@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 ### Before you upgrade
 
@@ -55,9 +55,10 @@
   of its length.
 - An expired session keeps the open form, and asks to sign in over it. A tab says
   so when another one changed who is signed in.
-- A form takes no typing while it's being saved, autosave tries again after a
-  server or network fault, Esc asks before closing a new record with typing
-  in it, and autosave goes on once the user has signed in again. **Clear filters** clears the date and the conditions too.
+- A form takes no typing while it's being saved, and autosave tries again after a
+  server or network fault and once the user has signed in again. Esc asks before
+  closing a new record with typing in it.
+- **Clear filters** clears the date and the conditions too.
 - `resource users` makes an app that compiles, generators read `r#` names, and
   `install` leaves the inner docs and attributes of `lib.rs` first.
 
