@@ -29,6 +29,7 @@ mod card;
 mod comments;
 mod csp;
 mod dashboard;
+mod developer_tools;
 mod direct_uploads;
 mod display;
 mod edit_locks;

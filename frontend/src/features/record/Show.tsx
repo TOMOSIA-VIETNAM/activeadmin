@@ -41,6 +41,7 @@ import type { RecordParent } from '../../app/place';
 import { nestedRecord, withTrail } from './relatedTrail';
 import { useRelatedBreadcrumbs } from './useRelatedBreadcrumbs';
 import Slots from '../slots/Slots';
+import RecordTabs from '../developer/RecordTabs';
 import UpdatesBar from '../realtime/UpdatesBar';
 import { useRealtime } from '../realtime/useRealtime';
 import { segment } from '../../lib/ids.ts';
@@ -278,74 +279,76 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
       {resource.description && <p className="mb-3 text-sm wrap-anywhere text-slate-600">{resource.description}</p>}
       {dialog}
       <Notice message={notice} />
-      <Callouts all={resource.callouts} scope={resource.name} holding={row?._callouts} />
-      <ResourceCards cards={row?._cards} />
-      {row?._trashed && (
-        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {t('list.in_trash')}
-        </p>
-      )}
-      {row && <Slots resource={resource} place="show_before_fields" subject={row} />}
-      {row && (
-        <Sections
-          resource={resource}
-          linked={!pane}
-          relatedSections={relatedSections}
-          status={row._sections}
-          revision={revision}
-          fields={visibleFields(resource.fields, row)}
-          render={(fields, side) => renderFields(fields, row, side)}
-          renderDeferred={(fields, index, manual) => (
-            <LazyTab key={revision} url={`${recordUrl}/tabs/${index}`} manual={manual} onError={onError}
-              render={(tab) => {
-                const visible = visibleFields(fields, tab);
-                return visible.length
-                  ? <FieldCards resource={resource} fields={visible} render={(inside) => renderFields(inside, tab)} />
-                  : <p className="card text-sm text-slate-600">{t('record_tabs.empty')}</p>;
-              }} />
-          )}
-        />
-      )}
-      {row && <Slots resource={resource} place="show_after_fields" subject={row} />}
-      {row &&
-        relatedSections.map(({ child, name, key, id: anchor, lazy, attachable, can }) => (
-          <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
-            <RelatedPanel
-              lazy={lazy}
-              preference={JSON.stringify([resource.name, name, key])}
-              label={child.label}
-            >
-              <List
-                resource={child}
-                resources={resources}
-                related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, parentLabel: heading, trail: [...related.trail, `${resource.name}/${segment(id)}/${key}`], attachable: attachable && !row._trashed, can }}
-                headingInPanel={lazy}
-                onError={onError}
-              />
-            </RelatedPanel>
-          </section>
-        ))}
-      {row && resource.fields.flatMap((field) => {
-        if (!field.association_table || row._hidden?.includes(field.key)) return [];
-        const target = resources.find((resource) => resource.name === field.target?.resource);
-        return target ? [<AssociationTable key={`${id}/${field.key}`} {...{ field, resource, target, id, onError }} />] : [];
-      })}
-      {row && !row._trashed && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
-      {row && resource.versions && (
-        <Versions
-          resource={resource}
-          record={row}
-          id={id}
-          version={row}
-          canRestore={row._can?.update ?? resource.can.update}
-          onRestored={() => done(t('versions.restored'))}
-          onError={onError}
-        />
-      )}
-      {row && (resource.history || (resource.comments && !row._trashed)) && (
-        <History resource={resource} record={row} id={id} version={row} showComments={!!resource.comments && !row._trashed}
-          onReverted={load} onError={onError} />
-      )}
+      <RecordTabs url={resource.raw ? recordUrl : undefined} revision={revision} onError={onError}>
+        <Callouts all={resource.callouts} scope={resource.name} holding={row?._callouts} />
+        <ResourceCards cards={row?._cards} />
+        {row?._trashed && (
+          <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {t('list.in_trash')}
+          </p>
+        )}
+        {row && <Slots resource={resource} place="show_before_fields" subject={row} />}
+        {row && (
+          <Sections
+            resource={resource}
+            linked={!pane}
+            relatedSections={relatedSections}
+            status={row._sections}
+            revision={revision}
+            fields={visibleFields(resource.fields, row)}
+            render={(fields, side) => renderFields(fields, row, side)}
+            renderDeferred={(fields, index, manual) => (
+              <LazyTab key={revision} url={`${recordUrl}/tabs/${index}`} manual={manual} onError={onError}
+                render={(tab) => {
+                  const visible = visibleFields(fields, tab);
+                  return visible.length
+                    ? <FieldCards resource={resource} fields={visible} render={(inside) => renderFields(inside, tab)} />
+                    : <p className="card text-sm text-slate-600">{t('record_tabs.empty')}</p>;
+                }} />
+            )}
+          />
+        )}
+        {row && <Slots resource={resource} place="show_after_fields" subject={row} />}
+        {row &&
+          relatedSections.map(({ child, name, key, id: anchor, lazy, attachable, can }) => (
+            <section key={anchor} id={resource.section_nav ? anchor : undefined} tabIndex={resource.section_nav ? -1 : undefined} className="mt-5">
+              <RelatedPanel
+                lazy={lazy}
+                preference={JSON.stringify([resource.name, name, key])}
+                label={child.label}
+              >
+                <List
+                  resource={child}
+                  resources={resources}
+                  related={{ url: `${endpoint(resource, id)}/has_many/${name}/${key}`, key, from: resource.name, id, parentLabel: heading, trail: [...related.trail, `${resource.name}/${segment(id)}/${key}`], attachable: attachable && !row._trashed, can }}
+                  headingInPanel={lazy}
+                  onError={onError}
+                />
+              </RelatedPanel>
+            </section>
+          ))}
+        {row && resource.fields.flatMap((field) => {
+          if (!field.association_table || row._hidden?.includes(field.key)) return [];
+          const target = resources.find((resource) => resource.name === field.target?.resource);
+          return target ? [<AssociationTable key={`${id}/${field.key}`} {...{ field, resource, target, id, onError }} />] : [];
+        })}
+        {row && !row._trashed && <HasOnePanels resource={resource} resources={resources} id={id} trail={related.trail} />}
+        {row && resource.versions && (
+          <Versions
+            resource={resource}
+            record={row}
+            id={id}
+            version={row}
+            canRestore={row._can?.update ?? resource.can.update}
+            onRestored={() => done(t('versions.restored'))}
+            onError={onError}
+          />
+        )}
+        {row && (resource.history || (resource.comments && !row._trashed)) && (
+          <History resource={resource} record={row} id={id} version={row} showComments={!!resource.comments && !row._trashed}
+            onReverted={load} onError={onError} />
+        )}
+      </RecordTabs>
     </>
   );
 }

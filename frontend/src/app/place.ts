@@ -13,6 +13,7 @@ export type Place =
   | { page: 'status' }
   | { page: 'history' }
   | { page: 'webhooks' }
+  | { page: 'reference' | 'columns' }
   | { page: 'list' | 'new' | 'single'; name: string }
   | { page: 'show' | 'edit'; name: string; id: string; parent?: RecordParent }
   | { page: 'action'; name: string; key: string }
@@ -23,7 +24,7 @@ export type Place =
 
 type MenuHome = { resource?: string; items?: MenuHome[] };
 type KnownResource = Pick<Resource, 'name' | 'in_menu' | 'singleton' | 'nested_in'> & { has_many?: Pick<Resource['has_many'][number], 'resource' | 'key'>[] };
-type Known = Pick<Meta, 'dashboard' | 'clusters'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: KnownResource[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
+type Known = Pick<Meta, 'dashboard' | 'clusters'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean; developer_tools?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: KnownResource[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
 
 function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
@@ -69,6 +70,11 @@ export function place(parts: string[], meta: Known): Place {
   if (name === '_roles') return meta.roles && second === undefined ? { page: 'roles' } : NOT_FOUND;
   if (name === '_history') return meta.audit_log && second === undefined ? { page: 'history' } : NOT_FOUND;
   if (name === '_webhooks') return meta.webhook_log && second === undefined ? { page: 'webhooks' } : NOT_FOUND;
+  if (name === '_developer') {
+    if (!meta.developer_tools || third !== undefined) return NOT_FOUND;
+    if (second === undefined) return { page: 'reference' };
+    return second === 'columns' ? { page: 'columns' } : NOT_FOUND;
+  }
   if (name === '_pages') {
     const known = third === undefined && meta.pages.some((p) => p.key === second);
     return known ? { page: 'custom', key: second } : NOT_FOUND;

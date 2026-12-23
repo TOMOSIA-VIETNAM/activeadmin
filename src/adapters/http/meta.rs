@@ -128,6 +128,7 @@ pub(super) async fn meta(
             creatable.insert(resource.name.as_str());
         }
     }
+    let developer = super::developer::allowed(&admin, &state).await;
     let mut resources = Vec::new();
     for r in &readable {
         let hidden = admin.hidden_targets(&state, r).await;
@@ -439,6 +440,9 @@ pub(super) async fn meta(
         if r.impersonate.is_some() {
             metadata["impersonate"] = true.into();
         }
+        if developer {
+            metadata["raw"] = true.into();
+        }
         if !field_cards.is_empty() {
             metadata["field_cards"] = field_cards.into();
         }
@@ -677,6 +681,9 @@ pub(super) async fn meta(
     }
     if state.station.realtime.is_some() {
         body["realtime"] = true.into();
+    }
+    if developer {
+        body["developer_tools"] = true.into();
     }
     if let Some(assistant) = &state.station.assistant {
         let resources: Vec<_> = readable

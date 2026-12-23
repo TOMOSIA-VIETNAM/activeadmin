@@ -172,6 +172,8 @@ pub struct Station {
     pub(crate) bearer: Option<crate::authentication::Bearer>,
     pub(crate) signing_key: Option<String>,
     status_page: Option<Authorize>,
+    /// Set by [`Station::developer_tools`].
+    developer_tools: Option<Authorize>,
     /// Set by [`Station::field_defaults`].
     field_defaults: Option<FieldDefaults>,
     /// Set by [`Station::obfuscate_ids`].
@@ -264,6 +266,7 @@ impl Station {
             bearer: None,
             signing_key: None,
             status_page: None,
+            developer_tools: None,
             field_defaults: None,
             obfuscate_ids: None,
             embed_route: None,
@@ -1138,6 +1141,34 @@ impl Station {
         match &self.status_page {
             Some(check) => check(ctx.clone(), pid.to_string()).await,
             None => role.is_some(),
+        }
+    }
+
+    /// Give the developers of the app a Raw tab on record pages, a page of the
+    /// columns no field declares and a reference of the resources. Off unless
+    /// declared; `check` says who gets them, given their `pid`, and is asked on
+    /// every request. Say `false` if it can't be told.
+    ///
+    /// It adds no access: what a user may read is what they could read before.
+    /// Secret values are masked; see [`Resource::mask_columns`](crate::Resource::mask_columns).
+    ///
+    /// ```ignore
+    /// Station::new("App").developer_tools(|ctx, pid| async move { is_developer(&ctx, &pid).await })
+    /// ```
+    #[must_use]
+    pub fn developer_tools<F, Fut>(mut self, check: F) -> Self
+    where
+        F: Fn(Context, String) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = bool> + Send + 'static,
+    {
+        self.developer_tools = Some(Box::new(move |ctx, pid| Box::pin(check(ctx, pid))));
+        self
+    }
+
+    pub(crate) async fn has_developer_tools(&self, ctx: &Context, pid: &str) -> bool {
+        match &self.developer_tools {
+            Some(check) => check(ctx.clone(), pid.to_string()).await,
+            None => false,
         }
     }
 

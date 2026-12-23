@@ -15,7 +15,7 @@ pub(super) use list::{
 pub(super) use nested_record::{show_nested, update_nested};
 pub(super) use routes::destinations;
 pub(super) use show::{
-    add_labels, expansion, present, preview, project, readable, show, single, tab,
+    add_labels, expansion, find_record, present, preview, project, readable, show, single, tab,
 };
 pub(super) use tree::{level, move_node};
 pub(super) use write::{

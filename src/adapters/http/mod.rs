@@ -16,6 +16,7 @@ mod bulk;
 mod calendar;
 mod comments;
 mod dashboard;
+mod developer;
 mod direct_uploads;
 mod discreet;
 mod error;
@@ -143,6 +144,8 @@ pub(crate) fn router(
     let api = Router::new()
         .route("/meta", get(meta::meta))
         .route("/status", get(status::show))
+        .route("/developer/reference", get(developer::reference))
+        .route("/developer/columns", get(developer::columns))
         .route("/dashboard", get(dashboard::show))
         .route(
             "/dashboard/{key}",
@@ -224,6 +227,7 @@ pub(crate) fn router(
         .route("/history", get(audit::show))
         .route("/webhook-deliveries", get(webhook_log::show))
         .route("/resources/{name}/{id}/history", get(history::show))
+        .route("/resources/{name}/{id}/raw", get(developer::raw))
         .route(
             "/resources/{name}/{id}/comments",
             get(comments::list).post(comments::post),
