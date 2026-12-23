@@ -23,6 +23,7 @@ mod export;
 mod files;
 mod hierarchy;
 mod history;
+mod impersonate;
 mod import;
 mod jobs;
 mod locale;
@@ -234,6 +235,11 @@ pub(crate) fn router(
             "/resources/{name}/{id}/history/{event}/revert",
             post(history::revert),
         )
+        .route(
+            "/resources/{name}/{id}/impersonate",
+            post(impersonate::start),
+        )
+        .route("/impersonate/stop", post(impersonate::stop))
         .route("/resources/{name}/{id}/restore", post(records::restore))
         .route("/resources/{name}/{id}/versions", get(versions::list))
         .route(

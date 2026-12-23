@@ -18,6 +18,10 @@ pub(super) struct Admin {
     pub pid: String,
     /// The language to answer in.
     pub lang: Lang,
+    /// The admin who started this sign-in, when acting as someone else.
+    pub impersonator: Option<String>,
+    /// The impersonation token, when acting as someone else.
+    pub impersonation: Option<crate::impersonate::Token>,
     /// Kept for the request, and by a job it starts.
     searched: Searched,
 }
@@ -87,6 +91,16 @@ pub(super) struct Signed {
     pub lang: Lang,
     /// Says which sign-in this is: a hash of the token it came with.
     pub session: String,
+    /// Set when the request carries an impersonation token.
+    pub impersonation: Option<crate::impersonate::Token>,
+}
+
+fn bearer_token(parts: &Parts) -> Option<&str> {
+    parts
+        .headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
 }
 
 impl FromRequestParts<StationState> for Signed {
@@ -96,7 +110,7 @@ impl FromRequestParts<StationState> for Signed {
         parts: &mut Parts,
         state: &StationState,
     ) -> Result<Self, Self::Rejection> {
-        let (pid, session) = if let Some(authenticate) = &state.station.authenticate {
+        if state.station.authenticate.is_some() {
             let safe = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
             let allowed_site = parts
                 .headers
@@ -109,6 +123,22 @@ impl FromRequestParts<StationState> for Signed {
             if !allowed_site || (!safe && !marked) {
                 return Err(Error::SessionOrigin);
             }
+        }
+        let impersonation = match bearer_token(parts) {
+            Some(token) if crate::impersonate::looks_like(token) => {
+                let key = state
+                    .station
+                    .signing_key
+                    .as_deref()
+                    .filter(|key| !key.trim().is_empty())
+                    .ok_or(Error::Unauthorized)?;
+                Some(crate::impersonate::valid(key, token).ok_or(Error::Unauthorized)?)
+            }
+            _ => None,
+        };
+        let (pid, session) = if let Some(token) = &impersonation {
+            (token.target.clone(), Some(token_text(parts)))
+        } else if let Some(authenticate) = &state.station.authenticate {
             let identity = authenticate(state.identity.clone(), parts.headers.clone())
                 .await
                 .filter(|identity| !identity.pid.trim().is_empty())
@@ -134,7 +164,8 @@ impl FromRequestParts<StationState> for Signed {
                 .join("\n");
             (pid, Some(credentials))
         };
-        let lang = request_context::authorize(parts, state, &pid).await?;
+        let impersonator = impersonation.as_ref().map(|token| token.admin.as_str());
+        let lang = request_context::authorize_as(parts, state, &pid, impersonator).await?;
         Ok(Self {
             pid,
             lang,
@@ -142,8 +173,13 @@ impl FromRequestParts<StationState> for Signed {
                 .as_deref()
                 .map(crate::mfa::fingerprint)
                 .unwrap_or_default(),
+            impersonation,
         })
     }
+}
+
+fn token_text(parts: &Parts) -> String {
+    bearer_token(parts).unwrap_or_default().to_string()
 }
 
 impl FromRequestParts<StationState> for Admin {
@@ -153,8 +189,13 @@ impl FromRequestParts<StationState> for Admin {
         parts: &mut Parts,
         state: &StationState,
     ) -> Result<Self, Self::Rejection> {
-        let Signed { pid, lang, session } = Signed::from_request_parts(parts, state).await?;
-        Self::verified(parts, state, pid, lang, &session).await
+        let Signed {
+            pid,
+            lang,
+            session,
+            impersonation,
+        } = Signed::from_request_parts(parts, state).await?;
+        Self::verified(parts, state, pid, lang, &session, impersonation).await
     }
 }
 
@@ -167,13 +208,16 @@ impl Admin {
         pid: String,
         lang: Lang,
         session: &str,
+        impersonation: Option<crate::impersonate::Token>,
     ) -> Result<Self, Error> {
-        let token = parts
-            .headers
-            .get("x-mfa-token")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or_default();
-        super::mfa::gate(state, &pid, session, token).await?;
+        if impersonation.is_none() {
+            let token = parts
+                .headers
+                .get("x-mfa-token")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default();
+            super::mfa::gate(state, &pid, session, token).await?;
+        }
         if let (Some(key), Some(tenancy)) = (&state.tenant, &state.station.tenancy) {
             if !(tenancy.memberships)(request_context::identity(parts, state)?, pid.clone())
                 .await
@@ -183,6 +227,8 @@ impl Admin {
             }
         }
         Ok(Self {
+            impersonator: impersonation.as_ref().map(|token| token.admin.clone()),
+            impersonation,
             pid,
             lang,
             searched: Searched::default(),

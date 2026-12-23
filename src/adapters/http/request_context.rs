@@ -52,6 +52,17 @@ pub(super) async fn authorize(
     state: &StationState,
     pid: &str,
 ) -> Result<Lang, Error> {
+    authorize_as(parts, state, pid, None).await
+}
+
+/// Identify the request as `pid`. Panel entry is decided for `impersonator`
+/// when someone is signed in as another user.
+pub(super) async fn authorize_as(
+    parts: &mut Parts,
+    state: &StationState,
+    pid: &str,
+    impersonator: Option<&str>,
+) -> Result<Lang, Error> {
     let lang = Lang::of(state, &parts.headers);
     if Binding::get(parts, state).is_none_or(|bound| bound.request.user_pid != pid) {
         let path = parts
@@ -88,7 +99,8 @@ pub(super) async fn authorize(
         });
     }
     let ctx = identity(parts, state)?;
-    if !(state.station.authorize)(ctx, pid.to_owned()).await {
+    let who = impersonator.unwrap_or(pid);
+    if !(state.station.authorize)(ctx, who.to_owned()).await {
         return Err(Error::Forbidden);
     }
     Ok(lang)

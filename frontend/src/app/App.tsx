@@ -280,6 +280,19 @@ export default function App() {
               onSignOut={() => { if (mayLeave()) signOut(); }}
             />
           </header>
+          {meta.impersonating && (
+            <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span>{t('impersonate.banner', { name: meta.impersonating.name })}</span>
+              <button type="button" className="btn" onClick={() => {
+                request(apiPath('impersonate/stop'), 'POST')
+                  .catch(() => {})
+                  .finally(() => {
+                    session.endImpersonation();
+                    location.assign(href());
+                  });
+              }}>{t('impersonate.stop')}</button>
+            </p>
+          )}
           {error && (
             <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}

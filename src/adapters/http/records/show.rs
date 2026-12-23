@@ -120,9 +120,22 @@ pub(in crate::adapters::http) async fn show(
     let id = resource.id(&id).ok_or(Error::NotFound)?;
     let mut row = find_record(&admin, &state, &resource, id).await?;
     let sections = resource.section_status(&row);
-    let can = allowed(&admin, &state, &resource, std::slice::from_ref(&row))
+    let mut can = allowed(&admin, &state, &resource, std::slice::from_ref(&row))
         .await
         .pop();
+    if resource.impersonate.is_some() {
+        let may = crate::adapters::http::impersonate::may(&admin, &state, &resource, &row).await;
+        let mut rights = match can {
+            Some(rights) => rights,
+            None => json!({
+                "update": admin.may(&state, &resource, Action::Update).await,
+                "delete": admin.may(&state, &resource, Action::Delete).await,
+                "actions": [],
+            }),
+        };
+        rights["impersonate"] = may.into();
+        can = Some(rights);
+    }
     let shown = if options.defer_tabs.as_deref() == Some("1")
         && resource.sections.iter().any(|section| section.deferred())
     {

@@ -241,6 +241,7 @@ export type Resource = {
   color?: string | null;
   hotkey?: string | null;
   comments?: boolean;
+  impersonate?: boolean;
   importable?: boolean;
   kanban?: { field: string; movable: boolean };
   tree?: { parent: string; movable: boolean; ordered: boolean; default: boolean };
@@ -376,7 +377,7 @@ export type PanelLayout = {
   container_width: 'sm' | 'md' | 'lg' | 'full';
   back_to_top: number | null;
 };
-export type Meta = { notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
+export type Meta = { notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };
@@ -463,7 +464,7 @@ export type Row = {
   _callouts?: string[];
   _cards?: Card[];
   /** What the user may do with this record, if that differs between records. */
-  _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[] };
+  _can?: { update: boolean; delete: boolean; restore?: boolean; actions: string[]; impersonate?: boolean };
   /** Fields that can't be changed on this record. */
   _locked?: string[];
   /** Fields that don't apply to this record. */
@@ -502,6 +503,8 @@ export type List = {
 
 const TOKEN = 'station_token';
 const PROOF = 'station_mfa';
+const ORIGINAL = 'station_impersonator_token';
+const ORIGINAL_PROOF = 'station_impersonator_mfa';
 let hostSession = false;
 export const session = {
   useHost: () => { hostSession = true; },
@@ -510,9 +513,29 @@ export const session = {
   /** What the server gave for the second step of this sign-in. */
   proof: () => localStorage.getItem(PROOF),
   setProof: (proof: string) => localStorage.setItem(PROOF, proof),
+  beginImpersonation: (token: string) => {
+    const current = localStorage.getItem(TOKEN);
+    if (current) localStorage.setItem(ORIGINAL, current);
+    const proof = localStorage.getItem(PROOF);
+    if (proof) localStorage.setItem(ORIGINAL_PROOF, proof);
+    localStorage.removeItem(PROOF);
+    localStorage.setItem(TOKEN, token);
+  },
+  endImpersonation: () => {
+    const original = localStorage.getItem(ORIGINAL);
+    const proof = localStorage.getItem(ORIGINAL_PROOF);
+    localStorage.removeItem(ORIGINAL);
+    localStorage.removeItem(ORIGINAL_PROOF);
+    if (original) localStorage.setItem(TOKEN, original);
+    else localStorage.removeItem(TOKEN);
+    if (proof) localStorage.setItem(PROOF, proof);
+    else localStorage.removeItem(PROOF);
+  },
   clear: () => {
     localStorage.removeItem(TOKEN);
     localStorage.removeItem(PROOF);
+    localStorage.removeItem(ORIGINAL);
+    localStorage.removeItem(ORIGINAL_PROOF);
     clearTenant();
   },
 };
@@ -534,7 +557,7 @@ export class ApiError extends Error {
 
 /** `fetch` as the signed-in user, throwing an [`ApiError`] on failure. */
 async function send(url: string, init: RequestInit, type: string): Promise<Response> {
-  const token = hostSession ? null : session.get();
+  const token = session.get();
   const chosen = chosenLocale();
   return checked(await fetch(tenantApi(url), {
     ...init,

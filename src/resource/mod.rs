@@ -21,6 +21,7 @@ pub use discover::Discover;
 mod field;
 pub(crate) use field::hidden::HiddenValue;
 mod hooks;
+pub(crate) mod impersonate;
 mod list;
 pub(crate) use list::import as csv_import;
 pub(crate) use list::tree::preorder;
@@ -173,6 +174,8 @@ pub struct Resource {
     pub(crate) reorderable_columns: bool,
     /// Set by [`Resource::lockable`]: how long a lock lasts without a sign of life.
     pub(crate) lockable: Option<std::time::Duration>,
+    /// Set by [`Resource::impersonate`]: whether this admin may sign in as this record.
+    pub(crate) impersonate: Option<impersonate::Rule>,
     /// Set by [`Resource::drafts`]: the status and `published_at` columns.
     pub(crate) drafts: Option<(String, String)>,
     /// Set by [`Resource::versions`]: how many versions of a record to keep.
@@ -356,6 +359,7 @@ impl Resource {
             singleton: false,
             reorderable_columns: false,
             lockable: None,
+            impersonate: None,
             drafts: None,
             versions: None,
             date_hierarchy: None,

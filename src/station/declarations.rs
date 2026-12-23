@@ -117,6 +117,7 @@ impl Station {
         self.check_edit_locks()?;
         self.check_versions()?;
         self.check_mfa()?;
+        self.check_impersonate()?;
         self.check_roles()?;
         let mut names = HashSet::new();
         let mut types: Vec<&crate::Resource> = Vec::new();
@@ -639,6 +640,30 @@ impl Station {
         match &self.roles {
             Some(roles) => Self::check_table(&crate::resource::ROLE_TABLE, &*roles.repo),
             None => Ok(()),
+        }
+    }
+
+    /// Impersonation signs a temporary token, so it needs a signing key.
+    fn check_impersonate(&self) -> Result<()> {
+        if !self
+            .resources
+            .iter()
+            .any(|resource| resource.impersonate.is_some())
+        {
+            return Ok(());
+        }
+        if self
+            .signing_key
+            .as_deref()
+            .is_some_and(|key| !key.trim().is_empty())
+        {
+            Ok(())
+        } else {
+            Err(Error::Message(
+                "admin station: `impersonate` needs a signing key: call \
+                 `Station::signing_key`, or set a Loco JWT signing secret"
+                    .into(),
+            ))
         }
     }
 

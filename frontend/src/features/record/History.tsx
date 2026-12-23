@@ -18,7 +18,7 @@ import { CommentForm, CommentLine, useRecordComments } from './Comments';
 
 export type Entry = {
   id: number;
-  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version' | 'revert';
+  action: 'create' | 'update' | 'delete' | 'restore' | 'force_delete' | 'action' | 'publish' | 'unpublish' | 'take_over' | 'restore_version' | 'revert' | 'impersonate' | 'stop_impersonate';
   /** The action's name, for `action`. */
   label: string | null;
   user: string;

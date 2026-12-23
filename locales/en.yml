@@ -98,6 +98,10 @@ app:
   page_not_drawn: No script draws this page.
   loading: Loading…
   no_resources: No resources yet.
+impersonate:
+  start: Impersonate
+  banner: "Signed in as %{name}"
+  stop: Stop
 hotkeys:
   next_record: Next record
   previous_record: Previous record
@@ -626,6 +630,8 @@ history:
   publish: published this
   unpublish: took this back to a draft
   take_over: took over editing this
+  impersonate: signed in as this person
+  stop_impersonate: stopped signing in as this person
   restore_version: went back to an earlier version
   changed: changed
   revert: "undid an edit"

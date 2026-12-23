@@ -273,3 +273,34 @@ besides `id`:
   the app's developer to delete or reset their row in the table.
 - These steps are not written to the history.
 
+## Signing in as someone else
+
+Let an admin act as another user, then go back:
+
+```rust
+users::resource()
+    .field(Field::text("pid"))
+    .field(Field::text("name"))
+    .impersonate(|_ctx, _admin_pid, _target| async { true })
+```
+
+The resource needs a text field `pid`, the same identifier sign-in uses. The
+column may be text or a UUID, as Loco's users table is. The callback is asked
+whether this admin may impersonate this record.
+
+- The record page has **Impersonate**. A banner says who you are signed in as,
+  with **Stop** to return.
+- The temporary token lasts an hour. It is signed with the app's JWT secret, or
+  with `Station::signing_key` on an app that isn't a Loco app.
+- While it lasts, the panel treats you as that user: `authorize`, `rows`,
+  fields and later history entries use their `pid`. Getting into the panel
+  still depends on the original admin.
+- By default you can't impersonate yourself, or anyone who can already enter
+  the panel. You also can't start a second impersonation while one is running.
+- A record outside `rows` is not found. The callback returning `false` is
+  refused.
+- If history is on, starting and stopping are written on the user's record.
+- `mount` refuses a missing `pid` field, a singleton, or a missing signing key.
+
+The REST API does not accept an impersonation token.
+
