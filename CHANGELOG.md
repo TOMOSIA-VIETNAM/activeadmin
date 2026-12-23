@@ -2,9 +2,8 @@
 
 ## 0.1.0
 
-The first release. Station is a declarative admin panel in the spirit of
-Rails' Avo: describe your tables in Rust and get an admin at `/admin`, with no
-frontend to write. The README and `docs/` list what it does.
+The first release. Station is an administration framework for Loco: describe
+your tables in Rust and get a full admin panel, without writing any frontend. The README and `docs/` list what it does.
 
 - **Loco** is the default: `Station::mount(router, &ctx)` signs users in with
   the app's own JWT and uses its storage.
