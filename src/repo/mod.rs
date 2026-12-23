@@ -506,7 +506,8 @@ mod sea;
 mod source;
 mod table;
 
-pub(crate) use keyset::{keyable, Keyset, UNREADABLE};
+pub(crate) use dialect::{exactly, UNREADABLE};
+pub(crate) use keyset::{keyable, Keyset};
 pub(crate) use sea::{SeaLinks, SeaRepo};
 pub(crate) use source::{ArrayRepo, SourceRepo, SOURCE_UNAVAILABLE};
 pub use source::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};

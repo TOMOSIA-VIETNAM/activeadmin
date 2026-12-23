@@ -10,7 +10,7 @@ import { ChangeLines, type Entry, Undo, useNames } from './History';
 import { segment } from '../../lib/ids.ts';
 
 type Logged = Entry & { user_pid: string; resource: string; record: Id; exists: boolean };
-type Page = { entries: Logged[]; next: Id | null; resources: { name: string; label: string }[] };
+export type Page = { entries: Logged[]; next: Id | null; resources: { name: string; label: string }[] };
 
 const FILTERS = ['user', 'resource', 'action', 'from', 'to'] as const;
 type Filters = Record<(typeof FILTERS)[number], string>;

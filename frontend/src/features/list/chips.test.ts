@@ -34,9 +34,9 @@ test('writes an amount as money', () => {
 
 test('words a checkbox, a pick of several, and a custom filter', () => {
   assert.equal(chipsOf([active], [], { active: 'false' }, words)[0].text, 'No');
-  const many = field({ key: 'status', label: 'Status', kind: 'select', filter_many: true, options: status.options });
+  const many = field({ key: 'status', label: 'Status', kind: 'select', filter_many: true, options: [{ value: 'd', label: 'Draft' }, { value: 'p', label: 'Published' }] });
   assert.equal(chipsOf([many], [], { status: 'd,p' }, words)[0].text, 'Draft, Published');
-  const custom = { key: 'late', label: 'Late', choices: [{ value: '1', label: 'Overdue' }], many: false, default: null };
+  const custom = { key: 'late', label: 'Late', choices: [{ value: '1', label: 'Overdue' }], many: false, default: null, when: null };
   assert.equal(chipsOf([], [custom], { late: '1' }, words)[0].text, 'Overdue');
   assert.equal(chipsOf([], [{ ...custom, choices: null }], { late: 'abc' }, words)[0].text, 'abc');
 });

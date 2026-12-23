@@ -301,7 +301,7 @@ whether this admin may impersonate this record.
   losing the right to start it: that is asked again on every request. A stopped
   token is remembered by the server process that stopped it, so with several
   processes another one may accept it until its hour is over.
-- While it lasts, you can't set up or give that user's second step.
+- While it lasts, you can't set up, give or turn off that user's second step.
 - While it lasts, the panel treats you as that user: `authorize`, `rows`,
   fields and later history entries use their `pid`. Getting into the panel
   still depends on the original admin.

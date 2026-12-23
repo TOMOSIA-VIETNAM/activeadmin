@@ -2,7 +2,7 @@ import { endpoint, request, type Id, type Resource } from '../../api/api';
 import type { ConfirmDetails } from '../../components/useConfirm';
 import { t } from '../../lib/i18n';
 
-type Impact = {
+export type Impact = {
   items: { resource: string; count: number }[];
   restricted: boolean;
 };

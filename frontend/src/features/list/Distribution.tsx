@@ -4,7 +4,7 @@ import Dialog from '../../components/Dialog';
 import Icon from '../../components/Icon';
 import { t } from '../../lib/i18n';
 
-type Counts = {
+export type Counts = {
   values: { value: string | null; count: number }[];
   more: boolean;
 };

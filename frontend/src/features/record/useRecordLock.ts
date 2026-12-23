@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, endpoint, request, type Resource } from '../../api/api';
 
-type Taken = { mine: boolean; expires_in?: number; by?: string };
+export type Taken = { mine: boolean; expires_in?: number; by?: string };
 
 /**
  * Hold the lock on record `id` while its form is open: take it, keep it with a

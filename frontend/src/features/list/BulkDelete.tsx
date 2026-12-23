@@ -17,7 +17,7 @@ type Props = {
   onError: (e: unknown) => void;
 };
 
-type Result = { deleted: number; failed: { id: Id; message: string }[] };
+export type Result = { deleted: number; failed: { id: Id; message: string }[] };
 
 /** Delete every selected record, or move it to the trash. */
 export default function BulkDelete({ resource, ids, row, onDone, onError }: Props) {

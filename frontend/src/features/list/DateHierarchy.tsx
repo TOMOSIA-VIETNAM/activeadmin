@@ -3,7 +3,7 @@ import { endpoint, request, type Resource } from '../../api/api';
 import { locale, t } from '../../lib/i18n';
 import { nameOf, trail } from './hierarchy';
 
-type Offered = { level: 'year' | 'month' | 'day' | 'none'; items: { value: string; count: number }[] };
+export type Offered = { field: string; date: string; level: 'year' | 'month' | 'day' | 'none'; items: { value: string; count: number }[] };
 
 type Props = {
   resource: Resource;

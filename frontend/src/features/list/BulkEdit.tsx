@@ -40,7 +40,7 @@ export default function BulkEdit({ resource, ids, onDone, onError }: Props) {
   );
 }
 
-type Result = { saved: number; failed: { id: Id; message: string }[] };
+export type Result = { saved: number; failed: { id: Id; message: string }[] };
 
 function BulkForm({ resource, ids, onDone, onCancel, onError }: Props & { onCancel: () => void }) {
   const fields = resource.fields.filter((f) => resource.bulk.includes(f.key));

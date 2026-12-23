@@ -37,6 +37,8 @@ export const takes: Record<Kind, Take> = {
   belongs_to_any: belongsToAny,
   computed: text,
   preview: () => null,
+  // The list it's in draws it.
+  block: () => null,
   heading: () => null,
   hidden: () => null,
   record_link: () => null,

@@ -6,7 +6,7 @@ import { t } from '../../lib/i18n';
 
 type Mapping = (string | null)[];
 type Problem = { line: number; message: string };
-type Preview = {
+export type Preview = {
   headers: string[];
   fields: { key: string; label: string }[];
   mapping: Mapping;

@@ -27,8 +27,8 @@
   it began in. The admin's right to it is checked on every request, and stopping
   it ends the token on the server process that stopped it: another process may
   accept it until its hour is over.
-- Two-step sign-in can't be changed while impersonating, and tries are counted
-  before they are checked.
+- Two-step sign-in can't be set up, given or turned off while impersonating, and
+  tries are counted before they are checked.
 - The record rule is checked before taking an edit lock and on history and
   versions. A record someone else is editing can't be deleted.
 - A related record's name isn't shown, searched or used for ordering for users

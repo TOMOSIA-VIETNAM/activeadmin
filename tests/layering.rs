@@ -111,3 +111,32 @@ fn the_log_target_is_not_a_use_of_loco() {
     let found = violations(source);
     assert_eq!(found.iter().map(|(n, _)| *n).collect::<Vec<_>>(), vec![2]);
 }
+
+#[test]
+fn only_the_dialect_tells_databases_apart() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    rust_files(&root.join("src"), &mut files);
+    let mut found = Vec::new();
+    for file in files {
+        let file = file.strip_prefix(root).unwrap();
+        if file == Path::new("src/repo/dialect.rs") {
+            continue;
+        }
+        let source = fs::read_to_string(root.join(file)).unwrap();
+        let code = source.split("#[cfg(test)]").next().unwrap_or_default();
+        for (line, text) in code_lines(code) {
+            if ["DatabaseBackend::", "DbBackend::"]
+                .iter()
+                .any(|name| text.contains(name))
+            {
+                found.push(format!("{}:{line}: `{}`", file.display(), text.trim()));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "what differs between databases belongs in src/repo/dialect.rs:\n{}",
+        found.join("\n")
+    );
+}
