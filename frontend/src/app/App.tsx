@@ -221,8 +221,8 @@ export default function App() {
     const recordProps = { resources: meta.resources, query: path.query };
     if (at.page === 'new') return <Form key={key} {...props} {...recordProps} start={new URLSearchParams(path.query)} />;
     if (at.page === 'single') return <Single key={key} {...props} {...recordProps} />;
-    if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} />;
-    if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} />;
+    if (at.page === 'edit') return <Form key={key} {...props} {...recordProps} id={at.id} parentRecord={at.parent} />;
+    if (at.page === 'show') return <Show key={key} {...props} {...recordProps} id={at.id} parentRecord={at.parent} />;
     if (at.page === 'action') return <LinkedAction key={key} {...props} actionKey={at.key} query={path.query} />;
     return <><Crumbs current={resource.label} /><List key={key} {...props} resources={meta.resources} /></>;
   };

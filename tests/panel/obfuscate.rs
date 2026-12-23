@@ -211,6 +211,55 @@ async fn history_uses_the_encoded_id() {
 }
 
 #[tokio::test]
+async fn nested_urls_use_encoded_ids() {
+    let ctx = context().await;
+    categories::ActiveModel {
+        name: Set("Tools".into()),
+        ..Default::default()
+    }
+    .insert(&ctx.db)
+    .await
+    .unwrap();
+    products::ActiveModel {
+        name: Set("Hammer".into()),
+        price: Set(10),
+        status: Set("published".into()),
+        category_id: Set(Some(1)),
+        ..Default::default()
+    }
+    .insert(&ctx.db)
+    .await
+    .unwrap();
+    let router = Station::new("Test")
+        .obfuscate_ids(Sqids::default())
+        .resource(products_resource().nested_in("categories", "category_id"))
+        .resource(categories_resource().has_many("products", "category_id"))
+        .authorize(|_, pid| async move { pid == "admin" })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (_, products) = app.get(PRODUCTS).await;
+    let (_, categories) = app.get(CATEGORIES).await;
+    let id = products["rows"][0]["id"].as_str().unwrap();
+    let parent = categories["rows"][0]["id"].as_str().unwrap();
+    let nested = format!("{CATEGORIES}/{parent}/children/products/{id}");
+    let (status, row) = app.get(&nested).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["id"], id);
+    assert_eq!(row["category_id"], parent);
+    let (status, _) = app
+        .get(&format!("{CATEGORIES}/1/children/products/1"))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, saved) = app
+        .patch(&nested, json!({ "name": "Mallet", "category_id": parent }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["name"], "Mallet");
+    assert_eq!(saved["id"], id);
+}
+
+#[tokio::test]
 async fn a_bad_alphabet_is_refused_at_mount() {
     let ctx = context().await;
     let error = Station::new("Test")

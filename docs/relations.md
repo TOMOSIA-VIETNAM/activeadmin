@@ -23,6 +23,27 @@ To list those rows on the target's own page, add `has_many` to it:
 That list has a **New** button, which opens the form with this record already
 chosen and locked, as long as the field is on the form.
 
+### Open records under their parent
+
+Declare the parent's `has_many("products", "category_id")` as above. On the
+`products` resource, add:
+
+```rust
+.nested_in("categories", "category_id")
+```
+
+The related list now opens product 5 under category 1 at
+`/admin/categories/1/products/5`. Its Edit page adds `/edit`, and its Back
+button returns to category 1. The child must belong to that category, and
+both rows and the association must be visible to the current user. Edits
+keep the parent fixed and use the normal authorization and history rules.
+
+The address includes one parent. The top-level product list still opens flat
+record URLs, and those URLs can still be used to change the parent. At mount,
+both resources must use database tables with record pages. The child must use
+the standard save path and declare an unconditional `belongs_to` that
+matches the parent's `has_many`.
+
 ### Pick many-to-many records from two lists
 
 Add `.dual_list()` to a `many_to_many` field to show **Available** and

@@ -26,6 +26,12 @@ mod tree;
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
 
+#[derive(Clone, Copy)]
+enum UpdateScope<'a> {
+    Link(&'a str, Option<Id>),
+    Nested(&'a str, Id),
+}
+
 struct New<'a> {
     resource: Cow<'a, Resource>,
     whole: &'a Resource,
@@ -253,12 +259,41 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
         write: Write,
     ) -> Result<Value, Failure> {
+        self.update_scoped(name, id, input, write, None).await
+    }
+
+    pub(crate) async fn update_nested(
+        &self,
+        name: &str,
+        id: &str,
+        input: &Map<String, Value>,
+        write: Write,
+        owner: (&str, Id),
+    ) -> Result<Value, Failure> {
+        self.update_scoped(
+            name,
+            id,
+            input,
+            write,
+            Some(UpdateScope::Nested(owner.0, owner.1)),
+        )
+        .await
+    }
+
+    async fn update_scoped(
+        &self,
+        name: &str,
+        id: &str,
+        input: &Map<String, Value>,
+        write: Write,
+        scope: Option<UpdateScope<'_>>,
+    ) -> Result<Value, Failure> {
         if let Some(nested) = input.get("_nested") {
             return self
-                .update_with_children(name, id, input, write, nested)
+                .update_with_children(name, id, input, write, nested, scope)
                 .await;
         }
-        let plan = self.plan_update(name, id, input, write, None).await?;
+        let plan = self.plan_update(name, id, input, write, scope).await?;
         self.apply_update(plan).await
     }
 
@@ -329,7 +364,7 @@ impl<'a> Actor<'a> {
                     child,
                     &input,
                     Write::Patch,
-                    Some((key, (!attach).then_some(parent))),
+                    Some(UpdateScope::Link(key, (!attach).then_some(parent))),
                 )
                 .await?,
             );
@@ -381,7 +416,7 @@ impl<'a> Actor<'a> {
         id: &str,
         sent: &Map<String, Value>,
         write: Write,
-        association: Option<(&str, Option<Id>)>,
+        scope: Option<UpdateScope<'_>>,
     ) -> Result<Planned<'a>, Failure> {
         let base = self.resource(name, Action::Update).await?;
         // History and clean-up cover every field: a hook may write one the
@@ -389,7 +424,13 @@ impl<'a> Actor<'a> {
         let whole = self.whole(&base)?;
         let id = base.id(id).ok_or(Failure::NotFound)?;
         let reach = self.rows(&base).await;
-        let lookup = if matches!(association, Some((_, None))) {
+        let reach = match scope {
+            Some(UpdateScope::Nested(key, parent)) => {
+                reach.and(relations::children_of(key, parent))
+            }
+            _ => reach,
+        };
+        let lookup = if matches!(scope, Some(UpdateScope::Link(_, None))) {
             Cow::Owned(base.listed(base.live(&reach)))
         } else {
             Cow::Borrowed(&reach)
@@ -419,11 +460,11 @@ impl<'a> Actor<'a> {
                     return Err(Failure::Stale);
                 }
                 expected.push((column.clone(), seen.clone()));
-            } else if association.is_some() {
+            } else if scope.is_some() {
                 expected.push((column.clone(), before[column].clone()));
             }
         }
-        if let Some((key, parent)) = association {
+        if let Some(UpdateScope::Link(key, parent)) = scope {
             if parent.is_some_and(|parent| Id::from_json(&before[key]) != Some(parent)) {
                 return Err(Failure::NotFound);
             }
@@ -439,12 +480,29 @@ impl<'a> Actor<'a> {
             }
             expected.push((key.to_string(), before[key].clone()));
         }
-        let (input, narrowed) = self.unlocked(&base, sent, &before)?;
+        let (mut input, narrowed) = self.unlocked(&base, sent, &before)?;
         let narrowed = match narrowed {
             Cow::Owned(resource) => Some(resource),
             Cow::Borrowed(_) => None,
         };
-        let resource = narrowed.map_or(base, Cow::Owned);
+        let mut resource = narrowed.map_or(base, Cow::Owned);
+        if let Some(UpdateScope::Nested(key, parent)) = scope {
+            if input
+                .remove(key)
+                .is_some_and(|value| Id::from_json(&value) != Some(parent))
+            {
+                return Err(Failure::RecordNotAllowed);
+            }
+            expected.push((key.to_string(), before[key].clone()));
+            if let Some(field) = resource
+                .to_mut()
+                .fields
+                .iter_mut()
+                .find(|field| field.key == key)
+            {
+                field.readonly = true;
+            }
+        }
         let mut input = self
             .checked(&resource, &input, write, Some(&before))
             .await?;
@@ -459,8 +517,16 @@ impl<'a> Actor<'a> {
             .await
             .map_err(|e| self.refused(&resource, e))?;
         self.check_type(whole, &input)?;
-        if let Some((key, _)) = association {
+        if let Some(UpdateScope::Link(key, _)) = scope {
             if input.get(key).or_else(|| before.get(key)) != sent.get(key) {
+                return Err(Failure::RecordNotAllowed);
+            }
+        }
+        if let Some(UpdateScope::Nested(key, parent)) = scope {
+            if input
+                .get(key)
+                .is_some_and(|value| Id::from_json(value) != Some(parent))
+            {
                 return Err(Failure::RecordNotAllowed);
             }
         }

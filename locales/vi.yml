@@ -64,6 +64,7 @@ actions:
   duplicate: Nhân bản
   view: Xem
   back: Quay lại
+  back_parent: Quay lại bản ghi cha
   sign_in: Đăng nhập
   sign_out: Đăng xuất
   previous: Trước

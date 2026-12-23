@@ -1,5 +1,7 @@
 // Which page of the panel an address asks for.
-import type { Meta } from '../api/api';
+import type { Meta, Resource } from '../api/api';
+
+export type RecordParent = { name: string; id: string; key: string };
 
 export type Place =
   | { page: 'dashboard' }
@@ -10,7 +12,7 @@ export type Place =
   | { page: 'history' }
   | { page: 'webhooks' }
   | { page: 'list' | 'new' | 'single'; name: string }
-  | { page: 'show' | 'edit'; name: string; id: string }
+  | { page: 'show' | 'edit'; name: string; id: string; parent?: RecordParent }
   | { page: 'action'; name: string; key: string }
   /** The panel has nothing to show at all. */
   | { page: 'empty' }
@@ -18,7 +20,8 @@ export type Place =
   | { page: 'not_found' };
 
 type MenuHome = { resource?: string; items?: MenuHome[] };
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: { name: string; in_menu: boolean; singleton?: boolean }[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
+type KnownResource = Pick<Resource, 'name' | 'in_menu' | 'singleton' | 'nested_in'> & { has_many?: Pick<Resource['has_many'][number], 'resource' | 'key'>[] };
+type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: KnownResource[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
 
 function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
@@ -64,7 +67,16 @@ export function place(parts: string[], meta: Known): Place {
     const known = third === undefined && meta.dashboards?.some((board) => board.key === second);
     return known ? { page: 'board', key: second } : NOT_FOUND;
   }
-  if (more.length || !meta.resources.some((r) => r.name === name)) return NOT_FOUND;
+  const resource = meta.resources.find((r) => r.name === name);
+  if (!resource) return NOT_FOUND;
+  if (more.length) {
+    const [id, suffix, ...extra] = more;
+    const child = meta.resources.find((r) => r.name === third);
+    const nested = child?.nested_in;
+    if (extra.length || (suffix !== undefined && suffix !== 'edit') || !second || !third ||
+        nested?.resource !== name || !resource.has_many?.some((r) => r.resource === third && r.key === nested.key)) return NOT_FOUND;
+    return { page: suffix === 'edit' ? 'edit' : 'show', name: third, id, parent: { name, id: second, key: nested.key } };
+  }
   if (second === undefined) return home(name);
   if (third === undefined) return second === 'new' ? { page: 'new', name } : { page: 'show', name, id: second };
   if (second === 'action') return { page: 'action', name, key: third };

@@ -2,14 +2,11 @@
 
 use std::collections::HashSet;
 
-use sea_orm::{
-    sea_query::{Alias, Expr},
-    DatabaseTransaction, ExprTrait, TransactionTrait,
-};
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::{Actor, Failure, New, Planned, Write};
+use super::{Actor, Failure, New, Planned, UpdateScope, Write};
 use crate::{
     repo::Written,
     resource::relations::{self, AssocAction},
@@ -52,10 +49,6 @@ struct Deletion<'a> {
     expected: Vec<(String, Value)>,
 }
 
-fn children_of(key: &str, id: Id) -> sea_orm::Condition {
-    sea_orm::Condition::all().add(Expr::col(Alias::new(key)).eq(id))
-}
-
 impl<'a> Actor<'a> {
     pub(super) async fn create_with_children(
         &self,
@@ -81,8 +74,9 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
         write: Write,
         nested: &Value,
+        scope: Option<UpdateScope<'_>>,
     ) -> Result<Value, Failure> {
-        let mut parent = self.plan_update(name, id, input, write, None).await?;
+        let mut parent = self.plan_update(name, id, input, write, scope).await?;
         let mut children = self
             .plan_children(&parent.resource, Some(parent.id), nested)
             .await?;
@@ -228,7 +222,10 @@ impl<'a> Actor<'a> {
                 .map(Change::Delete);
         }
         let child = self.resource(name, Action::Read).await?;
-        let reach = self.rows(&child).await.and(children_of(key, parent));
+        let reach = self
+            .rows(&child)
+            .await
+            .and(relations::children_of(key, parent));
         let id = child.id(&address).ok_or(Failure::NotFound)?;
         child
             .repo
@@ -269,7 +266,7 @@ impl<'a> Actor<'a> {
             .deleting(self.ctx, self.pid, &before)
             .await
             .map_err(Failure::Rejected)?;
-        let reach = reach.and(children_of(key, parent));
+        let reach = reach.and(relations::children_of(key, parent));
         let expected = vec![(key.to_string(), parent.into())];
         Ok(Deletion {
             resource,

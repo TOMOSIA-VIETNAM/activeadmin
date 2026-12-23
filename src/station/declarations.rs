@@ -896,6 +896,35 @@ impl Station {
     /// What a field or a `has_many` points at is there, and points back.
     fn check_relations(&self, resource: &Resource) -> Result<(), String> {
         resource.check_reference_targets(&self.resources)?;
+        if let Some(nested) = &resource.nested_in {
+            let parent = relations::find(&self.resources, &nested.resource);
+            let valid = !resource.singleton
+                && !resource.repo.custom()
+                && !resource.saves_itself()
+                && nested.resource != resource.name
+                && parent.is_some_and(|parent| {
+                    !parent.singleton
+                        && parent
+                            .has_many
+                            .iter()
+                            .any(|link| link.resource == resource.name && link.key == nested.key)
+                })
+                && resource.fields.iter().any(|field| {
+                    field.key == nested.key
+                        && field.kind == Kind::BelongsTo
+                        && field.show_when.is_none()
+                        && field
+                            .target
+                            .as_ref()
+                            .is_some_and(|target| target.resource == nested.resource)
+                });
+            if !valid {
+                return Err(format!(
+                    "nested_in needs a stored belongs_to with a matching has_many for `{}.{}` on a different database resource",
+                    nested.resource, nested.key
+                ));
+            }
+        }
         for action in &resource.actions {
             if let Some((parent, key)) = &action.association {
                 let declared = relations::find(&self.resources, parent).is_some_and(|parent| {

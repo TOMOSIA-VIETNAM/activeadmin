@@ -111,6 +111,7 @@ pub struct Resource {
     /// How many sections come before the page's heading, for each time it's placed.
     pub(crate) headers: Vec<usize>,
     pub(crate) has_many: Vec<HasMany>,
+    pub(crate) nested_in: Option<relations::NestedIn>,
     pub(crate) has_one: Vec<HasMany>,
     /// The association [`Resource::authorize_association`] applies to.
     pub(crate) last_relation: Option<relations::RelationEnd>,
@@ -309,6 +310,7 @@ impl Resource {
             field_cards: Vec::new(),
             headers: Vec::new(),
             has_many: Vec::new(),
+            nested_in: None,
             has_one: Vec::new(),
             last_relation: None,
             misplaced_nested: false,
@@ -570,6 +572,19 @@ impl Resource {
             field.required = true;
         }
         self.fields.push(field);
+        self
+    }
+
+    /// Open existing records in the context of a parent's `has_many` list.
+    ///
+    /// The key is this resource's `belongs_to` field. Its value stays fixed
+    /// while editing a record at its nested address.
+    #[must_use]
+    pub fn nested_in(mut self, resource: &str, key: &str) -> Self {
+        self.nested_in = Some(relations::NestedIn {
+            resource: resource.into(),
+            key: key.into(),
+        });
         self
     }
 

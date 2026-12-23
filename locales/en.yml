@@ -61,6 +61,7 @@ actions:
   duplicate: Duplicate
   view: View
   back: Back
+  back_parent: Back to parent record
   sign_in: Sign in
   sign_out: Sign out
   previous: Previous
