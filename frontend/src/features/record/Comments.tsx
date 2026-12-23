@@ -6,7 +6,7 @@ import { moment } from '../../fields';
 import { t } from '../../lib/i18n';
 
 type Comment = { id: string; user: string; body: string; at: string; removable: boolean };
-type Page = { comments: Comment[]; before: string | null; may_write: boolean };
+export type Page = { comments: Comment[]; before: string | null; may_write: boolean };
 
 export function useRecordComments(url: string | undefined, onError: (error: unknown) => void) {
   const [loaded, setLoaded] = useState<Page>();

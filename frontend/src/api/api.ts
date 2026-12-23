@@ -16,9 +16,11 @@ export type FieldBar = { full: number; steps?: Step[]; suffix?: string; tone?: T
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 /** What a value of a `status` field says: still going, done, went wrong, or none of those. */
 export type State = 'loading' | 'success' | 'failed' | 'neutral';
-export type Kind = 'blocks' | 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
+export type Kind = 'blocks' | 'block' | 'text' | 'textarea' | 'number' | 'money' | 'boolean' | 'select' | 'multi_select' | 'datetime' | 'stamp' | 'color' | 'belongs_to' | 'computed' | 'date' | 'time' | 'tags' | 'email' | 'password' | 'json' | 'many_to_many' | 'file' | 'files' | 'rich_text' | 'code' | 'markdown' | 'key_value' | 'repeater' | 'aggregate' | 'preview' | 'status' | 'range' | 'stars' | 'external_image' | 'gravatar' | 'country' | 'boolean_group' | 'checkbox_list' | 'heading' | 'hidden' | 'record_link' | 'location' | 'area' | 'array' | 'belongs_to_any';
 
 export type Field = {
+  /** It is no column: the app reads what is typed when it saves. */
+  virtual_input?: boolean;
   /** A `rich_text` field that pictures can be put into. */
   pictures: boolean;
   /** What a `file` field takes: types and extensions. */
@@ -393,7 +395,7 @@ export type PanelLayout = {
   back_to_top: number | null;
 };
 export type Cluster = { key: string; label: string; resources: string[] };
-export type Meta = { /** Whether this user has the developer tools. */ developer_tools?: boolean; /** Set when the app declared `realtime`. */ realtime?: boolean; clusters?: Cluster[]; notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
+export type Meta = { /** The path of the page without sidebar or header, when the app has one. */ embed?: string; /** Whether this user has the developer tools. */ developer_tools?: boolean; /** Set when the app declared `realtime`. */ realtime?: boolean; clusters?: Cluster[]; notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };
@@ -653,7 +655,10 @@ export type ActionDone = {
   redirect?: string;
   /** A file to save, in base64. */
   download?: { name: string; data: string };
+  /** The records it left out: this user may not run it on them. */
+  skipped?: Id[];
   /** Queued rather than run: the job to follow. */
+  queued?: boolean;
   job?: Job;
   next?: { token: string; action: CustomAction; count: number };
 };

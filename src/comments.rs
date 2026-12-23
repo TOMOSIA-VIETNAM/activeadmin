@@ -1,13 +1,10 @@
 //! Plain-text comments scoped to one resource record and tenant.
 
-use sea_orm::{
-    sea_query::{Alias, Expr, ExprTrait},
-    Condition, DatabaseBackend, DatabaseConnection, DbErr, TransactionTrait,
-};
+use sea_orm::{Condition, DatabaseConnection, DbErr, TransactionTrait};
 use serde_json::{Map, Value};
 
 use crate::{
-    repo::{Filter, Holds, Query, Repo, TableSpec},
+    repo::{exactly, Filter, Holds, Query, Repo, TableSpec},
     Id, Rows,
 };
 
@@ -42,19 +39,8 @@ impl Thread<'_> {
             .add(self.exact("record_id", &self.record.to_string()))
     }
 
-    /// Identity strings use exact equality even under a case-insensitive
-    /// column collation. Keep the ordinary predicate for the thread index.
     fn exact(&self, name: &str, value: &str) -> Condition {
-        let column = Expr::col(Alias::new(name));
-        let rule = match self.db.get_database_backend() {
-            DatabaseBackend::MySql => "CAST(? AS BINARY)",
-            DatabaseBackend::Postgres => "CAST($1 AS text) COLLATE \"C\"",
-            DatabaseBackend::Sqlite => "? COLLATE BINARY",
-            _ => return Condition::all().add(Expr::val(1).eq(0)),
-        };
-        Condition::all()
-            .add(column.clone().eq(value))
-            .add(Expr::cust_with_expr(rule, column).eq(value))
+        exactly(self.db.get_database_backend(), name, value)
     }
 
     pub(crate) async fn list(&self, before: Option<i64>) -> Result<Vec<Value>, DbErr> {

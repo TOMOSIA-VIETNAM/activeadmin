@@ -15,7 +15,7 @@ type Notice = {
   read: boolean;
   record: { resource: string; id: string } | null;
 };
-type Page = { notifications: Notice[]; more: boolean };
+export type Page = { notifications: Notice[]; more: boolean };
 
 const TONE: Record<Level, string> = {
   info: 'bg-slate-100 text-slate-700',

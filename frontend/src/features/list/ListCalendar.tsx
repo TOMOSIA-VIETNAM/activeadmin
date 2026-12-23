@@ -26,7 +26,7 @@ type Event = {
   tone: Tone | null;
 };
 
-type Result = { events: Event[]; more: boolean };
+export type Result = { events: Event[]; more: boolean };
 const plugins = [dayGrid, timeGrid, classic];
 const locales = [ar, he, vi];
 const colors: Record<Tone, string> = {

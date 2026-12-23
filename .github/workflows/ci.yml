@@ -26,11 +26,11 @@ jobs:
           key: rust-${{ runner.os }}-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: rust-${{ runner.os }}-
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --all-features
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
       # The panel builds and is tested with Loco left out: its unit tests and
       # `tests/plain_axum.rs`, a host with its own sign-in and storage.
-      - run: cargo clippy -p activeadmin --all-targets --no-default-features
+      - run: cargo clippy -p activeadmin --all-targets --no-default-features -- -D warnings
       - run: cargo test -p activeadmin --no-default-features
       - name: Loco stays out of the dependency tree without the `loco` feature
         run: "! cargo tree -p activeadmin --no-default-features -e normal | grep -i loco"
@@ -71,6 +71,32 @@ jobs:
       - run: cargo test -p activeadmin --test databases
         env:
           ACTIVEADMIN_TEST_DATABASE: ${{ matrix.url }}
+
+  # An app that runs `cargo update` still compiles: the public API is compared
+  # with the last release, by the rules of the version in Cargo.toml.
+  api:
+    runs-on: ubuntu-latest
+    env:
+      CHECKER: https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v0.52.0/cargo-semver-checks-x86_64-unknown-linux-gnu.tar.gz
+      CHECKSUM: 3240d156a489369b42e17dddced9cb4bb3e976dc4a84ab1d93e46e47115e0e4b
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: api-${{ runner.os }}-${{ hashFiles('**/Cargo.toml') }}
+          restore-keys: api-${{ runner.os }}-
+      - run: |
+          curl -sSfL "$CHECKER" -o checker.tar.gz
+          echo "$CHECKSUM  checker.tar.gz" | sha256sum --check
+          tar xzf checker.tar.gz -C ~/.cargo/bin cargo-semver-checks
+          rm checker.tar.gz
+      - run: cargo semver-checks -p activeadmin --all-features
 
   frontend:
     runs-on: ubuntu-latest

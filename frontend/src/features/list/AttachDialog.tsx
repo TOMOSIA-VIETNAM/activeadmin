@@ -11,7 +11,7 @@ type Props = {
   onError: (error: unknown) => void;
 };
 
-type Offered = { choices: Choice[]; more: boolean };
+export type Offered = { choices: Choice[]; more: boolean };
 
 const PAGE = 50;
 const MOST = 500;

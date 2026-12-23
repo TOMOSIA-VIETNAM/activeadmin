@@ -196,19 +196,15 @@ where
         column.def().get_column_type(),
         ColumnType::TimestampWithTimeZone | ColumnType::DateTime | ColumnType::Timestamp
     );
-    let (left, right) = if time && backend == DatabaseBackend::Sqlite {
-        // SQLite keeps times as text, in more than one format: compare them as
-        // times.
-        let datetime = |e: Expr| Expr::from(Func::cust("datetime").arg(e));
+    let left = Expr::col(column.as_column_ref());
+    let right = column.save_as(Expr::val(value));
+    let (left, right) = if time {
         (
-            datetime(Expr::col(column.as_column_ref())),
-            datetime(Expr::val(value)),
+            dialect::moment(backend, left),
+            dialect::moment(backend, right),
         )
     } else {
-        (
-            Expr::col(column.as_column_ref()),
-            column.save_as(Expr::val(value)),
-        )
+        (left, right)
     };
     Ok(if upper {
         left.lte(right)
@@ -772,9 +768,10 @@ where
         }
         let backward = from.is_some_and(|from| from.backward);
         for (at, key) in keys.iter().enumerate() {
-            select = select
-                .order_by(key.column, key.order(backward))
-                .column_as(keyset::read(backend, key), format!("station_key_{at}"));
+            select = select.order_by(key.column, key.order(backward)).column_as(
+                dialect::read(backend, key.column),
+                format!("station_key_{at}"),
+            );
         }
         db.query_all(&select.limit(limit).into_query())
             .await?

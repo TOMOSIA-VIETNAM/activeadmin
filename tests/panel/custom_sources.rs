@@ -1,10 +1,11 @@
 use std::{collections::BTreeMap, sync::Mutex};
 
 use activeadmin::{
-    Action, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage, SourceQuery, Station,
+    Action, CustomRepo, Field, Id, Resource, Rows, SourceColumn, SourcePage, SourcePredicate,
+    SourceQuery, Station,
 };
 use axum::{http::StatusCode, routing::get, Json, Router};
-use sea_orm::ColumnType;
+use sea_orm::{ColumnType, ConnectionTrait, Statement};
 use serde_json::{json, Map, Value};
 
 use crate::support::{context, App};
@@ -275,4 +276,152 @@ async fn opted_in_writes_use_the_normal_validation_and_record_permissions() {
     );
     assert_eq!(app.delete(&path).await.0, StatusCode::NO_CONTENT);
     assert_eq!(app.get(&path).await.0, StatusCode::NOT_FOUND);
+}
+
+/// A table read with SQL of the app's own, as one in a database that SeaORM
+/// doesn't connect to is. `docs/databases.md` has the same for SQL Server.
+struct SqlCustomers(sea_orm::DatabaseConnection);
+
+/// The `WHERE` that `query` asks for, and the values of its `?`s.
+fn conditions(query: &SourceQuery) -> (String, Vec<sea_orm::Value>) {
+    let mut all = vec!["1 = 1".to_string()];
+    let mut values: Vec<sea_orm::Value> = Vec::new();
+    let mut bind = |value: &Value| {
+        values.push(match value {
+            Value::Number(number) => number.as_i64().into(),
+            Value::String(text) => text.clone().into(),
+            other => other.to_string().into(),
+        });
+        "?"
+    };
+    let within = |text: &str| Value::String(format!("%{text}%"));
+    if let Some((text, columns)) = &query.search {
+        let any: Vec<_> = columns
+            .iter()
+            .map(|column| format!("{column} LIKE {}", bind(&within(text))))
+            .collect();
+        all.push(format!("({})", any.join(" OR ")));
+    }
+    for (column, predicate) in &query.filters {
+        all.push(match predicate {
+            SourcePredicate::Equals(value) => format!("{column} = {}", bind(value)),
+            SourcePredicate::In(values) if values.is_empty() => "1 = 0".into(),
+            SourcePredicate::In(values) => {
+                let list: Vec<_> = values.iter().map(&mut bind).collect();
+                format!("{column} IN ({})", list.join(", "))
+            }
+            SourcePredicate::Contains(text) => {
+                format!("{column} LIKE {}", bind(&within(text)))
+            }
+            SourcePredicate::From(value) => format!("{column} >= {}", bind(value)),
+            SourcePredicate::To(value) => format!("{column} <= {}", bind(value)),
+            SourcePredicate::Present(true) => format!("{column} IS NOT NULL"),
+            SourcePredicate::Present(false) => format!("{column} IS NULL"),
+        });
+    }
+    (all.join(" AND "), values)
+}
+
+impl SqlCustomers {
+    async fn read(&self, sql: String, values: Vec<sea_orm::Value>) -> Result<Vec<Value>, String> {
+        let statement = Statement::from_sql_and_values(self.0.get_database_backend(), sql, values);
+        let rows = self.0.query_all_raw(statement).await;
+        rows.map_err(|error| error.to_string())?
+            .iter()
+            .map(|row| {
+                Ok(json!({
+                    "id": row.try_get::<i64>("", "id")?,
+                    "name": row.try_get::<String>("", "name")?,
+                    "status": row.try_get::<String>("", "status")?,
+                }))
+            })
+            .collect::<Result<_, sea_orm::DbErr>>()
+            .map_err(|error| error.to_string())
+    }
+}
+
+impl CustomRepo for SqlCustomers {
+    fn columns(&self) -> Vec<SourceColumn> {
+        columns()
+    }
+
+    async fn page(&self, query: SourceQuery) -> Result<SourcePage, String> {
+        let (filter, values) = conditions(&query);
+        // The columns are the declared ones: the panel refuses any other.
+        let order: Vec<_> = query
+            .sort
+            .iter()
+            .map(|(column, down)| format!("{column} {}", if *down { "DESC" } else { "ASC" }))
+            .collect();
+        let sql = format!(
+            "SELECT id, name, status FROM customers WHERE {filter} ORDER BY {} LIMIT {} OFFSET {}",
+            order.join(", "),
+            query.limit,
+            query.offset,
+        );
+        let records = self.read(sql, values.clone()).await?;
+        let count = format!("SELECT COUNT(*) AS total FROM customers WHERE {filter}");
+        let count = Statement::from_sql_and_values(self.0.get_database_backend(), count, values);
+        let total = self.0.query_one_raw(count).await;
+        let total: i64 = total
+            .and_then(|row| row.expect("a count").try_get("", "total"))
+            .map_err(|error| error.to_string())?;
+        Ok(SourcePage {
+            records,
+            total: total as u64,
+        })
+    }
+
+    async fn find(&self, id: Id) -> Result<Option<Value>, String> {
+        let sql = "SELECT id, name, status FROM customers WHERE id = ?";
+        let found = self.read(sql.into(), vec![id.as_i64().into()]).await?;
+        Ok(found.into_iter().next())
+    }
+}
+
+#[tokio::test]
+async fn a_table_read_with_the_apps_own_sql_is_searched_filtered_sorted_and_paged() {
+    let ctx = context().await;
+    ctx.db
+        .execute_unprepared(
+            "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, status TEXT);
+             INSERT INTO customers VALUES (4, 'Ada', 'active'), (8, 'Alan', 'inactive'),
+                 (16, 'Grace', 'active')",
+        )
+        .await
+        .unwrap();
+    let source = SqlCustomers(ctx.db.clone());
+    let app = App {
+        router: Station::new("Test")
+            .resource(fields(Resource::custom("customers", "Customers", source)))
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    for (query, names, total) in [
+        ("sort=-name", vec!["Grace", "Alan"], 3),
+        ("sort=-name&page=2", vec!["Ada"], 3),
+        ("q=al", vec!["Alan"], 1),
+        ("f.status=active&sort=name", vec!["Ada", "Grace"], 2),
+    ] {
+        let (status, list) = app.get(&format!("{RECORDS}?{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let found: Vec<_> = list["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            (found, list["total"].as_i64()),
+            (names, Some(total)),
+            "{query}"
+        );
+    }
+    let (status, row) = app.get(&format!("{RECORDS}/8")).await;
+    assert_eq!((status, &row["name"]), (StatusCode::OK, &json!("Alan")));
+    assert_eq!(
+        app.get(&format!("{RECORDS}/9")).await.0,
+        StatusCode::NOT_FOUND
+    );
 }

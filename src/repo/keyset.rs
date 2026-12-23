@@ -9,16 +9,18 @@
 //! Postgres.
 
 use sea_orm::{
-    sea_query::{Alias, Expr, ExprTrait, Func, SimpleExpr},
+    sea_query::{Expr, ExprTrait},
     ColumnTrait, ColumnType, Condition, DatabaseBackend, DbErr, Order,
 };
+
+use super::dialect::{self, unreadable};
 
 /// A place in a list: the sort values and id of the row to start next to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Keyset {
     /// The rows before that one, rather than after it.
     pub backward: bool,
-    /// As [`read`] gives them, one for each column of the order.
+    /// As [`dialect::read`] gives them, one for each column of the order.
     pub values: Vec<Option<String>>,
 }
 
@@ -61,21 +63,6 @@ pub(super) struct Key<C> {
 }
 
 impl<C: ColumnTrait> Key<C> {
-    fn kind(&self) -> ColumnType {
-        self.column.def().get_column_type().clone()
-    }
-
-    /// The column as it's compared. MySQL orders an enum by the place of the
-    /// value, and compares single floats to what's given only as doubles.
-    fn compared(&self, backend: DatabaseBackend) -> Expr {
-        let column = Expr::col(self.column.as_column_ref());
-        match (backend, self.kind()) {
-            (DatabaseBackend::MySql, ColumnType::Enum { .. }) => column.add(0),
-            (DatabaseBackend::MySql, ColumnType::Float) => column.add(Expr::cust("0e0")),
-            _ => column,
-        }
-    }
-
     pub(super) fn order(&self, backward: bool) -> Order {
         if self.descending == backward {
             Order::Asc
@@ -83,125 +70,6 @@ impl<C: ColumnTrait> Key<C> {
             Order::Desc
         }
     }
-}
-
-/// The expression that reads a key's value as text.
-pub(super) fn read<C: ColumnTrait>(backend: DatabaseBackend, key: &Key<C>) -> SimpleExpr {
-    let value = key.compared(backend);
-    match backend {
-        DatabaseBackend::Postgres => value.cast_as(Alias::new("text")),
-        DatabaseBackend::MySql if key.kind() == ColumnType::Uuid => {
-            Func::cust("HEX").arg(value).into()
-        }
-        DatabaseBackend::MySql => value.cast_as(Alias::new("char")),
-        // SQLite's own literal for whatever the row holds.
-        _ => Func::cust("quote").arg(value).into(),
-    }
-}
-
-fn unreadable() -> DbErr {
-    DbErr::Custom(UNREADABLE.into())
-}
-
-/// The error for a value that doesn't fit its column.
-pub(crate) const UNREADABLE: &str = "a cursor's value doesn't fit its column";
-
-fn bytes(hex: &str) -> Result<sea_orm::Value, DbErr> {
-    if !hex.len().is_multiple_of(2) || !hex.is_ascii() {
-        return Err(unreadable());
-    }
-    let bytes = (0..hex.len())
-        .step_by(2)
-        .map(|at| u8::from_str_radix(&hex[at..at + 2], 16))
-        .collect::<Result<Vec<u8>, _>>()
-        .map_err(|_| unreadable())?;
-    Ok(bytes.into())
-}
-
-fn number(text: &str) -> Result<sea_orm::Value, DbErr> {
-    if let Ok(integer) = text.parse::<i64>() {
-        return Ok(integer.into());
-    }
-    if let Ok(integer) = text.parse::<u64>() {
-        return Ok(integer.into());
-    }
-    text.parse::<f64>()
-        .map(Into::into)
-        .map_err(|_| unreadable())
-}
-
-/// What a value [`read`] gave is compared with. `None` is `NULL`.
-fn bound<C: ColumnTrait>(
-    backend: DatabaseBackend,
-    key: &Key<C>,
-    text: Option<&str>,
-) -> Result<Option<Expr>, DbErr> {
-    let Some(text) = text else {
-        return Ok(None);
-    };
-    use ColumnType as T;
-    Ok(match backend {
-        DatabaseBackend::Postgres => {
-            let value = Expr::val(text.to_owned());
-            let cast = match key.kind() {
-                T::Enum { .. } => return Ok(Some(key.column.save_as(value))),
-                T::Char(_) => "bpchar",
-                T::TinyInteger
-                | T::SmallInteger
-                | T::Integer
-                | T::BigInteger
-                | T::TinyUnsigned
-                | T::SmallUnsigned
-                | T::Unsigned
-                | T::BigUnsigned => "bigint",
-                T::Float => "real",
-                T::Double => "double precision",
-                T::Decimal(_) => "numeric",
-                T::Money(_) => "money",
-                T::Boolean => "boolean",
-                T::Uuid => "uuid",
-                T::Date => "date",
-                T::Time => "time",
-                T::DateTime | T::Timestamp => "timestamp",
-                T::TimestampWithTimeZone => "timestamptz",
-                _ => "text",
-            };
-            Some(value.cast_as(Alias::new(cast)))
-        }
-        DatabaseBackend::MySql => Some(match key.kind() {
-            T::TinyInteger
-            | T::SmallInteger
-            | T::Integer
-            | T::BigInteger
-            | T::TinyUnsigned
-            | T::SmallUnsigned
-            | T::Unsigned
-            | T::BigUnsigned
-            | T::Float
-            | T::Double
-            | T::Boolean
-            | T::Enum { .. } => Expr::val(number(text)?),
-            T::Uuid => Expr::val(bytes(text)?),
-            // Compared with text, a decimal would be rounded to a double.
-            T::Decimal(_) | T::Money(_) => {
-                Expr::val(text.to_owned()).cast_as(Alias::new("decimal(65,30)"))
-            }
-            _ => Expr::val(text.to_owned()),
-        }),
-        _ => {
-            if text == "NULL" {
-                None
-            } else if let Some(quoted) = text.strip_prefix('\'') {
-                let inner = quoted.strip_suffix('\'').ok_or_else(unreadable)?;
-                Some(Expr::val(inner.replace("''", "'")))
-            } else if let Some(hex) = text.strip_prefix("X'") {
-                let hex = hex.strip_suffix('\'').ok_or_else(unreadable)?;
-                Some(Expr::val(bytes(hex)?))
-            } else {
-                Some(Expr::val(number(text)?))
-            }
-        }
-    })
 }
 
 /// The rows that come after the one with these `values`, or before it when
@@ -214,15 +82,15 @@ pub(super) fn beyond<C: ColumnTrait>(
     if keys.len() != from.values.len() {
         return Err(unreadable());
     }
-    let nulls_low = backend != DatabaseBackend::Postgres;
+    let nulls_low = dialect::nulls_low(backend);
     let mut any = Condition::any();
     let mut equal: Vec<Expr> = Vec::new();
     let mut hint = None;
     for (at, (key, text)) in keys.iter().zip(&from.values).enumerate() {
         let descending = key.descending != from.backward;
         let nulls_last = nulls_low == descending;
-        let value = bound(backend, key, text.as_deref())?;
-        let column = || key.compared(backend);
+        let value = dialect::bound(backend, key.column, text.as_deref())?;
+        let column = || dialect::ordered(backend, key.column);
         let past = match &value {
             None if nulls_last => None,
             None => Some(Condition::all().add(column().is_not_null())),

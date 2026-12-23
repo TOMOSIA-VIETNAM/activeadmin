@@ -7,7 +7,7 @@ import PageTitle from '../components/PageTitle';
 import { t } from '../lib/i18n';
 import ErrorPage, { NotFoundPage } from './ErrorPage';
 
-type Configuration = {
+export type Configuration = {
   version: string;
   resources: { key: string; label: string }[];
   storage: 'default' | 'local' | 'external';

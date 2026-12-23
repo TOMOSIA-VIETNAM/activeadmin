@@ -5,7 +5,7 @@ import { Value } from '../../fields';
 import { FieldCaption } from '../../fields/widgets/FieldHints';
 import { t } from '../../lib/i18n';
 
-type Preview = { fields: Field[]; row: Row };
+export type Preview = { fields: Field[]; row: Row };
 
 /** A top-layer popup so the table's scrolling container cannot clip it. */
 export default function RecordPreview({ id, recordUrl, onError }: {

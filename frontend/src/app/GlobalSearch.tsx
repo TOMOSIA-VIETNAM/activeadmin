@@ -8,7 +8,7 @@ import { go, href } from './route';
 import KeyHint from '../components/KeyHint';
 import { segment } from '../lib/ids.ts';
 
-type Group = {
+export type Group = {
   resource: string;
   label: string;
   results: { id: Id; title: string | null; resource?: string }[];

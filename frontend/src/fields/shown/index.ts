@@ -41,6 +41,7 @@ export const shows: Record<Kind, Show | undefined> = {
   belongs_to_any: belongsToAny,
   computed: undefined,
   preview: undefined,
+  block: undefined,
   heading: undefined,
   hidden: undefined,
   record_link: recordLink,

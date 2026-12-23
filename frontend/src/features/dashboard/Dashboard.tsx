@@ -155,7 +155,7 @@ type Control =
   | { kind: 'action'; resource: string; key: string }
   | { kind: 'link'; label: string; href: string };
 
-type Loaded = { cards: Card[]; ranges?: Card['ranges']; range?: string; controls?: Control[]; reloads?: boolean };
+export type Loaded = { cards: Card[]; ranges?: Card['ranges']; range?: string; controls?: Control[]; reloads?: boolean };
 
 export default function Dashboard({ resources, onError, onDone = () => {}, title, description, cardsPath = apiPath('dashboard') }: {
   resources: Resource[];

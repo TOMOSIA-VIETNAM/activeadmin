@@ -14,7 +14,7 @@ import Pager from '../list/Pager';
 import { segment } from '../../lib/ids.ts';
 
 type LinkedRow = Choice & { pivot: Record<string, unknown> };
-type Page = Omit<List, 'rows' | 'total_pages'> & { rows: LinkedRow[]; fields: Field[]; editable: boolean; total_pages: number };
+export type Page = Omit<List, 'rows' | 'total_pages'> & { rows: LinkedRow[]; fields: Field[]; editable: boolean; total_pages: number };
 
 type Props = {
   field: Field;

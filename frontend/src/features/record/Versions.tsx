@@ -5,7 +5,7 @@ import useConfirm from '../../components/useConfirm';
 import { t } from '../../lib/i18n';
 import { ChangeLines, type Entry, useNames } from './History';
 
-type Version = { id: number; user: string | null; at: string };
+export type Version = { id: number; user: string | null; at: string };
 
 type Props = {
   resource: Resource;

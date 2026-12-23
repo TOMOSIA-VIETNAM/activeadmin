@@ -13,6 +13,7 @@ use super::{
 };
 use crate::adapters::http::request_context::RequestState;
 use crate::{
+    impersonate::Token,
     mfa,
     repo::{Filter, Query, Written},
     Rows,
@@ -114,9 +115,9 @@ async fn save(
     Ok(matches!(written, Written::Saved(_)))
 }
 
-/// Setting up or giving the second step is for the person themselves.
-fn themselves(signed: &Signed) -> Result<(), Error> {
-    match signed.impersonation {
+/// The second step is only for the person themselves to set up, give or end.
+fn themselves(impersonation: &Option<Token>) -> Result<(), Error> {
+    match impersonation {
         Some(_) => Err(Error::Forbidden),
         None => Ok(()),
     }
@@ -151,7 +152,7 @@ pub(super) async fn setup(
     signed: Signed,
     RequestState(state): RequestState,
 ) -> Result<Json<Value>, Error> {
-    themselves(&signed)?;
+    themselves(&signed.impersonation)?;
     let existing = row(&state, &signed.pid).await?;
     if state.station.mfa.is_none() {
         return Err(Error::NotFound);
@@ -229,7 +230,7 @@ pub(super) async fn enable(
     RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
-    themselves(&signed)?;
+    themselves(&signed.impersonation)?;
     let existing = row(&state, &signed.pid).await?;
     if state.station.mfa.is_none() {
         return Err(Error::NotFound);
@@ -272,7 +273,7 @@ pub(super) async fn verify(
     RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<Json<Value>, Error> {
-    themselves(&signed)?;
+    themselves(&signed.impersonation)?;
     let existing = row(&state, &signed.pid).await?;
     if !is_on(&existing) {
         return Err(Error::NotFound);
@@ -299,6 +300,7 @@ pub(super) async fn disable(
     RequestState(state): RequestState,
     Json(Code { code }): Json<Code>,
 ) -> Result<StatusCode, Error> {
+    themselves(&admin.impersonation)?;
     if state.station.mfa_required {
         return Err(Error::Forbidden);
     }

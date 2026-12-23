@@ -15,7 +15,7 @@ test('a saved form can reopen at its current address without a new history entry
     window.scrollTo = () => {};
     window.confirm = () => false;
     const { go, guard, takeMessage, NAVIGATED } = await import('./route.ts');
-    const messages: string[] = [];
+    const messages: unknown[] = [];
     window.addEventListener(NAVIGATED, () => messages.push(takeMessage()));
     const address = '/admin/products/new?from=categories';
     const historyLength = window.history.length;
