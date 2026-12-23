@@ -27,7 +27,7 @@ admin panel, without writing any frontend.
 - [Avatars and Gravatar](docs/fields.md#avatars) from image URLs or email addresses
 - [External image fields](docs/fields.md#external-images) in table and card lists, record pages and forms
 - [Star ratings](docs/fields.md#star-ratings) in lists, record pages and forms
-- Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads and rich text
+- Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads, [image cropping and focal points](docs/files-and-rich-text.md#cropping-and-aspect-ratio) and rich text
 - Custom actions, changing or deleting many records at once, trash and history
 - [Host-app sign-in](docs/getting-started.md#use-the-apps-own-sign-in) for cookie sessions and SSO
 - Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants), [signing in as someone else](docs/permissions.md#signing-in-as-someone-else) and [hidden record ids](docs/permissions.md#hidden-record-ids)
@@ -103,7 +103,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Fields](docs/fields.md) | Field types, their options, validations and computed values. |
 | [Relations](docs/relations.md) | `belongs_to`, [nested record pages](docs/relations.md#open-records-under-their-parent), nested forms, many-to-many tables, link callbacks, and [association permissions](docs/relations.md#association-permissions). |
 | [Media library](docs/media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
-| [Files and rich text](docs/files-and-rich-text.md) | Upload limits, direct uploads to object storage, formatted text and pictures. |
+| [Files and rich text](docs/files-and-rich-text.md) | Upload limits, image cropping, direct uploads to object storage, formatted text and pictures. |
 | [Kanban](docs/lists.md#kanban-board) | Group list records into status columns and move them using the panel's edit permissions. |
 | [Tree view](docs/lists.md#tree-view) | Show nested records as a tree, move them by drag and drop or from a menu, and pick a parent from an indented dropdown. |
 | [Calendar](docs/lists.md#calendar-view) | Browse dated records by month or week with the same access rules and filters as the resource list. |

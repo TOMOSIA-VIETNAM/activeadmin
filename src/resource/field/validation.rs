@@ -98,6 +98,7 @@ impl Resource {
             }
             // These types keep their stored value when a replacement leaves them out.
             if (field.holds_files()
+                || field.focal_of.is_some()
                 || field.any_item(Field::holds_files)
                 // Blocks no longer declared can only be kept, not sent.
                 || field.kind == Kind::Blocks
@@ -414,6 +415,9 @@ impl Field {
         }
         if self.kind == Kind::Files {
             return self.coerce_files(value, nullable);
+        }
+        if self.focal_of.is_some() {
+            return Self::coerce_focal_point(value);
         }
         // Formatted text is judged by what's left once it's cleaned: markup
         // around nothing is blank.
