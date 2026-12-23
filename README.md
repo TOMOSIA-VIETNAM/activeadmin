@@ -1,53 +1,22 @@
 # activeadmin
 
+[![Crates.io](https://img.shields.io/crates/v/activeadmin.svg)](https://crates.io/crates/activeadmin)
+
 **English** | [日本語](README.ja.md)
 
 An administration framework for Loco. Describe your tables in Rust and get a full
 admin panel, without writing any frontend.
 
-- Lists with search, including [a related record's name](docs/lists.md#search-everything), filters, [conditions a person adds](docs/lists.md#conditions-a-person-adds) and [counts beside each choice](docs/lists.md#how-many-each-choice-matches), scopes, sorting, automatic refresh, editing in place
-  with [column summaries](docs/lists.md#column-summaries), [value distributions](docs/lists.md#column-distributions)
-  and [export](docs/lists.md#export) as CSV, XLSX or JSON, with [column alignment](docs/lists.md#column-alignment-and-attributes) and [columns per scope](docs/lists.md#columns-per-scope)
-- [Copyable field values](docs/fields.md#copying-a-field-value) on lists and record pages
-- [Quick creation from a relation](docs/relations.md#quick-creation) adds records from a belongs-to field or a related list without leaving the page
-- [Polymorphic references](docs/relations.md#polymorphic-belongs-to) select a resource type and record
-- [Has-one panels](docs/relations.md#has-one) show and link to a single related record
-- [Field discovery](docs/fields.md#discovering-fields) declares fields from SeaORM column metadata
-- [Computed and related sorting](docs/fields.md#sorting-by-computed-and-related-values) orders rows in the database
-- [Field options](docs/fields.md#options-for-booleans-text-dates-and-selects) configure calendars, booleans, HTML text, and enum choices
-- [Array fields](docs/fields.md#arrays) display records in paged tables
-- [Block builder](docs/fields.md#blocks) for content made of blocks of several types
-- [Area fields](docs/fields.md#areas) draw and display GeoJSON boundaries
-- [Location fields](docs/fields.md#locations) store coordinates and display maps
-- [Computed record links](docs/fields.md#computed-record-links) lead to related records
-- [Hidden inputs](docs/fields.md#hidden-inputs) submit values on create and edit forms
-- [Field headings](docs/fields.md#field-headings) organize forms, record details, and list columns
-- [Checkbox groups and lists](docs/fields.md#checkbox-groups-and-lists) for JSON values
-- [Country fields](docs/fields.md#countries) with localized names and ISO codes
-- [Avatars and Gravatar](docs/fields.md#avatars) from image URLs or email addresses
-- [External image fields](docs/fields.md#external-images) in table and card lists, record pages and forms
-- [Star ratings](docs/fields.md#star-ratings) in lists, record pages and forms
-- Forms with validations, [nullable input](docs/fields.md#saving-empty-values-as-null), [field hints and autofill](docs/fields.md#field-hints-and-autofill), [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads, [image cropping and focal points](docs/files-and-rich-text.md#cropping-and-aspect-ratio) and rich text
-- Custom actions, changing or deleting many records at once, trash and history
-- [Host-app sign-in](docs/getting-started.md#use-the-apps-own-sign-in) for cookie sessions and SSO
-- Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants), [signing in as someone else](docs/permissions.md#signing-in-as-someone-else) and [hidden record ids](docs/permissions.md#hidden-record-ids)
-- Breadcrumbs for records, related records and custom pages
-- [Custom page controls](docs/customization.md#resource-page-controls) for Index, Show and Edit
-- [Embedded tables](docs/customization.md#embedded-tables) without the sidebar or header, for an iframe in the app
-- [Resource clusters](docs/customization.md#resource-clusters) for shared menu entries, sub-navigation and URLs
-- [Keyboard shortcuts](docs/customization.md#keyboard-shortcuts) for search, records, and menus
-- [Panel themes and branding](docs/customization.md#appearance), including light, dark and system modes
-- [Account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles)
-- [Configuration status for maintainers](docs/customization.md#configuration-status)
-- Dashboard metrics with period comparisons, line, area, column, stacked, pie and
-  donut charts, tables and lists with [configurable refresh and caching](docs/customization.md#refresh-and-cache-dashboard-cards),
-  [custom HTML and JavaScript cards](docs/customization.md#custom-dashboard-cards),
-  [more than one dashboard](docs/customization.md#more-than-one-dashboard),
-  [recent actions](docs/customization.md#my-recent-actions), [metric cards on resource pages](docs/customization.md#cards-on-resource-pages)
-  [slots beside a resource's pages](docs/customization.md#slots),
-  and custom pages and field components in any language
+## What you get
 
-Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand).
+- **Lists:** search (including [a related record's name](docs/lists.md#search-everything)), [filters](docs/lists.md#filters), scopes, sorting, editing in place, [copyable values](docs/fields.md#copying-a-field-value), [column summaries](docs/lists.md#column-summaries), [export](docs/lists.md#export) as CSV, XLSX or JSON, and [CSV import](docs/lists.md#import-records-from-csv). Besides the table: [Kanban](docs/lists.md#kanban-board), [calendar](docs/lists.md#calendar-view), [tree](docs/lists.md#tree-view), [timeline](docs/lists.md#timeline), [split view](docs/lists.md#split-view), grid and map.
+- **Forms:** validations, [reactive fields](docs/fields.md#reacting-to-another-field), relations, file uploads, rich text, [image cropping](docs/files-and-rich-text.md#cropping-and-aspect-ratio), [autosave](docs/forms.md#autosave) and [forms in steps](docs/forms.md#steps).
+- **Fields:** text, numbers, dates, money, selects, tags, JSON, [blocks](docs/fields.md#blocks), [locations](docs/fields.md#locations), [areas](docs/fields.md#areas), [countries](docs/fields.md#countries), [avatars](docs/fields.md#avatars), [star ratings](docs/fields.md#star-ratings) and your own components. [Field discovery](docs/fields.md#discovering-fields) reads them from your SeaORM columns.
+- **Relations:** `belongs_to`, `has_many`, many-to-many, [polymorphic references](docs/relations.md#polymorphic-belongs-to), [has-one panels](docs/relations.md#has-one) and [quick creation](docs/relations.md#quick-creation) without leaving the page.
+- **Actions and history:** custom actions, changing or deleting many records at once, trash, and who changed what.
+- **Access:** sign in with [the app's own sessions or SSO](docs/getting-started.md#use-the-apps-own-sign-in). Permissions per resource, record, row and field, with optional [tenant isolation](docs/permissions.md#multiple-tenants), [signing in as someone else](docs/permissions.md#signing-in-as-someone-else) and [hidden record ids](docs/permissions.md#hidden-record-ids).
+- **Dashboards:** metrics with period comparisons, charts, tables and lists, [more than one dashboard](docs/customization.md#more-than-one-dashboard) and [custom cards](docs/customization.md#custom-dashboard-cards).
+- **Your own look:** [themes and branding](docs/customization.md#appearance) with light, dark and system modes, [keyboard shortcuts](docs/customization.md#keyboard-shortcuts), a [configurable menu](docs/customization.md#menu), [resource clusters](docs/customization.md#resource-clusters), [embedded tables](docs/customization.md#embedded-tables) for an iframe, custom pages, [account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles) and a [configuration status page](docs/customization.md#configuration-status) for maintainers.
 
 ## Quick start
 
@@ -68,34 +37,18 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
-Use `Station::path("/backoffice")` to [mount at another path](docs/getting-started.md#mount-at-a-custom-path), or [mount several panels](docs/getting-started.md#mount-several-panels) in one app.
-
-The [panel layout](docs/customization.md#panel-layout) has a resizable sidebar, configurable content width, and a back-to-top button.
-
-Lists support [search by column](docs/lists.md#search-individual-columns).
-
 `resource` reads the model in `src/models/_entities/` and writes
 `src/admin/<table>.rs`, guessing each field from its column type. Edit that file
 to change labels or options. For a `category_id` dropdown, add `category`
 first. Columns that look secret (passwords, tokens) are left out.
 
-To add it without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand).
+Next:
 
-Resources can show descriptions and [link to public pages](docs/resources.md#resource-descriptions-and-public-pages).
-
-Use `cargo activeadmin action publish --resource products` to scaffold
-an action. The CLI also generates filters, scopes, cards, dashboard groups
-and pages. See [CLI generators](docs/generators.md) for registration examples.
+- Use `Station::path("/backoffice")` to [mount at another path](docs/getting-started.md#mount-at-a-custom-path), or [mount several panels](docs/getting-started.md#mount-several-panels) in one app.
+- To add the panel without the CLI, see [Set it up by hand](docs/getting-started.md#set-it-up-by-hand). Without Loco, see [Getting started](docs/getting-started.md).
+- Run `cargo activeadmin action publish --resource products` to scaffold an action. The CLI also generates filters, scopes, cards, dashboard groups and pages. See [CLI generators](docs/generators.md).
 
 ## Documentation
-
-[Record heading details](docs/resources.md#record-heading-details) can show IDs,
-timestamps and links on record pages.
-
-For coding agents, use the [API map](llms.txt) and the
-[activeadmin-resource skill](skills/activeadmin-resource/SKILL.md).
-Copy the skill folder into your agent's skills directory to use it in a
-Loco app. Keep its `assets/` folder with the instructions.
 
 | Page | What's in it |
 |---|---|
@@ -126,10 +79,12 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Your own UI](docs/customization.md) | A dashboard with [card layout](docs/customization.md#card-layout), your own pages, a [menu](docs/customization.md#menu), field components, [custom styles](docs/customization.md#custom-styles) and a [strict Content Security Policy](docs/customization.md#a-strict-content-security-policy). |
 | [Languages](docs/languages.md) | Translate labels, plural messages and date pickers, with right-to-left layouts for Arabic and Hebrew. |
 
-The [form guide](docs/forms.md#after-saving) covers save destinations and
-creating records one after another.
+Related lists can [load on demand](docs/relations.md#load-related-lists-on-demand), and [record heading details](docs/resources.md#record-heading-details) can show IDs, timestamps and links on record pages. The [form guide](docs/forms.md#after-saving) covers save destinations and creating records one after another.
 
-[Getting started](docs/getting-started.md) adds the panel to a Loco app and shows the first resource.
+For coding agents, use the [API map](llms.txt) and the
+[activeadmin-resource skill](skills/activeadmin-resource/SKILL.md).
+Copy the skill folder into your agent's skills directory to use it in a
+Loco app. Keep its `assets/` folder with the instructions.
 
 ## Before deploying to production
 
