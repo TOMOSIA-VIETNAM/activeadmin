@@ -242,7 +242,9 @@ pub(super) fn start(
                 })) => {
                     let done = format!("action:{}", action.key);
                     for id in &batch {
-                        admin.actor(&state).note(&resource, *id, &done, None).await;
+                        let actor = admin.actor(&state);
+                        actor.note(&resource, *id, &done, None).await;
+                        actor.publish(&resource, *id);
                     }
                     jobs.change(&id, |job| {
                         job.done += count;

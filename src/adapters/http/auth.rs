@@ -33,6 +33,7 @@ impl Admin {
             ctx: &state.ctx,
             station: &state.station,
             pid: &self.pid,
+            impersonator: self.impersonator.as_deref(),
             tenant: state.tenant.as_deref(),
             messages: &self.lang.messages,
             searched: &self.searched,

@@ -115,6 +115,7 @@ Loco app. Keep its `assets/` folder with the instructions.
 | [Hooks, trash and history](docs/records.md) | Run code around changes, check dependencies before deletion, undo deleting, and see who did what. |
 | [Record collaboration](docs/records.md#record-comments-and-timeline) | Post comments and read record history in one authorized timeline. |
 | [Webhooks](docs/webhooks.md) | Tell other systems about created, changed and deleted records, with Standard Webhooks signatures, retries and a delivery log. |
+| [Realtime updates](docs/realtime.md) | Open lists, record pages and Edit forms say when someone else changes a record, without reloading. |
 | [Permissions](docs/permissions.md) | Who gets in, with [roles kept in the database](docs/permissions.md#roles-in-the-database) and a [second step](docs/permissions.md#two-step-sign-in) if you like, [signing in as someone else](docs/permissions.md#signing-in-as-someone-else), [hidden record ids](docs/permissions.md#hidden-record-ids), and which records and fields they see. |
 | [Record CLI](docs/rest-api.md#command-line-client) | List, read, create, update and delete records from a terminal or script. |
 | [Notifications](docs/notifications.md) | Deliver persistent notices to the panel inbox from app code. |

@@ -113,6 +113,14 @@ impl Resource {
         }
     }
 
+    /// The id as a JSON value: a sqid when ids are hidden.
+    pub(crate) fn shown_id(&self, id: Id) -> Value {
+        match self.ids {
+            Some(_) => self.address(id).into(),
+            None => id.into(),
+        }
+    }
+
     /// An id as the database stores it: a number or a UUID, never a sqid.
     pub(crate) fn stored_id(&self, text: &str) -> Option<Id> {
         text.parse().ok().filter(|id| self.takes(*id))

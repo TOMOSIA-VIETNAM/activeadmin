@@ -596,6 +596,10 @@ conflict:
   field: Người khác vừa đổi ô này
   reload: Tải bản của họ
   overwrite: Ghi đè bằng bản của tôi
+realtime:
+  updates: Có cập nhật
+  refresh: Làm mới
+  unavailable: Bản ghi này không còn xem được. Nội dung bạn đã nhập vẫn còn ở đây.
 discreet:
   id: Mã bản ghi
   timestamps: Thời gian

@@ -205,6 +205,9 @@ working. Background refresh waits while the browser tab is hidden, a dialog is
 open, or the user is editing a control in the list. A temporary read failure
 keeps the displayed rows and retries on the following interval.
 
+To have the list say when someone changes a record, instead of or besides this,
+see [Realtime updates](realtime.md).
+
 Mount rejects durations outside the browser timer range of 1 through
 2,147,483,647 milliseconds.
 

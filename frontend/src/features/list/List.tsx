@@ -46,6 +46,8 @@ import { groupedOrder } from './grouping';
 import { appliedCount, changed, noted, shownOnly, type Values, waitsOf } from './filtering';
 import { useJobsSettled } from '../../lib/jobs';
 import Slots from '../slots/Slots';
+import UpdatesBar from '../realtime/UpdatesBar';
+import { useRealtime } from '../realtime/useRealtime';
 import { everyRow, MAX_PICKED, MAX_PICKED_IN_BACKGROUND, PAGE_SIZE, pick, refresh, span } from './selection';
 import { ResourceCards } from '../dashboard/Dashboard';
 import { CreateRecordDialog } from '../record/Form';
@@ -263,6 +265,16 @@ export default function List({ resource, resources, onError, related, headingInP
     !Object.values(query.columnSearch).some(Boolean) && !Object.values(filters).some(Boolean);
   const selectable = !board && !calendar && !split && !timeline && !treeView && (trashed ? bin.restore || bin.delete : bulk || canDelete || actionsOn(resource, 'index', parent).length > 0);
   const rows = data?.rows ?? [];
+  // Someone else changed something since the rows were asked for. They are
+  // not moved until the user says so.
+  const [outdated, setOutdated] = useState(false);
+  const heard = useRef(0);
+  // When the rows shown were asked for.
+  const asOf = useRef(0);
+  useRealtime(resource.name, data && rows.map((row) => row.id), () => {
+    heard.current++;
+    setOutdated(true);
+  }, asOf);
   // Actions that would run on at least one of the selected rows, if rows differ.
   const judged = picked.filter((r) => r._can);
   const runnable = judged.length > 0 ? judged.flatMap((r) => r._can!.actions) : undefined;
@@ -391,6 +403,8 @@ export default function List({ resource, resources, onError, related, headingInP
       let denied = false;
       try {
         if (background && !canRefresh()) return;
+        const before = heard.current;
+        const started = performance.now();
         // Alongside the list, so the counts are ready when it is. A failure
         // here is reported only once the list itself has loaded.
         const facetTask = hasFacets
@@ -428,7 +442,9 @@ export default function List({ resource, resources, onError, related, headingInP
           return;
         }
         displayedPage = next.page;
+        asOf.current = started;
         setData(next);
+        if (heard.current === before) setOutdated(false);
         if (background && (resource.calendar || resource.tree)) setCalendarRefreshes((value) => value + 1);
         setPicked((chosen) => refresh(chosen, next.rows));
         // For going through these from a record's page.
@@ -829,6 +845,11 @@ export default function List({ resource, resources, onError, related, headingInP
       />
 
       <Notice key={notice.revision} message={notice.message} />
+      <UpdatesBar shown={outdated} nested={!!related} onRefresh={() => {
+        setOutdated(false);
+        setVersion((v) => v + 1);
+        setCalendarRefreshes((v) => v + 1);
+      }} />
       {!related && <Callouts all={resource.callouts} scope={resource.name} />}
       {!related && data && (
         <Slots

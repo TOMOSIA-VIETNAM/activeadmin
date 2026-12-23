@@ -390,7 +390,7 @@ export type PanelLayout = {
   back_to_top: number | null;
 };
 export type Cluster = { key: string; label: string; resources: string[] };
-export type Meta = { clusters?: Cluster[]; notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
+export type Meta = { /** Set when the app declared `realtime`. */ realtime?: boolean; clusters?: Cluster[]; notifications?: boolean; assistant?: { resources: string[] }; layout: PanelLayout; hotkeys?: HotkeyConfig; title: string; callouts: Callout[]; notice_timeout: number | null; display?: Display; home: string | null; user: string | null; user_avatar?: string | null; staff_role?: 'admin' | 'developer' | null; /** Present when the app has two-step sign-in. */ /** Whether this user may set the roles. */ roles?: boolean; status_page?: boolean; /** Whether this user may open the audit log. */ audit_log?: boolean; /** Whether this user may see the webhook deliveries. */ webhook_log?: boolean; mfa?: { enabled: boolean; required: boolean } | null; impersonating?: { pid: string; name: string } | null; resources: Resource[]; pages: Page[]; dashboards?: PanelDashboard[]; dashboard: boolean; search: boolean; breadcrumbs?: BreadcrumbLink[] | null; menu?: MenuNode[]; menu_extension?: MenuNode[]; profile?: MenuRef[]; header?: MenuRef[] };
 export type Bar = { label: string; value: number };
 export type Density = 'tight' | 'normal' | 'relaxed';
 type RecordCard = { empty: string; density: Density };
@@ -568,6 +568,11 @@ export async function request<T>(url: string, method = 'GET', body?: unknown, { 
   const init = { method, body: body === undefined ? undefined : JSON.stringify(body), keepalive, signal };
   const res = await send(url, init, 'application/json');
   return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** A request whose answer is read as it arrives. */
+export function openStream(url: string, body: unknown, signal: AbortSignal): Promise<Response> {
+  return send(url, { method: 'POST', body: JSON.stringify(body), signal }, 'application/json');
 }
 
 /** Store a file, returning the path to save in the record. */

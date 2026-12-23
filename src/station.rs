@@ -139,6 +139,8 @@ pub struct Station {
     pub(crate) webhook_sender: Option<Arc<dyn crate::webhooks::Sender>>,
     /// Set by [`Station::keep_deleted_values`].
     pub(crate) keep_deleted_values: bool,
+    /// Set by [`Station::realtime`].
+    pub(crate) realtime: Option<crate::Realtime>,
     /// The table of lists saved under a name.
     pub(crate) saved_views: Option<Arc<dyn Repo>>,
     /// The table of who is editing which record.
@@ -240,6 +242,7 @@ impl Station {
             unruled: Vec::new(),
             stacked_fields: false,
             keep_deleted_values: false,
+            realtime: None,
             saved_views: None,
             edit_locks: None,
             versions: None,
@@ -962,6 +965,27 @@ impl Station {
             Some(check) => check(ctx.clone(), pid.to_string()).await,
             None => false,
         }
+    }
+
+    /// Tell open panels when records change, without them asking: a list says
+    /// there are updates, a record page offers to refresh, and the Edit form
+    /// warns that someone else saved the record. What the panel and the REST
+    /// API change is announced; see [`Realtime`](crate::Realtime) for what your
+    /// own code changes, and for several server processes.
+    ///
+    /// ```ignore
+    /// Station::new("Shop").realtime()
+    /// ```
+    #[must_use]
+    pub fn realtime(self) -> Self {
+        self.realtime_with(crate::Realtime::new())
+    }
+
+    /// The same, through a [`Realtime`](crate::Realtime) the app keeps.
+    #[must_use]
+    pub fn realtime_with(mut self, realtime: crate::Realtime) -> Self {
+        self.realtime = Some(realtime);
+        self
     }
 
     /// When a record is deleted for good, keep what its fields held in the

@@ -34,6 +34,7 @@ mod notifications;
 mod page_controls;
 mod pages;
 mod pivots;
+mod realtime;
 mod records;
 mod request_context;
 mod rest;
@@ -325,6 +326,14 @@ pub(crate) fn router(
                 .patch(records::modify)
                 .delete(records::remove),
         );
+    let api = if state.station.realtime.is_some() {
+        api.route(
+            "/realtime",
+            post(realtime::stream).layer(DefaultBodyLimit::max(256 * 1024)),
+        )
+    } else {
+        api
+    };
     let api = if state.station.assistant.is_some() {
         api.route(
             "/assistant",

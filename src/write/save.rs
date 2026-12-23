@@ -682,6 +682,9 @@ impl<'a> Actor<'a> {
         let changes = whole.changes(&before, &row);
         if !changes.is_empty() || published.is_some() {
             self.announce(whole, id, "update", &row);
+        } else if row != before {
+            // A column no field shows, such as a position.
+            self.publish(whole, id);
         }
         if !changes.is_empty() {
             self.note_update(&resource, id, changes, session.as_deref())

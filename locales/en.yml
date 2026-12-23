@@ -596,6 +596,10 @@ conflict:
   field: Changed by someone else
   reload: Load their version
   overwrite: Save mine over it
+realtime:
+  updates: Updates available
+  refresh: Refresh
+  unavailable: This record is no longer available. What you typed is still here.
 discreet:
   id: ID
   timestamps: Timestamps

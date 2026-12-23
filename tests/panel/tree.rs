@@ -1,6 +1,6 @@
 //! A list shown as a tree.
 
-use activeadmin::{Field, Resource, Rows, Station};
+use activeadmin::{Field, Realtime, Resource, Rows, Station};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
 use sea_orm::{ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema, Set};
@@ -96,6 +96,10 @@ fn limited() -> Resource {
 }
 
 async fn app(resource: Resource) -> (App, AppContext) {
+    app_telling(resource, Realtime::new()).await
+}
+
+async fn app_telling(resource: Resource, realtime: Realtime) -> (App, AppContext) {
     let ctx = context().await;
     let schema = Schema::new(DbBackend::Sqlite);
     for table in [
@@ -107,6 +111,7 @@ async fn app(resource: Resource) -> (App, AppContext) {
     let router = Station::new("Test")
         .resource(resource)
         .history::<admin_changes::Entity, admin_changes::ActiveModel>()
+        .realtime_with(realtime)
         .authorize(|_, _| async { true })
         .mount(Router::new(), &ctx)
         .unwrap();
@@ -550,4 +555,15 @@ async fn a_bulk_edit_closes_no_circle_either() {
     assert_eq!(body["saved"], 0, "{body}");
     assert_eq!(body["failed"].as_array().unwrap().len(), 1, "{body}");
     assert_eq!(stored(&ctx, top).await.parent_id, None);
+}
+
+#[tokio::test]
+async fn open_panels_are_told_of_a_move() {
+    let (realtime, announced) = crate::support::announcements();
+    let (app, ctx) = app_telling(topics(), realtime).await;
+    let a = add(&ctx, "A", None, 1, "admin").await;
+    let b = add(&ctx, "B", None, 2, "admin").await;
+    let (status, body) = move_as(&app, "admin", b, json!({"parent": a})).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    assert!(announced.take().contains(&format!("topics/{b}")));
 }

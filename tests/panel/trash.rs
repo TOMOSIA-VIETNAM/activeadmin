@@ -350,3 +350,32 @@ async fn the_trash_shows_what_the_list_leaves_out() {
     assert_eq!(app.delete(&url).await.0, StatusCode::NO_CONTENT);
     assert_eq!(total(&app, &format!("{FOLDERS}?trashed=1")).await, 1);
 }
+
+#[tokio::test]
+async fn open_panels_are_told_of_trashing_and_restoring() {
+    let ctx = context().await;
+    let schema = Schema::new(DbBackend::Sqlite);
+    for table in [
+        schema.create_table_from_entity(folders::Entity),
+        schema.create_table_from_entity(notes::Entity),
+    ] {
+        ctx.db.execute(&table).await.unwrap();
+    }
+    let (realtime, announced) = crate::support::announcements();
+    let router = Station::new("Test")
+        .resource(folders())
+        .resource(notes())
+        .realtime_with(realtime)
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let (_, folder) = app.post(FOLDERS, json!({ "name": "Work" })).await;
+    let url = format!("{FOLDERS}/{}", folder["id"]);
+    let record = [format!("folders/{}", folder["id"])];
+    announced.take();
+    assert!(app.delete(&url).await.0.is_success());
+    assert_eq!(announced.take(), record);
+    app.post(&format!("{url}/restore"), json!({})).await;
+    assert_eq!(announced.take(), record);
+}

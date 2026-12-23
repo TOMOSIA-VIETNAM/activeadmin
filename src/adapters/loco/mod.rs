@@ -199,6 +199,13 @@ impl Station {
             self.signing_key = signing_key(ctx);
         }
         self.webhook_sender = webhooks::sender(&self, ctx)?;
+        // Open streams would keep a graceful shutdown waiting.
+        if let (Some(realtime), false) = (
+            &self.realtime,
+            ctx.environment == environment::Environment::Test,
+        ) {
+            realtime.close_on(loco_rs::boot::shutdown_signal());
+        }
         Ok(self.mount_with(router, Context::from(ctx))?)
     }
 }
