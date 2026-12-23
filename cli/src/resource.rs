@@ -22,12 +22,10 @@ pub fn run(project: &Project, name: &str, force: bool) -> Result<(), String> {
         return Err(format!("{file} already exists. Use --force to replace it."));
     }
     let columns = entity::columns(&project.read(&format!("{ENTITIES}/{table}.rs"))?)?;
-    if !columns
-        .iter()
-        .any(|c| c.name == "id" && is_id(&c.ty) && !c.nullable)
-    {
+    if !usable(&columns) {
         return Err(format!(
-            "`{table}` needs an integer, UUID or string `id` column."
+            "`{table}` needs an integer, UUID or string `id` column, or a composite \
+             primary key of such columns."
         ));
     }
 
@@ -180,12 +178,22 @@ fn read_schema(project: &Project, words: &Words) -> Result<Schema, String> {
     })
 }
 
-/// Tables that can be resources, with `id` in the form the panel takes.
-fn usable(table: &Table) -> bool {
-    table
-        .columns
+/// Whether a table can be a resource: by its `id`, or by a composite key.
+fn usable(columns: &[Column]) -> bool {
+    columns
         .iter()
         .any(|c| c.name == "id" && is_id(&c.ty) && !c.nullable)
+        || composite_key(columns).is_some()
+}
+
+/// The columns of the composite key of a table with no `id`, if the panel
+/// takes them. Nothing can point at such a table with one column.
+fn composite_key(columns: &[Column]) -> Option<Vec<&str>> {
+    let key: Vec<&Column> = columns.iter().filter(|c| c.primary_key).collect();
+    let taken = key.len() > 1
+        && key.iter().all(|c| is_id(&c.ty) && !c.nullable)
+        && !columns.iter().any(|c| c.name == "id");
+    taken.then(|| key.iter().map(|c| c.name.as_str()).collect())
 }
 
 /// The table `column` points to, among `tables`.
@@ -197,7 +205,10 @@ fn points_to(tables: &[&Table], table: &Table, column: &Column) -> Option<String
     let target = plurals(stem)
         .into_iter()
         .find(|t| tables.iter().any(|o| o.name == *t))?;
-    (target != table.name).then_some(target)
+    let keyed = tables
+        .iter()
+        .any(|o| o.name == target && composite_key(&o.columns).is_some());
+    (target != table.name && !keyed).then_some(target)
 }
 
 /// The tables in the order they can be written in: each after those it points to.
@@ -239,7 +250,7 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
     }
     let schema = read_schema(project, &words)?;
     let (usable_tables, unusable): (Vec<&Table>, Vec<&Table>) =
-        schema.resources.iter().partition(|t| usable(t));
+        schema.resources.iter().partition(|t| usable(&t.columns));
     if usable_tables.is_empty() {
         return Err(words.t("all_none", &[("dir", ENTITIES)]));
     }
@@ -273,6 +284,11 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
                 if *here != table.name {
                     continue;
                 }
+                let keyed = |t: &Table| composite_key(&t.columns).is_some();
+                if keyed(table) || by_name(there).is_some_and(keyed) {
+                    notes.push(words.t("join_composite", &[("table", join), ("target", there)]));
+                    continue;
+                }
                 match by_name(there).and_then(|t| display_of(&t.columns)) {
                     Some(display) => links.many_to_many.push(ManyToMany {
                         join: join.clone(),
@@ -292,7 +308,11 @@ pub fn run_all(project: &Project, force: bool) -> Result<(), String> {
             let found = plurals(stem)
                 .into_iter()
                 .find(|t| seen.iter().any(|s| s.name == *t))?;
-            let display = display_of(&by_name(&found)?.columns)?;
+            let found_table = by_name(&found)?;
+            if composite_key(&found_table.columns).is_some() {
+                return None;
+            }
+            let display = display_of(&found_table.columns)?;
             (!cut.contains(&(table.name.clone(), column.to_string()))).then_some((found, display))
         };
         let generated = generate(&table.name, &table.columns, &links, target);
@@ -378,6 +398,9 @@ fn target_of(project: &Project, column: &str) -> Option<(String, String)> {
         .find(|t| project.has(&format!("src/admin/{t}.rs")))?;
     let source = project.read(&format!("{ENTITIES}/{table}.rs")).ok()?;
     let columns = entity::columns(&source).ok()?;
+    if composite_key(&columns).is_some() {
+        return None;
+    }
     let display = ["name", "title", "email"]
         .into_iter()
         .find(|d| columns.iter().any(|c| c.name == *d))?;
@@ -417,6 +440,7 @@ fn generate(
     let mut fields = Vec::new();
     let mut notes = Vec::new();
     let mut searchable = false;
+    let in_key = composite_key(columns).unwrap_or_default();
     // Timestamps go last.
     let mut timestamps = Vec::new();
 
@@ -430,7 +454,12 @@ fn generate(
             continue;
         }
         if SECRET.iter().any(|s| name.contains(s)) {
-            notes.push(format!("left out `{name}`: it looks secret"));
+            let fill = if in_key.contains(&name) {
+                ". It is part of the key, so fill it in with `before_save`"
+            } else {
+                ""
+            };
+            notes.push(format!("left out `{name}`: it looks secret{fill}"));
             continue;
         }
         let ty = column.ty.rsplit("::").next().unwrap_or_default();
@@ -470,6 +499,9 @@ fn generate(
                 ));
             }
             format!("Field::number(\"{name}\").sortable()")
+        } else if ty == "Uuid" && in_key.contains(&name) {
+            // Without a field, nobody could create a record.
+            format!("Field::text(\"{name}\")")
         } else {
             notes.push(format!(
                 "left out `{name}`: {} isn't supported yet",
@@ -493,6 +525,16 @@ fn generate(
         ));
     }
 
+    let key = composite_key(columns).map_or_else(String::new, |key| {
+        let names: Vec<String> = key.iter().map(|name| format!("\"{name}\"")).collect();
+        let names = names.join(", ");
+        // Tuples are taken up to four columns, an array beyond that.
+        if key.len() > 4 {
+            format!("        .primary_key([{names}])\n")
+        } else {
+            format!("        .primary_key(({names}))\n")
+        }
+    });
     let mut fields: String = fields
         .iter()
         .map(|f| format!("        .field({f})\n"))
@@ -513,7 +555,7 @@ fn generate(
 
 pub fn resource() -> Resource {{
     Resource::new::<Entity, ActiveModel>(\"{table}\", \"{label}\")
-{fields}}}
+{key}{fields}}}
 "
     );
     Generated { code, notes }
@@ -696,6 +738,35 @@ mod tests {
     }
 
     #[test]
+    fn names_a_composite_key_and_points_nothing_at_it() {
+        let source = entity_source(&[
+            ("*order_id", "i64"),
+            ("*line_no", "i32"),
+            ("note", "String"),
+        ]);
+        let columns = entity::columns(&source).unwrap();
+        assert!(usable(&columns));
+        let code = generate("order_items", &columns, &Links::default(), |_| None).code;
+        assert!(
+            code.contains(r#".primary_key(("order_id", "line_no"))"#),
+            "{code}"
+        );
+        assert!(code.contains(r#"Field::number("line_no")"#), "{code}");
+        let stock = entity::columns(&entity_source(&[("*sku", "String"), ("*batch", "Uuid")]));
+        let code = generate("stock", &stock.unwrap(), &Links::default(), |_| None).code;
+        assert!(code.contains(r#".primary_key(("sku", "batch"))"#), "{code}");
+        assert!(code.contains(r#"Field::text("batch")"#), "{code}");
+        let table = |name: &str, columns: &[(&str, &str)]| Table {
+            name: name.into(),
+            columns: entity::columns(&entity_source(columns)).unwrap(),
+        };
+        let items = table("items", &[("*a", "i64"), ("*b", "i64")]);
+        let notes = table("notes", &[("id", "i64"), ("item_id", "i64")]);
+        let tables = [&items, &notes];
+        assert_eq!(points_to(&tables, &notes, &notes.columns[1]), None);
+    }
+
+    #[test]
     fn registers_resources_one_after_another() {
         // Both as `install` writes it, and as rustfmt leaves it.
         for chain in [
@@ -721,10 +792,11 @@ mod tests {
         let fields: String = columns
             .iter()
             .map(|(name, ty)| {
-                let key = if *name == "id" {
-                    "#[sea_orm(primary_key)] "
-                } else {
-                    ""
+                // `*` marks a column of a composite key.
+                let (name, key) = match name.strip_prefix('*') {
+                    Some(name) => (name, "#[sea_orm(primary_key, auto_increment = false)] "),
+                    None if *name == "id" => (*name, "#[sea_orm(primary_key)] "),
+                    None => (*name, ""),
                 };
                 format!("    {key}pub {name}: {ty},\n")
             })

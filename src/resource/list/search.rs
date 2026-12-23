@@ -9,7 +9,7 @@ use std::{
 };
 
 use sea_orm::{
-    sea_query::{Alias, CaseStatement, Expr, ExprTrait, SimpleExpr, Value},
+    sea_query::{CaseStatement, Expr, SimpleExpr, Value},
     Condition, DbErr,
 };
 
@@ -210,9 +210,7 @@ impl Resource {
                 ids
             }
         };
-        let id = || Expr::col((Alias::new(self.repo.table()), Alias::new("id")));
-        query.search_also =
-            vec![Condition::all().add(id().is_in(ids.iter().map(|id| Value::from(*id))))];
+        query.search_also = vec![self.repo.ids_condition(&ids)];
         if query.sort.iter().any(|(key, _)| key == RELEVANCE) {
             if ids.is_empty() {
                 // Nothing to order, and a `CASE` needs at least one arm.
@@ -221,7 +219,7 @@ impl Resource {
                 let mut rank = CaseStatement::new();
                 for (at, found) in (0_i64..).zip(ids.iter()) {
                     rank = rank.case(
-                        id().eq(Value::from(*found)),
+                        self.repo.ids_condition(&[*found]),
                         Expr::Constant(Value::from(at)),
                     );
                 }

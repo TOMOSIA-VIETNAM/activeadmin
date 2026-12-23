@@ -41,7 +41,9 @@ const RESERVED: &[&str] = &[
 ///
 /// It goes straight into a query: `Column::Id.is_in(ids)`. To use it
 /// otherwise, take what's inside with [`Id::as_i64`], [`Id::as_uuid`] or
-/// [`Id::as_str`].
+/// [`Id::as_str`]. A record of a table with a composite key
+/// ([`Resource::primary_key`](crate::Resource::primary_key)) is [`Id::Text`]
+/// too; [`Id::parts`] gives the values of its key.
 ///
 /// Which variant a record has follows from the type of its `id` column, so a
 /// string key `"007"` or one that looks like a UUID is [`Id::Text`].
@@ -144,6 +146,34 @@ impl Id {
         }
     }
 
+    /// The id of a record with a composite key, from the values of its key in
+    /// the order [`Resource::primary_key`](crate::Resource::primary_key) names
+    /// them. For a [`save_with`](crate::Resource::save_with) that made one.
+    ///
+    /// `None` for fewer than two values, or an id longer than 254 bytes.
+    ///
+    /// ```
+    /// # use activeadmin::Id;
+    /// let id = Id::from_parts(&["7", "a_b"]).unwrap();
+    /// assert_eq!(id.as_str(), Some("7_a~1b"));
+    /// assert_eq!(id.parts().unwrap(), ["7", "a_b"]);
+    /// ```
+    #[must_use]
+    pub fn from_parts<S: AsRef<str>>(parts: &[S]) -> Option<Self> {
+        (parts.len() > 1)
+            .then(|| Self::text(&join_parts(parts)))
+            .flatten()
+    }
+
+    /// The values of a composite key, each as text, in the order
+    /// [`Resource::primary_key`](crate::Resource::primary_key) names them.
+    /// `None` for a number or a UUID. It splits any string id the same way, so
+    /// ask only about ids of a resource with a composite key.
+    #[must_use]
+    pub fn parts(&self) -> Option<Vec<String>> {
+        self.as_str().map(split_parts)
+    }
+
     /// An id from JSON whose column isn't known. Nothing is lost: written out
     /// again it reads the same, so [`IdKind::cast`] can still tell what it is.
     pub(crate) fn guess(value: &Value) -> Option<Self> {
@@ -209,6 +239,24 @@ impl IdKind {
             _ => None,
         }
     }
+}
+
+/// The parts of a composite key as one id, joined by `_`. Inside a part, `_` is
+/// written `~1` and `~` is written `~0`, so that no two keys read the same.
+pub(crate) fn join_parts<S: AsRef<str>>(parts: &[S]) -> String {
+    let escaped: Vec<String> = parts
+        .iter()
+        .map(|part| part.as_ref().replace('~', "~0").replace('_', "~1"))
+        .collect();
+    escaped.join("_")
+}
+
+/// The parts [`join_parts`] joined. Text it didn't write gives parts that don't
+/// join back into it.
+pub(crate) fn split_parts(text: &str) -> Vec<String> {
+    text.split('_')
+        .map(|part| part.replace("~1", "_").replace("~0", "~"))
+        .collect()
 }
 
 /// Whether a string id can't stand in a path as it is.
@@ -370,6 +418,28 @@ mod tests {
         }
         assert_eq!(to_segment("new"), "~new");
         assert_eq!(&*Segment::read("~plain".into()), "");
+    }
+
+    #[test]
+    fn a_composite_key_reads_one_way() {
+        for parts in [
+            ["1", "2"],
+            ["a_b", "c"],
+            ["a", "b_c"],
+            ["~1", "~"],
+            ["", "x"],
+            ["date", "hierarchy"],
+        ] {
+            let text = join_parts(&parts);
+            assert_eq!(split_parts(&text), parts, "{text}");
+        }
+        assert_eq!(join_parts(&["a_b", "~"]), "a~1b_~0");
+        // It reads like an endpoint, so a path keeps it apart.
+        assert_eq!(
+            to_segment(&join_parts(&["date", "hierarchy"])),
+            "~date_hierarchy"
+        );
+        assert_eq!(Id::from_parts(&["1"]), None);
     }
 
     #[test]

@@ -405,7 +405,7 @@ impl Change {
                 "invalid history panel path {path:?}"
             )));
         }
-        let repo = crate::repo::SeaRepo::<E, A>(std::marker::PhantomData);
+        let repo = crate::repo::SeaRepo::<E, A>::new();
         let event = Event {
             table: subject(base, self.table),
             id: self.id,

@@ -50,11 +50,35 @@ impl Actor<'_> {
                 errors.insert(field.key.clone(), self.taken(resource, &field.key));
             }
         }
+        if before.is_none() && self.key_exists(resource, values).await? {
+            return Err(self.key_errors(resource, "errors.key_taken"));
+        }
         if errors.is_empty() {
             Ok(())
         } else {
             Err(Failure::Invalid(errors))
         }
+    }
+
+    /// Whether a record already has the composite key in `values`. Only a new
+    /// record is asked about: a key never changes.
+    async fn key_exists(
+        &self,
+        resource: &Resource,
+        values: &Map<String, Value>,
+    ) -> Result<bool, Failure> {
+        let key = resource.repo.key_columns();
+        let held: Map<String, Value> = key
+            .iter()
+            .filter_map(|column| {
+                let value = values.get(column).filter(|value| !value.is_null())?;
+                Some((column.clone(), value.clone()))
+            })
+            .collect();
+        if key.is_empty() || held.len() != key.len() {
+            return Ok(false);
+        }
+        Ok(resource.repo.exists(&self.ctx.db, held, None).await?)
     }
 
     /// A failed write, with a unique index's refusal put under its field.
@@ -64,16 +88,34 @@ impl Actor<'_> {
         values: &[String],
         error: DbErr,
     ) -> Failure {
+        let key = resource.repo.key_columns();
         let Some(SqlErr::UniqueConstraintViolation(said)) = error.sql_err() else {
+            // A part of a composite key that neither the user nor the app gave.
+            let text = error.to_string();
+            let unfilled = |column: &&String| missing(&text) && names_exactly(&text, column);
+            if let Some(column) = key.iter().find(unfilled) {
+                return self.key_error(resource, column, "errors.required");
+            }
             // A string id that neither the user nor the app gave.
             if resource.id_kind() == IdKind::Text
+                && key.is_empty()
                 && !values.iter().any(|column| column == "id")
-                && missing_id(&error.to_string())
+                && missing(&text)
+                && names(&text, "id")
             {
                 return self.id_error(resource, "errors.required");
             }
             return Failure::Database(error);
         };
+        // Another request made the same composite key first. SQLite names its
+        // columns, PostgreSQL and MySQL the primary key's index.
+        if !key.is_empty()
+            && (key.iter().all(|column| names(&said, column))
+                || names(&said, "pkey")
+                || names(&said, "PRIMARY"))
+        {
+            return self.key_errors(resource, "errors.key_taken");
+        }
         // Which of the written columns it names: one declared unique if there
         // is such, as an index may cover its scope too.
         let mut named: Vec<_> = resource
@@ -108,12 +150,21 @@ impl Actor<'_> {
     }
 }
 
-/// Whether a database refused a row for having no `id`.
-fn missing_id(message: &str) -> bool {
+/// Whether a database refused a row for having no value in some column.
+fn missing(message: &str) -> bool {
     ["NOT NULL", "not-null", "default value"]
         .iter()
         .any(|sign| message.contains(sign))
-        && names(message, "id")
+}
+
+/// Whether a database's message mentions `column` itself, not a longer name
+/// that holds it: `line_no` isn't `no`.
+fn names_exactly(message: &str, column: &str) -> bool {
+    let boundary = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() && c != '_');
+    message.match_indices(column).any(|(at, _)| {
+        boundary(message[..at].chars().next_back())
+            && boundary(message[at + column.len()..].chars().next())
+    })
 }
 
 /// Whether a database's message mentions `column`: as `table.column` in
@@ -129,7 +180,15 @@ fn names(message: &str, column: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::names;
+    use super::{names, names_exactly};
+
+    #[test]
+    fn a_column_is_not_one_that_only_holds_its_name() {
+        let message = "NOT NULL constraint failed: order_items.line_no";
+        assert!(names_exactly(message, "line_no"));
+        assert!(!names_exactly(message, "no"));
+        assert!(!names_exactly(message, "order"));
+    }
 
     #[test]
     fn finds_the_column_in_a_refusal() {

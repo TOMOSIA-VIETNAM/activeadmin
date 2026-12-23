@@ -52,7 +52,7 @@ activeadmin = "0.1"
    The app needs Loco's `auth` and database features, and a `users` table with
    sign-in (Loco's SaaS starter has both).
 2. Describe a resource (any SeaORM entity with an integer, [UUID](#uuid-ids) or [string](#string-ids)
-   `id`; `mount` refuses any other kind):
+   `id`, or a [composite key](#composite-keys); `mount` refuses any other kind):
 
 ```rust
 Resource::new::<Entity, ActiveModel>("products", "Products")
@@ -354,3 +354,88 @@ Things to know:
   several, such as `?ids=`, write a `,` inside one as `%2C` and a `%` as `%25`,
   before the usual encoding. JSON bodies take ids as they are.
 - Records are ordered by `created_at` if the table has it, else by id.
+
+## Composite keys
+
+A table without an `id` column, whose primary key is two or more columns, names
+those columns with `primary_key`:
+
+```rust
+Resource::new::<order_items::Entity, order_items::ActiveModel>("order_items", "Items")
+    .primary_key(("order_id", "line_no"))
+    .field(Field::belongs_to("order_id", "orders", "number"))
+    .field(Field::number("line_no"))
+    .field(Field::number("quantity"))
+```
+
+The columns must be the entity's own primary key, each an integer, a UUID or a
+string. It takes a tuple of up to four names, or an array of any number.
+
+### The id of a record
+
+Everywhere outside the database a record has one string id: the values of its
+key in the order you named them, joined by `_`, so line 2 of order 7 is at
+`/admin/order_items/7_2`. Inside a string value `_` is written `~1` and `~` is
+written `~0`: the key `("a_b", 1)` is `a~1b_1`. Only that exact writing names a
+record, so `07_2` is not found.
+
+In your own code, `Id::parts` gives the values back, and `Id::from_parts` makes
+an id, for [`save_with`](records.md) or [`search_ids`](lists.md). A custom
+action can't filter a column with the ids, so it asks for each part:
+
+```rust
+use sea_orm::{ColumnTrait, Condition};
+
+let mut any = Condition::any();
+for id in &ids {
+    let parts = id.parts().ok_or("not a composite key")?;
+    let order: i64 = parts[0].parse().map_err(|_| "not a number")?;
+    let line: i32 = parts[1].parse().map_err(|_| "not a number")?;
+    any = any.add(
+        Condition::all()
+            .add(order_items::Column::OrderId.eq(order))
+            .add(order_items::Column::LineNo.eq(line)),
+    );
+}
+```
+
+### Creating and editing
+
+The parts of the key are ordinary fields. They are required when their columns
+are, checked to be unused together, and locked once the record exists; the server
+refuses a change, including one made by `before_save`. A
+[duplicate](forms.md) starts with the whole key filled in, for the user to
+change one part before saving. To have your app fill a
+part in, such as the next line number, set it in
+[`before_save`](records.md) and leave its field out.
+
+An id may be up to 254 bytes. A longer key is refused when a record is created.
+A record already in the database with a longer key is listed, but can't be
+opened, edited or deleted from the panel.
+
+### What doesn't work
+
+Nothing can keep the whole id of such a record in one column, so `mount` refuses:
+
+- A `belongs_to`, `belongs_to_any`, `many_to_many` or `record_link` that points
+  at the resource, including one among an action's fields.
+- `has_many`, `has_one`, `many_to_many`, `tree`, counts and sums declared on it.
+  Its own `belongs_to` fields work, as do a parent's `has_many`, counts and sums
+  over it.
+- `nested` on a parent's `has_many` whose column is part of the key.
+- A part of the key as the `reorderable` position, `lock_version`, draft status,
+  an `inline_editable` or a bulk-editable field, or a `mask_columns` entry.
+- A field called `id`, or a table that also has an `id` column.
+- A custom or array source.
+
+A single key column that isn't called `id` isn't supported either.
+
+Other things to know:
+
+- `subject_id` in the [history](records.md) must be a string column, and so must
+  the columns other panel tables keep record ids in.
+- [Obfuscated ids](permissions.md) don't apply: the id shows the values of the
+  key as they are stored. Leave `obfuscate_ids` out if a number in a key must not
+  be seen.
+- Records are ordered by `created_at` if the table has it, else by the key
+  columns.

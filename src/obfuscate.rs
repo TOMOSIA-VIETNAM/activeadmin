@@ -124,7 +124,9 @@ impl Resource {
 
     /// An id as the database stores it, never a sqid.
     pub(crate) fn stored_id(&self, text: &str) -> Option<Id> {
-        self.id_kind().parse(text)
+        self.id_kind()
+            .parse(text)
+            .filter(|id| self.repo.names_record(*id))
     }
 
     /// Turn ids the client sent into the numbers the database uses.

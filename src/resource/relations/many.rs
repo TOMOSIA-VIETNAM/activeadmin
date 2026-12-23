@@ -57,7 +57,7 @@ impl Field {
                 other: columns.1.to_string(),
                 entity: PhantomData,
             }),
-            Arc::new(SeaRepo::<E, A>(PhantomData)),
+            Arc::new(SeaRepo::<E, A>::new()),
         ));
         field
     }
