@@ -844,6 +844,29 @@ tone, and `.visible` with nothing before it.
 sign-out. `.header_menu` adds links along the top of the page. Both hold
 links only.
 
+### Resource clusters
+
+Give several resources a shared sidebar entry and a navigation bar:
+
+```rust
+Station::new("App")
+    .cluster("Settings", [taxes::resource(), currencies::resource()])
+```
+
+The cluster opens its first readable resource. Its members have URLs such as
+`/admin/_clusters/settings/taxes`, and older addresses such as `/admin/taxes`
+open the same page under the cluster prefix. The sidebar shows one link for
+the cluster, including with a custom menu. Each page shows links to the
+readable members and marks the current member.
+
+The prefix is derived from the cluster label. Translate the label under
+`menu.Settings` in your locale files to keep the address stable. Mount
+requires a non-empty cluster, a unique prefix and unique resource names.
+Declare each member in its cluster once, as the cluster registers the resource.
+Per-resource authorization, row scopes and history work the same way inside
+the cluster.
+
+
 ## Panel layout
 
 ```rust

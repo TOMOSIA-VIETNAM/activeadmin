@@ -28,10 +28,11 @@ type Authorize =
 
 pub(crate) const DEFAULT_PATH: &str = "/admin";
 
+mod cluster;
 mod declarations;
 
 /// Names that would take another address under the panel.
-const RESERVED: [&str; 3] = ["api", "static", "pictures"];
+const RESERVED: [&str; 4] = ["api", "static", "pictures", "_clusters"];
 
 /// Validate a normalized mount prefix. The empty prefix puts the panel at root.
 pub(crate) fn valid_base(base: &str) -> bool {
@@ -101,6 +102,7 @@ pub struct Station {
     /// Set by [`Station::dashboard`].
     pub(crate) dashboards: Vec<Dashboard>,
     pub(crate) pages: Vec<Page>,
+    pub(crate) clusters: Vec<cluster::Cluster>,
     /// Set by [`Station::menu`]. Absent, the menu is built from each resource.
     pub(crate) menu: Option<Menu>,
     pub(crate) menu_extension: Option<Menu>,
@@ -210,6 +212,7 @@ impl Station {
             card_ranges: Default::default(),
             dashboards: Vec::new(),
             pages: Vec::new(),
+            clusters: Vec::new(),
             menu: None,
             menu_extension: None,
             profile_menu: None,

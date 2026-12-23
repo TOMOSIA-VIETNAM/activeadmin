@@ -99,3 +99,31 @@ test('a nested mount follows panel links and leaves host and asset links to the 
     window.close();
   }
 });
+
+test('canonical cluster links preserve the mount, queries and fragments while leaving API paths alone', async () => {
+  const { window } = new JSDOM('<html data-station-path="/staff/office"></html>', {
+    url: 'https://panel.test/staff/office/products/7/edit?from=catalog#tab',
+  });
+  Object.assign(globalThis, {
+    window,
+    document: window.document,
+    location: window.location,
+    history: window.history,
+  });
+  const { apiPath, setResourceClusters } = await import('../lib/panelPath.ts');
+  try {
+    const { canonicalizeResourcePath, href } = await import('./route.ts');
+    setResourceClusters([{ key: 'settings', label: 'Settings', resources: ['products'] }]);
+    canonicalizeResourcePath();
+    const path = '/staff/office/_clusters/settings/products/7/edit?from=catalog#tab';
+    assert.equal(window.location.href, 'https://panel.test' + path);
+    assert.equal(window.history.length, 1);
+    assert.equal(href('products/7/edit?from=catalog#tab'), path);
+    assert.equal(href('_clusters/settings'), '/staff/office/_clusters/settings');
+    assert.equal(href('categories/7'), '/staff/office/categories/7');
+    assert.equal(apiPath('resources/products/7'), '/staff/office/api/resources/products/7');
+  } finally {
+    setResourceClusters();
+    window.close();
+  }
+});

@@ -1,4 +1,4 @@
-import { apiPath } from '../lib/panelPath';
+import { apiPath, clusterPath, setResourceClusters } from '../lib/panelPath';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
@@ -32,7 +32,7 @@ import Notice from '../components/Notice';
 import JobsPanel from '../components/JobsPanel';
 import UndoToasts from '../components/UndoToasts';
 import { place } from './place';
-import { href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
+import { canonicalizeResourcePath, href, mayLeave, NAVIGATED, readRoute, takeMessage } from './route';
 import Show from '../features/record/Show';
 import AuditLog from '../features/record/AuditLog';
 import UserMenu from './UserMenu';
@@ -95,6 +95,7 @@ export default function App() {
 
   useEffect(() => {
     const onChange = () => {
+      canonicalizeResourcePath();
       setPath(readRoute());
       setVisit((v) => v + 1);
       setError('');
@@ -108,6 +109,7 @@ export default function App() {
   const logout = (reason = '') => {
     session.clear();
     forgetTrails();
+    setResourceClusters();
     setNotice(reason);
     setMfa(undefined);
     setSettingUp(false);
@@ -159,6 +161,9 @@ export default function App() {
       setNoticeTimeout(loaded.notice_timeout);
       setDisplay(loaded.display);
       setColumnsOwner(loaded.user);
+      setResourceClusters(loaded.clusters);
+      canonicalizeResourcePath();
+      setPath(readRoute());
       setMeta(loaded);
     }
     void load().catch((e) => {
@@ -192,6 +197,25 @@ export default function App() {
 
   const at = place(path.parts, meta);
   const resource = 'name' in at ? meta.resources.find((r) => r.name === at.name) : undefined;
+
+  const [segment, prefix, member] = path.parts.filter(Boolean);
+  const cluster = resource && meta.clusters?.find((entry) => segment === '_clusters'
+    ? clusterPath(entry.key) === `_clusters/${prefix}`
+    : entry.resources.includes(resource.name));
+  const activeMember = segment === '_clusters' ? member ?? cluster?.resources[0] : resource?.name;
+  const clusterNav = cluster && (
+    <nav aria-label={t('app.cluster_navigation', { cluster: cluster.label })} className="mb-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2 print:hidden">
+      {cluster.resources.map((name) => {
+        const item = meta.resources.find((candidate) => candidate.name === name);
+        return item && (
+          <a key={name} href={href(name)} aria-current={name === activeMember ? 'page' : undefined}
+            className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700">
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
 
   const attachment = resource && meta.assistant?.resources.includes(resource.name)
     && (at.page === 'show' || (at.page === 'list' && new URLSearchParams(path.query).get('trashed') !== '1'))
@@ -229,7 +253,7 @@ export default function App() {
 
   // The menu entry for this page, if it has one.
   const current =
-    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : at.page === 'webhooks' ? href('_webhooks') : resource ? href(resource.name) : '';
+    at.page === 'dashboard' ? href() : at.page === 'board' ? href(`_dashboards/${at.key}`) : at.page === 'custom' ? href(`_pages/${at.key}`) : at.page === 'roles' ? href('_roles') : at.page === 'status' ? href('status') : at.page === 'history' ? href('_history') : at.page === 'webhooks' ? href('_webhooks') : cluster ? href(clusterPath(cluster.key)) : resource ? href(resource.name) : '';
 
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>
@@ -302,6 +326,7 @@ export default function App() {
           <UndoToasts />
           <JobsPanel onError={onError} />
           <Callouts all={meta?.callouts ?? []} scope="*" />
+          {clusterNav}
           <BreadcrumbStart.Provider value={meta.breadcrumbs ?? null}>{page()}</BreadcrumbStart.Provider>
         </div>
       </main>

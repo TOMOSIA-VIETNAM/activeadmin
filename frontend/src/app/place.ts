@@ -1,5 +1,6 @@
 // Which page of the panel an address asks for.
 import type { Meta, Resource } from '../api/api';
+import { clusterPath } from '../lib/panelPath.ts';
 
 export type RecordParent = { name: string; id: string; key: string };
 
@@ -21,7 +22,7 @@ export type Place =
 
 type MenuHome = { resource?: string; items?: MenuHome[] };
 type KnownResource = Pick<Resource, 'name' | 'in_menu' | 'singleton' | 'nested_in'> & { has_many?: Pick<Resource['has_many'][number], 'resource' | 'key'>[] };
-type Known = Pick<Meta, 'dashboard'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: KnownResource[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
+type Known = Pick<Meta, 'dashboard' | 'clusters'> & { roles?: boolean; status_page?: boolean; audit_log?: boolean; webhook_log?: boolean } & { home?: string | null; menu?: MenuHome[] } & { resources: KnownResource[]; pages: { key: string; parent?: string }[]; dashboards?: { key: string }[] };
 
 function menuHome(menu: MenuHome[]): string | undefined {
   for (const entry of menu) {
@@ -51,9 +52,17 @@ export function place(parts: string[], meta: Known): Place {
       const first = meta.resources.find((r) => r.in_menu);
       if (first) return home(first.name);
     }
+    const member = meta.clusters?.[0]?.resources[0];
+    if (member) return home(member);
     if (meta.dashboards?.length) return { page: 'board', key: meta.dashboards[0].key };
     const root = meta.pages.find((page) => !page.parent);
     return root ? { page: 'custom', key: root.key } : { page: 'empty' };
+  }
+  if (name === '_clusters') {
+    const cluster = meta.clusters?.find((entry) => clusterPath(entry.key) === `_clusters/${second}`);
+    const member = third ?? cluster?.resources[0];
+    if (!member || !cluster?.resources.includes(member)) return NOT_FOUND;
+    return place(third === undefined ? [member] : [member, ...more], meta);
   }
   if (name === 'status' && meta.status_page && second === undefined) return { page: 'status' };
   if (name === '_roles') return meta.roles && second === undefined ? { page: 'roles' } : NOT_FOUND;
