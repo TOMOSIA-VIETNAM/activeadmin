@@ -103,6 +103,8 @@ impersonate:
   start: Đăng nhập thay
   banner: "Đang đăng nhập với tư cách %{name}"
   stop: Thoát
+obfuscate:
+  hidden: Id bản ghi trên liên kết đã được mã hoá.
 hotkeys:
   next_record: Bản ghi tiếp theo
   previous_record: Bản ghi trước

@@ -244,6 +244,8 @@ pub struct Resource {
     before_delete: Option<hooks::DeleteHook>,
     after_delete: Option<hooks::DeleteHook>,
     pub(crate) repo: Arc<dyn Repo>,
+    /// Set at mount when the station hides sequential ids.
+    pub(crate) ids: Option<crate::obfuscate::Coder>,
 }
 
 impl Resource {
@@ -396,6 +398,7 @@ impl Resource {
             before_delete: None,
             after_delete: None,
             repo,
+            ids: None,
         }
     }
 
@@ -673,8 +676,18 @@ impl Resource {
     }
 
     /// An id of this resource, as written in an address.
+    ///
+    /// With obfuscation on, an integer id is a sqid. The bare number is not
+    /// accepted, so a guessed `/products/1` is not found. Internal callers
+    /// that already hold an [`Id`] write it back with [`Resource::address`].
     pub(crate) fn id(&self, text: &str) -> Option<Id> {
-        text.parse().ok().filter(|id| self.takes(*id))
+        if self.repo.is_uuid("id") {
+            return self.stored_id(text);
+        }
+        if let Some(coder) = &self.ids {
+            return coder.decode(text).map(Id::Int);
+        }
+        self.stored_id(text)
     }
 }
 

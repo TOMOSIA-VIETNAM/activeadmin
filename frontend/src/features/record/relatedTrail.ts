@@ -45,7 +45,7 @@ export function formTrail(search: string, parent?: string): string {
 
 export function readParent(reference: string, child: string, resources: Resource[]) {
   const [name, id, key, ...rest] = reference.split('/');
-  if (rest.length || !id || !key || !/^[0-9a-f-]+$/i.test(id)) return;
+  if (rest.length || !id || !key || !/^[A-Za-z0-9_-]+$/.test(id)) return;
   const resource = resources.find(r => r.name === name && [...r.has_many, ...(r.has_one ?? [])].some(m => m.resource === child && m.key === key));
   if (resource) return { resource, id, key };
 }

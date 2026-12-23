@@ -213,7 +213,8 @@ impl<'a> Actor<'a> {
             return Ok(Change::Create(plan));
         };
         let parent = parent.ok_or(Failure::NotFound)?;
-        let address = id.to_string();
+        let child = self.resource(name, Action::Read).await?;
+        let address = child.address(id);
         if input.delete {
             return self
                 .plan_child_delete(name, key, parent, &address)

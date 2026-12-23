@@ -73,9 +73,10 @@ pub(in crate::adapters::http) async fn update_nested(
     RequestState(state): RequestState,
     Path(address): Path<Address>,
     method: Method,
-    Json(input): Json<Map<String, Value>>,
+    Json(mut input): Json<Map<String, Value>>,
 ) -> Result<Json<Value>, Error> {
-    let (_, key, owner) = address.resolve(&admin, &state).await?;
+    let (resource, key, owner) = address.resolve(&admin, &state).await?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let write = if method == Method::PUT {
         Write::Replace
     } else {

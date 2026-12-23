@@ -70,8 +70,8 @@ async fn within(
     rows.truncate(SHOWN as usize);
 
     // A number may be an id: that record comes first.
-    let typed = text.trim_start_matches('#').parse::<Id>();
-    if let Some(id) = typed.ok().filter(|id| resource.takes(*id)) {
+    let typed = resource.id(text.trim_start_matches('#'));
+    if let Some(id) = typed.filter(|id| resource.takes(*id)) {
         let live = resource.listed(resource.live(&reach));
         if let Some(row) = resource.repo.find(&state.ctx.db, id, &live).await? {
             rows.retain(|other| other["id"] != row["id"]);
@@ -95,6 +95,7 @@ async fn within(
         .iter()
         .map(|row| {
             let mut hit = json!({ "id": row["id"], "title": name_of(resource, row) });
+            resource.conceal_row(&mut hit);
             if let Some(route) = Id::from_json(&row["id"]).and_then(|id| routes.get(&id)) {
                 hit["resource"] = (*route).into();
             }

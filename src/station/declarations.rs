@@ -118,6 +118,7 @@ impl Station {
         self.check_versions()?;
         self.check_mfa()?;
         self.check_impersonate()?;
+        self.check_obfuscate_ids()?;
         self.check_roles()?;
         let mut names = HashSet::new();
         let mut types: Vec<&crate::Resource> = Vec::new();
@@ -644,6 +645,15 @@ impl Station {
     }
 
     /// Impersonation signs a temporary token, so it needs a signing key.
+    fn check_obfuscate_ids(&self) -> Result<()> {
+        let Some(sqids) = &self.obfuscate_ids else {
+            return Ok(());
+        };
+        sqids
+            .check()
+            .map_err(|error| Error::Message(format!("admin station: `obfuscate_ids`: {error}")))
+    }
+
     fn check_impersonate(&self) -> Result<()> {
         if !self
             .resources

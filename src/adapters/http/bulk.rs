@@ -20,9 +20,11 @@ pub(super) async fn edit(
     admin: Admin,
     RequestState(state): RequestState,
     Path(name): Path<String>,
-    Json(Edit { ids, changes }): Json<Edit>,
+    Json(body): Json<Value>,
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Update).await?;
+    let Edit { ids, mut changes } = opened(resource, body)?;
+    resource.reveal_input(&state.station.resources, &mut changes);
     let offered: Vec<&str> = resource.bulk_fields().collect();
     if offered.is_empty() || resource.singleton {
         return Err(Error::NotFound);
@@ -51,13 +53,13 @@ pub(super) async fn edit(
     let mut failed = Vec::new();
     for id in ids {
         match actor
-            .update(&name, &id.to_string(), &changes, Write::Patch)
+            .update(&name, &resource.address(id), &changes, Write::Patch)
             .await
         {
             Ok(_) => saved += 1,
             Err(failure) => {
                 let reason = Error::from(failure).reason(&admin.lang);
-                failed.push(json!({ "id": id, "message": reason }));
+                failed.push(json!({ "id": shown_id(resource, id), "message": reason }));
             }
         }
     }
@@ -80,9 +82,10 @@ pub(super) async fn delete_impact(
     admin: Admin,
     RequestState(state): RequestState,
     Path(name): Path<String>,
-    Json(Impact { ids, forever }): Json<Impact>,
+    Json(body): Json<Value>,
 ) -> Result<Json<Value>, Error> {
     let resource = admin.resource(&state, &name, Action::Delete).await?;
+    let Impact { ids, forever } = opened(&resource, body)?;
     let ids = selection(&resource, ids)?;
     let impact = admin
         .actor(&state)
@@ -96,24 +99,43 @@ pub(super) async fn delete(
     admin: Admin,
     RequestState(state): RequestState,
     Path(name): Path<String>,
-    Json(Selected { ids }): Json<Selected>,
+    Json(body): Json<Value>,
 ) -> Result<Json<Value>, Error> {
     let resource = &*admin.resource(&state, &name, Action::Delete).await?;
+    let Selected { ids } = opened(resource, body)?;
     let ids = selection(resource, ids)?;
     let actor = admin.actor(&state);
     let mut deleted = 0;
     let mut failed = Vec::new();
     for id in ids {
         // Never for good from the trash: that's asked one record at a time.
-        match actor.delete(&name, &id.to_string(), false).await {
+        match actor.delete(&name, &resource.address(id), false).await {
             Ok(()) => deleted += 1,
             Err(failure) => {
                 let reason = Error::from(failure).reason(&admin.lang);
-                failed.push(json!({ "id": id, "message": reason }));
+                failed.push(json!({ "id": shown_id(resource, id), "message": reason }));
             }
         }
     }
     Ok(Json(json!({ "deleted": deleted, "failed": failed })))
+}
+
+fn shown_id(resource: &Resource, id: Id) -> Value {
+    if resource.ids.is_some() {
+        resource.address(id).into()
+    } else {
+        id.into()
+    }
+}
+
+fn opened<T: serde::de::DeserializeOwned>(
+    resource: &Resource,
+    mut body: Value,
+) -> Result<T, Error> {
+    if let Some(ids) = body.get_mut("ids").and_then(Value::as_array_mut) {
+        resource.reveal_ids(ids);
+    }
+    serde_json::from_value(body).map_err(|_| Error::BadSelection)
 }
 
 /// The records asked for, each once.

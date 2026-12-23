@@ -73,6 +73,7 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
             shown["_callouts"] = holding.into();
         }
     }
+    resource.conceal_row(&mut shown);
     shown
 }
 
@@ -404,6 +405,7 @@ pub(in crate::adapters::http) fn readable(field: &crate::Field, view: View) -> b
 
 pub(in crate::adapters::http) fn project(resource: &Resource, row: Value, view: View) -> Value {
     let mut row = resource.present(row);
+    resource.conceal_row(&mut row);
     let fields = row.as_object_mut().expect("present returns an object");
     let hidden = fields.remove("_hidden");
     let blank = fields.remove("_blank");

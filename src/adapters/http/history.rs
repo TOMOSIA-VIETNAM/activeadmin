@@ -232,7 +232,7 @@ pub(super) async fn show(
                 .is_some_and(|all| all.len() == changes.len());
             let pid = row["user_pid"].as_str().unwrap_or_default();
             json!({
-                "id": row["id"],
+                "id": event_json(&state, &row["id"]),
                 "action": action,
                 "label": label,
                 "user": names.get(pid).map_or(pid, String::as_str),
@@ -244,15 +244,55 @@ pub(super) async fn show(
         .collect();
     let mut entries = entries;
     hide_unseen_links(&admin, &state, resource, &mut entries).await?;
+    for entry in &mut entries {
+        conceal_changes(resource, &mut entry["changes"]);
+    }
     Ok(Json(entries))
+}
+
+pub(super) fn conceal_changes(resource: &Resource, changes: &mut Value) {
+    let Some(changes) = changes.as_object_mut() else {
+        return;
+    };
+    for field in &resource.fields {
+        let Some(sides) = changes.get_mut(&field.key).and_then(Value::as_array_mut) else {
+            continue;
+        };
+        if !matches!(
+            field.kind,
+            Kind::BelongsTo | Kind::ManyToMany | Kind::BelongsToAny
+        ) {
+            continue;
+        }
+        for side in sides {
+            let mut row = json!({ field.key.clone(): side.clone() });
+            resource.conceal_row(&mut row);
+            *side = row[&field.key].clone();
+        }
+    }
 }
 
 /// Take back one edit of a record.
 pub(super) async fn revert(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, event)): Path<(String, String, i64)>,
+    Path((name, id, event)): Path<(String, String, String)>,
 ) -> Result<Json<Value>, Error> {
+    let event = event_id(&state, &event).ok_or(Error::NotFound)?;
     let row = admin.actor(&state).revert(&name, &id, event).await?;
     super::records::saved(&admin, &state, &name, row).await
+}
+
+pub(super) fn event_json(state: &StationState, id: &Value) -> Value {
+    match (state.station.obfuscate_ids.as_ref(), id.as_i64()) {
+        (Some(coder), Some(n)) => coder.encode(n).map_or_else(|| id.clone(), Into::into),
+        _ => id.clone(),
+    }
+}
+
+pub(super) fn event_id(state: &StationState, text: &str) -> Option<i64> {
+    match &state.station.obfuscate_ids {
+        Some(coder) => coder.decode(text),
+        None => text.parse().ok(),
+    }
 }

@@ -43,7 +43,11 @@ pub(super) async fn list(
     let skip = page.saturating_sub(1).saturating_mul(PAGE_SIZE as u64);
     let rows = visible_page(&admin, &state, false, skip, PAGE_SIZE + 1).await?;
     let more = rows.len() > PAGE_SIZE;
-    let items: Vec<_> = rows.into_iter().take(PAGE_SIZE).map(present).collect();
+    let items: Vec<_> = rows
+        .into_iter()
+        .take(PAGE_SIZE)
+        .map(|row| present(&state, row))
+        .collect();
     Ok(Json(json!({ "notifications": items, "more": more })))
 }
 
@@ -167,9 +171,19 @@ async fn visible(
         .collect())
 }
 
-fn present(row: Value) -> Value {
-    let record =
-        target(&row).map(|(resource, id)| json!({ "resource": resource, "id": id.to_string() }));
+fn present(state: &StationState, row: Value) -> Value {
+    let record = target(&row).map(|(name, id)| {
+        let shown = crate::resource::relations::find(&state.station.resources, name)
+            .map(|resource| {
+                if resource.ids.is_some() {
+                    resource.address(id)
+                } else {
+                    id.to_string()
+                }
+            })
+            .unwrap_or_else(|| id.to_string());
+        json!({ "resource": name, "id": shown })
+    });
     json!({
         "id": Id::from_json(&row["id"]).map(|id| id.to_string()),
         "title": row["title"],

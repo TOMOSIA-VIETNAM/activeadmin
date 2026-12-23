@@ -155,7 +155,7 @@ pub(super) async fn restore(
         .collect();
     let actor = admin.actor(&state);
     let row = actor
-        .update(&name, &id.to_string(), &input, Write::Patch)
+        .update(&name, &resource.address(id), &input, Write::Patch)
         .await?;
     actor.note(&resource, id, "restore_version", None).await;
     super::records::saved(&admin, &state, &name, row).await

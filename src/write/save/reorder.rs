@@ -119,7 +119,7 @@ impl Actor<'_> {
         for (id, old, slot) in updates {
             let input = Map::from_iter([(position.to_owned(), slot.clone())]);
             let mut plan = self
-                .plan_update(name, &id.to_string(), &input, Write::Patch, None)
+                .plan_update(name, &resource.address(id), &input, Write::Patch, None)
                 .await?;
             if plan.before[position] != old {
                 return Err(Failure::Stale);

@@ -23,9 +23,6 @@ mod reorder;
 mod step;
 mod tree;
 
-pub(crate) use reorder::MoveRecords;
-pub(crate) use tree::MoveNode;
-
 /// Many-to-many ids taken out of the input, by the link that stores them.
 type Links<'a> = Vec<(&'a Field, Vec<Id>)>;
 
@@ -320,13 +317,17 @@ impl<'a> Actor<'a> {
         }
         let mut plans = Vec::new();
         for edit in &edits {
-            let linked = Box::pin(self.plan_update(
-                &edit.resource,
-                &edit.id.to_string(),
-                &edit.values,
-                Write::Patch,
-                None,
-            ))
+            let linked = Box::pin(
+                self.plan_update(
+                    &edit.resource,
+                    &relations::find(&self.station.resources, &edit.resource)
+                        .map(|resource| resource.address(edit.id))
+                        .unwrap_or_else(|| edit.id.to_string()),
+                    &edit.values,
+                    Write::Patch,
+                    None,
+                ),
+            )
             .await
             .map_err(|failure| self.through_failure(&plan.resource, edit, failure))?;
             plans.push(Planned {

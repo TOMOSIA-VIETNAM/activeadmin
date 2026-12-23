@@ -237,7 +237,7 @@ impl<'a> Actor<'a> {
             wanted.insert("_version".into(), version);
         }
         let mut plan = self
-            .plan_update(name, &id.to_string(), &wanted, Write::Patch, None)
+            .plan_update(name, &resource.address(id), &wanted, Write::Patch, None)
             .await?;
         // A field they may not write is left out of the plan, not refused.
         if input.iter().any(|(key, value)| !written(&plan, key, value)) {

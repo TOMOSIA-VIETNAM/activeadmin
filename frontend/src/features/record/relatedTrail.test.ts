@@ -34,6 +34,9 @@ test('looks up only declared has-many paths and refuses malformed references', (
   assert.deepEqual(readParent('categories/-2/category_id', 'products', [categories]), {
     resource: categories, id: '-2', key: 'category_id',
   });
+  assert.deepEqual(readParent('categories/gb/category_id', 'products', [categories]), {
+    resource: categories, id: 'gb', key: 'category_id',
+  });
   assert.equal(readParent('categories/2/category_id', 'users', [categories]), undefined);
   assert.equal(readParent('categories/2/price', 'products', [categories]), undefined);
   assert.equal(readParent('categories/../category_id', 'products', [categories]), undefined);

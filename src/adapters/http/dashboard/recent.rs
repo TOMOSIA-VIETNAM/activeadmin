@@ -114,7 +114,7 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
                 event["action"].as_str().unwrap_or_default(),
             );
             items.push(json!({
-                "key": event["id"], "record": id, "title": title, "resource": resource.name,
+                "key": event["id"], "record": shown_record(resource, id), "title": title, "resource": resource.name,
                 "resource_label": admin.lang.messages.resource_label(resource),
                 "action": action, "label": label, "at": event["created_at"],
             }));
@@ -128,4 +128,12 @@ pub(super) async fn load(admin: &Admin, state: &StationState) -> Result<Vec<Valu
         offset += BATCH;
     }
     Ok(items)
+}
+
+fn shown_record(resource: &Resource, id: Id) -> Value {
+    if resource.ids.is_some() {
+        resource.address(id).into()
+    } else {
+        id.into()
+    }
 }

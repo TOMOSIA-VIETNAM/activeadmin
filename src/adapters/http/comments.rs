@@ -67,9 +67,8 @@ pub(super) async fn list(
     let before = older
         .before
         .map(|value| {
-            value
-                .parse::<i64>()
-                .ok()
+            comment_id(&state, &value)
+                .and_then(Id::as_i64)
                 .filter(|id| *id > 0)
                 .ok_or_else(|| invalid(&admin, "before", "comments.invalid_cursor"))
         })
@@ -80,7 +79,7 @@ pub(super) async fn list(
     let before = if more {
         rows.last()
             .and_then(|row| row["id"].as_i64())
-            .map(|id| id.to_string())
+            .map(|id| comment_address(&state, id))
     } else {
         None
     };
@@ -122,13 +121,14 @@ pub(super) async fn post(
 pub(super) async fn remove(
     admin: Admin,
     RequestState(state): RequestState,
-    Path((name, id, comment)): Path<(String, String, i64)>,
+    Path((name, id, comment)): Path<(String, String, String)>,
 ) -> Result<StatusCode, Error> {
     let (thread, may_write) = thread(&admin, &state, &name, &id).await?;
     if !may_write {
         return Err(Error::NotAllowed);
     }
-    if !thread.remove(Id::from(comment), &admin.pid).await? {
+    let comment = comment_id(&state, &comment).ok_or(Error::NotFound)?;
+    if !thread.remove(comment, &admin.pid).await? {
         return Err(Error::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)
@@ -152,7 +152,7 @@ async fn present(
         .map(|row| {
             let pid = row["user_pid"].as_str().unwrap_or_default();
             json!({
-                "id": row["id"].as_i64().map(|id| id.to_string()),
+                "id": row["id"].as_i64().map(|id| comment_address(state, id)),
                 "user": names.get(pid).map_or(pid, String::as_str),
                 "body": row["body"],
                 "at": row["created_at"],
@@ -160,4 +160,20 @@ async fn present(
             })
         })
         .collect()
+}
+
+fn comment_address(state: &StationState, id: i64) -> String {
+    state
+        .station
+        .obfuscate_ids
+        .as_ref()
+        .and_then(|coder| coder.encode(id))
+        .unwrap_or_else(|| id.to_string())
+}
+
+fn comment_id(state: &StationState, text: &str) -> Option<Id> {
+    match &state.station.obfuscate_ids {
+        Some(coder) => coder.decode(text).map(Id::Int),
+        None => text.parse().ok(),
+    }
 }

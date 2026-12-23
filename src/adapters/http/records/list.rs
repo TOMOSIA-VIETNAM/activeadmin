@@ -108,10 +108,11 @@ pub(in crate::adapters::http) async fn related_one(
     let row = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?.pop();
     if let Some(row) = row {
         let id = Id::from_json(&row["id"]).ok_or(Error::NotFound)?;
+        let address = resource.address(id);
         let Json(record) = show(
             admin,
             RequestState(state),
-            Path((child, id.to_string())),
+            Path((child, address)),
             Query(ShowOptions::default()),
         )
         .await?;
@@ -376,6 +377,9 @@ pub(in crate::adapters::http) fn list_query(
     params: &HashMap<String, String>,
     rows: Rows,
 ) -> Result<crate::repo::Query, Error> {
+    let mut params = params.clone();
+    crate::obfuscate::reveal_filters(resource, &mut params);
+    let params = &params;
     let mut query = resource.query(params);
     // The trash shows all there is, to find what was deleted.
     let trashed = params.get("trashed").is_some_and(|t| t == "1");

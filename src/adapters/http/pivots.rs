@@ -59,7 +59,10 @@ pub(super) async fn page(
             let mut values = model.present(attributes.remove(&Id::from_json(&row["id"])?)?);
             let declared = values.as_object_mut()?;
             declared.retain(|key, _| model.fields.iter().any(|field| field.key == *key));
-            Some(json!({ "id": row["id"], "label": row[&pivot.target.display], "pivot": values }))
+            let mut shown =
+                json!({ "id": row["id"], "label": row[&pivot.target.display], "pivot": values });
+            pivot.other.conceal_row(&mut shown);
+            Some(shown)
         })
         .collect::<Vec<_>>();
     let fields = model
@@ -101,7 +104,7 @@ pub(super) async fn options(
         ),
         None => Wanted::Matching(search.q.unwrap_or_default().trim().to_owned(), None),
     };
-    let choices = relations::choices(
+    let mut choices = relations::choices(
         &state.ctx.db,
         &state.station.resources,
         &pivot.target,
@@ -109,6 +112,9 @@ pub(super) async fn options(
         wanted,
     )
     .await?;
+    for choice in &mut choices {
+        pivot.other.conceal_row(choice);
+    }
     Ok(Json(choices))
 }
 
@@ -123,14 +129,18 @@ pub(super) async fn attach(
     admin: Admin,
     RequestState(state): RequestState,
     Path((name, id, key)): Path<(String, String, String)>,
-    Json(input): Json<Attachment>,
+    Json(mut body): Json<Value>,
 ) -> Result<StatusCode, Error> {
     let actor = admin.actor(&state);
     let pivot = actor.pivot(&name, &key, &id, true).await?;
+    if let Some(target) = body.get_mut("id") {
+        pivot.other.reveal_ids(std::slice::from_mut(target));
+    }
+    let input: Attachment = serde_json::from_value(body).map_err(|_| Error::BadSelection)?;
     actor
         .change_pivot(
             &pivot,
-            &input.id.to_string(),
+            &pivot.other.address(input.id),
             PivotWrite::Attach(input.values),
         )
         .await?;

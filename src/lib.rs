@@ -45,6 +45,7 @@ mod layout;
 mod menu;
 mod mfa;
 mod notifications;
+mod obfuscate;
 mod page;
 mod profile;
 mod repo;
@@ -88,6 +89,7 @@ pub use kernel::ports::storage::{
 pub use layout::ContainerWidth;
 pub use menu::{Menu, MenuBar, MenuTarget};
 pub use notifications::{Notification, NotificationLevel, Notifications};
+pub use obfuscate::Sqids;
 pub use page::{Page, PageForm, PageFormRequest, PageRequest};
 pub use profile::{Profile, StaffRole};
 pub use repo::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};

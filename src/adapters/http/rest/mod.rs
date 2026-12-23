@@ -215,7 +215,8 @@ async fn create(
     input: Body,
 ) -> Result<(StatusCode, Json<Value>), Error> {
     let resource = client.resource(&state, &name, Action::Create).await?;
-    let input = checked(&client.admin.lang, &resource, input, Action::Create)?;
+    let mut input = checked(&client.admin.lang, &resource, input, Action::Create)?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let row = client.admin.actor(&state).create(&name, &input).await?;
     let reply = show_row(&client.admin, &state, &resource, row).await?;
     Ok((StatusCode::CREATED, reply))
@@ -228,7 +229,8 @@ async fn update(
     input: Body,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Update).await?;
-    let input = checked(&client.admin.lang, &resource, input, Action::Update)?;
+    let mut input = checked(&client.admin.lang, &resource, input, Action::Update)?;
+    resource.reveal_input(&state.station.resources, &mut input);
     let row = client
         .admin
         .actor(&state)

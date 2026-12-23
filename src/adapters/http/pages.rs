@@ -72,7 +72,8 @@ pub(super) async fn form(
     if let Some((_, resource, row)) =
         prefill_record(&admin, &state, form.source.as_ref(), source).await?
     {
-        let shown = resource.present(row);
+        let mut shown = resource.present(row);
+        resource.conceal_row(&mut shown);
         if let Some(prefill) = &form.source {
             for (from, to) in &prefill.fields {
                 let visible = resource

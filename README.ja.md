@@ -84,7 +84,7 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 | [Forms](docs/forms.md) | 保存、保存の確認、複製、初期値、編集の競合 |
 | [Actions and bulk changes](docs/actions.md) | [アクションのアイコンとグループ](docs/actions.md#action-icons-and-groups)、[フィードバック](docs/actions.md#action-feedback)、バックグラウンドジョブ、一括変更 |
 | [Hooks, trash and history](docs/records.md) | 変更前後のフック、削除前の依存チェック、削除の取り消し、操作履歴 |
-| [Permissions](docs/permissions.md) | アクセス制御、[データベースで管理するロール](docs/permissions.md#roles-in-the-database)、[2 段階認証](docs/permissions.md#two-step-sign-in)、[他のユーザーとしてのサインイン](docs/permissions.md#signing-in-as-someone-else)、レコード・フィールドの可視範囲 |
+| [Permissions](docs/permissions.md) | アクセス制御、[データベースで管理するロール](docs/permissions.md#roles-in-the-database)、[2 段階認証](docs/permissions.md#two-step-sign-in)、[他のユーザーとしてのサインイン](docs/permissions.md#signing-in-as-someone-else)、[レコード ID の秘匿](docs/permissions.md#hidden-record-ids)、レコード・フィールドの可視範囲 |
 | [Your own UI](docs/customization.md) | [カードレイアウト](docs/customization.md#card-layout)、カスタムページ、[メニュー](docs/customization.md#menu)、フィールドコンポーネント、[カスタムスタイル](docs/customization.md#custom-styles)、[厳格な CSP](docs/customization.md#a-strict-content-security-policy) |
 | [Languages](docs/languages.md) | ラベル、メッセージ、リソースごとの保存・削除通知の翻訳 |
 
