@@ -56,7 +56,7 @@ export default function RowActions({ resource, parent, row, base, view, trail, b
     <div role="group" aria-label={groupLabel} className={`inline-flex items-center ${card ? 'flex-wrap' : ''}`}>
       {!!custom?.length && (
         <div className="inline-flex flex-wrap gap-1">
-          <Actions resource={resource} parent={parent} ids={[row.id]} view="index" only={custom} onDone={onActionDone} onError={onError} />
+          <Actions resource={resource} parent={parent} ids={[row.id]} view="index" only={custom} compact={!card} onDone={onActionDone} onError={onError} />
         </div>
       )}
       <Tip text={t('actions.view')} className={showView ? "inline-flex" : wideAction}>
