@@ -1,10 +1,10 @@
 //! Starting and ending a sign-in as someone else.
 
 use crate::id::Segment;
-use axum::{extract::Path, Json};
+use axum::{extract::Path, http::request::Parts, Json};
 use serde_json::{json, Value};
 
-use super::{auth::Admin, error::Error, StationState};
+use super::{auth::Admin, error::Error, locale::Lang, request_context, StationState};
 use crate::adapters::http::request_context::RequestState;
 use crate::{impersonate, Action, Resource};
 
@@ -36,6 +36,49 @@ pub(super) async fn may(
     resource
         .may_impersonate(&state.ctx, &admin.pid, record)
         .await
+}
+
+/// Whether what let `token` start still holds: the admin is in the tenant, may
+/// open the record, and may act as the person it is about.
+pub(super) async fn still_may(
+    parts: &Parts,
+    state: &StationState,
+    token: &impersonate::Token,
+) -> Result<bool, Error> {
+    // The routes outside any tenant are reached with the token too.
+    let home = match (&token.tenant, &state.station.tenancy) {
+        (None, None) => state.clone(),
+        (Some(key), Some(tenancy)) => match tenancy.get(key) {
+            _ if state.tenant.as_ref().is_some_and(|here| here != key) => return Ok(false),
+            Some(tenant) => state.in_tenant(tenant),
+            None => return Ok(false),
+        },
+        _ => return Ok(false),
+    };
+    let home = request_context::acting_as(parts, &home, &token.admin).await?;
+    if let (Some(key), Some(tenancy)) = (&token.tenant, &home.station.tenancy) {
+        let keys = (tenancy.memberships)(home.identity.clone(), token.admin.clone()).await;
+        if !keys.contains(key) {
+            return Ok(false);
+        }
+    }
+    let admin = Admin::plain(token.admin.clone(), Lang::of(&home, &parts.headers));
+    let resource = match admin.resource(&home, &token.resource, Action::Read).await {
+        Ok(resource) => resource,
+        Err(Error::Forbidden | Error::NotAllowed | Error::NotFound) => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    let Some(id) = resource.id(&token.id) else {
+        return Ok(false);
+    };
+    let reach = admin.rows(&home, &resource).await;
+    let Some(record) = resource.repo.find(&home.ctx.db, id, &reach).await? else {
+        return Ok(false);
+    };
+    Ok(
+        crate::resource::impersonate::pid_of(&record) == Some(token.target.as_str())
+            && may(&admin, &home, &resource, &record).await,
+    )
 }
 
 async fn note(
@@ -88,11 +131,14 @@ pub(super) async fn start(
     let target = crate::resource::impersonate::pid_of(&record).unwrap_or_default();
     let token = impersonate::issue(
         key(&state)?,
-        state.station.base(),
-        &admin.pid,
-        target,
-        &resource.name,
-        &id,
+        &impersonate::Start {
+            panel: state.station.base(),
+            tenant: state.tenant.as_deref(),
+            admin: &admin.pid,
+            target,
+            resource: &resource.name,
+            id: &id,
+        },
     );
     note(
         &state,
@@ -113,6 +159,7 @@ pub(super) async fn stop(
     let Some(session) = &admin.impersonation else {
         return Err(Error::Forbidden);
     };
+    state.ended.add(session);
     if let Some(resource) = state
         .station
         .resources

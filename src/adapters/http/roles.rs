@@ -19,7 +19,7 @@ const ACTIONS: [&str; 4] = ["read", "create", "update", "delete"];
 /// Only superadmins may set roles.
 async fn guard(admin: &Admin, state: &StationState) -> Result<std::sync::Arc<Roles>, Error> {
     let roles = state.station.roles.clone().ok_or(Error::NotFound)?;
-    if roles.is_super(&state.ctx.db, &admin.pid).await {
+    if roles.is_super(&state.ctx, &admin.pid).await {
         Ok(roles)
     } else {
         Err(Error::Forbidden)
@@ -29,7 +29,7 @@ async fn guard(admin: &Admin, state: &StationState) -> Result<std::sync::Arc<Rol
 /// Whether the user may open the roles page.
 pub(super) async fn manages(state: &StationState, pid: &str) -> bool {
     match &state.station.roles {
-        Some(roles) => roles.is_super(&state.ctx.db, pid).await,
+        Some(roles) => roles.is_super(&state.ctx, pid).await,
         None => false,
     }
 }
@@ -83,7 +83,7 @@ pub(super) async fn list(
             json!({ "name": r.name, "label": messages.resource_label(r), "fields": fields })
         })
         .collect();
-    let found = roles.all(&state.ctx.db).await?;
+    let found = roles.all(&state.ctx).await?;
     Ok(Json(json!({
         "roles": found.iter().map(shown).collect::<Vec<_>>(),
         "resources": resources,
@@ -164,7 +164,7 @@ async fn keep_a_superadmin(
     roles: &Roles,
     after: &[Role],
 ) -> Result<(), Error> {
-    let before = roles.all(&state.ctx.db).await?;
+    let before = roles.all(&state.ctx).await?;
     let had = before.iter().any(|r| r.superadmin && !r.members.is_empty());
     let has = after.iter().any(|r| r.superadmin && !r.members.is_empty());
     if had && !has {
@@ -244,14 +244,14 @@ pub(super) async fn create(
         return Err(problem(&admin, "name", "roles.name_blank"));
     }
     let row = values(&input, clean(&state, &input));
-    let after = with(&roles.all(&state.ctx.db).await?, &row, None);
+    let after = with(&roles.all(&state.ctx).await?, &row, None);
     keep_a_superadmin(&admin, &state, &roles, &after).await?;
     let made = roles
         .repo
         .create(&state.ctx.db, row.clone(), &Rows::All)
         .await?
         .ok_or(Error::Forbidden)?;
-    roles.forget();
+    roles.forget(&state.ctx);
     if let Some(id) = roles.repo.read_id("id", &made) {
         note(&state, &admin, id, "create", Some(changes(None, &row))).await;
     }
@@ -280,14 +280,14 @@ pub(super) async fn replace(
         .await?
         .ok_or(Error::NotFound)?;
     let row = values(&input, clean(&state, &input));
-    let after = with(&roles.all(&state.ctx.db).await?, &row, Some(&before["id"]));
+    let after = with(&roles.all(&state.ctx).await?, &row, Some(&before["id"]));
     keep_a_superadmin(&admin, &state, &roles, &after).await?;
     let changed = changes(Some(&before), &row);
     roles
         .repo
         .update(&state.ctx.db, id, row, &Rows::All, &[])
         .await?;
-    roles.forget();
+    roles.forget(&state.ctx);
     if !changed.is_empty() {
         note(&state, &admin, id, "update", Some(changed)).await;
     }
@@ -313,7 +313,7 @@ pub(super) async fn remove(
         .await?
         .ok_or(Error::NotFound)?;
     let others: Vec<Role> = roles
-        .all(&state.ctx.db)
+        .all(&state.ctx)
         .await?
         .iter()
         .filter(|r| r.id != before["id"])
@@ -323,7 +323,7 @@ pub(super) async fn remove(
     let transaction = state.ctx.db.begin().await?;
     roles.repo.delete(&transaction, id, &Rows::All).await?;
     transaction.commit().await?;
-    roles.forget();
+    roles.forget(&state.ctx);
     note(
         &state,
         &admin,

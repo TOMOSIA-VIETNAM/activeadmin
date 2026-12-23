@@ -507,8 +507,8 @@ async fn table_rows(
     table: &TableCard,
     resource: Option<&Resource>,
     policy: &LoadPolicy<'_>,
-) -> Result<Vec<crate::CardRow>, String> {
-    let mut rows = policy
+) -> Result<Vec<Value>, String> {
+    let mut rows: Vec<crate::CardRow> = policy
         .read(async {
             let rows = (table.load)(state.ctx.clone()).await?;
             if rows.iter().any(|row| {
@@ -539,7 +539,7 @@ async fn table_rows(
     }
     let ids: Vec<_> = rows.iter().filter_map(|row| row.record).collect();
     if ids.is_empty() {
-        return Ok(rows);
+        return Ok(rows.iter().map(|row| json!(row)).collect());
     }
     let resource = resource.ok_or("table rows with records need `row_links`")?;
     let reach = resource.live(&admin.rows(state, resource).await);
@@ -553,7 +553,13 @@ async fn table_rows(
         .filter_map(|row| resource.row_id(row))
         .collect();
     rows.retain(|row| row.record.is_none_or(|id| readable.contains(&id)));
-    Ok(rows)
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let record = row.record.map(|id| resource.shown(id));
+            json!({ "cells": row.cells, "record": record })
+        })
+        .collect())
 }
 
 async fn list_rows(

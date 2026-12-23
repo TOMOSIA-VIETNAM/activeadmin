@@ -24,10 +24,11 @@ pub(crate) async fn run(args: &[&str]) -> Result<(), String> {
             println!("{}", messages.mcp("usage"));
             Ok(())
         }
-        [] => {
+        [] | ["--allow-writes"] => {
             let api = Api::from_env(&locale, messages)?;
             let failure = api.messages.mcp("stream").to_string();
-            Server(api)
+            let writes = !args.is_empty();
+            Server { api, writes }
                 .serve(stdio())
                 .await
                 .map_err(|_| failure.clone())?
@@ -85,6 +86,11 @@ impl Operation {
 
     fn takes_data(self) -> bool {
         matches!(self, Self::Create | Self::Update)
+    }
+
+    /// Whether it changes records: offered only with `--allow-writes`.
+    fn writes(self) -> bool {
+        self.method() != Method::GET
     }
 
     fn tool(self, resources: &[&str], messages: &Catalog) -> Tool {
@@ -191,12 +197,15 @@ impl Arguments {
     }
 }
 
-struct Server(Api);
+struct Server {
+    api: Api,
+    writes: bool,
+}
 
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_instructions(self.0.messages.mcp("instructions"))
+            .with_instructions(self.api.messages.mcp("instructions"))
     }
 
     async fn list_tools(
@@ -204,9 +213,9 @@ impl ServerHandler for Server {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let messages = &self.0.messages;
+        let messages = &self.api.messages;
         let document = self
-            .0
+            .api
             .send(Method::GET, &Target::default(), None)
             .await
             .map_err(|error| ErrorData::internal_error(error, None))?;
@@ -214,6 +223,9 @@ impl ServerHandler for Server {
             .map_err(|_| ErrorData::internal_error(messages.mcp("contract").to_string(), None))?;
         let mut tools = vec![Operation::OpenApi.tool(&[], messages)];
         for operation in Operation::RECORDS {
+            if operation.writes() && !self.writes {
+                continue;
+            }
             let resources = contract.resources(operation);
             if !resources.is_empty() {
                 tools.push(operation.tool(&resources, messages));
@@ -227,12 +239,16 @@ impl ServerHandler for Server {
         request: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let messages = &self.0.messages;
+        let messages = &self.api.messages;
         let operation = [Operation::OpenApi]
             .into_iter()
             .chain(Operation::RECORDS)
             .find(|operation| operation.name() == request.name.as_ref())
             .ok_or_else(|| ErrorData::invalid_params(messages.mcp("tool").to_string(), None))?;
+        if operation.writes() && !self.writes {
+            let refused = ContentBlock::text(messages.mcp("read_only"));
+            return Ok(CallToolResult::error(vec![refused]).into());
+        }
         let args: Arguments = serde_json::from_value(Value::Object(
             request.arguments.unwrap_or_default(),
         ))
@@ -249,10 +265,12 @@ impl ServerHandler for Server {
             .map(|data| serde_json::to_vec(&data))
             .transpose()
             .map_err(|_| ErrorData::invalid_params(messages.mcp("arguments").to_string(), None))?;
-        Ok(match self.0.send(operation.method(), &target, body).await {
-            Ok(body) => CallToolResult::success(vec![ContentBlock::text(body.get())]),
-            Err(error) => CallToolResult::error(vec![ContentBlock::text(error)]),
-        }
-        .into())
+        Ok(
+            match self.api.send(operation.method(), &target, body).await {
+                Ok(body) => CallToolResult::success(vec![ContentBlock::text(body.get())]),
+                Err(error) => CallToolResult::error(vec![ContentBlock::text(error)]),
+            }
+            .into(),
+        )
     }
 }

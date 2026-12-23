@@ -23,10 +23,24 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   }
   // Pictures only from this site, such as the panel's own uploads.
   if (node.tagName === 'IMG' && !here(node.getAttribute('src') ?? '')) node.remove();
+  // The only control is a task list's box, which can't be ticked.
+  if (node.tagName === 'INPUT') {
+    if (node.getAttribute('type') === 'checkbox') node.setAttribute('disabled', '');
+    else node.remove();
+  }
 });
+
+/** What could restyle the panel, pass for one of its forms or load from elsewhere. */
+const forbidden = {
+  FORBID_TAGS: [
+    'form', 'button', 'select', 'textarea', 'option', 'style',
+    'video', 'audio', 'source', 'picture', 'track', 'image', 'feimage',
+  ],
+  FORBID_ATTR: ['style', 'srcset', 'background', 'poster'],
+};
 
 /** `text` as clean HTML. */
 export function renderMarkdown(text: string): string {
   const html = marked.parse(text, { async: false, gfm: true, breaks: false });
-  return DOMPurify.sanitize(html);
+  return DOMPurify.sanitize(html, forbidden);
 }

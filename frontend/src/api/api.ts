@@ -547,7 +547,8 @@ async function send(url: string, init: RequestInit, type: string): Promise<Respo
     headers: {
       'Content-Type': type,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(hostSession ? { 'X-Station-Request': '1' } : {}),
+      // Tells the server a page of the panel asked, if a cookie signs in.
+      'X-Station-Request': '1',
       ...(session.proof() ? { 'X-Mfa-Token': session.proof()! } : {}),
       ...(chosen ? { 'X-Locale': chosen } : {}),
     },

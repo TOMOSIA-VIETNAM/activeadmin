@@ -27,13 +27,13 @@ pub(super) struct Taking {
 }
 
 /// The resource, the time its locks last, and the record, if the user may edit
-/// it and it can be locked at all.
+/// it and it can be locked at all. The record comes as it is stored.
 async fn lockable(
     admin: &Admin,
     state: &StationState,
     name: &str,
     id: &str,
-) -> Result<(Resource, std::time::Duration, Id), Error> {
+) -> Result<(Resource, std::time::Duration, Id, Value), Error> {
     let resource = admin
         .resource(state, name, Action::Update)
         .await?
@@ -45,12 +45,12 @@ async fn lockable(
     let id = resource.id(id).ok_or(Error::NotFound)?;
     // As far as they can tell, there's no such record if it isn't theirs to reach.
     let reach = admin.rows(state, &resource).await;
-    resource
+    let record = resource
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
-    Ok((resource, time, id))
+    Ok((resource, time, id, record))
 }
 
 pub(super) async fn take(
@@ -59,7 +59,12 @@ pub(super) async fn take(
     Path((name, id)): Path<(String, Segment)>,
     Query(Taking { take }): Query<Taking>,
 ) -> Result<Response, Error> {
-    let (resource, time, id) = lockable(&admin, &state, &name, &id).await?;
+    let (resource, time, id, record) = lockable(&admin, &state, &name, &id).await?;
+    // Only taking it: letting go of one's own lock is always allowed.
+    admin
+        .actor(&state)
+        .check_record(&resource, Action::Update, &record)
+        .await?;
     let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
     let before = if take {
         edit_locks::holder(locks, &state.ctx.db, &resource.name, id).await?
@@ -104,7 +109,7 @@ pub(super) async fn release(
     RequestState(state): RequestState,
     Path((name, id)): Path<(String, Segment)>,
 ) -> Result<StatusCode, Error> {
-    let (resource, _, id) = lockable(&admin, &state, &name, &id).await?;
+    let (resource, _, id, _) = lockable(&admin, &state, &name, &id).await?;
     let locks = state.station.edit_locks.as_deref().ok_or(Error::NotFound)?;
     edit_locks::release(locks, &state.ctx.db, &resource.name, id, &admin.pid).await?;
     Ok(StatusCode::NO_CONTENT)

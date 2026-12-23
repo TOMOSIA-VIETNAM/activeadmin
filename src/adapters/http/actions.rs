@@ -84,8 +84,8 @@ pub(super) async fn run(
         continuation,
         mut parent,
     } = serde_json::from_value(body).map_err(|_| Error::BadSelection)?;
-    resource.reveal_input(&state.station.resources, &mut input);
     let action = permitted(&admin, &state, resource, &key).await?;
+    resource.reveal_fields(&state.station.resources, &action.fields, &mut input);
     let owner = Owner {
         pid: &admin.pid,
         resource: &name,
@@ -208,7 +208,7 @@ pub(super) async fn run(
         actor.note(resource, id, &done, None).await;
         actor.publish(resource, id);
     }
-    let mut reply = json!({ "message": message, "skipped": refused });
+    let mut reply = json!({ "message": message, "skipped": shown(resource, &refused) });
     if !feedback.is_empty() {
         reply["feedback"] = json!(feedback);
     }
@@ -500,16 +500,25 @@ pub(super) async fn options(
         ),
         None => relations::Wanted::Matching(asked.q.trim().to_owned(), None),
     };
-    Ok(Json(json!(
-        relations::choices(
-            &state.ctx.db,
-            &state.station.resources,
-            target,
-            &reach,
-            wanted
-        )
-        .await?
-    )))
+    // `visible_target` has refused a display column they may not see.
+    let mut choices = relations::choices(
+        &state.ctx.db,
+        &state.station.resources,
+        target,
+        true,
+        &reach,
+        wanted,
+    )
+    .await?;
+    for choice in &mut choices {
+        other.conceal_row(choice);
+    }
+    Ok(Json(choices.into()))
+}
+
+/// `ids` as the interface knows them.
+fn shown(resource: &Resource, ids: &[Id]) -> Vec<Value> {
+    ids.iter().map(|id| resource.shown(*id)).collect()
 }
 
 /// Queue the action for the background and answer at once.
@@ -546,7 +555,7 @@ fn queue(
     let job = jobs::start(state, admin, resource.clone(), action.clone(), plan);
     Ok(Json(json!({
         "message": message,
-        "skipped": refused,
+        "skipped": shown(resource, &refused),
         "queued": true,
         "job": job,
     })))
@@ -621,7 +630,11 @@ async fn refuse(
 fn without_credentials(headers: &HeaderMap) -> HashMap<String, String> {
     headers
         .iter()
-        .filter(|(name, _)| *name != header::AUTHORIZATION && *name != header::COOKIE)
+        .filter(|(name, _)| {
+            *name != header::AUTHORIZATION
+                && *name != header::COOKIE
+                && name.as_str() != "x-mfa-token"
+        })
         .filter_map(|(name, value)| Some((name.to_string(), value.to_str().ok()?.to_string())))
         .collect()
 }

@@ -1,6 +1,8 @@
 //! REST API transport shared by the record commands and the MCP server.
 
-use std::{collections::HashMap, env, future::Future, num::NonZeroU64, time::Duration};
+use std::{
+    collections::HashMap, env, future::Future, net::IpAddr, num::NonZeroU64, time::Duration,
+};
 
 use reqwest::{
     header::{self, HeaderMap, HeaderValue},
@@ -46,6 +48,16 @@ pub(crate) fn run(future: impl Future<Output = Result<(), String>>) -> Result<()
         .build()
         .map_err(|_| messages().1.text("connection").to_string())?
         .block_on(future)
+}
+
+/// Whether `host`, as a URL words it, is this machine.
+fn loopback(host: &str) -> bool {
+    host == "localhost"
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Path segments the panel keeps for itself, as `src/id.rs` lists them.
@@ -172,6 +184,10 @@ impl Api {
         {
             return Err(invalid());
         }
+        // The token goes with every request: unencrypted only on this machine.
+        if base.scheme() == "http" && !base.host_str().is_some_and(loopback) {
+            return Err(messages.text("insecure").into());
+        }
 
         let token = env::var("STATION_API_TOKEN").map_err(|_| messages.text("token"))?;
         if token.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
@@ -241,6 +257,35 @@ impl Api {
             return Err(error);
         }
         body.map_err(|_| self.messages.text("response_json").into())
+    }
+}
+
+#[cfg(test)]
+mod plain_http {
+    use super::{loopback, Url};
+
+    #[test]
+    fn is_only_for_this_machine() {
+        let local = |url: &str| loopback(Url::parse(url).unwrap().host_str().unwrap());
+        for url in [
+            "http://localhost:5150/",
+            "http://LOCALHOST/",
+            "http://127.0.0.1/",
+            "http://127.9.8.7/",
+            "http://[::1]:5150/",
+        ] {
+            assert!(local(url), "{url}");
+        }
+        for url in [
+            "http://example.com/",
+            "http://localhost.example.com/",
+            "http://127.0.0.1.example.com/",
+            "http://192.168.1.2/",
+            "http://0.0.0.0/",
+            "http://[::2]/",
+        ] {
+            assert!(!local(url), "{url}");
+        }
     }
 }
 

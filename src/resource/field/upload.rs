@@ -4,7 +4,7 @@
 //! Which files a value holds is asked of [`Field::files_in`] only, so that
 //! uploading, downloading and clearing out can't disagree.
 
-use std::{path::Path, time::SystemTime};
+use std::{collections::HashSet, path::Path, time::SystemTime};
 
 use crate::Context;
 use serde_json::Value;
@@ -70,10 +70,11 @@ impl Field {
             Some(_) => return Err("errors.invalid"),
         };
         let mut paths: Vec<&str> = Vec::new();
+        let mut seen = HashSet::new();
         for item in items {
             let path = item.as_str().filter(|p| !p.is_empty());
             let path = path.ok_or("errors.invalid")?;
-            if !paths.contains(&path) {
+            if seen.insert(path) {
                 paths.push(path);
             }
         }

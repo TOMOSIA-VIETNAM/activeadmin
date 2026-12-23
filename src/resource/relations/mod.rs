@@ -109,11 +109,51 @@ pub(crate) fn find<'a>(resources: &'a [Resource], name: &str) -> Option<&'a Reso
     resources.iter().find(|r| r.name == name)
 }
 
-/// The `{id, label}` choices a field pointing at `target` can take.
+/// What a record is called by its id alone.
+fn numbered(other: &Resource, id: Id) -> String {
+    format!("#{}", other.address(id))
+}
+
+/// What a field calls `row`, a record of `other`: what its `display` column
+/// holds, or `#id` if the user may not see that column.
+pub(crate) fn label_of(other: &Resource, row: &Value, display: &str, named: bool) -> Value {
+    match other.row_id(row) {
+        Some(id) if !named => numbered(other, id).into(),
+        Some(id) if display == "id" => other.shown(id),
+        _ if named => row[display].clone(),
+        _ => Value::Null,
+    }
+}
+
+/// The ids of `other` that `text` may write, with or without the `#` they're
+/// shown with.
+pub(crate) fn typed_ids(other: &Resource, text: &str) -> Vec<Id> {
+    [text, text.trim_start_matches('#')]
+        .into_iter()
+        .filter_map(|text| other.id(text))
+        .collect()
+}
+
+impl Resource {
+    /// Whether `column` is shown on the record `row`, going by its field's
+    /// [`visible_when`](Field::visible_when).
+    pub(crate) fn shows(&self, column: &str, row: &Value) -> bool {
+        self.fields
+            .iter()
+            .find(|field| field.key == column)
+            .and_then(|field| field.show_when.as_ref())
+            .is_none_or(|rule| rule.holds(row))
+    }
+}
+
+/// The `{id, label}` choices a field pointing at `target` can take. Unless
+/// `named`, the user may not see the display column: it's neither told,
+/// searched nor ordered by.
 pub(crate) async fn choices(
     db: &DatabaseConnection,
     resources: &[Resource],
     target: &Target,
+    named: bool,
     reach: &Rows,
     wanted: Wanted,
 ) -> Result<Vec<Value>, DbErr> {
@@ -128,20 +168,28 @@ pub(crate) async fn choices(
                 offered = offered.and(condition);
             }
             if text.is_empty() {
-                if let Some(tree) = tree_choices(db, other, column, &offered).await? {
+                if let Some(tree) = tree_choices(db, other, column, named, &offered).await? {
                     return Ok(tree);
                 }
             }
-            other
-                .repo
-                .matching(db, column, &text, CHOICES, &offered)
-                .await?
+            if named || text.is_empty() {
+                other
+                    .repo
+                    .matching(db, column, &text, CHOICES, &offered)
+                    .await?
+            } else {
+                let typed = typed_ids(other, &text);
+                other.repo.pick(db, Some(typed), CHOICES, &offered).await?
+            }
         }
         Wanted::These(ids) => other.repo.pick(db, Some(ids), CHOICES, reach).await?,
     };
     Ok(rows
         .iter()
-        .map(|row| json!({ "id": row["id"], "label": row[&target.display] }))
+        .map(|row| {
+            let label = label_of(other, row, &target.display, named);
+            json!({ "id": row["id"], "label": label })
+        })
         .collect())
 }
 
@@ -150,6 +198,7 @@ async fn tree_choices(
     db: &DatabaseConnection,
     other: &Resource,
     display: &str,
+    named: bool,
     offered: &Rows,
 ) -> Result<Option<Vec<Value>>, DbErr> {
     let Some(tree) = &other.tree else {
@@ -158,6 +207,8 @@ async fn tree_choices(
     let mut query = other.everything();
     query.rows = offered.clone();
     query.sort = other.tree_sort();
+    // The order would tell what the names are.
+    query.sort.retain(|(column, _)| named || column != display);
     let rows = other.repo.rows(db, &query, 0, TREE_CHOICES + 1).await?;
     if rows.len() as u64 > TREE_CHOICES {
         return Ok(None);
@@ -166,7 +217,8 @@ async fn tree_choices(
         preorder(&rows, &tree.parent)
             .into_iter()
             .map(|(at, depth)| {
-                json!({ "id": rows[at]["id"], "label": rows[at][display], "depth": depth })
+                let label = label_of(other, &rows[at], display, named);
+                json!({ "id": rows[at]["id"], "label": label, "depth": depth })
             })
             .collect(),
     ))
@@ -225,13 +277,15 @@ fn ids_in(kind: IdKind, value: &Value) -> Vec<Id> {
 }
 
 /// Give each row a `_labels` object naming what its foreign keys point to,
-/// leaving out targets in `hidden`. Links to rows the user can't reach are
-/// taken off many-to-many fields.
+/// leaving out targets in `hidden`. Fields whose address is in `unnamed` call
+/// them by their ids. Links to rows the user can't reach are taken off
+/// many-to-many fields.
 pub(crate) async fn add_labels(
     db: &DatabaseConnection,
     resources: &[Resource],
     owner: &Resource,
     hidden: &HashSet<&str>,
+    unnamed: &HashSet<String>,
     targets: &Targets<'_>,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
@@ -263,9 +317,10 @@ pub(crate) async fn add_labels(
         let reach = reachable(targets, &target.resource);
         let unlimited = matches!(reach, Rows::All);
         let hidden = hidden.contains(target.resource.as_str());
+        let named = !unnamed.contains(&field.key);
         if field.kind == Kind::RecordLink {
             if let Some(other) = find(resources, &target.resource).filter(|_| !hidden) {
-                label_record_links(db, field, other, reach, rows).await?;
+                label_record_links(db, field, other, named, reach, rows).await?;
             }
             continue;
         }
@@ -313,14 +368,17 @@ pub(crate) async fn add_labels(
         if hidden {
             continue;
         }
-        let label = |id: Id| found.get(&id).map(|hit| hit[&target.display].clone());
+        let label = |id: Id| {
+            let hit = found.get(&id)?;
+            Some(label_of(other, hit, &target.display, named))
+        };
         for row in rows.iter_mut() {
             let value = &row[&field.key];
             let named = if value.is_array() {
                 // One label per id, in the same order.
                 let labels = ids_in(kind, value)
                     .into_iter()
-                    .map(|id| label(id).unwrap_or_else(|| format!("#{id}").into()))
+                    .map(|id| label(id).unwrap_or_else(|| numbered(other, id).into()))
                     .collect();
                 Some(Value::Array(labels))
             } else {
@@ -331,7 +389,7 @@ pub(crate) async fn add_labels(
             }
         }
     }
-    label_items(db, resources, owner, hidden, targets, rows).await?;
+    label_items(db, resources, owner, hidden, unnamed, targets, rows).await?;
     Ok(())
 }
 
@@ -342,6 +400,7 @@ async fn label_items(
     resources: &[Resource],
     owner: &Resource,
     hidden: &HashSet<&str>,
+    unnamed: &HashSet<String>,
     targets: &Targets<'_>,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
@@ -367,17 +426,17 @@ async fn label_items(
         };
         let ids: HashSet<Id> = rows.iter().flat_map(held).collect();
         let reach = reachable(targets, &target.resource);
+        let named = !unnamed.contains(&address);
         let mut names = HashMap::new();
         for batch in ids.into_iter().collect::<Vec<_>>().chunks(10_000) {
             let picked = other
                 .repo
                 .pick(db, Some(batch.to_vec()), batch.len() as u64, reach)
                 .await?;
-            names.extend(
-                picked
-                    .into_iter()
-                    .filter_map(|row| Some((other.row_id(&row)?, row[&target.display].clone()))),
-            );
+            names.extend(picked.iter().filter_map(|row| {
+                let label = label_of(other, row, &target.display, named);
+                Some((other.row_id(row)?, label))
+            }));
         }
         for row in rows.iter_mut() {
             let found: Map<String, Value> = held(row)
@@ -393,10 +452,12 @@ async fn label_items(
 }
 
 /// Resolve a computed link only when its target is readable and still active.
+/// Unless `named`, the user may not see the target's title.
 async fn label_record_links(
     db: &DatabaseConnection,
     field: &Field,
     target: &Resource,
+    named: bool,
     reach: &Rows,
     rows: &mut [Value],
 ) -> Result<(), DbErr> {
@@ -421,12 +482,16 @@ async fn label_record_links(
         .filter(|row| !target.trashed(row))
         .filter_map(|row| {
             let id = target.row_id(row)?;
-            let title = target.title.as_ref().and_then(|column| match &row[column] {
-                Value::String(text) if !text.trim().is_empty() => Some(text.clone()),
-                Value::Number(n) => Some(n.to_string()),
-                _ => None,
-            });
-            Some((id, title.unwrap_or_else(|| format!("#{id}"))))
+            let title = target
+                .title
+                .as_ref()
+                .filter(|column| named && target.shows(column, row))
+                .and_then(|column| match &row[column] {
+                    Value::String(text) if !text.trim().is_empty() => Some(text.clone()),
+                    Value::Number(n) => Some(n.to_string()),
+                    _ => None,
+                });
+            Some((id, title.unwrap_or_else(|| numbered(target, id))))
         })
         .collect();
     for (row, id) in rows.iter_mut().zip(ids) {

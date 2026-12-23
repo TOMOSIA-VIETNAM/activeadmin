@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use crate::{
     id::{listed, IdKind},
     resource::relations,
-    resource::{Kind, Resource},
+    resource::{Field, Kind, Resource},
     Id,
 };
 
@@ -135,7 +135,42 @@ impl Resource {
         if self.ids.is_none() {
             return;
         }
-        for field in &self.fields {
+        self.reveal_fields(resources, &self.fields, input);
+        if let Some(Value::Array(groups)) = input.get_mut("_nested") {
+            for group in groups {
+                let Some(name) = group.get("resource").and_then(Value::as_str) else {
+                    continue;
+                };
+                let Some(child) = relations::find(resources, name) else {
+                    continue;
+                };
+                let Some(rows) = group.get_mut("rows").and_then(Value::as_array_mut) else {
+                    continue;
+                };
+                for row in rows {
+                    if let Some(id) = row.get_mut("id") {
+                        reveal_one(child, id);
+                    }
+                    if let Some(values) = row.get_mut("values").and_then(Value::as_object_mut) {
+                        child.reveal_input(resources, values);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The same for `fields` alone: this resource's, or those of the form of
+    /// one of its actions.
+    pub(crate) fn reveal_fields(
+        &self,
+        resources: &[Resource],
+        fields: &[Field],
+        input: &mut Map<String, Value>,
+    ) {
+        if self.ids.is_none() {
+            return;
+        }
+        for field in fields {
             let Some(value) = input.get_mut(&field.key) else {
                 continue;
             };
@@ -173,27 +208,6 @@ impl Resource {
                     }
                 }
                 _ => {}
-            }
-        }
-        if let Some(Value::Array(groups)) = input.get_mut("_nested") {
-            for group in groups {
-                let Some(name) = group.get("resource").and_then(Value::as_str) else {
-                    continue;
-                };
-                let Some(child) = relations::find(resources, name) else {
-                    continue;
-                };
-                let Some(rows) = group.get_mut("rows").and_then(Value::as_array_mut) else {
-                    continue;
-                };
-                for row in rows {
-                    if let Some(id) = row.get_mut("id") {
-                        reveal_one(child, id);
-                    }
-                    if let Some(values) = row.get_mut("values").and_then(Value::as_object_mut) {
-                        child.reveal_input(resources, values);
-                    }
-                }
             }
         }
     }
@@ -235,7 +249,7 @@ impl Resource {
                 continue;
             };
             match field.kind {
-                Kind::BelongsTo => conceal_number(coder, value),
+                Kind::BelongsTo | Kind::RecordLink => conceal_number(coder, value),
                 Kind::ManyToMany => {
                     if let Value::Array(items) = value {
                         for item in items {
@@ -263,6 +277,8 @@ fn reveal_one(resource: &Resource, value: &mut Value) {
     }
     if resource.ids.is_some() && resource.id_kind() == IdKind::Int {
         match value {
+            // A cleared field, not an id.
+            Value::String(text) if text.is_empty() => {}
             Value::String(text) => {
                 if let Some(id) = resource.id(text) {
                     *value = id.into();

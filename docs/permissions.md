@@ -297,6 +297,11 @@ whether this admin may impersonate this record.
   with **Stop** to return.
 - The temporary token lasts an hour. It is signed with the app's JWT secret, or
   with `Station::signing_key` on an app that isn't a Loco app.
+- It works only in the tenant it began in. **Stop** ends it at once, and so does
+  losing the right to start it: that is asked again on every request. A stopped
+  token is remembered by the server process that stopped it, so with several
+  processes another one may accept it until its hour is over.
+- While it lasts, you can't set up or give that user's second step.
 - While it lasts, the panel treats you as that user: `authorize`, `rows`,
   fields and later history entries use their `pid`. Getting into the panel
   still depends on the original admin.

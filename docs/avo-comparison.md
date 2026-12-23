@@ -69,7 +69,8 @@ Station ships a [local MCP server](mcp.md) in the existing CLI. Tool discovery
 comes from the current user's OpenAPI document. Record calls go through REST
 v1 so the same credential scope, tenant membership, row rules, field
 visibility, and write hooks apply. The host manages token lifecycle and can
-apply its existing request limits and record history.
+apply its existing request limits and record history. The server is read-only
+unless started with `--allow-writes`.
 
 [Avo](https://docs.avohq.io/4.0/mcp.html) sells a remote MCP add-on with an
 in-panel OAuth consent flow, connection logs and rate limits. The

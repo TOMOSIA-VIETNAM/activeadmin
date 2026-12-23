@@ -87,9 +87,12 @@ pub(in crate::adapters::http) async fn add_labels(
 ) -> Result<(), Error> {
     let hidden = admin.hidden_targets(state, resource).await;
     let targets = admin.target_rows(state, resource).await;
+    let actor = admin.actor(state);
+    let unnamed = actor.unnamed_fields(resource).await;
     let all = &state.station.resources;
-    relations::add_labels(&state.ctx.db, all, resource, &hidden, &targets, rows).await?;
-    admin.actor(state).label_references(resource, rows).await?;
+    let db = &state.ctx.db;
+    relations::add_labels(db, all, resource, &hidden, &unnamed, &targets, rows).await?;
+    actor.label_references(resource, rows).await?;
     super::routes::attach(admin, state, resource, rows).await?;
     Ok(())
 }
@@ -107,9 +110,8 @@ pub(in crate::adapters::http) async fn single(
     }
     let query = resource.first_of(admin.rows(&state, resource).await);
     let found = resource.repo.rows(&state.ctx.db, &query, 0, 1).await?;
-    Ok(Json(
-        json!({ "id": found.first().map(|row| row["id"].clone()) }),
-    ))
+    let id = found.first().and_then(|row| resource.row_id(row));
+    Ok(Json(json!({ "id": id.map(|id| resource.shown(id)) })))
 }
 
 pub(in crate::adapters::http) async fn show(
@@ -390,6 +392,7 @@ async fn preview_payload(
             "id" | "_labels" | "_association_resources" | "_formatted"
         ) || list.iter().any(|field| &field.key == key)
     });
+    preview.conceal_row(&mut shown);
     Ok(json!({ "fields": list, "row": shown }))
 }
 

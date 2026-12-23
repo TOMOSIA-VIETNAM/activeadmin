@@ -19,10 +19,12 @@ impl Tenant {
     /// each tenant. The key appears in panel API URLs.
     #[must_use]
     pub fn new(key: &str, label: &str, app: impl Into<Context>) -> Self {
+        let mut app = app.into();
+        app.tenant = Some(key.into());
         Self {
             key: key.to_string(),
             label: label.to_string(),
-            app: app.into(),
+            app,
         }
     }
 }

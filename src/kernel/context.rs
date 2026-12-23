@@ -74,6 +74,8 @@ pub struct Context {
     /// Which environment the app runs in.
     pub environment: Environment,
     host: Shared,
+    /// Whose data this reaches, in a panel with tenants.
+    pub(crate) tenant: Option<Arc<str>>,
     request: Option<Arc<RequestContext>>,
     shared: Option<Shared>,
 }
@@ -95,6 +97,7 @@ impl Context {
             storage,
             environment,
             host: Arc::new(host),
+            tenant: None,
             request: None,
             shared: None,
         }

@@ -132,6 +132,10 @@ memory. In a multi-instance deployment route signing, verification and
 form submission to the same instance. When duplicating a record, select new
 files for its direct-upload fields.
 
+One user may have 64 uploads under way: another one forgets their oldest. With
+those verified in the last hour they may hold 256, after which beginning one
+answers 429. All users together hold at most 1,024.
+
 Set a bucket lifecycle rule to expire abandoned objects under
 `station-pending/`. The signed URL can write its temporary key until it
 expires. Loco signs the content type, so Station checks the actual size

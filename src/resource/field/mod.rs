@@ -33,6 +33,7 @@ pub(crate) mod blocks;
 pub(crate) mod hidden;
 mod hints;
 mod image_editor;
+mod kept_items;
 pub(crate) mod key_value;
 mod kind;
 mod layout;

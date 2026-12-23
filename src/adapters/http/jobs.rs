@@ -3,9 +3,11 @@
 
 use std::{
     collections::HashMap,
+    io::Write,
+    path::{Path as FsPath, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -325,9 +327,34 @@ impl Progress {
     }
 }
 
-/// Where the files are kept: nothing else is in it.
-fn dir() -> std::path::PathBuf {
-    std::env::temp_dir().join("station-exports")
+/// Where the files are kept: nothing else is in it. A name of this process's
+/// own, which nobody else on the machine can have made first.
+fn dir() -> &'static FsPath {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        std::env::temp_dir().join(format!("station-exports-{}", uuid::Uuid::new_v4()))
+    })
+}
+
+/// Write `bytes` to a new file in `dir`, both for this process's user only.
+fn keep(dir: &FsPath, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    let mut folder = std::fs::DirBuilder::new();
+    let mut file = std::fs::OpenOptions::new();
+    file.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+        folder.mode(0o700);
+        file.mode(0o600);
+    }
+    // Made again if something has cleared the temporary directory.
+    match folder.create(dir) {
+        Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => return Err(error),
+        _ => {}
+    }
+    let path = dir.join(name);
+    file.open(&path)?.write_all(bytes)?;
+    Ok(path)
 }
 
 /// Run `make`, which builds the bytes of a file called `name` (`None` if it
@@ -374,12 +401,11 @@ where
         let made = tokio::spawn(make(progress)).await;
         let stored = match made {
             Ok(Ok(Some(bytes))) => {
-                let path = dir().join(&id);
-                let written = async {
-                    tokio::fs::create_dir_all(dir()).await?;
-                    tokio::fs::write(&path, bytes).await
-                };
-                written.await.map(|()| path).map_err(|e| e.to_string())
+                let file = id.clone();
+                match tokio::task::spawn_blocking(move || keep(dir(), &file, &bytes)).await {
+                    Ok(written) => written.map_err(|e| e.to_string()),
+                    Err(_) => Err("stopped unexpectedly".to_string()),
+                }
             }
             Ok(Ok(None)) => {
                 jobs.change(&id, |job| {
@@ -452,4 +478,22 @@ pub(super) async fn file(
         ],
         bytes,
     ))
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    #[test]
+    fn files_are_for_this_user_only_and_never_overwritten() {
+        let dir = std::env::temp_dir().join(format!("station-test-{}", uuid::Uuid::new_v4()));
+        let mode = |path: &FsPath| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        let first = keep(&dir, "a", b"one").unwrap();
+        assert_eq!((mode(&dir), mode(&first)), (0o700, 0o600));
+        assert!(keep(&dir, "a", b"two").is_err());
+        assert!(keep(&dir, "b", b"two").is_ok());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

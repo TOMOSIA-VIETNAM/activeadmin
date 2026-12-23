@@ -116,13 +116,15 @@ async fn within(
     Ok(Some(group))
 }
 
-/// What to call a record: its title column, else the first thing searched.
+/// What to call a record: its title column, else the first thing searched, if
+/// that is shown on this record.
 fn name_of(resource: &Resource, row: &Value) -> Option<String> {
     let searched = resource.fields.iter().find(|f| f.searchable);
     let column = resource
         .title
         .as_ref()
-        .or_else(|| searched.map(|f| &f.key))?;
+        .or_else(|| searched.map(|f| &f.key))
+        .filter(|column| resource.shows(column, row))?;
     let formatted = resource
         .fields
         .iter()

@@ -1,5 +1,7 @@
 //! A list of short labels, kept in a JSON column as an array of strings.
 
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use crate::resource::{Field, Kind};
@@ -48,13 +50,14 @@ impl Field {
             Some(_) => return Err("errors.invalid"),
         };
         let mut tags: Vec<&str> = Vec::new();
+        let mut seen = HashSet::new();
         for item in items {
             let tag = item.as_str().ok_or("errors.invalid")?.trim();
             let offered = || self.suggestions.iter().any(|s| s == tag);
             if tag.contains(',') || (!tag.is_empty() && self.only_suggestions && !offered()) {
                 return Err("errors.invalid");
             }
-            if !tag.is_empty() && !tags.contains(&tag) {
+            if !tag.is_empty() && seen.insert(tag) {
                 tags.push(tag);
             }
         }

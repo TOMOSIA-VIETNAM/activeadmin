@@ -146,7 +146,9 @@ impl<'a> Client<'a> {
         if !query.is_empty() {
             url.query_pairs_mut().extend_pairs(query);
         }
-        let mut request = Request::builder().method(method);
+        let mut request = Request::builder()
+            .method(method)
+            .header("x-station-request", "1");
         if !self.locale.is_empty() {
             request = request.header("x-locale", self.locale);
         }

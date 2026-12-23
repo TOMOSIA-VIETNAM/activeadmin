@@ -22,7 +22,10 @@ mod versions;
 pub(crate) use pivots::PivotWrite;
 pub(crate) use revert::revertible;
 
-use std::{borrow::Cow, collections::HashSet};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
 use crate::Context;
 use sea_orm::DbErr;
@@ -35,7 +38,7 @@ use crate::{
         relations::{self, Targets},
         Refused, Searched,
     },
-    Action, Resource, Rows, Station,
+    Action, Kind, Resource, Rows, Station,
 };
 
 /// Someone the panel has let in, and what they may do.
@@ -176,5 +179,56 @@ impl<'a> Actor<'a> {
             }
         }
         hidden
+    }
+
+    /// Whether they may see `column` of `resource`, given as declared. One
+    /// that isn't a field was chosen by the app, so it may be shown.
+    pub(crate) async fn sees_column(&self, resource: &Resource, column: &str) -> bool {
+        let Some(field) = resource.fields.iter().find(|f| f.key == column) else {
+            return true;
+        };
+        if matches!(field.kind, Kind::Hidden | Kind::Password) {
+            return false;
+        }
+        // Kept from nobody, so there's nothing to ask the app.
+        if field.see.is_none() && field.section.is_none() && field.column.is_none() {
+            return true;
+        }
+        let theirs = resource.for_user(self.ctx, self.pid).await;
+        theirs.fields.iter().any(|f| f.key == column)
+    }
+
+    /// Addresses of the fields of `owner` pointing at records whose names they
+    /// may not see. Those are called by their ids.
+    pub(crate) async fn unnamed_fields(&self, owner: &Resource) -> HashSet<String> {
+        let mut asked: HashMap<(&str, &str), bool> = HashMap::new();
+        let mut unnamed = HashSet::new();
+        for (address, field) in every_field(&owner.fields) {
+            let Some(target) = &field.target else {
+                continue;
+            };
+            let Some(other) = relations::find(&self.station.resources, &target.resource) else {
+                continue;
+            };
+            // A record link is worded by the title.
+            let column = match field.kind {
+                Kind::RecordLink => other.title.as_deref(),
+                _ => Some(target.display.as_str()),
+            };
+            let Some(column) = column else {
+                continue;
+            };
+            let key = (other.name.as_str(), column);
+            let known = asked.get(&key).copied();
+            let seen = match known {
+                Some(seen) => seen,
+                None => self.sees_column(other, column).await,
+            };
+            asked.insert(key, seen);
+            if !seen {
+                unnamed.insert(address);
+            }
+        }
+        unnamed
     }
 }

@@ -17,7 +17,8 @@ use crate::{
 };
 
 /// The resource, and the record's id, when the resource keeps versions, the
-/// user may do `action` with it, and the record is among their rows.
+/// user may do `action` with it, the record rule included, and the record is
+/// among their rows.
 async fn kept<'a>(
     admin: &'a Admin,
     state: &'a StationState,
@@ -30,11 +31,15 @@ async fn kept<'a>(
     state.station.versions.as_ref().ok_or(Error::NotFound)?;
     let id = resource.id(id).ok_or(Error::NotFound)?;
     let reach = admin.rows(state, &resource).await;
-    resource
+    let record = resource
         .repo
         .find(&state.ctx.db, id, &reach)
         .await?
         .ok_or(Error::NotFound)?;
+    admin
+        .actor(state)
+        .check_record(&resource, action, &record)
+        .await?;
     Ok((resource, most, id))
 }
 

@@ -11,6 +11,7 @@ impl<'a> Actor<'a> {
     /// there, unless `forever`.
     pub(crate) async fn delete(&self, name: &str, id: &str, forever: bool) -> Result<(), Failure> {
         let (target, id, reach, before) = self.doomed(name, id, Action::Delete).await?;
+        self.check_not_held(target, id).await?;
         if target.trash.is_some() && !forever {
             // It's there already.
             if target.trashed(&before) {
