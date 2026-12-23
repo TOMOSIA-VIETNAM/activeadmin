@@ -789,13 +789,18 @@ sidebar or header. Opening a record stays under `/admin/embed`. Sign-in,
 The rest of the panel still sends `X-Frame-Options: DENY` and, with a strict
 policy, `frame-ancestors 'none'`. Embed pages omit `X-Frame-Options` and send
 the `frame-ancestors` you named. Without `embed_ancestors`, only `'self'` may
-frame them. `mount` refuses a path that isn't one segment, a reserved name, a
-resource name, `embed_ancestors` without `embed_route`, `*`, and a source that
-isn't `'self'`, `'none'` or an origin.
+frame them. `mount` refuses a path that isn't one segment, a name the panel
+uses (`api`, `status` or anything starting with `_`), a resource name,
+`embed_ancestors` without `embed_route`, `*`, and a source that isn't `'self'`,
+`'none'` or an origin.
 
 ```html
 <iframe src="/admin/embed/products?f.status=draft" title="Draft products"></iframe>
 ```
+
+The sign-in is kept in the browser's storage. When the host app is on another
+site, browsers give the frame a storage of its own, so people sign in once more
+inside it.
 
 ## Menu
 
