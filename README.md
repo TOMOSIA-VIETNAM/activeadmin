@@ -19,6 +19,7 @@
   <a href="docs/getting-started.md">Get started</a> ·
   <a href="#try-it-in-a-minute">Try the demo</a> ·
   <a href="docs/README.md">Docs</a> ·
+  <a href="https://tomosia-vietnam.github.io/activeadmin/">Website</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
