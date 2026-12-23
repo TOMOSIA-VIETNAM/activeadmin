@@ -33,6 +33,7 @@ admin panel, without writing any frontend.
 - Permissions per resource, per record, per row and per field, with optional [tenant isolation](docs/permissions.md#multiple-tenants), [signing in as someone else](docs/permissions.md#signing-in-as-someone-else) and [hidden record ids](docs/permissions.md#hidden-record-ids)
 - Breadcrumbs for records, related records and custom pages
 - [Custom page controls](docs/customization.md#resource-page-controls) for Index, Show and Edit
+- [Resource clusters](docs/customization.md#resource-clusters) for shared menu entries, sub-navigation and URLs
 - [Keyboard shortcuts](docs/customization.md#keyboard-shortcuts) for search, records, and menus
 - [Panel themes and branding](docs/customization.md#appearance), including light, dark and system modes
 - [Account profiles and staff roles](docs/customization.md#account-profiles-and-staff-roles)

@@ -2,7 +2,7 @@
 // answers every one of them with the same page.
 
 import { t } from '../lib/i18n.ts';
-import { panelBase, panelPath as href } from '../lib/panelPath.ts';
+import { clusteredPath, panelBase, panelPath as href } from '../lib/panelPath.ts';
 import type { NoticeContent } from '../api/api.ts';
 
 /** Sent when another page of the panel is to be shown. */
@@ -20,6 +20,15 @@ export const readRoute = () => ({
   parts: location.pathname.slice(panelBase().length + 1).split('/'),
   query: location.search.slice(1),
 });
+
+/** Keep old record links working while showing a clustered resource at its canonical address. */
+export function canonicalizeResourcePath() {
+  const base = panelBase();
+  if (!location.pathname.startsWith(`${base}/`)) return;
+  const path = location.pathname.slice(base.length + 1);
+  const next = clusteredPath(path);
+  if (next !== path) history.replaceState(history.state, '', `${base}/${next}${location.search}${location.hash}`);
+}
 
 const here = () => location.pathname + location.search;
 const show = () => dispatchEvent(new Event(NAVIGATED));

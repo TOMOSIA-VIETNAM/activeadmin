@@ -83,6 +83,7 @@ impl Station {
         self.check_dashboards()?;
         self.check_pages()?;
         self.check_menu()?;
+        self.check_clusters()?;
         crate::breadcrumb::check(self.breadcrumbs.as_deref().unwrap_or_default())
             .map_err(|error| Error::Message(format!("admin station: {error}")))?;
         self.check_history()?;

@@ -94,6 +94,7 @@ app:
   resize_sidebar: Thay đổi độ rộng thanh bên
   back_to_top: Lên đầu trang
   resources: Dữ liệu
+  cluster_navigation: "Điều hướng %{cluster}"
   dashboard: Tổng quan
   pages: Trang
   page_not_drawn: Chưa có script nào vẽ trang này.

@@ -9,6 +9,7 @@ import useStandaloneAction from '../features/actions/useStandaloneAction';
 import { MenuSlot } from '../features/slots/Slots';
 import { t } from '../lib/i18n';
 import { recallList, rememberList, toggled } from '../lib/stored';
+import { clusterPath } from '../lib/panelPath';
 import { href, follow as open } from './route';
 import { ICON_TONE } from './menuTone';
 
@@ -61,11 +62,10 @@ const resourceEntry = (resource: Resource): Entry => ({
 
 const defaultResources = (meta: Meta) => meta.resources.filter((resource) => resource.in_menu).map(resourceEntry);
 
-function resolve(meta: Meta, item: MenuRef): Entry | undefined {
-  const children = item.items?.flatMap((child) => {
+function resolve(meta: Meta, item: MenuRef, children = item.items?.flatMap((child) => {
     const resolved = resolve(meta, child);
     return resolved ? [resolved] : [];
-  });
+  })): Entry | undefined {
   const shared = { color: item.color, hotkey: item.hotkey, group: null, children };
   if (item.slot) return { href: '', label: '', icon: null, slot: item.slot, group: null };
   if (item.action && item.resource) {
@@ -90,6 +90,17 @@ function resolve(meta: Meta, item: MenuRef): Entry | undefined {
     return { ...shared, href: href(`_dashboards/${board.key}`), label: board.label, icon: item.icon ?? board.icon };
   }
   if (item.href && item.label) return { ...shared, href: item.href, label: item.label, icon: item.icon ?? null, external: item.external };
+}
+
+/** Keep custom links below a clustered resource when the sidebar replaces its row. */
+function sidebarEntries(meta: Meta, item: MenuRef): Entry[] {
+  const children = item.items?.flatMap((child) => sidebarEntries(meta, child)) ?? [];
+  const resource = item.resource;
+  if (resource && !item.action && meta.clusters?.some((cluster) => cluster.resources.includes(resource))) {
+    return children;
+  }
+  const entry = resolve(meta, item, children);
+  return entry ? [entry] : [];
 }
 
 /**
@@ -132,6 +143,9 @@ export function shortcutsOf(meta: Meta): Shortcut[] {
     }
   };
   if (!meta.menu) defaultResources(meta).forEach(take);
+  for (const resource of meta.resources) {
+    if (meta.clusters?.some((cluster) => cluster.resources.includes(resource.name))) take(resourceEntry(resource));
+  }
   for (const node of meta.menu ?? meta.menu_extension ?? []) {
     if (isSection(node)) walk(node.items);
     else take(resolve(meta, node));
@@ -192,7 +206,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
     return Boolean(resolved?.icon || resolved?.accent || resolved?.children?.some((child) => child.accent));
   };
   const declaredMenu = meta.menu ?? meta.menu_extension ?? [];
-  const icons = declaredMenu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : marked(node))
+  const icons = Boolean(meta.clusters?.length) || declaredMenu.some((node) => isSection(node) ? Boolean(node.icon) || node.items.some(marked) : marked(node))
     || (!meta.menu && [...defaultResources(meta), ...meta.pages, ...(meta.dashboards ?? [])].some((e) => e.icon || ('accent' in e && e.accent)));
   const entry = (to: string, label: string, drawn: ReactNode, external = false, hotkey?: string) => (
     <Tip key={to} text={narrow ? label : undefined} side="right" className="flex flex-col">
@@ -262,28 +276,27 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
   };
   const addresses = (items: MenuRef[]): string[] => items.flatMap((item) => {
     if (isGroup(item)) return addresses(item.items);
-    const resolved = resolve(meta, item);
-    return resolved ? [resolved.href, ...(resolved.children?.map((child) => child.href) ?? [])] : [];
+    return sidebarEntries(meta, item).flatMap((entry) => [entry.href, ...(entry.children?.map((child) => child.href) ?? [])]);
   });
   const branch = (items: MenuRef[], sectionKey: string): ReactNode[] => {
     const nodes: ReactNode[] = [];
     for (const item of items) {
       if (isGroup(item)) {
-        nodes.push(folder(`menu:${sectionKey}/${item.key}`, item.label, item.collapsed, branch(item.items, sectionKey), null, addresses(item.items)));
+        const members = branch(item.items, sectionKey);
+        if (members.length) nodes.push(folder(`menu:${sectionKey}/${item.key}`, item.label, item.collapsed, members, null, addresses(item.items)));
       } else {
-        const resolved = resolve(meta, item);
-        if (resolved) nodes.push(draw(resolved));
+        nodes.push(...sidebarEntries(meta, item).map((entry) => draw(entry)));
       }
     }
     return nodes;
   };
   const declared = declaredMenu.flatMap((node): ReactNode[] => {
     if (!isSection(node)) {
-      const item = resolve(meta, node);
-      return item ? [draw(item)] : [];
+      return sidebarEntries(meta, node).map((entry) => draw(entry));
     }
-    if (!node.items.length) return [];
-    return [folder(`menu:${node.key}`, node.label, node.collapsed, branch(node.items, node.key), node.icon, addresses(node.items))];
+    const members = branch(node.items, node.key);
+    if (!members.length) return [];
+    return [folder(`menu:${node.key}`, node.label, node.collapsed, members, node.icon, addresses(node.items))];
   });
   return (
     <>
@@ -307,6 +320,7 @@ export default function Menu({ meta, current, narrow, onError, onDone }: Props) 
           );
         })}
         {declared}
+        {meta.clusters?.map((cluster) => entry(href(clusterPath(cluster.key)), cluster.label, <Icon name="layers" />))}
         {meta.status_page && entry(href('status'), t('configuration.title'), null)}
         {meta.audit_log && entry(href('_history'), t('audit.title'), icons || narrow ? <Icon name="file" /> : null)}
         {meta.webhook_log && entry(href('_webhooks'), t('webhooks.title'), icons || narrow ? <Icon name="file" /> : null)}

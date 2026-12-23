@@ -36,6 +36,24 @@ test('only declared and visible parent relationships get nested show and edit pa
   assert.deepEqual(at('posts/1/comments/5', { ...known, resources: [meta.resources[0], child] }), { page: 'not_found' });
 });
 
+test('a cluster opens its first readable resource and routes members through their usual pages', () => {
+  const products = { name: 'products', in_menu: false };
+  const categories = { name: 'categories', in_menu: false, singleton: true };
+  const cluster = { key: 'cài-đặt', label: 'Cài đặt', resources: ['products', 'categories'] };
+  const known = { ...meta, pages: [], resources: [products, categories], clusters: [cluster] };
+  const path = `_clusters/${encodeURIComponent(cluster.key)}`;
+  assert.deepEqual(at(path, known), { page: 'list', name: 'products' });
+  assert.deepEqual(at(`${path}/categories`, known), { page: 'single', name: 'categories' });
+  assert.deepEqual(at(`${path}/products/new`, known), { page: 'new', name: 'products' });
+  assert.deepEqual(at(`${path}/products/3/edit`, known), { page: 'edit', name: 'products', id: '3' });
+  assert.deepEqual(at(`${path}/users/3`, known), { page: 'not_found' });
+  assert.deepEqual(at('_clusters/other/products', known), { page: 'not_found' });
+  assert.deepEqual(at('', known), { page: 'list', name: 'products' });
+  const partial = { ...known, resources: [categories], clusters: [{ ...cluster, resources: ['categories'] }] };
+  assert.deepEqual(at(path, partial), { page: 'single', name: 'categories' });
+  assert.deepEqual(at(`${path}/products`, partial), { page: 'not_found' });
+});
+
 test('the panel starts on the dashboard, else the first resource or page', () => {
   assert.deepEqual(at('', { ...meta, dashboard: true }), { page: 'dashboard' });
   assert.deepEqual(at(''), { page: 'list', name: 'posts' });
