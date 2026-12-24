@@ -50,5 +50,5 @@
 .rp-home-hero a.rp-button { white-space: nowrap; padding: 0 24px !important; }
 .rp-home-hero .rp-home-hero__container { flex: 1; }
 .rp-home-hero .rp-home-hero__image { flex: 1.5; max-width: 56vw; }
-.rp-home-hero .rp-home-hero__image-img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--rp-c-divider); box-shadow: 0 40px 100px -30px #000, 0 0 90px -30px var(--aa-glow); }
-.rp-home-hero__action .rp-button--brand { color: #fff; box-shadow: 0 8px 30px -6px #ff4d17aa; }
+.rp-home-hero .rp-home-hero__image-img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--rp-c-divider); }
+.rp-home-hero__action .rp-button--brand { color: #fff; }
