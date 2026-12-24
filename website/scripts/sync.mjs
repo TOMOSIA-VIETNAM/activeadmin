@@ -13,8 +13,6 @@ const repo = 'https://github.com/TOMOSIA-VIETNAM/activeadmin';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, '../assets'), join(out, 'public'), { recursive: true });
-mkdirSync(join(out, 'public/images'), { recursive: true });
-for (const f of ['dashboard-desktop.jpg', 'products-desktop.jpg']) cpSync(join(here, '../assets', f), join(out, 'public/images', f));
 cpSync(join(src, 'images'), join(out, 'images'), { recursive: true });
 
 for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
@@ -57,7 +55,7 @@ writeFileSync(
   JSON.stringify(
     [
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!$)' },
-      { text: 'Home', link: 'https://tomosia-vietnam.github.io/activeadmin/' },
+      { text: 'Roadmap', link: 'https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/ROADMAP.md' },
       { text: 'crates.io', link: 'https://crates.io/crates/activeadmin' },
     ],
     null,
