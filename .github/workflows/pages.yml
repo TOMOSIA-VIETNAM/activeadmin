@@ -1,12 +1,12 @@
-name: Landing page
+name: Landing page and docs
 
-# Publishes site/ to GitHub Pages. In the repository settings, set
-# Pages > Build and deployment > Source to "GitHub Actions".
+# Publishes site/ (the landing page) and the docs built from docs/ to GitHub Pages.
+# In the repository settings, set Pages > Build and deployment > Source to "GitHub Actions".
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/**", "website/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Build the docs into site/docs
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

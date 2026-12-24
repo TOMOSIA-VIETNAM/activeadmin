@@ -1,0 +1,13 @@
+/* Brand colours of the landing page. */
+:root {
+  --rp-c-brand: #e8480f;
+  --rp-c-brand-dark: #ff5a24;
+  --rp-c-brand-darker: #ff7a45;
+  --rp-c-brand-light: #ff7a45;
+  --rp-c-brand-lighter: #ff8a5c;
+}
+.dark {
+  --rp-c-bg: #06080e;
+  --rp-c-bg-soft: #0d1220;
+  --rp-c-bg-mute: #121a2b;
+}

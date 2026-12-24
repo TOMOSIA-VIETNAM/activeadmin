@@ -20,6 +20,15 @@ updates:
       frontend-minor-and-patch:
         update-types: [minor, patch]
 
+  # The docs site in website/. It builds the Markdown in docs/ with Rspress.
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: monthly
+    groups:
+      docs-site:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

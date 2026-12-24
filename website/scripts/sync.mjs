@@ -1,0 +1,59 @@
+// Copies ../docs into ./docs for Rspress and fixes what only works on GitHub:
+// links that leave docs/ point at the repository instead, and README.md
+// becomes the index page. The Markdown in ../docs stays the single source.
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = join(here, '../../docs');
+const out = join(here, '../docs');
+const repo = 'https://github.com/TOMOSIA-VIETNAM/activeadmin';
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+cpSync(join(here, '../assets'), join(out, 'public'), { recursive: true });
+cpSync(join(src, 'images'), join(out, 'images'), { recursive: true });
+
+for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
+  let text = readFileSync(join(src, name), 'utf8');
+  // ](../CONVENTIONS.md) -> the file on GitHub. Folders go to tree/, files to blob/.
+  text = text.replace(/\]\(\.\.\/([^)#\s]+)(#[^)\s]*)?\)/g, (_, path, hash = '') => {
+    const kind = /\.[a-z]+$/i.test(path) ? 'blob' : 'tree';
+    return `](${repo}/${kind}/main/${path}${hash})`;
+  });
+  // ```rust,ignore and similar: the highlighter knows only the language.
+  text = text.replace(/^```([a-z0-9]+),[a-z_,]+$/gim, '```$1');
+  const target = name === 'README.md' ? 'index.md' : name;
+  writeFileSync(join(out, target), text);
+}
+
+// Sidebar: groups in the order a reader needs them.
+const group = (label, items) => ({ type: 'section-header', label, items });
+const groups = [
+  ['Start', ['index', 'getting-started', 'features', 'databases']],
+  ['Build the panel', ['resources', 'fields', 'relations', 'lists', 'forms', 'actions', 'files-and-rich-text', 'media-library']],
+  ['Access and records', ['permissions', 'records', 'realtime', 'notifications']],
+  ['Connect', ['rest-api', 'webhooks', 'mcp', 'assistant']],
+  ['Make it yours', ['customization', 'parts', 'plugins', 'languages', 'developer-tools']],
+  ['Tooling', ['generators', 'testing']],
+  ['Reference', ['upgrading', 'avo-comparison']],
+];
+const meta = [];
+for (const [label, files] of groups) {
+  meta.push({ type: 'section-header', label });
+  for (const f of files) meta.push(f);
+}
+writeFileSync(join(out, '_meta.json'), JSON.stringify(meta, null, 2));
+writeFileSync(
+  join(out, '_nav.json'),
+  JSON.stringify(
+    [
+      { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!$)' },
+      { text: 'Home', link: 'https://tomosia-vietnam.github.io/activeadmin/' },
+      { text: 'crates.io', link: 'https://crates.io/crates/activeadmin' },
+    ],
+    null,
+    2,
+  ),
+);

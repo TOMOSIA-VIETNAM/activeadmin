@@ -1,0 +1,15 @@
+{
+  "name": "activeadmin-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "npm run sync && rspress dev",
+    "build": "npm run sync && rspress build",
+    "preview": "rspress preview"
+  },
+  "devDependencies": {
+    "@rspress/core": "^2.2.0"
+  },
+  "engines": { "node": "^20.19.0 || >=22.12.0" }
+}
