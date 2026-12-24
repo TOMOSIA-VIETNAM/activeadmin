@@ -48,7 +48,7 @@ testing = ["loco", "dep:tower"]
 
 [dependencies]
 csv = "1.4"
-base64 = "0.22"
+base64 = "0.23"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"], optional = true }
 axum = "0.8"
 # Sends webhooks.
