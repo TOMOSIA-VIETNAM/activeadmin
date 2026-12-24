@@ -56,7 +56,7 @@ impl Seal {
     fn new(key: &str, context: Vec<u8>) -> Self {
         let key = Sha256::digest(format!("station-cursor:{key}").as_bytes());
         Self {
-            cipher: XChaCha20Poly1305::new(&key),
+            cipher: XChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(&key)),
             context,
         }
     }

@@ -178,7 +178,11 @@ fn owner<'a>(admin: &'a Admin, resource: &'a str) -> Owner<'a> {
 fn fingerprint(csv: &str, mapping: &[Option<&str>]) -> Value {
     // Only the preview fingerprint needs to live in the continuation store.
     let digest = Sha256::digest(json!([csv, mapping]).to_string().as_bytes());
-    format!("{digest:x}").into()
+    digest
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>()
+        .into()
 }
 
 fn invalid(admin: &Admin, field: &str, key: &str) -> Error {
