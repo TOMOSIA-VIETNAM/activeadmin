@@ -52,7 +52,7 @@ base64 = "0.22"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"], optional = true }
 axum = "0.8"
 # Sends webhooks.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-tls"], optional = true }
 tower-http = { version = "0.7", features = ["compression-br", "compression-gzip", "trace"] }
 sea-orm = { version = "2.0", features = ["with-uuid"] }
 async-trait = "0.1"
@@ -91,7 +91,7 @@ rust_xlsxwriter = { version = "0.106.0", default-features = false, features = ["
 
 [dev-dependencies]
 hmac = "0.13"
-reqwest = { version = "0.12", default-features = false, features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
 sha1 = "0.11"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core", "worker", "db-sqlite"] }
 sea-orm = { version = "2.0", features = ["sqlx-sqlite", "sqlx-postgres", "sqlx-mysql", "runtime-tokio-rustls", "macros"] }
