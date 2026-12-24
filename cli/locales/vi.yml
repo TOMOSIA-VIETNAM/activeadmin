@@ -39,6 +39,7 @@ language:
   name: Tiếng Việt
 breadcrumb:
   navigation: Đường dẫn điều hướng
+  home: Trang chủ
 action_feedback:
   success: Thành công
   info: Thông tin

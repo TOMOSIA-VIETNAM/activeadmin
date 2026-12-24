@@ -310,7 +310,7 @@ export default function App() {
       const own = meta.pages.find((p) => p.key === at.key)!;
       return <CustomPage key={`${own.key}/${visit}`} page={own} pages={meta.pages} query={path.query} onError={onError} />;
     }
-    if (at.page === 'empty') return <><Crumbs current={t('actions.home')} /><p>{t('app.no_resources')}</p></>;
+    if (at.page === 'empty') return <><Crumbs current={t('breadcrumb.home')} /><p>{t('app.no_resources')}</p></>;
     if (at.page === 'not_found' || !resource) return <NotFoundPage />;
     // `key` gives each page fresh state when the URL changes.
     const key = `${resource.name}/${visit}`;

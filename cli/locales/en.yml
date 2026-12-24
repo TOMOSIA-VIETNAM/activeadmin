@@ -39,6 +39,7 @@ language:
   name: English
 breadcrumb:
   navigation: Breadcrumb
+  home: Home
 action_feedback:
   success: Success
   info: Information
