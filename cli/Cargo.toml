@@ -15,7 +15,7 @@ name = "cargo-activeadmin"
 path = "src/main.rs"
 
 [dependencies]
-syn = { version = "2", features = ["full"] }
+syn = { version = "3", features = ["full"] }
 quote = "1"
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"
