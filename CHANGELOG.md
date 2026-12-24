@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- Dependencies are updated: `chacha20poly1305` 0.11, `qrcode` 0.15, `geo` 0.34,
+  `getrandom` 0.4 and `base64` 0.23.
+- The crate docs open with what the crate does, and the documentation is now a
+  searchable site at <https://tomosia-vietnam.github.io/activeadmin/>.
+
 ## 0.2.1
 
 - The crates are licensed under MIT only. They were MIT or Apache-2.0. The license
