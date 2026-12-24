@@ -69,7 +69,6 @@ nav { display: flex; align-items: center; gap: 24px; height: 64px; }
 nav .links { display: flex; gap: 22px; font-size: .92rem; color: var(--soft); }
 nav .links a { text-decoration: none; padding-block: 8px; } nav .links a:hover { color: var(--ink); }
 .nav-r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-@media (max-width: 900px) { nav .links { display: none; } }
 @media (max-width: 480px) { .nav-r .btn:not(.go) { display: none; } }
 .nav-r .btn { white-space: nowrap; }
 
@@ -160,6 +159,19 @@ a.chip:hover { border-color: var(--hair-3); color: var(--ink); }
 .marq span { font: 500 .85rem var(--mono); color: var(--soft); padding: 8px 16px; border: 1px solid var(--hair); border-radius: 99px; background: var(--panel); white-space: nowrap; }
 @keyframes slide { to { transform: translateX(-50%); } }
 
+
+/* bento of real screens */
+.bento { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--gap); }
+.shotcard { display: grid; gap: 16px; align-content: start; padding: 14px 14px 22px; border-radius: 20px; text-decoration: none; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--hair); transition: border-color .2s, transform .2s; }
+.shotcard:hover { border-color: var(--accent); transform: translateY(-3px); }
+.shotcard.wide { grid-column: 1 / -1; }
+.shotcard .browser { box-shadow: 0 30px 60px -30px var(--shadow); }
+.shotcard.wide .browser { max-height: 460px; }
+.shotcard.wide img { object-fit: cover; object-position: top; max-height: 460px; }
+.shotcard .cap { display: grid; gap: 4px; padding-inline: 10px; }
+.shotcard .cap p { color: var(--muted); font-size: .95rem; }
+@media (max-width: 700px) { .bento { grid-template-columns: minmax(0, 1fr); } }
+
 /* developer experience */
 .tabs2 { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 36px; }
 .tab2 { height: 40px; padding: 0 20px; border-radius: 99px; border: 1px solid var(--hair-2); background: transparent; color: var(--soft); font: 500 .92rem var(--sans); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
@@ -225,7 +237,7 @@ footer .r { margin-left: auto; display: flex; gap: 8px 22px; flex-wrap: wrap; } 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .marq .track, .cur, .aurora i { animation: none; }
-  .rig, .card, .btn, .hl, .steps i { transition: none; }
+  .rig, .card, .shotcard, .btn, .hl, .steps i { transition: none; }
 }
 </style>
 </head>
@@ -234,8 +246,8 @@ footer .r { margin-left: auto; display: flex; gap: 8px 22px; flex-wrap: wrap; } 
 
 <header class="navbar"><div class="wrap"><nav aria-label="Main">
   <a class="brand" href="#top"><img src="images/logo.svg" alt="" width="30" height="30"><span>active<span class="ad">admin</span></span></a>
-  <div class="links"><a href="#features">Features</a><a href="#developer">Developer experience</a><a href="#quickstart">Quick start</a><a href="#ecosystem">Ecosystem</a><a href="#why">Why</a><a href="#community">Community</a></div>
-  <div class="nav-r"><a class="btn sm" href="docs/">Docs</a><a class="btn sm go" href="https://github.com/TOMOSIA-VIETNAM/activeadmin">Star on GitHub</a></div>
+  <div class="links"><a href="docs/getting-started">Docs</a></div>
+  <div class="nav-r"><a class="btn sm go" href="https://github.com/TOMOSIA-VIETNAM/activeadmin">Star on GitHub</a></div>
 </nav></div></header>
 
 <main id="main">
@@ -292,6 +304,11 @@ footer .r { margin-left: auto; display: flex; gap: 8px 22px; flex-wrap: wrap; } 
 </section>
 <section style="padding-top:0" aria-label="What the panel does">
   <div class="wrap">
+    <div class="bento">
+      <a class="shotcard wide" href="docs/lists"><div class="browser"><img src="images/products-desktop.jpg" alt="The products list with search, scopes and filters" width="1440" height="900" loading="lazy"></div><div class="cap"><h3>Lists that work</h3><p>Search, filters, scopes with counts and editing in place.</p></div></a>
+      <a class="shotcard" href="docs/lists#kanban-board"><div class="browser"><img src="images/kanban-desktop.jpg" alt="Orders on a kanban board" width="1440" height="900" loading="lazy"></div><div class="cap"><h3>Kanban, calendar, map</h3><p>The same records in the view that fits.</p></div></a>
+      <a class="shotcard" href="docs/customization#more-than-one-dashboard"><div class="browser"><img src="images/dashboard-desktop.jpg" alt="A dashboard with charts and tables" width="1440" height="900" loading="lazy"></div><div class="cap"><h3>Dashboards</h3><p>Metrics, charts and tables, with a range picker.</p></div></a>
+    </div>
     <div class="cards">
       <article class="card"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></div><h3>Lists that work</h3><p>Search, filters, scopes with counts, sorting, editing in place, and CSV import and export. See rows as a table, grid, kanban, calendar, tree or map.</p><a href="docs/lists">Lists and search</a></article>
       <article class="card"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Forms that check themselves</h3><p>Validations, fields that react to each other, relations, uploads, rich text, image cropping, autosave and steps.</p><a href="docs/forms">Forms</a></article>
