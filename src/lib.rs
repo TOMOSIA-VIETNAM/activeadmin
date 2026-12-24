@@ -1,4 +1,5 @@
-//! A declarative admin panel for Loco, in the spirit of Rails' Avo.
+//! An admin panel for Rust. Describe your tables, get lists, forms, dashboards and
+//! permissions without writing a frontend. Works with Loco and axum.
 //!
 //! Describe your tables, mount the panel, and open `/admin`:
 //!

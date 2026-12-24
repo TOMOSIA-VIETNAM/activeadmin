@@ -1,7 +1,7 @@
 # Roadmap
 
-The goal is the ideas of Rails' Avo for Loco: describe resources in code, get a
-complete admin panel, and extend it without forking. The first release is 0.1.0;
+The goal: describe resources in code, get a complete admin panel, and extend it
+without forking. The first release is 0.1.0;
 what is left below is not needed for it.
 
 ## Done
