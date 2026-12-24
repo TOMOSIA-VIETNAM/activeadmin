@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The crates are licensed under MIT only. They were MIT or Apache-2.0. The license
+  file is now `LICENSE`.
+
 ## 0.2.0
 
 [docs/upgrading.md](docs/upgrading.md) says what to change in an app on 0.1.

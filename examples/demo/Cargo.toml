@@ -3,7 +3,7 @@ name = "activeadmin-demo"
 version = "0.1.0"
 edition = "2021"
 publish = false
-license = "MIT OR Apache-2.0"
+license = "MIT"
 description = "A small shop panel to try activeadmin, with sample data and no setup"
 
 [dependencies]

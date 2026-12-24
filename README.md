@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://crates.io/crates/activeadmin"><img src="https://img.shields.io/crates/v/activeadmin.svg" alt="Crates.io"></a>
-  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue.svg" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
 </p>
 
 <p align="center">
@@ -93,8 +93,7 @@ the app on port 5150 and, in `frontend`, `npm install && npm run dev`.
 
 Copyright (c) 2026 tungnt1203.
 
-Licensed under either the [MIT license](LICENSE-MIT) or the
-[Apache License 2.0](LICENSE-APACHE), at your option.
+Licensed under the [MIT license](LICENSE).
 
 Unless you state otherwise, any contribution you submit for inclusion in this
 project is licensed the same way, without any additional terms.

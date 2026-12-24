@@ -123,6 +123,6 @@ cargo test
 
 Copyright (c) 2026 tungnt1203.
 
-[MIT ライセンス](LICENSE-MIT)または [Apache License 2.0](LICENSE-APACHE)のいずれかを選択して利用できます。
+[MIT ライセンス](LICENSE)で提供されています。
 
 特に明示しない限り、本プロジェクトに取り込む目的で提出されたコントリビューションは、追加の条件なしに同じライセンスで提供されたものとみなされます。
