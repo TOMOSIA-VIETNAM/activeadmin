@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.2.0)
+## 0.2.0
 
 [docs/upgrading.md](docs/upgrading.md) says what to change in an app on 0.1.
 
