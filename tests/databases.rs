@@ -21,7 +21,7 @@ use axum::{
     Router,
 };
 use bytes::Bytes;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sea_orm::{
     sea_query::Index, ConnectOptions, ConnectionTrait, Database, DatabaseConnection, EntityTrait,
     Schema,

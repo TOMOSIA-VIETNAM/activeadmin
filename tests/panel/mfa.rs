@@ -2,7 +2,7 @@
 
 use activeadmin::ActiveAdmin;
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use loco_rs::auth::jwt::JWT;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 use serde_json::{json, Value};

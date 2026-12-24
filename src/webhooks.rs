@@ -15,7 +15,7 @@ use std::{
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use chrono::{DateTime, SecondsFormat, Utc};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sea_orm::{DatabaseConnection, DbErr};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -146,7 +146,10 @@ impl Webhook {
     /// carry a token.
     pub(crate) fn key(&self) -> String {
         let url = Url::parse(&self.url).map_or_else(|_| self.url.clone(), Into::into);
-        format!("{:x}", Sha256::digest(url))
+        Sha256::digest(url)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
     }
 
     /// The URL as it may be written down: which server, not where on it, since
