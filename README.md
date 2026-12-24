@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/actions/workflows/ci.yml"><img src="https://github.com/TOMOSIA-VIETNAM/activeadmin/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://crates.io/crates/activeadmin"><img src="https://img.shields.io/crates/v/activeadmin.svg" alt="Crates.io"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
 </p>
