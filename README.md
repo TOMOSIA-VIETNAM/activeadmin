@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/images/logo.svg" alt="" width="80" height="80">
+  <img src="website/assets/logo.svg" alt="" width="80" height="80">
 </p>
 
 <h1 align="center">activeadmin</h1>
