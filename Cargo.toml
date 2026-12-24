@@ -79,7 +79,7 @@ chrono-tz = "0.10"
 tower = { version = "0.5", features = ["util"], optional = true }
 url = "2"
 geo = { version = "0.33", default-features = false }
-hmac = "0.12"
+hmac = "0.13"
 # Seals list cursors.
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 sha1 = "0.10"
@@ -90,7 +90,7 @@ sqids = "0.4"
 rust_xlsxwriter = { version = "0.106.0", default-features = false, features = ["zlib"] }
 
 [dev-dependencies]
-hmac = "0.12"
+hmac = "0.13"
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
 sha1 = "0.10"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "testing-core", "worker", "db-sqlite"] }
