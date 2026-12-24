@@ -23,7 +23,7 @@ export default defineConfig({
   icon: '/logo.svg',
   logo: '/logo.svg',
   themeConfig: {
-    darkMode: true,
+    darkMode: 'light',
     socialLinks: [
       { icon: 'github', mode: 'link', content: 'https://github.com/TOMOSIA-VIETNAM/activeadmin' },
     ],
