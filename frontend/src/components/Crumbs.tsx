@@ -7,7 +7,7 @@ export const BreadcrumbStart = createContext<BreadcrumbLink[] | null>(null);
 
 /** An ordered list of links followed by the current page. */
 export default function Crumbs({ links = [], current }: { links?: BreadcrumbLink[]; current: string }) {
-  const start = useContext(BreadcrumbStart) ?? [{ label: t('actions.home'), href: href() }];
+  const start = useContext(BreadcrumbStart) ?? [{ label: t('breadcrumb.home'), href: href() }];
   return (
     <nav aria-label={t('breadcrumb.navigation')} className="mb-1 text-sm">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">
