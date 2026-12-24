@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - The crates are licensed under MIT only. They were MIT or Apache-2.0. The license
   file is now `LICENSE`.
+- The first breadcrumb reads "Home" ("Trang chủ" in Vietnamese). It showed the
+  tooltip text "Go to the first page".
+- Dependencies are updated: `reqwest` 0.13, `hmac` 0.13, `sha2` 0.11, `sha1` 0.11,
+  `tower-http` 0.7 and `syn` 3. `reqwest` now uses its `rustls` feature.
 
 ## 0.2.0
 
