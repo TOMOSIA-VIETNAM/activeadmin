@@ -19,7 +19,7 @@ syn = { version = "3", features = ["full"] }
 quote = "1"
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 serde_json = { version = "1", features = ["raw_value"] }
 rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io"] }
 tokio = { version = "1", features = ["rt"] }
