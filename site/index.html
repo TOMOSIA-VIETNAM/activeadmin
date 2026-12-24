@@ -217,7 +217,7 @@
       <button class="tab2" role="tab" aria-selected="false" data-k="dash" type="button">Dashboard</button>
     </div>
     <div class="show">
-      <div><div class="codewin"><div class="bar"><i></i><i></i><i></i><span id="fname">src/admin/products.rs</span></div><pre id="showcode"></pre></div><p class="cap2">Screens captured from a real app built with this code.</p></div>
+      <div><div class="codewin"><div class="bar"><i></i><i></i><i></i><span id="fname">src/admin/resources.rs</span></div><pre id="showcode"></pre></div><p class="cap2">Screens captured from a real app built with this code.</p></div>
       <div class="devs" id="showdevs"><div class="rig">
         <div class="browser"><div class="chrome"><i></i><i></i><i></i><span class="url" id="surl">localhost:5150/admin/products</span></div><video class="loop" id="svid" src="videos/products-search.mp4" poster="images/products-desktop.jpg" muted loop playsinline preload="auto" width="1280" height="800"></video></div>
         <div class="phone a"><div class="screen"><div class="sb"><b>9:41</b><span><u></u><em></em></span></div><img id="mimg" src="images/products-mobile.jpg" alt="" width="390" height="844"><i class="hi"></i></div></div>
@@ -230,16 +230,20 @@
   <div class="wrap">
     <div class="center"><span class="tag">One call</span><h2><span class="fade">Mount it.</span> <span class="it">Done.</span></h2></div>
     <div class="codewrap"><div class="codewin" data-tilt="soft">
-      <div class="bar"><i></i><i></i><i></i><span>src/admin/products.rs</span></div>
+      <div class="bar"><i></i><i></i><i></i><span>src/admin/mod.rs</span></div>
 <pre><span class="f">Resource</span>::new::&lt;Entity, ActiveModel&gt;(<span class="s">"products"</span>, <span class="s">"Products"</span>)
+    .field(Field::external_image(<span class="s">"image_url"</span>))
     .field(Field::text(<span class="s">"name"</span>).searchable().sortable())
-    .field(Field::number(<span class="s">"price"</span>).sortable())
-    .field(Field::select(<span class="s">"status"</span>, &amp;[(<span class="s">"draft"</span>, <span class="s">"Draft"</span>)]).filterable())
-    .field(Field::datetime(<span class="s">"created_at"</span>).sortable())
+    .field(Field::money(<span class="s">"price"</span>).currency_in(<span class="s">"currency"</span>))
+    .field(Field::select(<span class="s">"status"</span>, &amp;[
+        (<span class="s">"published"</span>, <span class="s">"Published"</span>), (<span class="s">"draft"</span>, <span class="s">"Draft"</span>),
+    ]).color(<span class="s">"published"</span>, Tone::Success).filterable())
 
 <span class="c">// mount it</span>
-<span class="f">ActiveAdmin</span>::new(<span class="s">"My App"</span>)
+<span class="f">ActiveAdmin</span>::new(<span class="s">"Atelier"</span>)
+    .open_by_default()
     .resource(products::resource())
+    .resource(orders::resource())
     .authorize(is_admin)
     .mount(router, ctx)</pre>
     </div></div>
@@ -288,38 +292,51 @@
 
   // Code -> screens tabs. The code is the demo app's own source; the screens are captured from it.
   const SHOTS = {
-    list: { file: "src/admin/products.rs", url: "localhost:5150/admin/products", d: "products-desktop", v: "products-search", m: "products-mobile", alt: "The products list", code:
+    list: { file: "src/admin/resources.rs", url: "localhost:5150/admin/products", d: "products-desktop", v: "products-search", m: "products-mobile", alt: "The products list", code:
 `<span class="f">Resource</span>::new::&lt;Entity, ActiveModel&gt;(<span class="s">"products"</span>, <span class="s">"Products"</span>)
+    .field(Field::external_image(<span class="s">"image_url"</span>)
+        .image_size(48, 48, 10))
     .field(Field::text(<span class="s">"name"</span>).searchable().sortable())
-    .field(Field::number(<span class="s">"price"</span>).sortable())
-    .field(Field::number(<span class="s">"stock"</span>).sortable())
+    .field(Field::belongs_to(
+        <span class="s">"category_id"</span>, <span class="s">"categories"</span>, <span class="s">"name"</span>))
+    .field(Field::money(<span class="s">"price"</span>)
+        .currency_in(<span class="s">"currency"</span>).sortable())
     .field(Field::select(<span class="s">"status"</span>, &amp;[
-        (<span class="s">"draft"</span>, <span class="s">"Draft"</span>),
         (<span class="s">"published"</span>, <span class="s">"Published"</span>),
-    ]).filterable())
-    .field(Field::boolean(<span class="s">"featured"</span>))
-    .field(Field::datetime(<span class="s">"created_at"</span>).label(<span class="s">"Created"</span>).sortable())` },
-    kanban: { file: "src/admin/orders.rs", url: "localhost:5150/admin/orders?view=kanban", d: "kanban-desktop", v: "kanban-move", m: "kanban-mobile", alt: "Orders as a kanban board", code:
+        (<span class="s">"draft"</span>, <span class="s">"Draft"</span>),
+    ]).color(<span class="s">"published"</span>, Tone::Success).filterable())
+    .field(Field::boolean(<span class="s">"featured"</span>).toggle())
+    .scope(<span class="s">"published"</span>, <span class="s">"Published"</span>, published)
+    .count_scopes()
+    .exportable()` },
+    kanban: { file: "src/admin/resources.rs", url: "localhost:5150/admin/orders?view=kanban", d: "kanban-desktop", v: "kanban-move", m: "kanban-mobile", alt: "Orders as a kanban board", code:
 `<span class="f">Resource</span>::new::&lt;Entity, ActiveModel&gt;(<span class="s">"orders"</span>, <span class="s">"Orders"</span>)
-    .field(Field::text(<span class="s">"reference"</span>).searchable())
+    .field(Field::text(<span class="s">"number"</span>).searchable().sortable())
     .field(Field::belongs_to(
         <span class="s">"customer_id"</span>, <span class="s">"customers"</span>, <span class="s">"name"</span>))
-    .field(Field::number(<span class="s">"total"</span>).sortable())
-    .field(Field::select(<span class="s">"stage"</span>, &amp;[
-        (<span class="s">"new"</span>, <span class="s">"New"</span>), (<span class="s">"packing"</span>, <span class="s">"Packing"</span>),
-        (<span class="s">"shipped"</span>, <span class="s">"Shipped"</span>), (<span class="s">"done"</span>, <span class="s">"Done"</span>),
-    ]))
-    .kanban(<span class="s">"stage"</span>, |row| GridCard {
-        title: row[<span class="s">"reference"</span>].as_str().unwrap_or(<span class="s">""</span>).into(),
-        body: row[<span class="s">"total"</span>].as_i64().map(|t| format!(<span class="s">"\${t}"</span>)),
+    .field(Field::select(<span class="s">"status"</span>, &amp;[
+        (<span class="s">"queued"</span>, <span class="s">"Queued"</span>), (<span class="s">"paid"</span>, <span class="s">"Paid"</span>),
+        (<span class="s">"packed"</span>, <span class="s">"Packed"</span>), (<span class="s">"shipped"</span>, <span class="s">"Shipped"</span>),
+    ]).color(<span class="s">"shipped"</span>, Tone::Success))
+    .field(Field::money(<span class="s">"total_cents"</span>)
+        .currency_in(<span class="s">"currency"</span>))
+    .kanban(<span class="s">"status"</span>, |record| GridCard {
+        title: number(record),
+        body: channel(record),
         ..GridCard::default()
     })` },
-    dash: { file: "src/admin/mod.rs", url: "localhost:5150/admin", d: "dashboard-desktop", v: "dashboard", m: "dashboard-mobile", alt: "The dashboard", code:
-`<span class="f">ActiveAdmin</span>::new(<span class="s">"Atelier"</span>)
-    .card(Card::value(<span class="s">"orders"</span>, <span class="s">"Orders"</span>, count_orders))
-    .card(Card::value(<span class="s">"products"</span>, <span class="s">"Products"</span>, count_products))
-    .card(Card::donut(<span class="s">"by_stage"</span>, <span class="s">"Orders by stage"</span>, stages))
-    .card(Card::area(<span class="s">"revenue"</span>, <span class="s">"Revenue"</span>, revenue))` }
+    dash: { file: "src/admin/dashboard.rs", url: "localhost:5150/admin", d: "dashboard-desktop", v: "dashboard", m: "dashboard-mobile", alt: "The dashboard", code:
+`<span class="f">panel</span>
+    .card(Card::value(<span class="s">"revenue"</span>, <span class="s">"Revenue"</span>, last_30)
+        .prefix(<span class="s">"$"</span>)
+        .trend(previous_30))
+    .card(Card::area(<span class="s">"by_month"</span>, <span class="s">"By month"</span>, monthly)
+        .size(3, 5))
+    .card(Card::donut(<span class="s">"status"</span>, <span class="s">"By status"</span>, status))
+    .card(Card::table(<span class="s">"low"</span>, <span class="s">"Running low"</span>, &amp;cols, low)
+        .row_links(<span class="s">"stocks"</span>))
+    .dashboard(Dashboard::new(<span class="s">"sales"</span>, <span class="s">"Sales"</span>)
+        .ranges(&amp;[(<span class="s">"week"</span>, <span class="s">"7 days"</span>)]))` }
   };
   const $ = id => document.getElementById(id);
   function showTab(k) {
@@ -344,11 +361,11 @@
 
   // Tour: scroll position moves a spotlight over one real screenshot. Boxes are % of the 1440x900 image.
   const TOUR = [
-    { l: 0, t: 0, w: 15.5, h: 100, n: "Navigation", d: "Menu, search and branding come from your resources." },
-    { l: 15.5, t: 0, w: 84.5, h: 6.7, n: "Header", d: "Theme, shortcuts and the signed-in account." },
-    { l: 17.2, t: 7.3, w: 81.4, h: 7.5, n: "Page actions", d: "New record, with a keyboard shortcut." },
-    { l: 17.2, t: 15.3, w: 31, h: 5.2, n: "Search and filters", d: "Declared once per field." },
-    { l: 17.2, t: 21, w: 81.4, h: 50.3, n: "The table", d: "Sorting, status badges, paging and row actions." }
+    { l: 0, t: 0, w: 15.6, h: 100, n: "Navigation", d: "Grouped menu, search and branding come from your resources." },
+    { l: 15.6, t: 0, w: 84.4, h: 7, n: "Header", d: "Theme, shortcuts and the signed-in account." },
+    { l: 17.2, t: 9.6, w: 81.4, h: 7, n: "Page actions", d: "Table or grid, export, and New with a keyboard shortcut." },
+    { l: 17.2, t: 17.4, w: 81.4, h: 9.6, n: "Scopes, search and filters", d: "Counted tabs, search and filters, declared once per field." },
+    { l: 17.2, t: 27.2, w: 81.4, h: 71.5, n: "The table", d: "Photos, relations, status badges, sorting and row actions." }
   ];
   const anat = document.getElementById("anat"), hl = document.getElementById("hl"), steps = document.getElementById("steps");
   steps.innerHTML = TOUR.map(() => "<i></i>").join("");
