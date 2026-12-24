@@ -56,7 +56,7 @@ impl Seal {
     fn new(key: &str, context: Vec<u8>) -> Self {
         let key = Sha256::digest(format!("station-cursor:{key}").as_bytes());
         Self {
-            cipher: XChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(&key)),
+            cipher: XChaCha20Poly1305::new(&key),
             context,
         }
     }
@@ -72,7 +72,7 @@ impl Seal {
         };
         let sealed = self
             .cipher
-            .encrypt(XNonce::from_slice(&nonce), payload)
+            .encrypt(&XNonce::from(nonce), payload)
             .map_err(|_| failed())?;
         Ok(URL_SAFE_NO_PAD.encode([&nonce[..], &sealed].concat()))
     }
@@ -90,10 +90,8 @@ impl Seal {
             msg: sealed,
             aad: &self.context,
         };
-        let text = self
-            .cipher
-            .decrypt(XNonce::from_slice(nonce), payload)
-            .ok()?;
+        let nonce = XNonce::try_from(nonce).ok()?;
+        let text = self.cipher.decrypt(&nonce, payload).ok()?;
         let (backward, values) = serde_json::from_slice(&text).ok()?;
         Some(Keyset { backward, values })
     }
