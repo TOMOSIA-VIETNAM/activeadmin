@@ -1,7 +1,7 @@
 .aa-demos { max-width: 1160px; margin: 96px auto 0; padding: 0 24px 96px; text-align: center; }
 .aa-demos h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.035em; border: 0; margin: 0; padding: 0; }
 .aa-demos > p { color: var(--rp-c-text-2); margin: 12px 0 40px; }
-.aa-demo-grid { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
+.aa-demo-grid { align-items: start; display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
 .aa-demo { display: grid; gap: 6px; align-content: start; padding: 14px 14px 20px; border-radius: 20px; text-decoration: none;
   color: inherit; background: var(--rp-c-bg-soft); border: 1px solid var(--rp-c-divider); transition: border-color .2s, transform .2s; }
 .aa-demo:hover { border-color: var(--rp-c-brand-dark); transform: translateY(-3px); }
@@ -12,3 +12,15 @@
 .aa-demo--tall .aa-demo-frame { max-width: 220px; margin-inline: auto; }
 @media (max-width: 720px) { .aa-demo-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .aa-demo { transition: none; } }
+
+/* Home footer: link columns, then the licence line. */
+.rp-home-footer { padding-top: 56px; }
+.rp-home-footer__message { font-weight: 400; }
+.aa-footer { max-width: 1040px; margin: 0 auto 40px; display: grid; gap: 32px; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: left; }
+.aa-footer-col h3 { margin: 0 0 14px; font-weight: 650; font-size: 1rem; color: var(--rp-c-text-1); letter-spacing: -0.01em; }
+.aa-footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.aa-footer-col a { color: var(--rp-c-text-2); text-decoration: none; font-size: .95rem; }
+.aa-footer-col a:hover { color: var(--rp-c-brand-dark); }
+.aa-footer-note { margin: 0; padding-top: 12px; color: var(--rp-c-text-2); font-size: .9rem; }
+.rp-home-footer__message .aa-footer + .aa-footer-note { border-top: 1px solid var(--rp-c-divider-light); padding-top: 28px; margin-top: 8px; }
+@media (max-width: 720px) { .aa-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

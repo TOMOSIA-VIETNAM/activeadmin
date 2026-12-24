@@ -24,6 +24,9 @@ export default defineConfig({
   logo: '/logo.svg',
   themeConfig: {
     darkMode: 'light',
+    footer: {
+      message: '<div class="aa-footer"><div class="aa-footer-col"><h3>Guide</h3><ul><li><a href="/activeadmin/getting-started">Getting started</a></li><li><a href="/activeadmin/features">Features</a></li><li><a href="/activeadmin/databases">Databases</a></li><li><a href="/activeadmin/upgrading">Upgrading</a></li></ul></div><div class="aa-footer-col"><h3>Build the panel</h3><ul><li><a href="/activeadmin/resources">Resources</a></li><li><a href="/activeadmin/fields">Fields</a></li><li><a href="/activeadmin/lists">Lists and search</a></li><li><a href="/activeadmin/permissions">Permissions</a></li></ul></div><div class="aa-footer-col"><h3>Connect</h3><ul><li><a href="/activeadmin/rest-api">REST API</a></li><li><a href="/activeadmin/webhooks">Webhooks</a></li><li><a href="/activeadmin/mcp">MCP server</a></li><li><a href="/activeadmin/generators">CLI generators</a></li></ul></div><div class="aa-footer-col"><h3>Community</h3><ul><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin">GitHub</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/issues">Issues</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://crates.io/crates/activeadmin">crates.io</a></li></ul></div></div><p class="aa-footer-note">ActiveAdmin is free and open source software released under the MIT license.</p><p class="aa-footer-note">© 2026 tungnt1203. Maintained by TOMOSIA VIETNAM.</p>',
+    },
     socialLinks: [
       { icon: 'github', mode: 'link', content: 'https://github.com/TOMOSIA-VIETNAM/activeadmin' },
     ],
