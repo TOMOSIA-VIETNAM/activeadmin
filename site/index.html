@@ -169,7 +169,7 @@
 <section class="hero" id="hero">
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap">
-    <a class="pill" href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/CHANGELOG.md"><b>v0.1.0</b> Open source · MIT or Apache-2.0 →</a>
+    <a class="pill" href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/CHANGELOG.md"><b>v0.2.0</b> Open source · MIT or Apache-2.0 →</a>
     <h1><span class="fade">The admin panel,</span> <span class="it">written in Rust.</span></h1>
     <p class="sub">Describe your tables. Get an admin at <code style="font-family:var(--mono);color:var(--soft)">/admin</code>.</p>
     <div class="row">
@@ -238,7 +238,7 @@
     .field(Field::datetime(<span class="s">"created_at"</span>).sortable())
 
 <span class="c">// mount it</span>
-<span class="f">Station</span>::new(<span class="s">"My App"</span>)
+<span class="f">ActiveAdmin</span>::new(<span class="s">"My App"</span>)
     .resource(products::resource())
     .authorize(is_admin)
     .mount(router, ctx)</pre>
@@ -315,7 +315,7 @@
         ..GridCard::default()
     })` },
     dash: { file: "src/admin/mod.rs", url: "localhost:5150/admin", d: "dashboard-desktop", v: "dashboard", m: "dashboard-mobile", alt: "The dashboard", code:
-`<span class="f">Station</span>::new(<span class="s">"Atelier"</span>)
+`<span class="f">ActiveAdmin</span>::new(<span class="s">"Atelier"</span>)
     .card(Card::value(<span class="s">"orders"</span>, <span class="s">"Orders"</span>, count_orders))
     .card(Card::value(<span class="s">"products"</span>, <span class="s">"Products"</span>, count_products))
     .card(Card::donut(<span class="s">"by_stage"</span>, <span class="s">"Orders by stage"</span>, stages))
