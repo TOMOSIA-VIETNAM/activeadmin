@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { withBase } from '@rspress/core/runtime';
+import { FEATURES } from './features';
 
 type Demo = { title: string; text: string; video: string; poster: string; href: string; tall?: boolean };
 
@@ -37,7 +38,22 @@ function Clip({ demo }: { demo: Demo }) {
 
 export function Demos() {
   return (
-    <section className="aa-demos" aria-labelledby="aa-demos-h">
+    <>
+      <section className="aa-full" aria-labelledby="aa-full-h">
+        <h2 id="aa-full-h">Fully featured</h2>
+        <p>Everything a back office needs, in one crate.</p>
+        <ul className="aa-full-grid">
+          {FEATURES.map((f) => (
+            <li key={f.title}>
+              <a href={withBase(f.href)}>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="aa-demos" aria-labelledby="aa-demos-h">
       <h2 id="aa-demos-h">See it running</h2>
       <p>Recorded from a shop app built with the code in these docs.</p>
       <div className="aa-demo-grid">
@@ -52,5 +68,6 @@ export function Demos() {
         ))}
       </div>
     </section>
+    </>
   );
 }
