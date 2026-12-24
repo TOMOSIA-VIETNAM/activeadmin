@@ -13,6 +13,8 @@ const repo = 'https://github.com/TOMOSIA-VIETNAM/activeadmin';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, '../assets'), join(out, 'public'), { recursive: true });
+mkdirSync(join(out, 'public/images'), { recursive: true });
+for (const f of ['dashboard-desktop.jpg', 'products-desktop.jpg']) cpSync(join(here, '../assets', f), join(out, 'public/images', f));
 cpSync(join(src, 'images'), join(out, 'images'), { recursive: true });
 
 for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
@@ -24,6 +26,11 @@ for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
   });
   // ```rust,ignore and similar: the highlighter knows only the language.
   text = text.replace(/^```([a-z0-9]+),[a-z_,]+$/gim, '```$1');
+  if (name === 'README.md') {
+    // The home page: hero and cards from home.md, then the table of pages.
+    const home = readFileSync(join(here, '../home.md'), 'utf8');
+    text = home; // the sidebar lists every page, so the table is not repeated
+  }
   const target = name === 'README.md' ? 'index.md' : name;
   writeFileSync(join(out, target), text);
 }
@@ -42,7 +49,7 @@ const groups = [
 const meta = [];
 for (const [label, files] of groups) {
   meta.push({ type: 'section-header', label });
-  for (const f of files) meta.push(f);
+  for (const f of files) meta.push(f === 'index' ? { type: 'file', name: 'index', label: 'Introduction' } : f);
 }
 writeFileSync(join(out, '_meta.json'), JSON.stringify(meta, null, 2));
 writeFileSync(

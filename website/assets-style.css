@@ -1,13 +1,54 @@
-/* Brand colours of the landing page. */
+/* Look of the landing page: near-black, one orange light, Geist type. */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap");
+
 :root {
+  --rp-font-family-base: "Geist", system-ui, sans-serif;
+  --rp-font-family-mono: "Geist Mono", ui-monospace, monospace;
   --rp-c-brand: #e8480f;
   --rp-c-brand-dark: #ff5a24;
   --rp-c-brand-darker: #ff7a45;
   --rp-c-brand-light: #ff7a45;
   --rp-c-brand-lighter: #ff8a5c;
+  --rp-radius: 10px;
+  --rp-radius-large: 16px;
+  --rp-home-hero-title-bg: linear-gradient(110deg, #ff7a45, #ff8a5c 60%, #ff5a24);
+  --aa-glow: #ff5a2433;
+  --rp-home-hero-button-bg: linear-gradient(180deg, #ff7a45, #ff4d17);
 }
 .dark {
   --rp-c-bg: #06080e;
   --rp-c-bg-soft: #0d1220;
   --rp-c-bg-mute: #121a2b;
+  --rp-c-text-2: #b3bdd0;
+  --rp-code-block-bg: #04060b;
+  --rp-home-background-bg: radial-gradient(ellipse 60% 45% at 50% 0%, #ff5a2440, transparent 70%),
+    radial-gradient(ellipse 35% 30% at 85% 10%, #7a5cff30, transparent 70%);
 }
+:root:not(.dark) {
+  --rp-home-background-bg: radial-gradient(ellipse 60% 45% at 50% 0%, #ff5a2428, transparent 70%);
+}
+
+/* Headings */
+.rspress-doc h1, .rspress-doc h2, .rspress-doc h3, .rp-doc h1, .rp-doc h2, .rp-doc h3 { letter-spacing: -0.03em; }
+.rp-doc h1 { font-weight: 650; }
+
+/* Home */
+.rp-home-hero .rp-home-hero__title { letter-spacing: -0.045em; line-height: 1.02; font-size: clamp(2.2rem, 4.2vw, 3.6rem); }
+.rp-home-hero__subtitle, .rp-home-hero__title-brand { letter-spacing: -0.045em; }
+.rp-home-hero .rp-home-hero__tagline { max-width: 36em; margin-inline: auto; }
+.rp-home-hero__badge { border-color: #ff5a2466; }
+.rp-home-feature__card { border-radius: var(--rp-radius-large); transition: border-color .2s, transform .2s; }
+.rp-home-feature__card:hover { border-color: var(--rp-c-brand-dark); transform: translateY(-2px); }
+
+/* Code blocks and tables */
+.rp-codeblock { border-radius: var(--rp-radius-large); }
+.rp-doc table { border-radius: var(--rp-radius); overflow: hidden; }
+.rp-doc a:not(.rp-header-anchor) { text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .rp-home-feature__card { transition: none; } }
+
+.rp-home-hero a.rp-button { white-space: nowrap; padding: 0 24px !important; }
+.rp-home-hero .rp-home-hero__container { flex: 1; }
+.rp-home-hero .rp-home-hero__image { flex: 1.5; max-width: 56vw; }
+.rp-home-hero .rp-home-hero__image-img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--rp-c-divider); box-shadow: 0 40px 100px -30px #000, 0 0 90px -30px var(--aa-glow); }
+.rp-home-hero__action .rp-button--brand { color: #fff; box-shadow: 0 8px 30px -6px #ff4d17aa; }
