@@ -3,8 +3,8 @@
 //! and conditions a person adds (`df.{n}.field`, `op`, `value`).
 //!
 //! To make another kind of field filterable, give it an arm in [`how`] and an
-//! input in the interface (`frontend/src/features/list/Filters.tsx`, and the
-//! operators in `frontend/src/features/list/dynamic.ts`).
+//! input in the interface (`activeadmin-ui/frontend/src/features/list/Filters.tsx`, and the
+//! operators in `activeadmin-ui/frontend/src/features/list/dynamic.ts`).
 
 use crate::id::listed;
 use std::collections::HashMap;

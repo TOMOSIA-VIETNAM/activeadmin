@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- The panel is split in two crates. `activeadmin-core` holds resources, fields,
-  permissions and history and knows nothing of axum or Loco. `activeadmin` mounts
-  it and re-exports its API, so the names you import stay the same.
+- The panel is split in crates. `activeadmin-core` holds resources, fields,
+  permissions and history and knows nothing of axum or Loco. `activeadmin-http`
+  serves it over axum, `activeadmin-ui` carries the built interface,
+  `activeadmin-loco` joins a Loco app, and `activeadmin` mounts them and
+  re-exports the API, so the names you import stay the same.
 - `mount`, `mount_with`, `routes` and `connect_webhooks` now come from the `Mount`
   trait: add `use activeadmin::Mount;`.
 - `Context::from(&app_context)` is now `activeadmin::context_of(&app_context)`, and

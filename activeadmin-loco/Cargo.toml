@@ -1,0 +1,31 @@
+[package]
+name = "activeadmin-loco"
+version = "0.2.2"
+edition = "2021"
+publish = true
+license = "MIT"
+description = "The Loco adapter of ActiveAdmin: signs users in with the app's JWT and stores files in its storage"
+repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
+keywords = ["admin", "loco", "sea-orm", "dashboard"]
+categories = ["web-programming"]
+
+[features]
+# In-process tests of a panel mounted in a Loco app.
+testing = ["dep:tower"]
+
+[dependencies]
+activeadmin-core = { path = "../activeadmin-core", version = "0.2.2" }
+activeadmin-http = { path = "../activeadmin-http", version = "0.2.2" }
+loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"] }
+axum = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+sea-orm = { version = "2.0", features = ["with-uuid"] }
+async-trait = "0.1"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "time", "fs", "sync"] }
+tracing = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+tower = { version = "0.5", features = ["util"], optional = true }
+url = "2"

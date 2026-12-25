@@ -11,7 +11,7 @@ const MAX_TEXT: usize = 254;
 
 /// Path segments after a resource's name that are pages or endpoints of their
 /// own. A string id spelled like one is written with a leading `~`. The panel
-/// keeps the same list in `frontend/src/lib/ids.ts`, and the CLI in
+/// keeps the same list in `activeadmin-ui/frontend/src/lib/ids.ts`, and the CLI in
 /// `activeadmin-cli/src/api.rs`.
 const RESERVED: &[&str] = &[
     "action",
@@ -311,7 +311,7 @@ impl<'de> Deserialize<'de> for Segment {
 
 /// Ids in one query parameter are separated by commas, so a comma inside one
 /// is written `%2C`, and a percent sign `%25`. Numbers and UUIDs hold neither.
-/// `frontend/src/lib/ids.ts` writes them so.
+/// `activeadmin-ui/frontend/src/lib/ids.ts` writes them so.
 pub fn listed(text: &str) -> impl Iterator<Item = String> + '_ {
     text.split(',')
         .map(|one| one.replace("%2C", ",").replace("%25", "%"))

@@ -1,0 +1,15 @@
+[package]
+name = "activeadmin-ui"
+version = "0.2.2"
+edition = "2021"
+publish = true
+license = "MIT"
+description = "The built interface of ActiveAdmin, embedded as files for an adapter to serve"
+repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
+keywords = ["admin", "dashboard", "ui"]
+categories = ["web-programming"]
+# The built interface only: the sources and node_modules stay in the repository.
+include = ["src/**/*", "frontend/dist/**/*"]
+
+[dependencies]
+include_dir = "0.7"

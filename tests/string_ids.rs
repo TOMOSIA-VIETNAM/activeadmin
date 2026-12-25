@@ -454,12 +454,12 @@ fn every_route_beside_a_record_is_reserved() {
     let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
     let lists = [
         "activeadmin-core/src/id.rs",
-        "frontend/src/lib/ids.ts",
+        "activeadmin-ui/frontend/src/lib/ids.ts",
         "activeadmin-cli/src/api.rs",
     ]
     .map(|path| (path, read(path).replace('\'', "\"")));
     let mut routes = String::new();
-    let mut folders = vec![root.join("src/adapters/http")];
+    let mut folders = vec![root.join("activeadmin-http/src")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();

@@ -42,7 +42,7 @@ pub fn children_of(key: &str, id: Id) -> Condition {
 }
 
 /// Choices offered at once. With more records than this, the interface asks
-/// the user to type. `frontend/src/fields/values/choices.ts` knows the number too.
+/// the user to type. `activeadmin-ui/frontend/src/fields/values/choices.ts` knows the number too.
 const CHOICES: u64 = 50;
 /// The most records of a tree listed whole, indented. A bigger tree is offered
 /// like any other list, and searched.

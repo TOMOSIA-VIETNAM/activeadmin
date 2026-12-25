@@ -1,6 +1,6 @@
-//! An admin panel for Rust. Describe your tables, get lists, forms, dashboards and
-//! permissions without writing a frontend. The framework-free core of ActiveAdmin: resources, fields, permissions and
-//! history. Use the `activeadmin` crate to mount a panel in Loco or axum.
+//! The core of ActiveAdmin: resources, fields, filters, actions, dashboards,
+//! permissions, history and the rules around them. It knows nothing of axum or
+//! Loco. Use the `activeadmin` crate to mount a panel in a Loco or axum app.
 //!
 //! Describe your tables, mount the panel, and open `/admin`:
 //!

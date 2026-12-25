@@ -1,8 +1,9 @@
 //! Keeps the layering honest.
 //!
 //! The core is the crate `activeadmin-core`, in `activeadmin-core/`. The adapters stay in
-//! `src/adapters` (the HTTP handlers, built on axum, and the Loco integration
-//! with its test harness). The core may not name axum, Loco or an adapter. Its
+//! `activeadmin-http` (the handlers, built on axum), `activeadmin-loco` (the
+//! Loco integration with its test harness) and `activeadmin-ui` (the built
+//! interface), with `activeadmin` joining them. The core may not name axum, Loco or an adapter. Its
 //! manifest keeps them out, and this test keeps them out of its source too. See
 //! `activeadmin-core/src/kernel/mod.rs`.
 
@@ -10,6 +11,14 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+
+/// The crates built on the core: the facade and the adapters.
+const ADAPTERS: &[&str] = &[
+    "src",
+    "activeadmin-http/src",
+    "activeadmin-loco/src",
+    "activeadmin-ui/src",
+];
 
 /// What the core may not name.
 const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::"];
@@ -109,7 +118,9 @@ fn only_the_dialect_tells_databases_apart() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
     rust_files(&root.join("activeadmin-core/src"), &mut files);
-    rust_files(&root.join("src"), &mut files);
+    for adapter in ADAPTERS {
+        rust_files(&root.join(adapter), &mut files);
+    }
     let mut found = Vec::new();
     for file in files {
         let file = file.strip_prefix(root).unwrap();
@@ -157,7 +168,9 @@ fn the_first_name_is_kept_only_where_it_must_be() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
     rust_files(&root.join("activeadmin-core/src"), &mut files);
-    rust_files(&root.join("src"), &mut files);
+    for adapter in ADAPTERS {
+        rust_files(&root.join(adapter), &mut files);
+    }
     let sources: Vec<_> = files
         .iter()
         .map(|file| (file, fs::read_to_string(file).unwrap()))
@@ -191,10 +204,11 @@ fn the_first_name_is_kept_only_where_it_must_be() {
 #[test]
 fn the_cores_icons_are_the_frontends() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let frontend = fs::read(root.join("frontend/public/static/icons/heroicons.svg")).unwrap();
+    let frontend =
+        fs::read(root.join("activeadmin-ui/frontend/public/static/icons/heroicons.svg")).unwrap();
     let core = fs::read(root.join("activeadmin-core/assets/heroicons.svg")).unwrap();
     assert!(
         frontend == core,
-        "copy frontend/public/static/icons/heroicons.svg to activeadmin-core/assets/heroicons.svg"
+        "copy activeadmin-ui/frontend/public/static/icons/heroicons.svg to activeadmin-core/assets/heroicons.svg"
     );
 }

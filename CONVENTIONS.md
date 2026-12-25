@@ -42,16 +42,16 @@
   compile until it has been decided there.
 - How to use a feature is written in `docs/`, on the page it belongs to. The
   README only introduces the panel and points there.
-- `frontend/dist` is committed, because the crate embeds it and apps using the
+- `activeadmin-ui/frontend/dist` is committed, because the crate embeds it and apps using the
   crate don't need Node. While the project is in development nothing builds it
-  for you: run `npm run build` in `frontend` and commit the result before a
+  for you: run `npm run build` in `activeadmin-ui/frontend` and commit the result before a
   release (or when a change needs to be seen by an app that uses the crate). Its
   files have no hash in their names, so a build touches only the files a change
-  touches. To see a change meanwhile, run `npm run dev` in `frontend` (it
+  touches. To see a change meanwhile, run `npm run dev` in `activeadmin-ui/frontend` (it
   proxies to the app on :5150).
 - Logic in the UI that can be kept apart from React has tests beside it, run
-  with `npm test` in `frontend` (Node 22.18 or newer).
-- `frontend/src` is laid out by what code is for: `app/` (shell, routing, menus),
+  with `npm test` in `activeadmin-ui/frontend` (Node 22.18 or newer).
+- `activeadmin-ui/frontend/src` is laid out by what code is for: `app/` (shell, routing, menus),
   `pages/` (login, error and custom pages), `api/` (server calls), `features/`
   (`list`, `record`, `actions`, `dashboard`), `fields/` (`inputs`, `shown`,
   `widgets` and `values` for the logic of each kind), `components/` (shared UI)

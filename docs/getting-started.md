@@ -203,7 +203,7 @@ that owns the root path can use `/`. The mount step rejects invalid paths such
 as URLs with a host, query or fragment, or route parameters.
 
 When running the frontend development server separately, set its matching path
-with `ACTIVEADMIN_PATH=/staff/backoffice npm run dev` in `frontend/`.
+with `ACTIVEADMIN_PATH=/staff/backoffice npm run dev` in `activeadmin-ui/frontend/`.
 
 ## Mount several panels
 

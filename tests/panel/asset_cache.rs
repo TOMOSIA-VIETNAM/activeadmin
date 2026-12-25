@@ -80,7 +80,7 @@ async fn the_bundled_heroicon_catalog_is_served_as_svg() {
     assert!(body.contains("<symbol id=\"cube\""));
     assert_eq!(
         body,
-        include_str!("../../frontend/public/static/icons/heroicons.svg"),
+        include_str!("../../activeadmin-ui/frontend/public/static/icons/heroicons.svg"),
     );
     let tag = headers[header::ETAG].to_str().unwrap();
     assert_eq!(

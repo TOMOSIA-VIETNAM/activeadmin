@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use crate::kernel::error::{Error, Result};
 use crate::ActiveAdmin;
 
-/// What a format may hold: the same on the screen (`frontend/src/lib/datetime.ts`)
+/// What a format may hold: the same on the screen (`activeadmin-ui/frontend/src/lib/datetime.ts`)
 /// and in the CSV, and in every language.
 const LETTERS: &str = "YymdeHMS";
 
