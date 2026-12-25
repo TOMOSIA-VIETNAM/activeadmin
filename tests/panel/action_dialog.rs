@@ -1,5 +1,6 @@
 //! What an action's dialog says and how it behaves.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomAction, Field};
 use axum::Router;
 

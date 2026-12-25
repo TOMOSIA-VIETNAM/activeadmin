@@ -1,3 +1,3 @@
 target/
 Cargo.lock
-frontend/node_modules/
+activeadmin-ui/frontend/node_modules/

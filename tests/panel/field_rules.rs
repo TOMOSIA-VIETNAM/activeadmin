@@ -1,5 +1,6 @@
 //! Fields hidden or locked for some users.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};

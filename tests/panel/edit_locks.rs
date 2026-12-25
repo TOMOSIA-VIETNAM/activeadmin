@@ -1,5 +1,6 @@
 //! Records someone is editing.
 
+use activeadmin::Mount;
 use std::time::Duration;
 
 use activeadmin::{Action, ActiveAdmin, Resource};

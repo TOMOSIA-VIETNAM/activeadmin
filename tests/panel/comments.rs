@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Change, Field, Resource, Rows, Tenant};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, EntityTrait, Schema, Set};
@@ -206,8 +207,8 @@ async fn comments_are_partitioned_by_tenant_even_on_a_shared_database() {
         router: panel()
             .tenants(
                 [
-                    Tenant::new("north", "North", &ctx),
-                    Tenant::new("NORTH", "Uppercase", &ctx),
+                    Tenant::new("north", "North", activeadmin::context_of(&ctx)),
+                    Tenant::new("NORTH", "Uppercase", activeadmin::context_of(&ctx)),
                 ],
                 |_, _| async { vec!["north".into(), "NORTH".into()] },
             )

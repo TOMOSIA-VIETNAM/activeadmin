@@ -1,0 +1,52 @@
+[package]
+name = "activeadmin-core"
+version = "0.2.2"
+edition = "2021"
+publish = true
+license = "MIT"
+description = "The framework-free core of ActiveAdmin: resources, fields, permissions, history and the rules around them"
+repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
+keywords = ["admin", "sea-orm", "dashboard"]
+categories = ["web-programming"]
+
+[dependencies]
+csv = "1.4"
+base64 = "0.23"
+sea-orm = { version = "2.0", features = ["with-uuid"] }
+async-trait = "0.1"
+bytes = "1"
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+icu_locale = "2.2"
+icu_plurals = "2.2"
+icu_provider = { version = "2.2", features = ["sync"] }
+lightningcss = { version = "1.0.0-alpha.72", default-features = false }
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["rt", "time", "fs", "sync"] }
+tracing = "0.1"
+ammonia = "4.2"
+regex = "1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+infer = "0.22.0"
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = "0.10"
+url = "2"
+geo = { version = "0.34", default-features = false }
+hmac = "0.13"
+# Seals list cursors.
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+sha1 = "0.11"
+sha2 = "0.11"
+getrandom = "0.4"
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+sqids = "0.4"
+rust_xlsxwriter = { version = "0.106.0", default-features = false, features = ["zlib"] }
+
+[dev-dependencies]
+hmac = "0.13"
+sha1 = "0.11"
+sea-orm = { version = "2.0", features = ["sqlx-sqlite", "runtime-tokio-rustls", "macros", "with-uuid"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

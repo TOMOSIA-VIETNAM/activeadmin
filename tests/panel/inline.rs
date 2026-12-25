@@ -1,6 +1,7 @@
 //! Changing one value right in the list. Saving is a `PATCH`, which other tests
 //! cover; here it's what may be marked and what the interface is told.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::Router;
 

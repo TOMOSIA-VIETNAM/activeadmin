@@ -1,5 +1,6 @@
 //! Deleting that can be undone.
 
+use activeadmin::Mount;
 use std::sync::{Arc, Mutex};
 
 use activeadmin::{Action, ActiveAdmin, CustomAction, Field, Resource};

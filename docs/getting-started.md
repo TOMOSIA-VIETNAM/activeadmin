@@ -67,6 +67,8 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
 3. Mount it in `impl Hooks for App`:
 
 ```rust
+use activeadmin::Mount; // brings `mount` into scope
+
 async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
     ActiveAdmin::new("My App")
         .resource(products::resource())
@@ -154,6 +156,8 @@ activeadmin = { version = "0.2", default-features = false }
 ```
 
 ```rust
+use activeadmin::Mount; // brings `mount_with` into scope
+
 let ctx = Context::new(db, storage, Environment::Production, ());
 let router = ActiveAdmin::new("My App")
     .resource(products::resource())
@@ -199,7 +203,7 @@ that owns the root path can use `/`. The mount step rejects invalid paths such
 as URLs with a host, query or fragment, or route parameters.
 
 When running the frontend development server separately, set its matching path
-with `ACTIVEADMIN_PATH=/staff/backoffice npm run dev` in `frontend/`.
+with `ACTIVEADMIN_PATH=/staff/backoffice npm run dev` in `activeadmin-ui/frontend/`.
 
 ## Mount several panels
 

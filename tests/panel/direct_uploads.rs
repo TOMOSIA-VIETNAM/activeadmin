@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::{
     collections::HashMap,
     path::Path,
@@ -187,7 +188,7 @@ async fn fixture(storage: TestStorage) -> Context {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(documents::Entity))
         .await
         .unwrap();
-    let mut ctx = Context::from(&ctx);
+    let mut ctx = activeadmin::context_of(&ctx);
     ctx.storage = Storage::new(storage);
     ctx
 }
@@ -450,7 +451,7 @@ async fn edit_grants_can_only_be_completed_and_saved_for_the_requested_record() 
 
 #[tokio::test]
 async fn rejects_unsupported_storage_and_non_file_declarations_at_mount() {
-    let ctx = Context::from(context().await);
+    let ctx = activeadmin::context_of(&context().await);
     let error = panel().mount_with(Router::new(), ctx.clone()).unwrap_err();
     assert!(error.to_string().contains("storage driver"), "{error}");
     let error = ActiveAdmin::new("Test")
@@ -474,7 +475,7 @@ async fn a_direct_upload_of_an_item_is_bound_to_its_own_field() {
         .execute(&Schema::new(DbBackend::Sqlite).create_table_from_entity(albums::Entity))
         .await
         .unwrap();
-    let mut ctx = Context::from(&ctx);
+    let mut ctx = activeadmin::context_of(&ctx);
     ctx.storage = Storage::new(storage.clone());
     let item = || {
         Field::file("scan")

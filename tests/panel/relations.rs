@@ -1,5 +1,6 @@
 //! `belongs_to`, `has_many`, many-to-many, and picking among records.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

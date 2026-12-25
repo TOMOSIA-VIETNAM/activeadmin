@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{ActionResult, ActiveAdmin, CustomAction, Field, FileAction};
 use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::STANDARD, Engine};

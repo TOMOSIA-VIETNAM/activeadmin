@@ -1,5 +1,6 @@
 //! Crate-provided declarations use the panel's normal APIs.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Csp, Field, Menu, MenuTarget, Plugin, Resource};
 use axum::{
     body::{to_bytes, Body},

@@ -1,5 +1,6 @@
 //! Fields side by side, labels above, and a sidebar.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, FieldCard, Panel, Resource, Sidebar, Tab, Width};
 use axum::Router;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

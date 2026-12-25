@@ -1,5 +1,6 @@
 //! The tables of the panel the samples come from, and the rows in them.
 
+use activeadmin::Mount;
 use axum::Router;
 use sea_orm::{ConnectionTrait, DbBackend, Schema};
 
@@ -159,7 +160,7 @@ pub async fn app() -> App {
     ] {
         ctx.db.execute(&table).await.unwrap();
     }
-    crate::notifications::create_table(&activeadmin::Context::from(&ctx)).await;
+    crate::notifications::create_table(&activeadmin::context_of(&ctx)).await;
     for insert in ROWS {
         ctx.db.execute_unprepared(insert).await.unwrap();
     }

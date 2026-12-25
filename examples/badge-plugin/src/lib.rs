@@ -1,5 +1,6 @@
 //! A reusable ActiveAdmin component for text badges.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Context, Field, Menu, MenuTarget, Page, Plugin, Resource};
 use axum::{routing::get, Extension, Json, Router};
 use serde_json::{json, Value};

@@ -1,5 +1,6 @@
 //! The test app: its tables, its resources and how to call it.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomAction, Field, Realtime, Resource};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::{app::AppContext, auth::jwt::JWT, tests_cfg::app::get_app_context};

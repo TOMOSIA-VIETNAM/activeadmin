@@ -1,5 +1,6 @@
 //! Drafts, and publishing them.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

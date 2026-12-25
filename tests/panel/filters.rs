@@ -1,5 +1,6 @@
 //! Filters and scopes.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomFilter, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};

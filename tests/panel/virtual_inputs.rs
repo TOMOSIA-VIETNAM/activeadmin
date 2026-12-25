@@ -1,5 +1,6 @@
 //! Inputs with no column behind them.
 
+use activeadmin::Mount;
 use std::sync::{Arc, Mutex};
 
 use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};

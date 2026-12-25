@@ -1,5 +1,6 @@
 //! Open panels hear of changes, and only of records their user may see.
 
+use activeadmin::Mount;
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -432,8 +433,8 @@ async fn refuses_strangers_and_malformed_requests() {
 async fn a_tenants_changes_stay_within_it() {
     let realtime = Realtime::new();
     let tenants = [
-        Tenant::new("north", "North", context().await),
-        Tenant::new("south", "South", context().await),
+        Tenant::new("north", "North", activeadmin::context_of(&context().await)),
+        Tenant::new("south", "South", activeadmin::context_of(&context().await)),
     ];
     let router = active_admin(realtime.clone(), Arc::default(), products_resource())
         .tenants(tenants, |_, _| async {

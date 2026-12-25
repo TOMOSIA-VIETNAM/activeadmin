@@ -1,6 +1,7 @@
 //! The helpers exercise the same mounted routes and Loco authentication as
 //! consumers of the library.
 
+use activeadmin::Mount;
 use activeadmin::{
     testing::{ActionRequest, Client},
     ActiveAdmin, CustomAction, Field, Id, Rows,

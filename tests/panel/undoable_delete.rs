@@ -1,6 +1,7 @@
 //! A delete the panel holds back for a few seconds, so it can be undone.
 
 use activeadmin::ActiveAdmin;
+use activeadmin::Mount;
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 

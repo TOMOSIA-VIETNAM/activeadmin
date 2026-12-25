@@ -1,5 +1,6 @@
 //! Filters that wait to be applied.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Resource};
 use axum::Router;
 

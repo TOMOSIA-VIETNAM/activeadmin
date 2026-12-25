@@ -1,5 +1,6 @@
 //! Columns each user may hide, and put in their own order.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::Router;
 use serde_json::{json, Value};

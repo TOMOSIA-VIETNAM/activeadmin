@@ -1,5 +1,6 @@
 //! Exercise the same Rust module shipped with the resource authoring skill.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomFilter};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

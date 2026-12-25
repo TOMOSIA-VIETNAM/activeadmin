@@ -1,5 +1,6 @@
 //! Search, sorting and pages.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Card, Density, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};

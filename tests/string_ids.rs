@@ -1,5 +1,6 @@
 //! Tables whose ids are strings, against an in-memory SQLite database.
 
+use activeadmin::Mount;
 use std::{
     fmt::Write as _,
     sync::{Arc, Mutex},
@@ -451,10 +452,14 @@ async fn a_history_made_for_numbers_is_refused_at_boot() {
 fn every_route_beside_a_record_is_reserved() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
-    let lists = ["src/id.rs", "frontend/src/lib/ids.ts", "cli/src/api.rs"]
-        .map(|path| (path, read(path).replace('\'', "\"")));
+    let lists = [
+        "activeadmin-core/src/id.rs",
+        "activeadmin-ui/frontend/src/lib/ids.ts",
+        "activeadmin-cli/src/api.rs",
+    ]
+    .map(|path| (path, read(path).replace('\'', "\"")));
     let mut routes = String::new();
-    let mut folders = vec![root.join("src/adapters/http")];
+    let mut folders = vec![root.join("activeadmin-http/src")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();

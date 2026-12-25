@@ -1,5 +1,6 @@
 //! How long a notice stays.
 
+use activeadmin::Mount;
 use std::time::Duration;
 
 use activeadmin::ActiveAdmin;

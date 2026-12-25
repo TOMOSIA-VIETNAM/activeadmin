@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{
     ActiveAdmin, Context, Notification, NotificationLevel, Notifications, Rows, Tenant,
 };
@@ -80,7 +81,7 @@ async fn as_staff(app: &App, method: &str, path: &str) -> (StatusCode, Value) {
 #[tokio::test]
 async fn recipients_rows_read_state_and_expiration_limit_the_inbox() {
     let ctx = context().await;
-    let data = Context::from(&ctx);
+    let data = activeadmin::context_of(&ctx);
     create_table(&data).await;
     let inbox = notifications();
     let app = App {
@@ -191,8 +192,8 @@ async fn recipients_rows_read_state_and_expiration_limit_the_inbox() {
 #[tokio::test]
 async fn tenant_inboxes_keep_same_pid_notices_separate_and_page_results() {
     let identity = context().await;
-    let north = Context::from(&context().await);
-    let south = Context::from(&context().await);
+    let north = activeadmin::context_of(&context().await);
+    let south = activeadmin::context_of(&context().await);
     create_table(&north).await;
     create_table(&south).await;
     let inbox = notifications();
@@ -275,7 +276,7 @@ async fn validates_the_opt_in_model_at_mount() {
 #[tokio::test]
 async fn validates_primary_key_type_and_delivers_to_a_uuid_table() {
     let ctx = context().await;
-    let data = Context::from(&ctx);
+    let data = activeadmin::context_of(&ctx);
     let invalid = Notifications::new::<string_entity::Entity, string_entity::ActiveModel>();
     assert!(invalid
         .send(&data, "staff", Notification::new("Invalid"))

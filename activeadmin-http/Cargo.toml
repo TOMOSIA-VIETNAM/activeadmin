@@ -1,0 +1,26 @@
+[package]
+name = "activeadmin-http"
+version = "0.2.2"
+edition = "2021"
+publish = true
+license = "MIT"
+description = "The axum adapter of ActiveAdmin: serves the panel and its built-in interface over HTTP"
+repository = "https://github.com/TOMOSIA-VIETNAM/activeadmin"
+keywords = ["admin", "axum", "sea-orm", "dashboard"]
+categories = ["web-programming"]
+
+[dependencies]
+activeadmin-core = { path = "../activeadmin-core", version = "0.2.2" }
+activeadmin-ui = { path = "../activeadmin-ui", version = "0.2.2" }
+base64 = "0.23"
+axum = "0.8"
+tower-http = { version = "0.7", features = ["compression-br", "compression-gzip", "trace"] }
+sea-orm = { version = "2.0", features = ["with-uuid"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["rt", "time", "fs", "sync"] }
+tracing = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+sha2 = "0.11"

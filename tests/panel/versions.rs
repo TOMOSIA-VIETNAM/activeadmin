@@ -1,5 +1,6 @@
 //! Versions of a record: kept, compared, gone back to.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

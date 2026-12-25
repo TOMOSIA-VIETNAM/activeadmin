@@ -1,5 +1,6 @@
 //! The buttons and links beside a dashboard's heading.
 
+use activeadmin::Mount;
 use std::{
     sync::{
         atomic::{AtomicUsize, Ordering},

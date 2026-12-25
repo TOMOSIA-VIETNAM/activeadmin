@@ -1,5 +1,6 @@
 //! A list of items, each a small group of fields, in one JSON column.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

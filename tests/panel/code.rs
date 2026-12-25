@@ -1,5 +1,6 @@
 //! Code and configuration typed into an editor.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Language, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

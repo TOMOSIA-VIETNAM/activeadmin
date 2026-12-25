@@ -1,5 +1,6 @@
 //! A column of the record a `belongs_to` field points at, shown on this one.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc,

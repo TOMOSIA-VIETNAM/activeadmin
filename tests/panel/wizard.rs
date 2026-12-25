@@ -1,6 +1,7 @@
 //! Forms filled in a step at a time: each step is checked on its own, and
 //! nothing is written until the record is saved.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,

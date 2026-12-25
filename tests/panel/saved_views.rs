@@ -1,5 +1,6 @@
 //! Lists saved under a name.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
