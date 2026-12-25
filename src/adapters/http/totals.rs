@@ -6,7 +6,7 @@ use sea_orm::{sea_query::SimpleExpr, DbErr};
 use serde_json::Value;
 
 use super::{auth::Admin, AppState};
-use crate::{
+use activeadmin_core::{
     resource::{relations, Tally},
     Action, Id, Resource, Rows,
 };
@@ -118,7 +118,7 @@ pub(super) async fn orders(
             let figure = child
                 .repo
                 .tally_of(backend, &tally.key, sum, &table, &among)?;
-            orders.push((name.clone(), crate::repo::subquery_value(figure)));
+            orders.push((name.clone(), activeadmin_core::repo::subquery_value(figure)));
         }
     }
     Ok(orders)

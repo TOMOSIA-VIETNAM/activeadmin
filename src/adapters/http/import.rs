@@ -15,7 +15,7 @@ use uuid::Uuid;
 
 use super::{action_steps::Owner, auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::csv_import::Sheet, Action, Resource};
+use activeadmin_core::{resource::csv_import::Sheet, Action, Resource};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
@@ -192,7 +192,7 @@ fn invalid(admin: &Admin, field: &str, key: &str) -> Error {
     )]))
 }
 
-fn problem(admin: &Admin, line: u64, failure: crate::write::Failure) -> Value {
+fn problem(admin: &Admin, line: u64, failure: activeadmin_core::write::Failure) -> Value {
     let error = Error::from(failure);
     if let Error::Database(ref reason) = error {
         tracing::error!(%reason, line, "CSV import row failed");

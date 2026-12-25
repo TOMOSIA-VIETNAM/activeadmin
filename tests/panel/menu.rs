@@ -1,5 +1,6 @@
 //! What the menu lists.
 
+use activeadmin::Mount;
 use activeadmin::{
     Action, ActionResult, ActiveAdmin, Card, CustomAction, Dashboard, Menu, MenuBar, MenuTarget,
     Page, Rows,

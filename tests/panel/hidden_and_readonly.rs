@@ -1,5 +1,6 @@
 //! What a user may not see or change, reached another way.
 
+use activeadmin::Mount;
 use std::time::Instant;
 
 use activeadmin::{ActiveAdmin, Field, Resource, Sqids};

@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};

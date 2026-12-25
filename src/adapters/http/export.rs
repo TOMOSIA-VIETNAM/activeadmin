@@ -1,6 +1,6 @@
 //! Downloading a list as a file.
 
-use crate::id::listed;
+use activeadmin_core::id::listed;
 use std::collections::HashMap;
 
 use axum::{
@@ -19,7 +19,7 @@ use super::{
     records, totals, AppState,
 };
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::relations, Action, ExportFormat, Id, Resource, View};
+use activeadmin_core::{resource::relations, Action, ExportFormat, Id, Resource, View};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/resources/{name}/export", routing::get(download))
@@ -155,15 +155,15 @@ async fn query_of(
     resource: &Resource,
     params: &HashMap<String, String>,
     ids: Option<&[Id]>,
-) -> Result<crate::repo::Query, Error> {
+) -> Result<activeadmin_core::repo::Query, Error> {
     let reach = admin.rows(state, resource).await;
     let mut query = records::list_query(&admin.lang, resource, params, reach)?;
     if let Some(ids) = ids {
         let picked = if resource.repo.key_columns().is_empty() {
-            crate::repo::Filter::In(ids.iter().copied().map(Into::into).collect())
+            activeadmin_core::repo::Filter::In(ids.iter().copied().map(Into::into).collect())
         } else {
             // A composite key has no `id` column to filter.
-            crate::repo::Filter::Matches(resource.repo.ids_condition(ids))
+            activeadmin_core::repo::Filter::Matches(resource.repo.ids_condition(ids))
         };
         query.filters.push(("id".to_string(), picked));
     }

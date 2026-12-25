@@ -6,7 +6,7 @@ use axum::{
 };
 
 use super::{error::Error, locale::Lang, request_context, AppState};
-use crate::{
+use activeadmin_core::{
     authentication::Bearer,
     resource::{relations::Targets, Searched},
     write::Actor,
@@ -22,7 +22,7 @@ pub(super) struct Admin {
     /// The admin who started this sign-in, when acting as someone else.
     pub impersonator: Option<String>,
     /// The impersonation token, when acting as someone else.
-    pub impersonation: Option<crate::impersonate::Token>,
+    pub impersonation: Option<activeadmin_core::impersonate::Token>,
     /// Kept for the request, and by a job it starts.
     searched: Searched,
 }
@@ -100,7 +100,7 @@ pub(super) struct Signed {
     /// Says which sign-in this is: a hash of the token it came with.
     pub session: String,
     /// Set when the request carries an impersonation token.
-    pub impersonation: Option<crate::impersonate::Token>,
+    pub impersonation: Option<activeadmin_core::impersonate::Token>,
 }
 
 fn bearer_token(parts: &Parts) -> Option<&str> {
@@ -122,7 +122,7 @@ impl FromRequestParts<AppState> for Signed {
             return Err(Error::SessionOrigin);
         }
         let impersonation = match bearer_token(parts) {
-            Some(token) if crate::impersonate::looks_like(token) => {
+            Some(token) if activeadmin_core::impersonate::looks_like(token) => {
                 let key = state
                     .active_admin
                     .signing_key
@@ -130,7 +130,7 @@ impl FromRequestParts<AppState> for Signed {
                     .filter(|key| !key.trim().is_empty())
                     .ok_or(Error::Unauthorized)?;
                 Some(
-                    crate::impersonate::valid(key, token)
+                    activeadmin_core::impersonate::valid(key, token)
                         .filter(|credential| {
                             credential.panel == state.active_admin.base()
                                 && !state.ended.has(credential)
@@ -180,7 +180,7 @@ impl FromRequestParts<AppState> for Signed {
             lang,
             session: session
                 .as_deref()
-                .map(crate::mfa::fingerprint)
+                .map(activeadmin_core::mfa::fingerprint)
                 .unwrap_or_default(),
             impersonation,
         })
@@ -272,7 +272,7 @@ impl Admin {
         pid: String,
         lang: Lang,
         session: &str,
-        impersonation: Option<crate::impersonate::Token>,
+        impersonation: Option<activeadmin_core::impersonate::Token>,
     ) -> Result<Self, Error> {
         if impersonation.is_none() {
             let token = parts

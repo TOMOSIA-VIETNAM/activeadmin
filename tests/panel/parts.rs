@@ -1,6 +1,7 @@
 //! Putting a panel together from parts: `with`, policies, plugins that change
 //! resources, add routes and bring their own words.
 
+use activeadmin::Mount;
 use activeadmin::{
     Action, ActiveAdmin, AdminResource, Card, Context, CustomAction, Field, Part, Plugin, Policy,
     Resource, Rows, Tenant,
@@ -406,7 +407,7 @@ async fn a_plugins_routes_refuse_what_another_site_sends() {
 async fn a_plugins_routes_keep_to_the_users_tenants() {
     let tenant = |key: &'static str| async move {
         let app = context().await;
-        Tenant::new(key, key, &app)
+        Tenant::new(key, key, activeadmin::context_of(&app))
     };
     let panel = reporting().tenants(
         [tenant("north").await, tenant("south").await],

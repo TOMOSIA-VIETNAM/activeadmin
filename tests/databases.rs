@@ -3,6 +3,7 @@
 //! server whose user may create databases. Each test makes one of its own, and
 //! drops it at the end.
 
+use activeadmin::Mount;
 use std::{
     collections::BTreeMap,
     path::Path,

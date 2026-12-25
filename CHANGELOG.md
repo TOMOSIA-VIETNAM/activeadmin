@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- The panel is split in two crates. `activeadmin-core` holds resources, fields,
+  permissions and history and knows nothing of axum or Loco. `activeadmin` mounts
+  it and re-exports its API, so the names you import stay the same.
+- `mount`, `mount_with`, `routes` and `connect_webhooks` now come from the `Mount`
+  trait: add `use activeadmin::Mount;`.
+- `Context::from(&app_context)` is now `activeadmin::context_of(&app_context)`, and
+  `Tenant::new` and `delete_unused_uploads` take that `Context` rather than an
+  `AppContext`. Loco's `?` no longer converts a panel `Error`: use
+  `activeadmin::loco_error`.
+- The context structs handed to your callbacks (`ActionContext`, `RequestContext`,
+  `PageRequest` and others) are no longer `#[non_exhaustive]`.
+
 ## 0.2.2
 
 - Dependencies are updated: `chacha20poly1305` 0.11, `qrcode` 0.15, `geo` 0.34,

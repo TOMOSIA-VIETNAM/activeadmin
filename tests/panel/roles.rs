@@ -1,5 +1,6 @@
 //! Roles kept in the database.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

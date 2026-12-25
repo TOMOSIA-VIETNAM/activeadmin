@@ -1,6 +1,6 @@
 //! Attaching existing child records from a parent's related list.
 
-use crate::id::{listed, Segment};
+use activeadmin_core::id::{listed, Segment};
 use std::borrow::Cow;
 
 use axum::{
@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     resource::relations::{label_of, typed_ids, AssocAction, HasMany},
     Action, Id, Kind, Resource,
 };

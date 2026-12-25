@@ -9,7 +9,7 @@ use std::{
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::{ActionParent, Id};
+use activeadmin_core::{ActionParent, Id};
 
 const KEEP: Duration = Duration::from_secs(15 * 60);
 /// Most steps kept for one user; a further one takes the place of their oldest.

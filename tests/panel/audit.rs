@@ -1,5 +1,6 @@
 //! The audit log, and taking back an edit from it.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Change, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

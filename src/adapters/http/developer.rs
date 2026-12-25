@@ -13,8 +13,8 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::id::Segment;
-use crate::{
+use activeadmin_core::id::Segment;
+use activeadmin_core::{
     developer_tools::{self, Masks},
     resource::{
         developer::{suggested, type_name, Suggestion},

@@ -1,7 +1,7 @@
 //! The opt-in configuration snapshot for developers.
 
 use crate::adapters::http::request_context::RequestState;
-use crate::StorageKind;
+use activeadmin_core::StorageKind;
 use axum::{
     http::header::{self, HeaderName},
     routing, Json, Router,
@@ -9,8 +9,8 @@ use axum::{
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
-use crate::resource::repeater::every_field;
-use crate::{Action, Rows, StaffRole};
+use activeadmin_core::resource::repeater::every_field;
+use activeadmin_core::{Action, Rows, StaffRole};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/status", routing::get(show))

@@ -1,13 +1,13 @@
 //! Showing what has happened to a record.
 
 use crate::adapters::http::request_context::RequestState;
-use crate::id::Segment;
-use crate::Id;
+use activeadmin_core::id::Segment;
+use activeadmin_core::Id;
 use axum::{extract::Path, routing, Json, Router};
 use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
-use crate::{
+use activeadmin_core::{
     history,
     resource::{relations, rich_text},
     Action, Field, Kind, Resource, Rows,
@@ -242,7 +242,7 @@ pub(super) async fn show(
                 "user": names.get(pid).map_or(pid, String::as_str),
                 "at": row["created_at"],
                 "changes": changes,
-                "revertible": may_edit && all_changes_visible && crate::write::revertible(resource, stored, &row["changes"]),
+                "revertible": may_edit && all_changes_visible && activeadmin_core::write::revertible(resource, stored, &row["changes"]),
             })
         })
         .collect();

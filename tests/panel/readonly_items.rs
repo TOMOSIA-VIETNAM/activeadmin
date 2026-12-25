@@ -1,6 +1,7 @@
 //! Read-only fields of the items of a list: whatever is sent, an item keeps
 //! what it was stored with, and a new one has the default.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

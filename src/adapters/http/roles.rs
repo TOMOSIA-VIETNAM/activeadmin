@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     history,
     resource::{Role, Roles},
     Id, Rows,

@@ -11,7 +11,7 @@ use sea_orm::DbErr;
 use serde_json::{json, Map, Value};
 
 use super::{locale::Lang, AppState};
-use crate::{write::Failure, Resource};
+use activeadmin_core::{write::Failure, Resource};
 
 /// Every way a request can fail. Handlers return it with `?`; [`translate`]
 /// words it in the request's language.
@@ -90,10 +90,10 @@ impl From<Failure> for Error {
 impl From<DbErr> for Error {
     fn from(err: DbErr) -> Self {
         match err {
-            DbErr::Custom(message) if message == crate::repo::SOURCE_UNAVAILABLE => {
+            DbErr::Custom(message) if message == activeadmin_core::repo::SOURCE_UNAVAILABLE => {
                 Self::SourceUnavailable
             }
-            DbErr::Custom(message) if message == crate::resource::SEARCH_UNAVAILABLE => {
+            DbErr::Custom(message) if message == activeadmin_core::resource::SEARCH_UNAVAILABLE => {
                 Self::SearchUnavailable
             }
             other => Self::Database(other),

@@ -11,7 +11,7 @@ keywords = ["admin", "loco", "axum", "sea-orm", "dashboard"]
 categories = ["web-programming"]
 
 [workspace]
-members = ["cli", "examples/badge-plugin", "examples/demo"]
+members = ["activeadmin-core", "activeadmin-cli", "examples/badge-plugin", "examples/demo"]
 
 [lib]
 name = "activeadmin"
@@ -47,6 +47,7 @@ loco = ["dep:loco-rs", "dep:reqwest"]
 testing = ["loco", "dep:tower"]
 
 [dependencies]
+activeadmin-core = { path = "activeadmin-core", version = "0.2.2" }
 csv = "1.4"
 base64 = "0.23"
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"], optional = true }

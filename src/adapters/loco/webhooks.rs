@@ -16,7 +16,7 @@ use loco_rs::{
 use sea_orm::DatabaseConnection;
 use tokio::sync::Semaphore;
 
-use crate::{
+use activeadmin_core::{
     repo::Repo,
     webhooks::{self, Attempt, Delivery, Retries, Sender},
     ActiveAdmin,
@@ -278,28 +278,20 @@ pub(super) fn sender(
         .map(|deliveries| Arc::new(LocoSender(deliveries)) as Arc<dyn Sender>))
 }
 
-impl ActiveAdmin {
-    /// Register the worker that delivers [`webhooks`](ActiveAdmin::webhook), with
-    /// the retries of [`webhook_retries`](ActiveAdmin::webhook_retries). Needed
-    /// when the app's workers run in `BackgroundQueue` mode; does nothing
-    /// without webhooks.
-    ///
-    /// ```ignore
-    /// async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
-    ///     crate::admin::active_admin().connect_webhooks(ctx, queue).await
-    /// }
-    /// ```
-    pub async fn connect_webhooks(&self, ctx: &AppContext, queue: &Queue) -> loco_rs::Result<()> {
-        self.check_webhooks()?;
-        let Some(deliveries) = Deliveries::of(self, ctx)? else {
-            return Ok(());
-        };
-        let policy = RetryPolicy {
-            max_retries: deliveries.retries.times,
-            backoff: deliveries.retries.backoff,
-        };
-        queue
-            .register_with_retry_policy(WebhookWorker(Some(deliveries)), policy)
-            .await
-    }
+pub(crate) async fn connect_webhooks(
+    active_admin: &ActiveAdmin,
+    ctx: &AppContext,
+    queue: &Queue,
+) -> loco_rs::Result<()> {
+    active_admin.check_webhooks().map_err(super::loco_error)?;
+    let Some(deliveries) = Deliveries::of(active_admin, ctx)? else {
+        return Ok(());
+    };
+    let policy = RetryPolicy {
+        max_retries: deliveries.retries.times,
+        backoff: deliveries.retries.backoff,
+    };
+    queue
+        .register_with_retry_policy(WebhookWorker(Some(deliveries)), policy)
+        .await
 }

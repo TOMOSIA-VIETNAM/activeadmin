@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Editor};
 use axum::{http::StatusCode, Router};
 use loco_rs::environment::Environment;

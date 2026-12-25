@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-use crate::{Action, Id, Kind, Resource};
+use activeadmin_core::{Action, Id, Kind, Resource};
 
 use super::super::{auth::Admin, error::Error, AppState};
-use crate::resource::relations;
+use activeadmin_core::resource::relations;
 
 pub(in crate::adapters::http) async fn destinations<'a>(
     admin: &Admin,

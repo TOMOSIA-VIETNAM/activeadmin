@@ -18,7 +18,7 @@ use serde_json::{Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     resource::{ActionContext, ActionFeedback, ActionResult},
     CustomAction, Id, Resource,
 };
@@ -186,7 +186,7 @@ impl Jobs {
 /// What a run needs, beyond the action.
 pub(super) struct Plan {
     pub ids: Vec<Id>,
-    pub parent: Option<crate::ActionParent>,
+    pub parent: Option<activeadmin_core::ActionParent>,
     pub input: Map<String, Value>,
     pub headers: HashMap<String, String>,
     pub locale: String,

@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use super::{auth::Admin, error::Error, files, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     direct_uploads::{staged, Pending, Scope, PREFIX_BYTES, URL_LIFE},
     resource::{repeater::split_address, safe_name},
     Action, Environment, FileAction, Id, Resource,

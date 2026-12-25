@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     repo::Repo,
     views::{self, MAX_NAME, MAX_QUERY},
     Action, Id, Rows,
@@ -162,7 +162,7 @@ pub(super) async fn modify(
         .update(&state.ctx.db, id, changes, &Rows::All, &[])
         .await?;
     match saved {
-        crate::repo::Written::Saved(view) => Ok(Json(views::shown(&view, &admin.pid))),
+        activeadmin_core::repo::Written::Saved(view) => Ok(Json(views::shown(&view, &admin.pid))),
         _ => Err(Error::NotFound),
     }
 }

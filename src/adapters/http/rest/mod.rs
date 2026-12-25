@@ -2,7 +2,7 @@
 
 mod openapi;
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
@@ -19,7 +19,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, locale::Lang, records, request_context, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::relations, Action, Field, Pagination, Resource, RestToken, View};
+use activeadmin_core::{resource::relations, Action, Field, Pagination, Resource, RestToken, View};
 
 pub(super) const PREFIX: &str = "/api/v1";
 
@@ -82,7 +82,7 @@ impl FromRequestParts<AppState> for Client {
         }
 
         let session = match token.session.as_deref().filter(|id| !id.trim().is_empty()) {
-            Some(id) => crate::mfa::fingerprint(id),
+            Some(id) => activeadmin_core::mfa::fingerprint(id),
             None if state.active_admin.mfa.is_some() => return Err(Error::Unauthorized),
             None => String::new(),
         };
@@ -234,7 +234,7 @@ async fn update(
     let row = client
         .admin
         .actor(&state)
-        .update(&name, &id, &input, crate::resource::Write::Patch)
+        .update(&name, &id, &input, activeadmin_core::resource::Write::Patch)
         .await?;
     show_row(&client.admin, &state, &resource, row).await
 }
@@ -251,7 +251,7 @@ async fn delete(
         .delete(&name, &id, false)
         .await
         .map_err(|failure| match failure {
-            crate::write::Failure::InUse { ref by, .. }
+            activeadmin_core::write::Failure::InUse { ref by, .. }
                 if !client.allows(&state, &by.name, Action::Read) =>
             {
                 Error::InUseHidden

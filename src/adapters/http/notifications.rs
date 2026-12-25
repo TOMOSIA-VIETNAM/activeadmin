@@ -16,7 +16,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     notifications,
     repo::{Repo, Written},
     Action, Id, Notifications,
@@ -148,7 +148,8 @@ async fn visible_page(
 
 fn target<'a>(state: &AppState, row: &'a Value) -> Option<(&'a str, Id)> {
     let name = row["resource"].as_str()?;
-    let resource = crate::resource::relations::find(&state.active_admin.resources, name)?;
+    let resource =
+        activeadmin_core::resource::relations::find(&state.active_admin.resources, name)?;
     Some((name, resource.stored_id(row["record_id"].as_str()?)?))
 }
 
@@ -190,7 +191,8 @@ async fn visible(admin: &Admin, state: &AppState, notices: &[Value]) -> Result<V
 
 fn present(state: &AppState, inbox: &dyn Repo, row: Value) -> Value {
     let record = target(state, &row).and_then(|(name, id)| {
-        let resource = crate::resource::relations::find(&state.active_admin.resources, name)?;
+        let resource =
+            activeadmin_core::resource::relations::find(&state.active_admin.resources, name)?;
         Some(json!({ "resource": name, "id": resource.address(id) }))
     });
     json!({

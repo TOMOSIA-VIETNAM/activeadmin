@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     page::Prefill, resource::validate_labelled, Action, Id, Page, PageFormRequest, PageRequest,
     Resource,
 };

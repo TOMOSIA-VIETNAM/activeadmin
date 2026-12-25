@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -22,8 +23,16 @@ pub(super) async fn active_admin(south_member: Arc<AtomicBool>) -> ActiveAdmin {
         .locales(&["en", "vi"])
         .tenants(
             [
-                Tenant::new("north", "North shop", tenant_context().await),
-                Tenant::new("south", "South shop", tenant_context().await),
+                Tenant::new(
+                    "north",
+                    "North shop",
+                    activeadmin::context_of(&tenant_context().await),
+                ),
+                Tenant::new(
+                    "south",
+                    "South shop",
+                    activeadmin::context_of(&tenant_context().await),
+                ),
             ],
             move |identity, pid| {
                 let south_member = south_member.clone();
@@ -234,12 +243,26 @@ async fn rejects_invalid_tenant_declarations_when_mounted() {
     let ctx = context().await;
     for (tenants, reason) in [
         (vec![], "at least one tenant"),
-        (vec![Tenant::new("a/b", "Shop", ctx.clone())], "needs a key"),
-        (vec![Tenant::new("shop", " ", ctx.clone())], "and a label"),
+        (
+            vec![Tenant::new(
+                "a/b",
+                "Shop",
+                activeadmin::context_of(&ctx.clone()),
+            )],
+            "needs a key",
+        ),
+        (
+            vec![Tenant::new(
+                "shop",
+                " ",
+                activeadmin::context_of(&ctx.clone()),
+            )],
+            "and a label",
+        ),
         (
             vec![
-                Tenant::new("shop", "First", ctx.clone()),
-                Tenant::new("shop", "Second", ctx.clone()),
+                Tenant::new("shop", "First", activeadmin::context_of(&ctx.clone())),
+                Tenant::new("shop", "Second", activeadmin::context_of(&ctx.clone())),
             ],
             "declared twice",
         ),

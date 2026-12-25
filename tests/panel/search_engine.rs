@@ -1,5 +1,6 @@
 //! A search engine of the app's answering the search box.
 
+use activeadmin::Mount;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,

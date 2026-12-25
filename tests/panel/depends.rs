@@ -1,5 +1,6 @@
 //! Choices that follow another field.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Choosing, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{repo::Filter, Action, Kind, Resource, Tone, View};
+use activeadmin_core::{repo::Filter, Action, Kind, Resource, Tone, View};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/resources/{name}/calendar", routing::get(show))

@@ -13,7 +13,7 @@ use super::{
     history::{action_label, conceal_changes, event_id, event_json, hide_unseen_links, readable},
 };
 use crate::adapters::http::{request_context::RequestState, AppState};
-use crate::{history, write::revertible, Action, Id, Kind, Resource, Rows};
+use activeadmin_core::{history, write::revertible, Action, Id, Kind, Resource, Rows};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/history", routing::get(show))

@@ -1,5 +1,6 @@
 //! Actions that have to be confirmed by typing.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,

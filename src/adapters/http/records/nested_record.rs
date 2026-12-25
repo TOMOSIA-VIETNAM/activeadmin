@@ -12,8 +12,8 @@ use serde_json::{Map, Value};
 
 use super::{list::related_owner, show, write::saved};
 use crate::adapters::http::{auth::Admin, error::Error, request_context::RequestState, AppState};
-use crate::resource::{relations, Write};
-use crate::{id::Segment, Id, Resource};
+use activeadmin_core::resource::{relations, Write};
+use activeadmin_core::{id::Segment, Id, Resource};
 
 #[derive(Deserialize)]
 pub(in crate::adapters::http) struct Address {

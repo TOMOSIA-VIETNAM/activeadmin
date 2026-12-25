@@ -1,6 +1,6 @@
 //! Comparing the versions of a record, and going back to one.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use axum::{
     extract::{Path, Query},
     routing, Json, Router,
@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     history,
     resource::{relations, Write},
     versions, Action, Id, Resource,
@@ -54,7 +54,7 @@ async fn kept<'a>(
     Ok((resource, most, id))
 }
 
-fn table(state: &AppState) -> Result<&dyn crate::repo::Repo, Error> {
+fn table(state: &AppState) -> Result<&dyn activeadmin_core::repo::Repo, Error> {
     state
         .active_admin
         .versions

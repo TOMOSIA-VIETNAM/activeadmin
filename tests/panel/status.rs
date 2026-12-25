@@ -1,5 +1,6 @@
 //! A value shown as a state.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

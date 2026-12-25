@@ -1,8 +1,8 @@
 //! Running a resource's custom actions.
 
 use crate::adapters::http::request_context::RequestState;
-use crate::id::listed;
-use crate::Id;
+use activeadmin_core::id::listed;
+use activeadmin_core::Id;
 use std::collections::HashMap;
 
 use axum::{
@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::{action_steps::Owner, auth::Admin, error::Error, files, jobs, meta, AppState};
-use crate::{
+use activeadmin_core::{
     resource::{
         relations, safe_name, validate_input, ActionContext, ActionFile, ActionResult,
         MOST_RECORDS_IN_BACKGROUND,
@@ -228,8 +228,8 @@ pub(super) async fn run(
         let skipped = admin.lang.messages.t("list.skipped", &[("count", &count)]);
         message = format!("{message} {skipped}").trim_start().to_string();
         if !feedback.is_empty() {
-            feedback.push(crate::resource::ActionFeedback {
-                tone: crate::resource::FeedbackTone::Warning,
+            feedback.push(activeadmin_core::resource::ActionFeedback {
+                tone: activeadmin_core::resource::FeedbackTone::Warning,
                 message: skipped.trim().to_owned(),
             });
         }
@@ -293,7 +293,8 @@ async fn check_parent(
     action: &CustomAction,
     parent: Option<&ActionParent>,
 ) -> Result<(), Error> {
-    if !action.meets_parent(parent) || (parent.is_some() && action.view == Some(crate::View::Show))
+    if !action.meets_parent(parent)
+        || (parent.is_some() && action.view == Some(activeadmin_core::View::Show))
     {
         return Err(Error::NotFound);
     }
@@ -400,7 +401,7 @@ async fn target_rows(
 async fn visible_target<'a>(
     admin: &'a Admin,
     state: &'a AppState,
-    target: &crate::resource::Target,
+    target: &activeadmin_core::resource::Target,
 ) -> Result<std::borrow::Cow<'a, Resource>, Error> {
     let visible = admin
         .resource(state, &target.resource, Action::Read)

@@ -1,5 +1,6 @@
 //! Row rules: each user reaches only some rows.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::auth::jwt::JWT;

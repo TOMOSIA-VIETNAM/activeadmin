@@ -1,12 +1,12 @@
 //! Starting and ending a sign-in as someone else.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use axum::{extract::Path, http::request::Parts, routing, Json, Router};
 use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, locale::Lang, request_context, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{impersonate, Action, Resource};
+use activeadmin_core::{impersonate, Action, Resource};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
@@ -33,7 +33,7 @@ pub(super) async fn may(
     if admin.impersonator.is_some() || resource.impersonate.is_none() {
         return false;
     }
-    let Some(pid) = crate::resource::impersonate::pid_of(record) else {
+    let Some(pid) = activeadmin_core::resource::impersonate::pid_of(record) else {
         return false;
     };
     if (state.active_admin.authorize)(state.ctx.clone(), pid.to_string()).await {
@@ -80,7 +80,7 @@ pub(super) async fn still_may(
         Err(error) => return Err(error),
     };
     Ok(
-        crate::resource::impersonate::pid_of(&record) == Some(token.target.as_str())
+        activeadmin_core::resource::impersonate::pid_of(&record) == Some(token.target.as_str())
             && may(&admin, &home, &resource, &record).await,
     )
 }
@@ -88,7 +88,7 @@ pub(super) async fn still_may(
 async fn note(
     state: &AppState,
     resource: &Resource,
-    id: crate::Id,
+    id: activeadmin_core::Id,
     action: &str,
     admin: &str,
     target: &str,
@@ -98,14 +98,15 @@ async fn note(
     };
     let mut changes = serde_json::Map::new();
     changes.insert("target_pid".into(), json!([Value::Null, target]));
-    let event = crate::history::Event {
-        table: crate::history::subject(state.active_admin.base(), resource.repo.table()),
+    let event = activeadmin_core::history::Event {
+        table: activeadmin_core::history::subject(state.active_admin.base(), resource.repo.table()),
         id,
         action,
         user_pid: admin,
         changes: Some(changes),
     };
-    if let Err(error) = crate::history::record(&**repo, &state.ctx.db, event, None).await {
+    if let Err(error) = activeadmin_core::history::record(&**repo, &state.ctx.db, event, None).await
+    {
         tracing::error!(target: "loco_rs::station", %error, "couldn't write to the admin history");
     }
 }
@@ -126,7 +127,7 @@ pub(super) async fn start(
     if !may(&admin, &state, &resource, &record).await {
         return Err(Error::Forbidden);
     }
-    let target = crate::resource::impersonate::pid_of(&record).unwrap_or_default();
+    let target = activeadmin_core::resource::impersonate::pid_of(&record).unwrap_or_default();
     let token = impersonate::issue(
         key(&state)?,
         &impersonate::Start {

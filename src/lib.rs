@@ -20,93 +20,57 @@
 //! Sign-in uses the app's `POST /api/auth/login`. Until [`ActiveAdmin::authorize`]
 //! is set, nobody is let in.
 
-mod active_admin;
 mod adapters;
-mod appearance;
-mod assistant;
-mod authentication;
-mod breadcrumb;
-mod callout;
-mod card;
-mod comments;
-mod csp;
-mod dashboard;
-mod developer_tools;
-mod direct_uploads;
-mod display;
-mod edit_locks;
-mod editor;
-mod embed;
-mod extension;
-mod history;
-mod hotkeys;
-mod i18n;
-mod icon;
-mod id;
-mod impersonate;
-mod kernel;
-mod layout;
-mod menu;
-mod mfa;
-mod notifications;
-mod obfuscate;
-mod page;
-mod profile;
-mod realtime;
-mod repo;
-mod resource;
-mod rest_api;
-mod slot;
-mod tenant;
+#[cfg(feature = "loco")]
+pub use adapters::loco::{context_of, loco_error};
+pub use adapters::Mount;
+
 #[cfg(feature = "testing")]
 pub use adapters::loco::testing;
-mod versions;
-mod views;
-#[cfg_attr(not(feature = "loco"), allow(dead_code))]
-mod webhooks;
-mod write;
 
-pub use active_admin::{ActiveAdmin, Density};
-pub use appearance::Appearance;
-pub use assistant::{
+pub use activeadmin_core::active_admin::{ActiveAdmin, Density};
+pub use activeadmin_core::appearance::Appearance;
+pub use activeadmin_core::assistant::{
     Assistant, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole,
 };
-pub use authentication::Identity;
-pub use breadcrumb::Breadcrumb;
-pub use callout::Callout;
-pub use card::{
+pub use activeadmin_core::authentication::Identity;
+pub use activeadmin_core::breadcrumb::Breadcrumb;
+pub use activeadmin_core::callout::Callout;
+pub use activeadmin_core::card::{
     Card, CardRow, ChartSeries, DashboardCardContext, MetricFormat, ResourceCardContext,
 };
-pub use csp::Csp;
-pub use dashboard::{Dashboard, DashboardControls};
-pub use editor::Editor;
-pub use extension::{part::Part, plugin::Plugin};
-pub use history::Change;
-pub use hotkeys::Hotkeys;
-pub use icon::Icon;
-pub use id::Id;
-pub use kernel::context::{Context, Environment, RequestContext};
-pub use kernel::error::Error;
-pub use kernel::ports::storage::{
+pub use activeadmin_core::csp::Csp;
+pub use activeadmin_core::dashboard::{Dashboard, DashboardControls};
+pub use activeadmin_core::editor::Editor;
+pub use activeadmin_core::extension::{part::Part, plugin::Plugin};
+pub use activeadmin_core::history::Change;
+pub use activeadmin_core::hotkeys::Hotkeys;
+pub use activeadmin_core::icon::Icon;
+pub use activeadmin_core::id::Id;
+pub use activeadmin_core::kernel::context::{Context, Environment, RequestContext};
+pub use activeadmin_core::kernel::error::Error;
+pub use activeadmin_core::kernel::ports::storage::{
     DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,
     StoredFile, UploadObject,
 };
-pub use layout::ContainerWidth;
-pub use menu::{Menu, MenuBar, MenuTarget};
-pub use notifications::{Notification, NotificationLevel, Notifications};
-pub use obfuscate::Sqids;
-pub use page::{Page, PageForm, PageFormRequest, PageRequest};
-pub use profile::{Profile, StaffRole};
-pub use realtime::Realtime;
-pub use repo::{CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery};
-pub use resource::relations::Nested;
-pub use resource::GridCard;
-pub use resource::MapLocation;
-pub use resource::PageControls;
-pub use resource::SaveDestination;
-pub use resource::SearchRequest;
-pub use resource::Summary;
-pub use resource::{
+pub use activeadmin_core::layout::ContainerWidth;
+pub use activeadmin_core::menu::{Menu, MenuBar, MenuTarget};
+pub use activeadmin_core::notifications::{Notification, NotificationLevel, Notifications};
+pub use activeadmin_core::obfuscate::Sqids;
+pub use activeadmin_core::page::{Page, PageForm, PageFormRequest, PageRequest};
+pub use activeadmin_core::profile::{Profile, StaffRole};
+pub use activeadmin_core::realtime::Realtime;
+pub use activeadmin_core::repo::{
+    CustomRepo, SourceColumn, SourcePage, SourcePredicate, SourceQuery,
+};
+pub use activeadmin_core::resource::relations::Nested;
+pub use activeadmin_core::resource::GridCard;
+pub use activeadmin_core::resource::MapLocation;
+pub use activeadmin_core::resource::PageControls;
+pub use activeadmin_core::resource::SaveDestination;
+pub use activeadmin_core::resource::SearchRequest;
+pub use activeadmin_core::resource::Summary;
+pub use activeadmin_core::resource::{
     Action, ActionContext, ActionFile, ActionParent, ActionResult, AdminResource, Align,
     AssocAction, Block, Breakpoint, CheckboxOption, Choosing, CustomAction, CustomFilter,
     DatePickerOptions, Deletion, Discover, Discreet, DiscreetLink, Errors, ExportFormat, Field,
@@ -114,8 +78,8 @@ pub use resource::{
     Pagination, Panel, Policy, Protocol, Resource, RowControls, Rows, Saved, Saving, Sidebar, Step,
     Tab, Tone, View, Width,
 };
-pub use rest_api::{RestApi, RestToken};
-pub use slot::Slot;
-pub use tenant::Tenant;
+pub use activeadmin_core::rest_api::{RestApi, RestToken};
+pub use activeadmin_core::slot::Slot;
+pub use activeadmin_core::tenant::Tenant;
 #[cfg(feature = "loco")]
-pub use webhooks::{Event, Webhook};
+pub use activeadmin_core::webhooks::{Event, Webhook};

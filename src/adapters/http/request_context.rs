@@ -8,7 +8,9 @@ use axum::{
 };
 
 use super::{error::Error, locale::Lang, AppState};
-use crate::{i18n::Messages, kernel::context::Shared, ActiveAdmin, Context, RequestContext};
+use activeadmin_core::{
+    i18n::Messages, kernel::context::Shared, ActiveAdmin, Context, RequestContext,
+};
 
 #[derive(Clone)]
 struct Binding {

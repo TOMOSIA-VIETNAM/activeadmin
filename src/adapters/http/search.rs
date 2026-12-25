@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{id::IdKind, resource::rich_text, Action, Kind, Resource};
+use activeadmin_core::{id::IdKind, resource::rich_text, Action, Kind, Resource};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/search", routing::get(search))

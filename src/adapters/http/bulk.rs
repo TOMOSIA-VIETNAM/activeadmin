@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 
 use super::{actions::MAX_RECORDS, auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::Write, Action, Id, Resource};
+use activeadmin_core::{resource::Write, Action, Id, Resource};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()

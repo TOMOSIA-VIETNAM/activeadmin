@@ -1,5 +1,6 @@
 //! Tables keyed by several columns, against an in-memory SQLite database.
 
+use activeadmin::Mount;
 use std::{
     fmt::Write as _,
     sync::{Arc, Mutex},

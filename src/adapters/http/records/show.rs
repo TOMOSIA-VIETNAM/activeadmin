@@ -1,6 +1,6 @@
 //! Reading one record, and shaping a row for what the resource shows.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::borrow::Cow;
 
 use axum::{
@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use super::list::allowed;
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, dashboard, error::Error, totals, AppState};
-use crate::{
+use activeadmin_core::{
     resource::{relations, repeater::split_address},
     Action, Id, Kind, Resource, ResourceCardContext, View,
 };
@@ -35,7 +35,7 @@ pub(in crate::adapters::http) fn present(resource: &Resource, mut row: Value, vi
             for field in resource
                 .fields
                 .iter()
-                .filter(|field| field.kind == crate::Kind::Hidden)
+                .filter(|field| field.kind == activeadmin_core::Kind::Hidden)
             {
                 fields.remove(&field.key);
             }
@@ -166,7 +166,7 @@ pub(super) async fn render(
     let timestamps = if resource
         .discreet
         .iter()
-        .any(|item| matches!(item, crate::Discreet::Timestamps))
+        .any(|item| matches!(item, activeadmin_core::Discreet::Timestamps))
     {
         let declared = relations::find(&state.active_admin.resources, &resource.name)
             .ok_or(Error::NotFound)?;
@@ -177,7 +177,7 @@ pub(super) async fn render(
     let published = resource
         .drafts
         .as_ref()
-        .map(|(status, _)| row[status.as_str()] == crate::resource::PUBLISHED);
+        .map(|(status, _)| row[status.as_str()] == activeadmin_core::resource::PUBLISHED);
     let mut row = present(&shown, row, View::Show);
     shown.add_record_images(&mut row, View::Show);
     if !sections.is_empty() {
@@ -373,7 +373,7 @@ async fn preview_payload(
     Ok(json!({ "fields": list, "row": shown }))
 }
 
-pub(in crate::adapters::http) fn readable(field: &crate::Field, view: View) -> bool {
+pub(in crate::adapters::http) fn readable(field: &activeadmin_core::Field, view: View) -> bool {
     (if view == View::Index {
         field.on_index
     } else {

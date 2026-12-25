@@ -1,6 +1,6 @@
 //! One level of a tree at a time, and moving records about it.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::collections::HashMap;
 
 use axum::{
@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use super::{list::allowed, show::present};
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, error::Error};
-use crate::{repo::Filter, Action, Id, View};
+use activeadmin_core::{repo::Filter, Action, Id, View};
 
 /// Records of one level sent at once; "Show more" asks for the next ones.
 const LEVEL: u64 = 100;

@@ -1,6 +1,6 @@
 //! Uploading to the app's storage and downloading from it.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::{fmt::Write as _, path::Path as StoragePath};
 
 use axum::{
@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     resource::{
         picture::{self, Picture},
         repeater::{every_field, split_address},
@@ -178,7 +178,7 @@ pub(super) fn misshapen(admin: &Admin, resource: &Resource, address: &str, field
 }
 
 /// A picture shown in formatted text. Asks for no sign-in: see
-/// [`Field::pictures`](crate::Field::pictures).
+/// [`Field::pictures`](activeadmin_core::Field::pictures).
 pub(super) async fn picture(
     State(state): State<AppState>,
     Path(tail): Path<String>,

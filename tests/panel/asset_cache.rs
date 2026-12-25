@@ -1,6 +1,7 @@
 //! How the interface's files are sent: kept by the browser, and compressed.
 
 use activeadmin::ActiveAdmin;
+use activeadmin::Mount;
 use axum::{
     body::{to_bytes, Body},
     http::{header, HeaderMap, Request, StatusCode},

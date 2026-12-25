@@ -1,5 +1,6 @@
 //! Boxes of words above pages.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Callout, Resource};
 use axum::Router;
 use serde_json::{json, Value};

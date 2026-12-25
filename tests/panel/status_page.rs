@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Csp, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::config::{LocalStorageConfig, StorageConfig};

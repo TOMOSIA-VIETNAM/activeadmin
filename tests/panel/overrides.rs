@@ -1,5 +1,6 @@
 //! The app writing and deleting records itself.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Deletion, Field, Id, Resource, Saving};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};

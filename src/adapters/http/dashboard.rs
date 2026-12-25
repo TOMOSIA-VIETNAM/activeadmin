@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     card::{ListCard, Ranges, Source, TableCard},
     dashboard::Control,
     resource::relations,
@@ -95,8 +95,8 @@ pub(super) async fn named(
 async fn controls(
     admin: &Admin,
     state: &AppState,
-    board: &crate::Dashboard,
-    declared: &crate::DashboardControls,
+    board: &activeadmin_core::Dashboard,
+    declared: &activeadmin_core::DashboardControls,
 ) -> Value {
     let mut shown = Vec::new();
     for control in &declared.items {
@@ -173,7 +173,7 @@ async fn open<'a>(
     admin: &Admin,
     state: &'a AppState,
     key: &str,
-) -> Result<&'a crate::Dashboard, Error> {
+) -> Result<&'a activeadmin_core::Dashboard, Error> {
     let board = state
         .active_admin
         .dashboards
@@ -514,7 +514,7 @@ async fn table_rows(
     resource: Option<&Resource>,
     policy: &LoadPolicy<'_>,
 ) -> Result<Vec<Value>, String> {
-    let mut rows: Vec<crate::CardRow> = policy
+    let mut rows: Vec<activeadmin_core::CardRow> = policy
         .read(async {
             let rows = (table.load)(state.ctx.clone()).await?;
             if rows.iter().any(|row| {

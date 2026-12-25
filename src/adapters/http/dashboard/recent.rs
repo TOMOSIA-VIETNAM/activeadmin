@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use sea_orm::DbErr;
 use serde_json::{json, Value};
 
-use crate::{history, Action, Id, Resource, Rows};
+use activeadmin_core::{history, Action, Id, Resource, Rows};
 
 use super::super::{auth::Admin, history::action_label, AppState};
 

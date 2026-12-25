@@ -1,6 +1,6 @@
 //! Resolve a parent in a has-many navigation trail using normal read rules.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use axum::{
     extract::{Path, Query},
     routing, Json, Router,
@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{resource::relations::AssocAction, Action};
+use activeadmin_core::{resource::relations::AssocAction, Action};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route(

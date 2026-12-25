@@ -1,6 +1,6 @@
 //! Listing rows: a resource's list, a record's related lists, and what they total.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::{borrow::Cow, collections::HashMap};
 
 use axum::{
@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use super::show::{add_labels, present, show, ShowOptions};
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, dashboard, error::Error, locale::Lang, totals, AppState};
-use crate::{
+use activeadmin_core::{
     resource::{
         relations::{self, AssocAction},
         CursorError,
@@ -91,7 +91,10 @@ pub(in crate::adapters::http) async fn related_one(
         .iter()
         .find(|field| field.key == key)
         .ok_or(Error::NotFound)?;
-    let restrict = (key.clone(), crate::repo::Filter::Equals(id.into()));
+    let restrict = (
+        key.clone(),
+        activeadmin_core::repo::Filter::Equals(id.into()),
+    );
     let reach = admin.rows(&state, &resource).await;
     let mut query = resource.first_of(resource.live(&reach));
     query.filters.push(restrict.clone());
@@ -211,7 +214,7 @@ async fn count_field(
     resource: &Resource,
     key: &str,
     limit: u64,
-    mut query: crate::repo::Query,
+    mut query: activeadmin_core::repo::Query,
 ) -> Result<Value, Error> {
     admin
         .actor(state)
@@ -239,7 +242,7 @@ async fn distribution_of(
     admin: &Admin,
     state: &AppState,
     resource: &Resource,
-    mut query: crate::repo::Query,
+    mut query: activeadmin_core::repo::Query,
     field: &str,
     scope: Option<&str>,
     except: Option<&str>,
@@ -273,13 +276,14 @@ async fn related_query<'a>(
     child: &str,
     key: &str,
     params: &HashMap<String, String>,
-) -> Result<(Cow<'a, Resource>, crate::repo::Query), Error> {
+) -> Result<(Cow<'a, Resource>, activeadmin_core::repo::Query), Error> {
     let (child, id) = related_owner(admin, state, name, id, child, key).await?;
     let rows = admin.rows(state, &child).await;
     let mut query = list_query(&admin.lang, &child, params, rows)?;
-    query
-        .filters
-        .push((key.to_string(), crate::repo::Filter::Equals(id.into())));
+    query.filters.push((
+        key.to_string(),
+        activeadmin_core::repo::Filter::Equals(id.into()),
+    ));
     Ok((child, query))
 }
 
@@ -361,9 +365,9 @@ pub(in crate::adapters::http) fn list_query(
     resource: &Resource,
     params: &HashMap<String, String>,
     rows: Rows,
-) -> Result<crate::repo::Query, Error> {
+) -> Result<activeadmin_core::repo::Query, Error> {
     let mut params = params.clone();
-    crate::obfuscate::reveal_filters(resource, &mut params);
+    activeadmin_core::obfuscate::reveal_filters(resource, &mut params);
     let params = &params;
     let mut query = resource.query(params);
     // The trash shows all there is, to find what was deleted.
@@ -374,9 +378,10 @@ pub(in crate::adapters::http) fn list_query(
         .map_err(Error::Invalid)?;
     // The list, or its trash.
     match resource.in_trash(trashed) {
-        Some(condition) => query
-            .filters
-            .push((String::new(), crate::repo::Filter::Matches(condition))),
+        Some(condition) => query.filters.push((
+            String::new(),
+            activeadmin_core::repo::Filter::Matches(condition),
+        )),
         None if trashed => return Err(Error::NotFound),
         None => {}
     }
@@ -399,9 +404,9 @@ async fn page_of(
     admin: &Admin,
     state: &AppState,
     resource: &Resource,
-    mut query: crate::repo::Query,
+    mut query: activeadmin_core::repo::Query,
     asked: PageAsked<'_>,
-    summary_fields: &[(&str, crate::Summary)],
+    summary_fields: &[(&str, activeadmin_core::Summary)],
 ) -> Result<Json<Value>, Error> {
     let PageAsked {
         cursor,
@@ -504,7 +509,7 @@ pub(in crate::adapters::http) async fn prepare_query(
     admin: &Admin,
     state: &AppState,
     resource: &Resource,
-    query: &mut crate::repo::Query,
+    query: &mut activeadmin_core::repo::Query,
 ) -> Result<(), Error> {
     query
         .order_values
@@ -540,7 +545,7 @@ pub(in crate::adapters::http) async fn fetch_page(
     admin: &Admin,
     state: &AppState,
     resource: &Resource,
-    query: &crate::repo::Query,
+    query: &activeadmin_core::repo::Query,
     cursor: Option<&str>,
 ) -> Result<Fetched, Error> {
     let (page, per_page) = (query.page, query.per_page);
@@ -605,7 +610,7 @@ fn summaries_requested<'a>(
     resource: &'a Resource,
     params: &HashMap<String, String>,
     except: Option<&str>,
-) -> Vec<(&'a str, crate::Summary)> {
+) -> Vec<(&'a str, activeadmin_core::Summary)> {
     if params.get("summaries").is_some_and(|value| value == "1") {
         resource.summary_fields(params.get("scope").map(String::as_str), except)
     } else {
@@ -618,7 +623,7 @@ fn summaries_requested<'a>(
 async fn scope_counts(
     state: &AppState,
     resource: &Resource,
-    query: &mut crate::repo::Query,
+    query: &mut activeadmin_core::repo::Query,
 ) -> Result<serde_json::Map<String, Value>, Error> {
     let chosen = query.scope.take();
     let mut counts = serde_json::Map::new();

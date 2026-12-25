@@ -1,5 +1,6 @@
 //! Uploads, downloads, and clearing out what no record holds.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
@@ -256,7 +257,7 @@ async fn sweeps_only_what_no_record_holds(app: App, ctx: AppContext) {
     let hour = std::time::Duration::from_secs(3600);
     assert_eq!(
         active_admin
-            .delete_unused_uploads(&ctx, hour)
+            .delete_unused_uploads(activeadmin::context_of(&ctx), hour)
             .await
             .unwrap(),
         0
@@ -265,7 +266,10 @@ async fn sweeps_only_what_no_record_holds(app: App, ctx: AppContext) {
 
     let now = std::time::Duration::ZERO;
     assert_eq!(
-        active_admin.delete_unused_uploads(&ctx, now).await.unwrap(),
+        active_admin
+            .delete_unused_uploads(activeadmin::context_of(&ctx), now)
+            .await
+            .unwrap(),
         1
     );
     assert!(!in_storage(&ctx, &abandoned).await);

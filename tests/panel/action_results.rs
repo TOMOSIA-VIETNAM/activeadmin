@@ -1,5 +1,6 @@
 //! Actions that hand over a file or send the user to a page.
 
+use activeadmin::Mount;
 use activeadmin::{ActionResult, ActiveAdmin, CustomAction, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

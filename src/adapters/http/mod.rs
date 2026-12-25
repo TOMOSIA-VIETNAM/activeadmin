@@ -23,6 +23,7 @@ mod discreet;
 mod error;
 mod export;
 mod extended;
+pub(crate) use extended::add_routes;
 mod files;
 mod hierarchy;
 mod history;
@@ -53,7 +54,7 @@ mod webhook_log;
 
 use std::{collections::HashMap, sync::Arc};
 
-use crate::Context;
+use activeadmin_core::Context;
 use axum::{middleware, routing::get, Router};
 use tower_http::{
     compression::CompressionLayer,
@@ -61,7 +62,7 @@ use tower_http::{
 };
 use tracing::Level;
 
-use crate::{ActiveAdmin, Density};
+use activeadmin_core::{ActiveAdmin, Density};
 
 #[derive(Clone)]
 struct AppState {
@@ -73,14 +74,14 @@ struct AppState {
     density: Density,
     jobs: Arc<jobs::Jobs>,
     card_cache: Arc<dashboard::CardCache>,
-    attempts: Arc<crate::mfa::Attempts>,
-    ended: Arc<crate::impersonate::Ended>,
+    attempts: Arc<activeadmin_core::mfa::Attempts>,
+    ended: Arc<activeadmin_core::impersonate::Ended>,
     action_steps: Arc<action_steps::Steps>,
     import_steps: Arc<action_steps::Steps>,
 }
 
 impl AppState {
-    fn in_tenant(&self, tenant: &crate::Tenant) -> Self {
+    fn in_tenant(&self, tenant: &activeadmin_core::Tenant) -> Self {
         Self {
             ctx: tenant.app.clone(),
             tenant: Some(tenant.key.clone()),
@@ -239,61 +240,40 @@ fn finished(
     }
 }
 
-impl ActiveAdmin {
-    /// Add the panel's routes at its configured path, for an app that is not
-    /// on Loco. The app signs users in with [`ActiveAdmin::authenticate`] and
-    /// [`ActiveAdmin::auth_paths`], and sets [`ActiveAdmin::signing_key`] if it uses
-    /// MFA. A Loco app uses `ActiveAdmin::mount`, which fills those in from its
-    /// `AppContext`.
-    ///
-    /// Fails if nothing signs users in, or if two resources share a name, a field names a column its table
-    /// doesn't have, a field is `filterable` but its kind can't be, a computed
-    /// field is sortable or searchable, a password is sortable or searchable,
-    /// a JSON field is searchable, a `belongs_to` field names a resource that
-    /// isn't registered, a `has_many` has no matching `belongs_to`, two
-    /// actions, scopes, panels, tabs or cards share a key, a custom filter's key
-    /// is also a field's or holds a `.`, a many-to-many names a column its
-    /// join table doesn't have, an action asks for a relation, file or
-    /// computed field, anything but a resource's `rich_text` takes pictures,
-    /// the history table lacks a column, a field names a component or a page is
-    /// added but there's no script, two pages share a key or one has a key that
-    /// isn't letters, digits, `-` and `_`, or the title isn't a column that may
-    /// be shown.
-    pub fn mount_with(
-        self,
-        router: Router,
-        context: Context,
-    ) -> crate::kernel::error::Result<Router> {
-        let prepared = self.prepare(&context)?;
-        let base = prepared.active_admin.base().to_string();
-        let conflict = prepared.active_admin.translations[&prepared.active_admin.locales[0]].t(
-            "errors.panel_path_conflict",
-            &[("path", if base.is_empty() { "/" } else { &base })],
-        );
-        let panel = self::router(
-            context,
-            prepared.active_admin,
-            prepared.density,
-            prepared.editor_links,
-        );
-        // Axum reports duplicate routes by panicking while merging the two
-        // routers. Convert only registration conflicts to a mount error.
-        use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
-        match catch_unwind(AssertUnwindSafe(move || router.merge(panel))) {
-            Ok(router) => Ok(router),
-            Err(error) => {
-                let message = error
-                    .downcast_ref::<String>()
-                    .map(String::as_str)
-                    .or_else(|| error.downcast_ref::<&str>().copied())
-                    .unwrap_or_default();
-                if message.contains("Overlapping method route")
-                    || message.contains("conflict with previously registered route")
-                {
-                    Err(crate::kernel::error::Error::Message(conflict))
-                } else {
-                    resume_unwind(error)
-                }
+pub(crate) fn mount_with(
+    active_admin: ActiveAdmin,
+    router: Router,
+    context: Context,
+) -> activeadmin_core::kernel::error::Result<Router> {
+    let prepared = active_admin.prepare(&context)?;
+    let base = prepared.active_admin.base().to_string();
+    let conflict = prepared.active_admin.translations[&prepared.active_admin.locales[0]].t(
+        "errors.panel_path_conflict",
+        &[("path", if base.is_empty() { "/" } else { &base })],
+    );
+    let panel = self::router(
+        context,
+        prepared.active_admin,
+        prepared.density,
+        prepared.editor_links,
+    );
+    // Axum reports duplicate routes by panicking while merging the two
+    // routers. Convert only registration conflicts to a mount error.
+    use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+    match catch_unwind(AssertUnwindSafe(move || router.merge(panel))) {
+        Ok(router) => Ok(router),
+        Err(error) => {
+            let message = error
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| error.downcast_ref::<&str>().copied())
+                .unwrap_or_default();
+            if message.contains("Overlapping method route")
+                || message.contains("conflict with previously registered route")
+            {
+                Err(activeadmin_core::kernel::error::Error::Message(conflict))
+            } else {
+                resume_unwind(error)
             }
         }
     }

@@ -1,6 +1,6 @@
 //! Comment requests must resolve a live record through the panel's read rules.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use axum::{
     extract::{Path, Query},
     http::{header::CACHE_CONTROL, StatusCode},
@@ -12,7 +12,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     comments::{Thread, MAX_BODY, PAGE},
     Action, Id,
 };
@@ -153,7 +153,8 @@ fn invalid(admin: &Admin, field: &str, message: &str) -> Error {
 
 async fn present(admin: &Admin, state: &AppState, rows: &[Value], may_write: bool) -> Vec<Value> {
     let names =
-        crate::history::names(&state.ctx, state.active_admin.user_name.as_ref(), rows).await;
+        activeadmin_core::history::names(&state.ctx, state.active_admin.user_name.as_ref(), rows)
+            .await;
     rows.iter()
         .map(|row| {
             let pid = row["user_pid"].as_str().unwrap_or_default();

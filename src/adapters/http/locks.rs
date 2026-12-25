@@ -1,6 +1,6 @@
 //! Taking, keeping and letting go of the lock on a record being edited.
 
-use crate::id::Segment;
+use activeadmin_core::id::Segment;
 use std::collections::HashMap;
 
 use axum::{
@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     edit_locks::{self, Taken},
     Action, Id, Resource,
 };

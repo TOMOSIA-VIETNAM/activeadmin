@@ -11,11 +11,11 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, locale::Lang, totals, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::callout;
-use crate::menu::{Face, Item, Link, Menu, MenuEntry, Section};
-use crate::resource::{relations, relations::AssocAction, Resource, Tally};
-use crate::Action;
-use crate::{SaveDestination, View};
+use activeadmin_core::callout;
+use activeadmin_core::menu::{Face, Item, Link, Menu, MenuEntry, Section};
+use activeadmin_core::resource::{relations, relations::AssocAction, Resource, Tally};
+use activeadmin_core::Action;
+use activeadmin_core::{SaveDestination, View};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/meta", routing::get(meta))
@@ -44,7 +44,7 @@ pub(super) async fn locale(State(state): State<AppState>, headers: HeaderMap) ->
         "appearance": state.active_admin.appearance.data(),
         "title": state.active_admin.title,
         "locale": lang.code,
-        "direction": crate::i18n::direction(&lang.code),
+        "direction": activeadmin_core::i18n::direction(&lang.code),
         "locales": offered,
         "tenancy": state.active_admin.tenancy.is_some(),
         "messages": lang.messages.0,
@@ -52,9 +52,9 @@ pub(super) async fn locale(State(state): State<AppState>, headers: HeaderMap) ->
 }
 
 pub(super) fn action_data(
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     r: &Resource,
-    action: &crate::CustomAction,
+    action: &activeadmin_core::CustomAction,
 ) -> Value {
     let fields: Vec<_> = action.fields.iter().map(|f| messages.field(r, f)).collect();
     let mut shown = json!({
@@ -567,7 +567,10 @@ pub(super) async fn meta(
                 "icon": page.icon,
             });
             if !page.breadcrumbs.is_empty() {
-                entry["breadcrumbs"] = json!(crate::breadcrumb::json(&page.breadcrumbs, messages));
+                entry["breadcrumbs"] = json!(activeadmin_core::breadcrumb::json(
+                    &page.breadcrumbs,
+                    messages
+                ));
             }
             if let Some(parent) = &page.parent {
                 entry["parent"] = parent.as_str().into();
@@ -637,12 +640,12 @@ pub(super) async fn meta(
         "roles": super::roles::manages(&state, &admin.pid).await,
         "status_page": state.active_admin.shows_status(&state.ctx, &admin.pid, staff_role).await,
         "staff_role": staff_role,
-        "user_avatar": profile.as_ref().and_then(crate::Profile::avatar_url),
+        "user_avatar": profile.as_ref().and_then(activeadmin_core::Profile::avatar_url),
         "audit_log": state.active_admin.shows_audit_log(&state.ctx, &admin.pid).await,
         "webhook_log": state.active_admin.shows_webhook_log(&state.ctx, &admin.pid).await,
         "title": state.active_admin.title,
         "layout": state.active_admin.layout,
-        "breadcrumbs": state.active_admin.breadcrumbs.as_deref().map(|crumbs| crate::breadcrumb::json(crumbs, messages)),
+        "breadcrumbs": state.active_admin.breadcrumbs.as_deref().map(|crumbs| activeadmin_core::breadcrumb::json(crumbs, messages)),
         "callouts": callout::visible(&state.active_admin.callouts, &state.ctx, &admin.pid).await,
         "display": state.active_admin.display().json(),
         "home": state.active_admin.home,
@@ -748,7 +751,7 @@ async fn heading(
     state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     section: &Section,
 ) -> Option<Value> {
     if !section.shown(&state.ctx, &admin.pid).await {
@@ -785,7 +788,7 @@ fn item_row<'a>(
     state: &'a AppState,
     readable: &'a [Cow<'a, Resource>],
     body: &'a Value,
-    messages: &'a crate::i18n::Messages,
+    messages: &'a activeadmin_core::i18n::Messages,
     item: &'a Item,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Value>> + Send + 'a>> {
     Box::pin(async move { item_row_inner(admin, state, readable, body, messages, item).await })
@@ -796,7 +799,7 @@ async fn item_row_inner(
     state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     item: &Item,
 ) -> Option<Value> {
     if !item.shown(&state.ctx, &admin.pid).await {
@@ -853,7 +856,7 @@ async fn link_row(
     state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     link: &Link,
 ) -> Option<Value> {
     if !link.shown(&state.ctx, &admin.pid).await {
@@ -878,7 +881,7 @@ async fn adorn(
     state: &AppState,
     readable: &[Cow<'_, Resource>],
     body: &Value,
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     row: &mut Value,
     face: Option<&Face>,
 ) {
@@ -909,7 +912,7 @@ async fn adorn(
 async fn bar(
     admin: &Admin,
     state: &AppState,
-    messages: &crate::i18n::Messages,
+    messages: &activeadmin_core::i18n::Messages,
     links: &[Link],
 ) -> Value {
     let mut shown = Vec::new();
@@ -950,7 +953,10 @@ fn listed(body: &Value, key: &str, name: &str) -> bool {
         .is_some_and(|rows| rows.iter().any(|row| row["key"] == name))
 }
 
-fn link_item(messages: &crate::i18n::Messages, link: &crate::menu::Link) -> Value {
+fn link_item(
+    messages: &activeadmin_core::i18n::Messages,
+    link: &activeadmin_core::menu::Link,
+) -> Value {
     json!({
         "label": messages.menu_label(&link.label),
         "href": link.href,

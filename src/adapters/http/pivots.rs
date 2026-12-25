@@ -1,6 +1,6 @@
 //! The table of records linked through a many-to-many field.
 
-use crate::id::{listed, Segment};
+use activeadmin_core::id::{listed, Segment};
 use std::collections::HashMap;
 
 use axum::{
@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     resource::relations::{self, Wanted},
     write::PivotWrite,
     Id,

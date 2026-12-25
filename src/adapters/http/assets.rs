@@ -11,7 +11,7 @@ use axum::{
 use include_dir::{include_dir, Dir};
 
 use super::{error::Error, AppState};
-use crate::csp;
+use activeadmin_core::csp;
 
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 

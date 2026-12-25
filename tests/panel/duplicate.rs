@@ -1,6 +1,7 @@
 //! Starting a new record from another. The interface fills the form and saves it
 //! with an ordinary create, so here it's what gets copied.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

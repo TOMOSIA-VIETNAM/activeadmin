@@ -8,7 +8,7 @@
 use serde_json::Value;
 
 use super::{auth::Admin, error::Error, AppState};
-use crate::{Id, Resource};
+use activeadmin_core::{Id, Resource};
 
 impl Admin {
     /// The record `id`, the trash included.

@@ -13,7 +13,7 @@ use super::{
     AppState,
 };
 use crate::adapters::http::request_context::RequestState;
-use crate::{webhooks, Id};
+use activeadmin_core::{webhooks, Id};
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/webhook-deliveries", routing::get(show))

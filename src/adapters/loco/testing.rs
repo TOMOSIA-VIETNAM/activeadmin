@@ -1,5 +1,6 @@
 //! In-process tests for a panel mounted in a Loco app.
 
+use crate::adapters::Mount;
 use std::path::Path;
 
 use axum::{
@@ -18,7 +19,7 @@ use serde_json::{Map, Value};
 use tower::ServiceExt;
 use url::{Position, Url};
 
-use crate::{i18n::Messages, ActiveAdmin, Id};
+use activeadmin_core::{i18n::Messages, ActiveAdmin, Id};
 
 /// The selected records and submitted values for a custom action.
 #[derive(Default, Serialize)]
@@ -56,7 +57,7 @@ impl<'a> Client<'a> {
             ctx,
             pid: None,
             locale: "",
-            base: crate::active_admin::DEFAULT_PATH.to_string(),
+            base: activeadmin_core::active_admin::DEFAULT_PATH.to_string(),
         }
     }
 

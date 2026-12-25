@@ -1,6 +1,6 @@
 //! Creating, changing and deleting records, and the helpers a form asks for.
 
-use crate::id::{listed, Segment};
+use activeadmin_core::id::{listed, Segment};
 use std::collections::HashMap;
 
 use axum::{
@@ -14,8 +14,8 @@ use serde_json::{json, Map, Value};
 use super::show::add_labels;
 use crate::adapters::http::request_context::RequestState;
 use crate::adapters::http::{auth::Admin, error::Error, totals, AppState};
-use crate::resource::repeater::split_address;
-use crate::{
+use activeadmin_core::resource::repeater::split_address;
+use activeadmin_core::{
     resource::{
         relations::{self, Wanted},
         Write,
@@ -274,7 +274,7 @@ pub(in crate::adapters::http) async fn field_action(
     resource.reveal_input(&state.active_admin.resources, &mut values);
     let refused = |message: String| Error::Invalid(Map::from_iter([(key.clone(), message.into())]));
     let value = button
-        .run(crate::FieldActionContext {
+        .run(activeadmin_core::FieldActionContext {
             ctx: state.ctx.clone(),
             user_pid: admin.pid.clone(),
             values,
@@ -303,7 +303,7 @@ pub(in crate::adapters::http) async fn options(
     let address = field.clone();
     let declared = owner
         .field_at(&field)
-        .filter(|f| f.kind != crate::Kind::RecordLink);
+        .filter(|f| f.kind != activeadmin_core::Kind::RecordLink);
     let (column, rest) = split_address(&field);
     // The app's own choices, read afresh.
     if let Some(declared) = declared.filter(|f| f.source.is_some()) {

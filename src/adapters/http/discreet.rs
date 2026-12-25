@@ -2,7 +2,7 @@ use std::cell::OnceCell;
 
 use serde_json::{json, Value};
 
-use crate::{i18n::Messages, resource::discreet::TIMESTAMPS, Discreet, Kind, Resource};
+use activeadmin_core::{i18n::Messages, resource::discreet::TIMESTAMPS, Discreet, Kind, Resource};
 
 pub(super) fn timestamps(
     declared: &Resource,

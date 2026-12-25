@@ -1,5 +1,6 @@
 //! Sorting by several columns.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,

@@ -12,7 +12,7 @@ use super::{
     AppState,
 };
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     impersonate::Token,
     mfa,
     repo::{Filter, Query, Written},
@@ -37,7 +37,7 @@ fn key(state: &AppState) -> String {
 /// proof for the default panel.
 fn panel_session<'a>(state: &AppState, session: &'a str) -> Cow<'a, str> {
     let base = state.active_admin.base();
-    if base == crate::active_admin::DEFAULT_PATH {
+    if base == activeadmin_core::active_admin::DEFAULT_PATH {
         Cow::Borrowed(session)
     } else {
         Cow::Owned(format!("{base}:{session}"))

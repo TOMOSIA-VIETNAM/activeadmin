@@ -36,7 +36,7 @@ jobs:
         run: "! cargo tree -p activeadmin --no-default-features -e normal | grep -i loco"
       # Both crates build from their packaged files, which is what crates.io
       # users get. A file read from outside a crate's folder fails here.
-      - run: cargo package -p activeadmin -p activeadmin-cli
+      - run: cargo package -p activeadmin-core -p activeadmin -p activeadmin-cli
 
   databases:
     runs-on: ubuntu-latest

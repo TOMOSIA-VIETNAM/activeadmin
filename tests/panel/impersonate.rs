@@ -1,5 +1,6 @@
 //! Signing in as someone else.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,

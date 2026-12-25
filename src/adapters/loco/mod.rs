@@ -8,6 +8,7 @@
 #[cfg(feature = "testing")]
 pub mod testing;
 mod webhooks;
+pub(crate) use webhooks::connect_webhooks;
 
 use std::{path::Path, sync::Arc, time::Duration};
 
@@ -22,14 +23,14 @@ use loco_rs::{
     environment, storage,
 };
 
-use crate::kernel::{
+use activeadmin_core::kernel::{
     context::{Context, Environment},
     ports::storage::{
         DirectUploadDriver, PresignedUpload, Storage, StorageDriver, StorageError, StorageKind,
         StorageStream, StoredFile, UploadObject,
     },
 };
-use crate::ActiveAdmin;
+use activeadmin_core::ActiveAdmin;
 
 /// Loco's storage, as the panel's [`StorageDriver`].
 struct LocoStorage {
@@ -155,10 +156,10 @@ impl DirectUploadDriver for LocoStorage {
     }
 }
 
-impl From<&AppContext> for Context {
-    /// The database and storage come from the app; the `AppContext` itself is
-    /// kept as the host state, so `ctx.host::<AppContext>()` returns it.
-    fn from(app: &AppContext) -> Self {
+/// The database and storage come from the app; the `AppContext` itself is
+/// kept as the host state, so `ctx.host::<AppContext>()` returns it.
+pub fn context_of(app: &AppContext) -> Context {
+    {
         let kind = match app.config.storage {
             StorageConfig::Null => StorageKind::Unconfigured,
             StorageConfig::Local(_) => StorageKind::Local,
@@ -180,51 +181,31 @@ impl From<&AppContext> for Context {
     }
 }
 
-impl From<AppContext> for Context {
-    fn from(app: AppContext) -> Self {
-        Context::from(&app)
+pub(crate) fn mount(
+    mut active_admin: ActiveAdmin,
+    router: axum::Router,
+    ctx: &AppContext,
+) -> loco_rs::Result<axum::Router> {
+    if active_admin.authenticate.is_none() && active_admin.bearer.is_none() {
+        active_admin.bearer = Some(bearer(ctx));
     }
-}
-
-impl ActiveAdmin {
-    /// Add the panel's routes at its configured path, in a Loco app.
-    ///
-    /// Users sign in with the app's JWT unless [`ActiveAdmin::authenticate`] is
-    /// set, and the JWT secret signs two-step verification proof unless
-    /// [`ActiveAdmin::signing_key`] is. Fails in the same cases as
-    /// [`ActiveAdmin::mount_with`], which does the rest.
-    ///
-    /// ```ignore
-    /// async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-    ///     crate::admin::active_admin().mount(router, ctx)
-    /// }
-    /// ```
-    pub fn mount(
-        mut self,
-        router: axum::Router,
-        ctx: &AppContext,
-    ) -> loco_rs::Result<axum::Router> {
-        if self.authenticate.is_none() && self.bearer.is_none() {
-            self.bearer = Some(bearer(ctx));
-        }
-        if self.signing_key.is_none() {
-            self.signing_key = signing_key(ctx);
-        }
-        self.webhook_sender = webhooks::sender(&self, ctx)?;
-        // Open streams would keep a graceful shutdown waiting.
-        if let (Some(realtime), false) = (
-            &self.realtime,
-            ctx.environment == environment::Environment::Test,
-        ) {
-            realtime.close_on(loco_rs::boot::shutdown_signal());
-        }
-        Ok(self.mount_with(router, Context::from(ctx))?)
+    if active_admin.signing_key.is_none() {
+        active_admin.signing_key = signing_key(ctx);
     }
+    active_admin.webhook_sender = webhooks::sender(&active_admin, ctx)?;
+    // Open streams would keep a graceful shutdown waiting.
+    if let (Some(realtime), false) = (
+        &active_admin.realtime,
+        ctx.environment == environment::Environment::Test,
+    ) {
+        realtime.close_on(loco_rs::boot::shutdown_signal());
+    }
+    crate::adapters::http::mount_with(active_admin, router, context_of(ctx)).map_err(loco_error)
 }
 
 /// Who is signed in, from Loco's JWT: the token is looked for where the app's
 /// `auth.jwt.location` says, then checked against its secret.
-pub(crate) fn bearer(app: &AppContext) -> crate::authentication::Bearer {
+pub(crate) fn bearer(app: &AppContext) -> activeadmin_core::authentication::Bearer {
     let app = app.clone();
     Box::new(move |parts| {
         let config = get_jwt_from_config(&app).ok()?;
@@ -243,29 +224,31 @@ pub(crate) fn signing_key(app: &AppContext) -> Option<String> {
         .map(|config| config.secret.clone())
 }
 
-impl From<crate::kernel::error::Error> for loco_rs::Error {
-    fn from(error: crate::kernel::error::Error) -> Self {
-        match error {
-            crate::kernel::error::Error::Message(message) => Self::Message(message),
-            crate::kernel::error::Error::Io(error) => Self::IO(error),
+/// A panel error as Loco's own.
+pub fn loco_error(error: activeadmin_core::kernel::error::Error) -> loco_rs::Error {
+    match error {
+        activeadmin_core::kernel::error::Error::Message(message) => {
+            loco_rs::Error::Message(message)
         }
+        activeadmin_core::kernel::error::Error::Io(error) => loco_rs::Error::IO(error),
+        other => loco_rs::Error::Message(other.to_string()),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::kernel::error::Error;
+    use activeadmin_core::kernel::error::Error;
 
     #[test]
     fn a_message_becomes_a_loco_message_with_the_same_text() {
-        let error = loco_rs::Error::from(Error::Message("activeadmin: wrong".into()));
+        let error = super::loco_error(Error::Message("activeadmin: wrong".into()));
         assert!(matches!(&error, loco_rs::Error::Message(text) if text == "activeadmin: wrong"));
         assert_eq!(error.to_string(), "activeadmin: wrong");
     }
 
     #[test]
     fn an_io_error_becomes_a_loco_io_error() {
-        let error = loco_rs::Error::from(Error::from(std::io::Error::other("gone")));
+        let error = super::loco_error(Error::from(std::io::Error::other("gone")));
         assert!(matches!(error, loco_rs::Error::IO(_)));
     }
 }

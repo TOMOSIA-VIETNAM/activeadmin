@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::AppState;
-use crate::i18n::{self, Messages};
+use activeadmin_core::i18n::{self, Messages};
 
 /// The language of one request.
 #[derive(Clone)]

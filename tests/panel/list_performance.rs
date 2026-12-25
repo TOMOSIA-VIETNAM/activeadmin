@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::sync::{Arc, Mutex};
 
 use activeadmin::{ActiveAdmin, Field};

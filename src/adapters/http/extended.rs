@@ -8,37 +8,15 @@ use axum::{
 };
 
 use super::{auth::Admin, error::Error, request_context::RequestState, AppState};
-use crate::ActiveAdmin;
+use activeadmin_core::ActiveAdmin;
 
-impl ActiveAdmin {
-    /// Serve `router` under `/api/x/{key}` of the panel, such as
-    /// `/admin/api/x/reports`, for the scripts of a plugin or a page.
-    ///
-    /// ```ignore
-    /// async fn totals(Extension(ctx): Extension<Context>) -> Json<Value> {
-    ///     let pid = &ctx.request().unwrap().user_pid;
-    ///     Json(json!({ "text": ctx.t("reports.ready"), "for": pid }))
-    /// }
-    ///
-    /// .routes("reports", Router::new().route("/totals", get(totals)))
-    /// ```
-    ///
-    /// Only someone signed in and let in by
-    /// [`authorize`](ActiveAdmin::authorize) reaches them, and in a panel with
-    /// tenants only for a tenant of theirs. Requests signed in by a cookie need
-    /// `X-ActiveAdmin-Request: 1`, as the panel's do. What the user may do with
-    /// a resource isn't asked: that is up to the handler, which gets the
-    /// request's [`Context`](crate::Context) as an axum `Extension`.
-    ///
-    /// The key is made of lowercase letters, digits, `-` and `_`. `mount`
-    /// refuses one used twice.
-    #[must_use]
-    pub fn routes(mut self, key: &str, router: Router) -> Self {
-        self.plugins
-            .routes
-            .push((key.to_string(), Box::new(router)));
-        self
-    }
+#[must_use]
+pub(crate) fn add_routes(mut active_admin: ActiveAdmin, key: &str, router: Router) -> ActiveAdmin {
+    active_admin
+        .plugins
+        .routes
+        .push((key.to_string(), Box::new(router)));
+    active_admin
 }
 
 pub(super) fn routes(api: Router<AppState>, state: &AppState) -> Router<AppState> {

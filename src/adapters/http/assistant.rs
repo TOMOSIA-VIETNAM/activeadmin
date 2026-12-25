@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::{auth::Admin, error::Error, records, AppState};
 use crate::adapters::http::request_context::RequestState;
-use crate::{
+use activeadmin_core::{
     Action, AssistantContext, AssistantMessage, AssistantRequest, AssistantRole, Resource, View,
 };
 

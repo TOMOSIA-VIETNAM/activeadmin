@@ -1,16 +1,12 @@
 //! Describe the operations and fields this caller may reach.
 
-use crate::id::IdKind;
+use activeadmin_core::id::IdKind;
 use axum::Json;
 use serde_json::{json, Map, Value};
 
 use super::{writable, Client, PREFIX};
-use crate::adapters::http::request_context::RequestState;
-use crate::{
-    adapters::http::{error::Error, records::readable},
-    i18n::Messages,
-    Action, Pagination, Resource, View,
-};
+use crate::adapters::http::{error::Error, records::readable, request_context::RequestState};
+use activeadmin_core::{i18n::Messages, Action, Pagination, Resource, View};
 
 pub(super) async fn document(
     client: Client,
