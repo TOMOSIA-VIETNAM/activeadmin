@@ -56,16 +56,24 @@ pub enum Density {
     Relaxed,
 }
 
-impl TryFrom<&str> for Density {
-    type Error = String;
+impl std::str::FromStr for Density {
+    type Err = String;
 
-    fn try_from(name: &str) -> std::result::Result<Self, Self::Error> {
+    fn from_str(name: &str) -> std::result::Result<Self, Self::Err> {
         match name {
             "tight" => Ok(Self::Tight),
             "normal" => Ok(Self::Normal),
             "relaxed" => Ok(Self::Relaxed),
             _ => Err(format!("expected tight, normal or relaxed, got {name:?}")),
         }
+    }
+}
+
+impl TryFrom<&str> for Density {
+    type Error = String;
+
+    fn try_from(name: &str) -> std::result::Result<Self, Self::Error> {
+        name.parse()
     }
 }
 
