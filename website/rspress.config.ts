@@ -2,11 +2,12 @@ import * as path from 'node:path';
 import { defineConfig } from '@rspress/core';
 
 // The pages are the Markdown files in ../docs, copied here by scripts/sync.mjs.
-// The docs are the whole site, served at /activeadmin/. The home page carries
-// the hero, the feature cards and the demos (theme/index.tsx).
+// The docs are the whole site. The home page carries the hero, the feature
+// cards and the demos (theme/index.tsx).
+const site = 'https://activeadmin.netlify.app';
+
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
-  base: '/activeadmin/',
   globalStyles: path.join(__dirname, 'assets-style.css'),
   head: [
     ['meta', { name: 'theme-color', content: '#06080e' }],
@@ -14,9 +15,9 @@ export default defineConfig({
     ['meta', { property: 'og:site_name', content: 'ActiveAdmin' }],
     ['meta', { property: 'og:title', content: 'ActiveAdmin: the admin panel, written in Rust' }],
     ['meta', { property: 'og:description', content: 'Describe your tables. Get an admin at /admin. Works with Loco and axum.' }],
-    ['meta', { property: 'og:url', content: 'https://tomosia-vietnam.github.io/activeadmin/' }],
-    ['meta', { property: 'og:image', content: 'https://tomosia-vietnam.github.io/activeadmin/images/social-preview.png' }],
-    ['meta', { name: 'twitter:image', content: 'https://tomosia-vietnam.github.io/activeadmin/images/social-preview.png' }],
+    ['meta', { property: 'og:url', content: `${site}/` }],
+    ['meta', { property: 'og:image', content: `${site}/images/social-preview.png` }],
+    ['meta', { name: 'twitter:image', content: `${site}/images/social-preview.png` }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
   title: 'ActiveAdmin',
@@ -26,7 +27,7 @@ export default defineConfig({
   themeConfig: {
     darkMode: 'light',
     footer: {
-      message: '<div class="aa-footer"><div class="aa-footer-col"><h3>Guide</h3><ul><li><a href="/activeadmin/getting-started">Getting started</a></li><li><a href="/activeadmin/features">Features</a></li><li><a href="/activeadmin/databases">Databases</a></li><li><a href="/activeadmin/upgrading">Upgrading</a></li></ul></div><div class="aa-footer-col"><h3>Build the panel</h3><ul><li><a href="/activeadmin/resources">Resources</a></li><li><a href="/activeadmin/fields">Fields</a></li><li><a href="/activeadmin/lists">Lists and search</a></li><li><a href="/activeadmin/permissions">Permissions</a></li></ul></div><div class="aa-footer-col"><h3>Connect</h3><ul><li><a href="/activeadmin/rest-api">REST API</a></li><li><a href="/activeadmin/webhooks">Webhooks</a></li><li><a href="/activeadmin/mcp">MCP server</a></li><li><a href="/activeadmin/generators">CLI generators</a></li></ul></div><div class="aa-footer-col"><h3>Community</h3><ul><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin">GitHub</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/issues">Issues</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://crates.io/crates/activeadmin">crates.io</a></li></ul></div></div><p class="aa-footer-note">ActiveAdmin is free and open source software released under the MIT license.</p><p class="aa-footer-note">© 2026 tungnt1203. Maintained by TOMOSIA VIETNAM.</p>',
+      message: '<div class="aa-footer"><div class="aa-footer-col"><h3>Guide</h3><ul><li><a href="/getting-started">Getting started</a></li><li><a href="/features">Features</a></li><li><a href="/databases">Databases</a></li><li><a href="/upgrading">Upgrading</a></li></ul></div><div class="aa-footer-col"><h3>Build the panel</h3><ul><li><a href="/resources">Resources</a></li><li><a href="/fields">Fields</a></li><li><a href="/lists">Lists and search</a></li><li><a href="/permissions">Permissions</a></li></ul></div><div class="aa-footer-col"><h3>Connect</h3><ul><li><a href="/rest-api">REST API</a></li><li><a href="/webhooks">Webhooks</a></li><li><a href="/mcp">MCP server</a></li><li><a href="/generators">CLI generators</a></li></ul></div><div class="aa-footer-col"><h3>Community</h3><ul><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin">GitHub</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/issues">Issues</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://crates.io/crates/activeadmin">crates.io</a></li></ul></div></div><p class="aa-footer-note">ActiveAdmin is free and open source software released under the MIT license.</p><p class="aa-footer-note">© 2026 tungnt1203. Maintained by TOMOSIA VIETNAM.</p>',
     },
     socialLinks: [
       { icon: 'github', mode: 'link', content: 'https://github.com/TOMOSIA-VIETNAM/activeadmin' },
