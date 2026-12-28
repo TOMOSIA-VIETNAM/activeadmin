@@ -1,6 +1,6 @@
 import { apiPath, clusterPath, inEmbed, setResourceClusters } from '../lib/panelPath';
 import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useId, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { hostSession } from '../api/session';
 import SessionOverlay, { type Halt } from './SessionOverlay';
@@ -28,6 +28,10 @@ import List from '../features/list/List';
 import Login from '../pages/Login';
 import { shortcutsOf } from './Menu';
 import Sidebar from './Sidebar';
+import GlobalSearch from './GlobalSearch';
+import Icon from '../components/Icon';
+import Tip from '../components/Tip';
+import { recall, remember } from '../lib/stored';
 import BackToTop from './BackToTop';
 import HotkeyPanel from './HotkeyPanel';
 import KeyHint, { HotkeySettings } from '../components/KeyHint';
@@ -80,6 +84,9 @@ export default function App() {
   const [settingUp, setSettingUp] = useState(false);
   // Whether the menu is showing on a narrow screen.
   const [menu, setMenu] = useState(false);
+  // Whether the sidebar shows only its icons, on a wide one.
+  const [narrow, setNarrow] = useState(() => recall('sidebar') === 'narrow');
+  const menuId = useId();
   const content = useRef<HTMLElement>(null);
   const [halt, setHalt] = useState<Halt>();
   // Set at once, and kept when the dialog is closed to stay: further 401s say nothing new.
@@ -331,10 +338,23 @@ export default function App() {
   return (
     <HotkeySettings.Provider value={meta.hotkeys}>
     <div className="min-h-screen md:flex print:block print:min-h-0">
-      {!embedded && <Sidebar meta={meta} current={current} open={menu} onOpen={setMenu} onError={onError} onDone={setSaid} />}
+      {!embedded && <Sidebar meta={meta} current={current} narrow={narrow} menuId={menuId} open={menu} onOpen={setMenu} onError={onError} onDone={setSaid} />}
       <main ref={content} tabIndex={-1} aria-label={embedded ? t('embed.title') : undefined} className="min-w-0 flex-1 p-4 focus:outline-none md:px-6 md:py-4 print:p-0">
         <div className={`mx-auto ${CONTAINER_WIDTH[meta.layout.container_width]} print:max-w-none`}>
-          {!embedded && <header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 print:hidden">
+          {!embedded && <header data-app-header className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 md:sticky md:top-0 md:z-20 md:-mx-6 md:-mt-4 md:border-b md:border-slate-200 md:bg-slate-50 md:px-6 md:py-3 print:hidden">
+            <div className="me-auto flex min-w-0 items-center gap-2">
+              <Tip text={narrow ? t('app.expand') : t('app.collapse')} className="inline-flex shrink-0 max-md:hidden">
+                <button type="button" className="btn-icon" aria-label={narrow ? t('app.expand') : t('app.collapse')}
+                  aria-pressed={narrow} aria-controls={menuId}
+                  onClick={() => {
+                    remember('sidebar', narrow ? 'wide' : 'narrow');
+                    setNarrow(!narrow);
+                  }}>
+                  <Icon name="sidebar" />
+                </button>
+              </Tip>
+              {meta.search && <GlobalSearch onError={onError} />}
+            </div>
             {tenant && (
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                 <span>{t('app.tenant')}</span>

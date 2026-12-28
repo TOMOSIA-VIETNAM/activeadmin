@@ -1,6 +1,5 @@
 import { apiPath } from '../lib/panelPath';
 import Icon from '../components/Icon';
-import Tip from '../components/Tip';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { type Id, request, shortId } from '../api/api';
 import { t } from '../lib/i18n';
@@ -18,29 +17,27 @@ export type Group = {
   error?: string;
 };
 
-/** A button in the menu, and the box it opens to search every resource. */
-export default function GlobalSearch({ narrow, onError }: { narrow?: boolean; onError: (e: unknown) => void }) {
+/** A button in the header, and the box it opens to search every resource. */
+export default function GlobalSearch({ onError }: { onError: (e: unknown) => void }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
 
   return (
     <>
-      <Tip text={narrow ? t('search.open') : undefined} side="right" className="flex flex-col md:mb-3">
-        <button
-          ref={opener}
-          type="button"
-          data-hotkey="global_search"
-          aria-expanded={open}
-          className={`btn w-full justify-between text-slate-500 ${narrow ? 'md:justify-center md:px-0' : ''}`}
-          onClick={() => setOpen((now) => !now)}
-        >
-          <span className="flex items-center gap-2">
-            <Icon name="search" />
-            <span className={narrow ? 'md:sr-only' : undefined}>{t('search.open')}</span>
-          </span>
-          <KeyHint action="global_search" className={`max-md:hidden pointer-coarse:hidden ${narrow ? 'md:hidden' : ''}`} />
-        </button>
-      </Tip>
+      <button
+        ref={opener}
+        type="button"
+        data-hotkey="global_search"
+        aria-expanded={open}
+        className="btn min-w-0 justify-between gap-3 text-slate-500 md:w-64"
+        onClick={() => setOpen((now) => !now)}
+      >
+        <span className="flex items-center gap-2">
+          <Icon name="search" />
+          <span className="max-md:sr-only">{t('search.open')}</span>
+        </span>
+        <KeyHint action="global_search" className="max-md:hidden pointer-coarse:hidden" />
+      </button>
       {open && <Panel onClose={() => { setOpen(false); opener.current?.focus(); }} onError={onError} />}
     </>
   );

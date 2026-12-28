@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The search button and the button that collapses the sidebar are in the header,
+  which stays at the top of a wide screen as the page scrolls.
+
 ## 0.3.0
 
 [docs/upgrading.md](docs/upgrading.md) says what to change in an app on 0.2.

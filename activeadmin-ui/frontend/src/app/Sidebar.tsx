@@ -2,18 +2,20 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, u
 import type { Meta, NoticeContent } from '../api/api';
 import Icon from '../components/Icon';
 import Mark from '../components/Mark';
-import Tip from '../components/Tip';
 import { rtl, t } from '../lib/i18n';
 import { panelBase } from '../lib/panelPath';
 import { savedSidebarWidth, sidebarLimit } from '../lib/sidebarWidth';
 import { recall, remember } from '../lib/stored';
-import GlobalSearch from './GlobalSearch';
 import Menu from './Menu';
 import { href } from './route';
 
 type Props = {
   meta: Meta;
   current: string;
+  /** Whether only the icons show, on a wide screen. */
+  narrow: boolean;
+  /** The id of the menu, for the buttons that show and hide it. */
+  menuId: string;
   open: boolean;
   onOpen: (open: boolean) => void;
   onError: (error: unknown) => void;
@@ -22,16 +24,14 @@ type Props = {
 
 type Drag = { id: number; x: number; from: number; width: number };
 
-export default function Sidebar({ meta, current, open, onOpen, onError, onDone }: Props) {
+export default function Sidebar({ meta, current, narrow, menuId, open, onOpen, onError, onDone }: Props) {
   const sidebar = meta.layout.sidebar;
   const widthKey = `sidebar_width:${panelBase()}`;
-  const menuId = useId();
   const sidebarId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const drag = useRef<Drag>(null);
   const [preview, setPreview] = useState<number>();
   const [width, setWidth] = useState(() => savedSidebarWidth(recall(widthKey), sidebar));
-  const [narrow, setNarrow] = useState(() => recall('sidebar') === 'narrow');
   const [viewport, setViewport] = useState(() => window.innerWidth);
   useEffect(() => {
     const measure = () => setViewport(window.innerWidth);
@@ -45,10 +45,6 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
   const save = (pixels: number) => {
     setWidth(pixels);
     remember(widthKey, String(pixels));
-  };
-  const collapse = () => {
-    remember('sidebar', narrow ? 'wide' : 'narrow');
-    setNarrow(!narrow);
   };
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -97,23 +93,16 @@ export default function Sidebar({ meta, current, open, onOpen, onError, onDone }
       }}
     >
       <div className={`flex flex-col p-3 md:h-full md:overflow-y-auto ${narrow ? 'md:px-2' : ''}`}>
-        <div className={`mb-4 flex min-w-0 items-center justify-between gap-3 md:mb-3 ${narrow ? 'md:flex-col md:gap-2' : ''}`}>
+        <div className={`flex min-w-0 items-center justify-between gap-3 md:mb-3`}>
           <a href={href()} className={`flex min-w-0 items-center gap-2 px-1 text-base font-bold tracking-tight text-slate-900 ${narrow ? 'md:mx-auto md:px-0' : ''}`}>
             <Mark title={meta.title} />
             <span className={`truncate ${narrow ? 'md:sr-only' : ''}`}>{meta.title}</span>
           </a>
-          <Tip text={narrow ? t('app.expand') : t('app.collapse')} side={narrow ? 'right' : 'top'} className="inline-flex shrink-0 max-md:hidden">
-            <button type="button" className="btn-icon" aria-label={narrow ? t('app.expand') : t('app.collapse')}
-              aria-pressed={narrow} aria-controls={menuId} onClick={collapse}>
-              <Icon name="sidebar" />
-            </button>
-          </Tip>
           <button ref={toggle} type="button" className="btn-icon size-10 shrink-0 md:hidden" aria-label={t('app.menu')}
             aria-expanded={open} aria-controls={menuId} onClick={() => onOpen(!open)}>
             <Icon name={open ? 'close' : 'menu'} />
           </button>
         </div>
-        {meta.search && <GlobalSearch narrow={narrow} onError={onError} />}
         <div id={menuId} className={`${open ? 'flex' : 'hidden'} flex-col max-md:pt-4 md:flex md:flex-1`}>
           <Menu meta={meta} current={current} narrow={narrow} onError={onError} onDone={onDone} />
         </div>
