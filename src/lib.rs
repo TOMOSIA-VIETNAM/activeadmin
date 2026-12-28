@@ -142,7 +142,7 @@ pub trait Mount: Sized {
     ///
     /// ```ignore
     /// async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-    ///     activeadmin_core::admin::active_admin().mount(router, ctx)
+    ///     crate::admin::active_admin().mount(router, ctx)
     /// }
     /// ```
     #[cfg(feature = "loco")]
@@ -159,7 +159,7 @@ pub trait Mount: Sized {
     ///
     /// ```ignore
     /// async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
-    ///     activeadmin_core::admin::active_admin().connect_webhooks(ctx, queue).await
+    ///     crate::admin::active_admin().connect_webhooks(ctx, queue).await
     /// }
     /// ```
     #[cfg(feature = "loco")]

@@ -81,14 +81,14 @@ own database or schema, plus a dedicated storage namespace and appropriately
 scoped services for any app callbacks that use them.
 
 ```rust,ignore
-use activeadmin::{ActiveAdmin, Rows, Tenant};
+use activeadmin::{context_of, ActiveAdmin, Mount, Rows, Tenant};
 
 let panel = ActiveAdmin::new("Shops")
     .authorize(may_use_admin)
     .tenants(
         [
-            Tenant::new("north", "North shop", north_app),
-            Tenant::new("south", "South shop", south_app),
+            Tenant::new("north", "North shop", context_of(&north_app)),
+            Tenant::new("south", "South shop", context_of(&south_app)),
         ],
         |identity_app, pid| async move {
             account_keys_for(&identity_app.db, &pid).await

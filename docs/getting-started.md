@@ -46,7 +46,7 @@ get a dropdown on one side only, and the other stays a plain number.
 1. Add the dependency:
 
 ```toml
-activeadmin = "0.2"
+activeadmin = "0.3"
 ```
 
    The app needs Loco's `auth` and database features, and a `users` table with
@@ -102,8 +102,8 @@ async fn welcome(ctx: Context, user_pid: String) -> bool {
 }
 ```
 
-`ActiveAdmin::mount` and `Tenant::new` still take the `AppContext` you already
-have, and a closure whose argument types are left to be inferred
+`ActiveAdmin::mount` still takes the `AppContext` you already have.
+`Tenant::new` takes a `Context`: pass `activeadmin::context_of(&app)`. And a closure whose argument types are left to be inferred
 (`|ctx, pid| async move { ... }`) needs no change.
 
 ### Share data within a request
@@ -152,7 +152,7 @@ users in. An app on plain axum leaves Loco out of the build, builds a
 `activeadmin::Context` itself and uses `mount_with`:
 
 ```toml
-activeadmin = { version = "0.2", default-features = false }
+activeadmin = { version = "0.3", default-features = false }
 ```
 
 ```rust

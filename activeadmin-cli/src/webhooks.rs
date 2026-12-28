@@ -39,6 +39,7 @@ Now declare a webhook on the panel, and who may read the log:
 `openssl rand -base64 32` makes a secret. If the app's workers run in
 `BackgroundQueue` mode, register the sender in `connect_workers` in src/app.rs:
 
+    use activeadmin::Mount;
     crate::admin::active_admin().connect_webhooks(ctx, queue).await?;
 "#;
 

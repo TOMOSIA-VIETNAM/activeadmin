@@ -1,6 +1,6 @@
 [package]
 name = "activeadmin-loco"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 publish = true
 license = "MIT"
@@ -14,8 +14,8 @@ categories = ["web-programming"]
 testing = ["dep:tower"]
 
 [dependencies]
-activeadmin-core = { path = "../activeadmin-core", version = "0.2.2" }
-activeadmin-http = { path = "../activeadmin-http", version = "0.2.2" }
+activeadmin-core = { path = "../activeadmin-core", version = "0.3.0" }
+activeadmin-http = { path = "../activeadmin-http", version = "0.3.0" }
 loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db", "cache_inmem"] }
 axum = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

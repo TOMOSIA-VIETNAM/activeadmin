@@ -93,7 +93,7 @@ impl Task for CleanUploads {
         // Newer files may belong to a form that's still open.
         let day = Duration::from_secs(24 * 60 * 60);
         let deleted = crate::admin::active_admin()
-            .delete_unused_uploads(ctx, day)
+            .delete_unused_uploads(activeadmin::context_of(ctx), day)
             .await?;
         println!("Deleted {deleted} files");
         Ok(())
