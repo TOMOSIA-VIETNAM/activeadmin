@@ -152,6 +152,15 @@ body {
   --toward-end: to left;
 }
 
+/* The header stays at the top of a wide screen: what is scrolled to, or stays in
+   sight as the page scrolls, goes below it. */
+@media (min-width: 48rem) {
+  html:has([data-app-header]) {
+    --header-height: 3.75rem;
+    scroll-padding-top: var(--header-height);
+  }
+}
+
 /* A pinned column casts a shadow while there are columns hidden under it. */
 /* Drawn beside the cell: a collapsed table doesn't paint a cell's box-shadow. */
 [data-more-start] :is(td, th).sticky.start-0::after,
