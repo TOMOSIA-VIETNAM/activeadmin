@@ -1,5 +1,6 @@
 //! A number shown as a bar that fills up.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

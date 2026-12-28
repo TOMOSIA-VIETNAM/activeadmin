@@ -1,5 +1,6 @@
 //! Search that follows a belongs_to, and a query the resource writes itself.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};

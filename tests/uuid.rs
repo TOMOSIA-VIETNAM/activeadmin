@@ -1,5 +1,6 @@
 //! Tables whose ids are UUIDs, against an in-memory SQLite database.
 
+use activeadmin::Mount;
 use std::sync::{Arc, Mutex};
 
 use activeadmin::{ActiveAdmin, CustomAction, Field, Id, Resource};

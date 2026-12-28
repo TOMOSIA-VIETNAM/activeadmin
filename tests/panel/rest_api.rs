@@ -1,5 +1,6 @@
 //! A client credential limits the versioned API in addition to panel rules.
 
+use activeadmin::Mount;
 use std::sync::{atomic::AtomicBool, Arc};
 
 use activeadmin::{Action, ActiveAdmin, Field, Resource, RestApi, RestToken, Rows};

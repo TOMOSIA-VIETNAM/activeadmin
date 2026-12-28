@@ -1,5 +1,6 @@
 //! Counts and sums of the records pointing at one.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,

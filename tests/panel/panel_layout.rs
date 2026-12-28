@@ -1,6 +1,7 @@
 //! Layout declarations reach the mounted interface and fail at boot when invalid.
 
 use activeadmin::ContainerWidth;
+use activeadmin::Mount;
 use axum::{http::StatusCode, Router};
 use serde_json::json;
 

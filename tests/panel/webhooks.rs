@@ -1,5 +1,6 @@
 //! Telling other systems about changes: signed, retried, written down.
 
+use activeadmin::Mount;
 use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -670,7 +671,11 @@ async fn a_tenants_deliveries_are_logged_in_its_own_database() {
     let (identity, north) = (database().await, database().await);
     let router = active_admin(products_resource())
         .tenants(
-            [Tenant::new("north", "North", north.clone())],
+            [Tenant::new(
+                "north",
+                "North",
+                activeadmin::context_of(&north.clone()),
+            )],
             |_, _| async { vec!["north".to_string()] },
         )
         .webhook(receiver.hook())

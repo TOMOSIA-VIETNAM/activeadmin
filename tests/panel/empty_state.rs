@@ -1,6 +1,7 @@
 //! What an empty list says.
 
 use activeadmin::ActiveAdmin;
+use activeadmin::Mount;
 use axum::Router;
 
 use crate::support::{categories_resource, context, products_resource, App};

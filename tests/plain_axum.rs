@@ -4,6 +4,7 @@
 //! Nothing here names `loco_rs`, so these tests run with the `loco` feature
 //! off (`cargo test --no-default-features`), which the `panel` tests cannot.
 
+use activeadmin::Mount;
 use std::{
     collections::BTreeMap,
     path::Path,

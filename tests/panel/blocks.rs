@@ -1,5 +1,6 @@
 //! A list of blocks of several types, each with fields of its own.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Block, Field, FileAction, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

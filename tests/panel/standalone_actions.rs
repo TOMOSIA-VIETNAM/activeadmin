@@ -1,5 +1,6 @@
 //! Actions that run on no record.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomAction, Field, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

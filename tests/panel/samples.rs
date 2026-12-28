@@ -9,7 +9,10 @@ use serde_json::{json, Map, Value};
 
 use crate::support::App;
 
-const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/frontend/src/api/samples.ts");
+const FILE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/activeadmin-ui/frontend/src/api/samples.ts"
+);
 
 const HEADER: &str = "\
 // Written by `tests/panel/samples.rs`: what the server really sends, checked against the types by \
@@ -287,6 +290,6 @@ async fn the_committed_samples_are_what_the_server_sends() {
         committed.replace("\r\n", "\n") == text,
         "{FILE} is not what the server sends now. Refresh it with \
          `UPDATE_SAMPLES=1 cargo test --test panel samples`, then run `npm run typecheck` in \
-         `frontend`."
+         `activeadmin-ui/frontend`."
     );
 }

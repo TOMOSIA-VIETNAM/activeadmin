@@ -1,5 +1,6 @@
 //! Dashboards besides the cards on the front page.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Card, Dashboard};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

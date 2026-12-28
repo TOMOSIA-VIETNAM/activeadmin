@@ -1,5 +1,6 @@
 //! Who changed what.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomAction, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

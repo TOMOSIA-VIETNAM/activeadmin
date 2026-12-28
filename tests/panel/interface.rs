@@ -1,5 +1,6 @@
 //! The panel itself: mounting, languages, the interface, menu and dashboard.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Card, ChartSeries, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};

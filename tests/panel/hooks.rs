@@ -1,5 +1,6 @@
 //! The app's code around saving and deleting.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};

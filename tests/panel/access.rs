@@ -1,6 +1,7 @@
 //! Who gets into the panel, and what each resource lets them do.
 
 use activeadmin::Context;
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use serde_json::{json, Value};

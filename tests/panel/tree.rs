@@ -1,5 +1,6 @@
 //! A list shown as a tree.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Realtime, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

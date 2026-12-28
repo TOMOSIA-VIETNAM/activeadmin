@@ -1,5 +1,6 @@
 //! Actions that are queued and run in the background.
 
+use activeadmin::Mount;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,

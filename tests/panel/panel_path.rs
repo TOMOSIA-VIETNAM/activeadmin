@@ -1,5 +1,6 @@
 //! Mounting the same panel under a different path.
 
+use activeadmin::Mount;
 use std::sync::{atomic::AtomicBool, Arc};
 
 use activeadmin::{ActiveAdmin, Appearance, Change, Csp, Rows};

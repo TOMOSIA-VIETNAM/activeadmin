@@ -1,5 +1,6 @@
 //! Tags kept in a JSON column.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

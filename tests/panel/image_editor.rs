@@ -1,5 +1,6 @@
 //! Pictures held to a shape, and the focal point kept beside them.
 
+use activeadmin::Mount;
 use std::io::Cursor;
 
 use activeadmin::{

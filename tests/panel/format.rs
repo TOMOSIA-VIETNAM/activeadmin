@@ -1,5 +1,6 @@
 //! Tidying what's sent, and wording what's shown.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource, View};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};

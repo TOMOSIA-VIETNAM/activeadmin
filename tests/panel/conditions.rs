@@ -1,5 +1,6 @@
 //! Fields locked or left out depending on the record.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::{json, Value};

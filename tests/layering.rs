@@ -1,25 +1,27 @@
 //! Keeps the layering honest.
 //!
-//! Everything in `src/` is the core, except the adapters: `src/adapters` (the
-//! HTTP handlers, built on axum, and the Loco integration with its test
-//! harness). The core may not name axum, Loco or an adapter, which is what lets
-//! it build without Loco, and later become a crate of its own. See
-//! `src/kernel/mod.rs`.
+//! The core is the crate `activeadmin-core`, in `activeadmin-core/`. The adapters stay in
+//! `activeadmin-http` (the handlers, built on axum), `activeadmin-loco` (the
+//! Loco integration with its test harness) and `activeadmin-ui` (the built
+//! interface), with `activeadmin` joining them. The core may not name axum, Loco or an adapter. Its
+//! manifest keeps them out, and this test keeps them out of its source too. See
+//! `activeadmin-core/src/kernel/mod.rs`.
 
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
-/// Where the web framework and the host app are allowed.
-const ADAPTERS: &[&str] = &["src/adapters"];
+/// The crates built on the core: the facade and the adapters.
+const ADAPTERS: &[&str] = &[
+    "src",
+    "activeadmin-http/src",
+    "activeadmin-loco/src",
+    "activeadmin-ui/src",
+];
 
 /// What the core may not name.
 const FORBIDDEN: &[&str] = &["axum", "loco_rs", "adapters::"];
-
-/// The one place the core's root may name an adapter: re-exporting the
-/// public `activeadmin::testing` from where it now lives.
-const PUBLIC_REEXPORTS: &[&str] = &["pub use adapters::loco::testing;"];
 
 /// The name the panel logs under, which has to say `loco_rs` because Loco's
 /// default log filter hides every other target. It is a string, not a use.
@@ -65,26 +67,25 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 fn the_core_names_no_web_framework_host_app_or_adapter() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    for adapter in ADAPTERS {
-        assert!(root.join(adapter).exists(), "{adapter} is not there");
+    let manifest = fs::read_to_string(root.join("activeadmin-core/Cargo.toml")).unwrap();
+    for name in ["axum", "loco-rs", "tower-http", "include_dir"] {
+        assert!(
+            !manifest
+                .lines()
+                .any(|line| line.trim_start().starts_with(&format!("{name} "))),
+            "activeadmin-core/Cargo.toml depends on {name}"
+        );
     }
 
     let mut files = Vec::new();
-    rust_files(&root.join("src"), &mut files);
-    let core: Vec<_> = files
-        .iter()
-        .filter_map(|file| file.strip_prefix(root).ok())
-        .filter(|file| !ADAPTERS.iter().any(|adapter| file.starts_with(adapter)))
-        .collect();
-    assert!(core.len() > 100, "found only {} core files", core.len());
+    rust_files(&root.join("activeadmin-core/src"), &mut files);
+    assert!(files.len() > 100, "found only {} core files", files.len());
 
     let mut found = Vec::new();
-    for file in core {
-        let source = fs::read_to_string(root.join(file)).unwrap();
+    for file in &files {
+        let source = fs::read_to_string(file).unwrap();
+        let file = file.strip_prefix(root).unwrap();
         for (line, text) in violations(&source) {
-            if file == Path::new("src/lib.rs") && PUBLIC_REEXPORTS.contains(&text.as_str()) {
-                continue;
-            }
             found.push(format!("{}:{line}: `{text}`", file.display()));
         }
     }
@@ -116,11 +117,14 @@ fn the_log_target_is_not_a_use_of_loco() {
 fn only_the_dialect_tells_databases_apart() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
-    rust_files(&root.join("src"), &mut files);
+    rust_files(&root.join("activeadmin-core/src"), &mut files);
+    for adapter in ADAPTERS {
+        rust_files(&root.join(adapter), &mut files);
+    }
     let mut found = Vec::new();
     for file in files {
         let file = file.strip_prefix(root).unwrap();
-        if file == Path::new("src/repo/dialect.rs") {
+        if file == Path::new("activeadmin-core/src/repo/dialect.rs") {
             continue;
         }
         let source = fs::read_to_string(root.join(file)).unwrap();
@@ -136,7 +140,7 @@ fn only_the_dialect_tells_databases_apart() {
     }
     assert!(
         found.is_empty(),
-        "what differs between databases belongs in src/repo/dialect.rs:\n{}",
+        "what differs between databases belongs in activeadmin-core/src/repo/dialect.rs:\n{}",
         found.join("\n")
     );
 }
@@ -163,7 +167,10 @@ const FIRST_NAME: &[&str] = &[
 fn the_first_name_is_kept_only_where_it_must_be() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
-    rust_files(&root.join("src"), &mut files);
+    rust_files(&root.join("activeadmin-core/src"), &mut files);
+    for adapter in ADAPTERS {
+        rust_files(&root.join(adapter), &mut files);
+    }
     let sources: Vec<_> = files
         .iter()
         .map(|file| (file, fs::read_to_string(file).unwrap()))
@@ -192,4 +199,16 @@ fn the_first_name_is_kept_only_where_it_must_be() {
             "{kept} is gone"
         );
     }
+}
+
+#[test]
+fn the_cores_icons_are_the_frontends() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let frontend =
+        fs::read(root.join("activeadmin-ui/frontend/public/static/icons/heroicons.svg")).unwrap();
+    let core = fs::read(root.join("activeadmin-core/assets/heroicons.svg")).unwrap();
+    assert!(
+        frontend == core,
+        "copy activeadmin-ui/frontend/public/static/icons/heroicons.svg to activeadmin-core/assets/heroicons.svg"
+    );
 }

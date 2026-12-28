@@ -86,9 +86,9 @@ covers plain axum and doing it by hand.
 cargo test
 ```
 
-`frontend/dist` is committed and embedded in the crate, but a pull request
+`activeadmin-ui/frontend/dist` is committed and embedded in the crate, but a pull request
 leaves it alone: CI builds it after the merge. To work on the interface, run
-the app on port 5150 and, in `frontend`, `npm install && npm run dev`.
+the app on port 5150 and, in `activeadmin-ui/frontend`, `npm install && npm run dev`.
 
 ## License
 

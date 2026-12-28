@@ -1,6 +1,7 @@
 //! Filling the form for a new record from a link. The interface does the
 //! filling, so here it's which fields a link may fill.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::Router;
 use serde_json::{json, Value};

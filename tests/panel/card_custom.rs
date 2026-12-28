@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::time::Duration;
 
 use activeadmin::{ActiveAdmin, Card, Dashboard};

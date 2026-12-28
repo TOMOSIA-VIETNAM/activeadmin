@@ -1,5 +1,6 @@
 //! Resource pages under an embed prefix, without the panel chrome.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Csp, Rows};
 use axum::{
     body::{to_bytes, Body},

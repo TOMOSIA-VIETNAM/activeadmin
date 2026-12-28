@@ -1,5 +1,6 @@
 //! A Content Security Policy for the panel's pages.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Csp};
 use axum::{
     body::{to_bytes, Body},

@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, SaveDestination, View};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

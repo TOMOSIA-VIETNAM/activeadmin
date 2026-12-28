@@ -1,5 +1,6 @@
 //! Downloading a list as CSV.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, ExportFormat};
 use axum::{http::StatusCode, Router};
 use sea_orm::ConnectionTrait;

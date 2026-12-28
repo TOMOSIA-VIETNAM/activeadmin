@@ -1,5 +1,6 @@
 //! Dashboard tables and lists through the mounted panel.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Card, CardRow, Density, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};

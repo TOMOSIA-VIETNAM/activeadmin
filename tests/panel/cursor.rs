@@ -1,6 +1,7 @@
 //! `Pagination::Cursor`: previous and next pages found by the rows next to
 //! them.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Pagination, Resource, RestApi, RestToken, Rows};
 use axum::{http::StatusCode, Router};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};

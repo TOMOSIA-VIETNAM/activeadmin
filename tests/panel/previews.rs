@@ -1,5 +1,6 @@
 //! Read-only previews through the mounted panel.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, AssocAction, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};

@@ -1,5 +1,6 @@
 //! Declared icons in the panel's metadata and mount checks.
 
+use activeadmin::Mount;
 use activeadmin::{
     ActiveAdmin, Card, CustomAction, CustomFilter, Dashboard, Discreet, DiscreetLink, Icon, Menu,
     MenuBar, MenuTarget, Page,

@@ -1,6 +1,7 @@
 //! A `select` shown as radio buttons, its colors, and the choices either may
 //! offer.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource, Tone};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

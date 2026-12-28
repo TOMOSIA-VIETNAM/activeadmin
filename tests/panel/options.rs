@@ -1,5 +1,6 @@
 //! Several choices in a `select`, steps on numbers, and settings for looks.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Protocol, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

@@ -1,5 +1,6 @@
 //! What one tenant decides stays in that tenant.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource, Tenant};
 use axum::{body::to_bytes, body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
@@ -79,8 +80,16 @@ async fn with_roles(north: &[&str], south: &[&str]) -> App {
         .open_by_default()
         .tenants(
             [
-                Tenant::new("north", "North", tenant(north).await),
-                Tenant::new("south", "South", tenant(south).await),
+                Tenant::new(
+                    "north",
+                    "North",
+                    activeadmin::context_of(&tenant(north).await),
+                ),
+                Tenant::new(
+                    "south",
+                    "South",
+                    activeadmin::context_of(&tenant(south).await),
+                ),
             ],
             |_, pid| async move { members(&pid) },
         )
@@ -166,8 +175,16 @@ async fn signing_in_as_someone_reaches_only_the_tenant_it_began_in() {
         .open_by_default()
         .tenants(
             [
-                Tenant::new("north", "North", tenant(&[]).await),
-                Tenant::new("south", "South", tenant(&[]).await),
+                Tenant::new(
+                    "north",
+                    "North",
+                    activeadmin::context_of(&tenant(&[]).await),
+                ),
+                Tenant::new(
+                    "south",
+                    "South",
+                    activeadmin::context_of(&tenant(&[]).await),
+                ),
             ],
             |_, pid| async move { members(&pid) },
         )

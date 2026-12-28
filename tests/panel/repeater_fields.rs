@@ -1,6 +1,7 @@
 //! Files, money, records, choices, formatted text and lists among the fields of
 //! the items of a repeater.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, FileAction, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;
@@ -369,7 +370,7 @@ async fn pictures_in_an_items_formatted_text_are_kept_served_and_swept() {
     let now = std::time::Duration::ZERO;
     assert_eq!(
         active_admin()
-            .delete_unused_uploads(&ctx, now)
+            .delete_unused_uploads(activeadmin::context_of(&ctx), now)
             .await
             .unwrap(),
         1
@@ -393,7 +394,7 @@ async fn the_sweep_keeps_what_items_hold() {
     let now = std::time::Duration::ZERO;
     assert_eq!(
         active_admin()
-            .delete_unused_uploads(&ctx, now)
+            .delete_unused_uploads(activeadmin::context_of(&ctx), now)
             .await
             .unwrap(),
         1

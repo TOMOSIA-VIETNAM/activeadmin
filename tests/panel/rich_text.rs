@@ -1,5 +1,6 @@
 //! Formatted text and the pictures in it.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::app::AppContext;
@@ -223,7 +224,7 @@ async fn a_new_mount_path_keeps_saved_pictures_and_accepts_new_uploads() {
     assert_eq!(stored_body(&ctx, id).await, html(path));
 
     let removed = illustrated_station()
-        .delete_unused_uploads(&ctx, std::time::Duration::ZERO)
+        .delete_unused_uploads(activeadmin::context_of(&ctx), std::time::Duration::ZERO)
         .await
         .unwrap();
     assert_eq!(removed, 1);
@@ -275,7 +276,7 @@ async fn pictures_no_text_shows_are_cleared_out() {
     let hour = std::time::Duration::from_secs(3600);
     assert_eq!(
         active_admin
-            .delete_unused_uploads(&ctx, hour)
+            .delete_unused_uploads(activeadmin::context_of(&ctx), hour)
             .await
             .unwrap(),
         0
@@ -284,7 +285,10 @@ async fn pictures_no_text_shows_are_cleared_out() {
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     let now = std::time::Duration::ZERO;
     assert_eq!(
-        active_admin.delete_unused_uploads(&ctx, now).await.unwrap(),
+        active_admin
+            .delete_unused_uploads(activeadmin::context_of(&ctx), now)
+            .await
+            .unwrap(),
         1
     );
     assert_eq!(visit(&app, &shown).await.0, StatusCode::OK);

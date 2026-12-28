@@ -1,5 +1,6 @@
 //! The developer tools: who gets them, what they mask and what they list.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,

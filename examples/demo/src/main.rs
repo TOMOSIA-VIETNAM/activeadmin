@@ -7,6 +7,7 @@
 //!
 //! Everyone is signed in as an admin, and the data is gone when the process stops.
 
+use activeadmin::Mount;
 use std::{
     collections::BTreeMap,
     path::Path,

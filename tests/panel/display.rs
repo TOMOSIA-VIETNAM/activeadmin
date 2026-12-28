@@ -1,6 +1,7 @@
 //! How dates and times are written, and where the panel opens.
 
 use activeadmin::ActiveAdmin;
+use activeadmin::Mount;
 use axum::Router;
 use sea_orm::ConnectionTrait;
 

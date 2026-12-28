@@ -1,5 +1,6 @@
 //! Filters whose choices the app works out, and filters only some users see.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, CustomFilter, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

@@ -1,5 +1,6 @@
 //! Small versions of uploaded pictures.
 
+use activeadmin::Mount;
 use std::{io::Cursor, path::Path};
 
 use activeadmin::{ActiveAdmin, Field, FileAction, Resource};

@@ -1,5 +1,6 @@
 //! Content the app draws beside a resource's own pages.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Resource, Slot};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

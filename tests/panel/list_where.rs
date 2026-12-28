@@ -1,5 +1,6 @@
 //! Records left out of lists and choices, but not forbidden.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field};
 use axum::http::StatusCode;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait};

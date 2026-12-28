@@ -1,5 +1,6 @@
 //! Pages of the app's own.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Page};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

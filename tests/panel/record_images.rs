@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::io::Cursor;
 
 use activeadmin::{ActiveAdmin, Field, FileAction, Resource};

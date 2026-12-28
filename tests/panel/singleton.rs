@@ -1,5 +1,6 @@
 //! A resource with one record.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use serde_json::json;

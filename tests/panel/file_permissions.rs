@@ -3,6 +3,7 @@
 //! `admin` may do everything. `reader` may not download, `keeper` may not
 //! delete, `viewer` may not upload.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, FileAction, Resource};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

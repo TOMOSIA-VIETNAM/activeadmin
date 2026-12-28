@@ -1,6 +1,7 @@
 //! Tenants, roles, signing in as someone else, the second step and hidden ids,
 //! all on one panel.
 
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
@@ -131,8 +132,8 @@ async fn panel() -> Panel {
         .open_by_default()
         .tenants(
             [
-                Tenant::new("north", "North", north),
-                Tenant::new("south", "South", south),
+                Tenant::new("north", "North", activeadmin::context_of(&north)),
+                Tenant::new("south", "South", activeadmin::context_of(&south)),
             ],
             move |_, pid| {
                 let keys: Vec<String> = if pid == "ann" && left.load(Ordering::Relaxed) {

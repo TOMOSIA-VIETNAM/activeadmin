@@ -1,4 +1,5 @@
 use activeadmin::Context;
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Identity};
 use axum::{
     body::{to_bytes, Body},
@@ -294,7 +295,7 @@ async fn bare_context() -> Context {
     let app = context().await;
     Context::new(
         app.db.clone(),
-        Context::from(&app).storage,
+        activeadmin::context_of(&app).storage,
         activeadmin::Environment::Test,
         (),
     )

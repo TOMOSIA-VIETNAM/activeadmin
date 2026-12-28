@@ -1,6 +1,7 @@
 //! With `obfuscate_ids`, no answer holds a sequential id, and what it holds
 //! instead can be sent back.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Card, CardRow, CustomAction, Field, Resource, Sqids};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, EntityTrait, Schema};

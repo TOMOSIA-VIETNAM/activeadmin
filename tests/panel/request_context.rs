@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc, Mutex,
@@ -179,7 +180,11 @@ async fn tenant_rest_requests_keep_the_identity_and_tenant_handles_separate() {
         .path("/office")
         .locales(&["en", "vi"])
         .tenants(
-            [Tenant::new("north", "North", &tenant)],
+            [Tenant::new(
+                "north",
+                "North",
+                activeadmin::context_of(&tenant),
+            )],
             |ctx, pid| async move {
                 assert_eq!(
                     ctx.shared::<String>().map(String::as_str),

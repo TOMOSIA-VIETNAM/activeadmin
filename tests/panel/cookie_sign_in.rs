@@ -1,6 +1,7 @@
 //! A Loco app that keeps its JWT in a cookie: the browser sends it by itself,
 //! whoever's page asked, so a request has to show it comes from the panel.
 
+use activeadmin::Mount;
 use axum::{body::Body, http::Request, http::StatusCode, Router};
 use loco_rs::auth::jwt::JWT;
 use serde_json::json;

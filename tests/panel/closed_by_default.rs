@@ -1,6 +1,7 @@
 //! Resources nobody wrote a rule for: closed, unless the panel is open by
 //! default.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Context, Policy, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ConnectionTrait, DbBackend, Schema};

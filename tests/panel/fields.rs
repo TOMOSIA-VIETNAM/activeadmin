@@ -1,5 +1,6 @@
 //! Kinds of field, and how a record is laid out.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Field, Resource};
 use axum::{http::StatusCode, Router};
 use loco_rs::app::AppContext;

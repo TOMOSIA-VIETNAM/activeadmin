@@ -1,5 +1,6 @@
 //! A `select` whose choices the app works out.
 
+use activeadmin::Mount;
 use std::sync::{Arc, Mutex};
 
 use activeadmin::{ActiveAdmin, Field, Resource};

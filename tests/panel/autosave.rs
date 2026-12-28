@@ -1,5 +1,6 @@
 //! The Edit form saving by itself, and one history entry for each session.
 
+use activeadmin::Mount;
 use std::time::Duration;
 
 use activeadmin::{Action, ActiveAdmin, Field, Nested, Resource};

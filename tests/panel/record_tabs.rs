@@ -1,3 +1,4 @@
+use activeadmin::Mount;
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,

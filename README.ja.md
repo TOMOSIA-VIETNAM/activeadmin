@@ -117,7 +117,7 @@ assert!(status.is_success(), "{result}");
 cargo test
 ```
 
-`frontend/dist` はコミットされ、クレートに埋め込まれていますが、プルリクエストでは変更しません。マージ後に CI がビルドします。画面を開発するときは、アプリをポート 5150 で起動し、`frontend` ディレクトリで `npm install && npm run dev` を実行してください。
+`activeadmin-ui/frontend/dist` はコミットされ、クレートに埋め込まれていますが、プルリクエストでは変更しません。マージ後に CI がビルドします。画面を開発するときは、アプリをポート 5150 で起動し、`activeadmin-ui/frontend` ディレクトリで `npm install && npm run dev` を実行してください。
 
 ## ライセンス
 

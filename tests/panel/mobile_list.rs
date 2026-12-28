@@ -1,5 +1,6 @@
 //! Responsive lists use the same permissions and write path as the table.
 
+use activeadmin::Mount;
 use activeadmin::{Action, ActiveAdmin, Breakpoint, Field, Resource, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, DbBackend, Schema};

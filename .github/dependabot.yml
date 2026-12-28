@@ -10,9 +10,9 @@ updates:
       rust-minor-and-patch:
         update-types: [minor, patch]
 
-  # The admin frontend. `frontend/dist` is committed, so a bump needs `npm run build`.
+  # The admin frontend. `activeadmin-ui/frontend/dist` is committed, so a bump needs `npm run build`.
   - package-ecosystem: npm
-    directory: /frontend
+    directory: /activeadmin-ui/frontend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

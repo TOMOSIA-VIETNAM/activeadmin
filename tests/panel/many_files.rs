@@ -1,5 +1,6 @@
 //! Several files in one field.
 
+use activeadmin::Mount;
 use std::{path::Path, time::Duration};
 
 use activeadmin::{ActiveAdmin, Field, Resource};
@@ -147,7 +148,7 @@ async fn sweeping_leaves_files_in_an_array() {
     album(&app, &[&saved]).await;
 
     let swept = active_admin()
-        .delete_unused_uploads(&ctx, Duration::ZERO)
+        .delete_unused_uploads(activeadmin::context_of(&ctx), Duration::ZERO)
         .await
         .unwrap();
     assert_eq!(swept, 1);

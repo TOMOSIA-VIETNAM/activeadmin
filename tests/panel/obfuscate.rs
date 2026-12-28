@@ -1,5 +1,6 @@
 //! Sequential ids stay off URLs and JSON.
 
+use activeadmin::Mount;
 use activeadmin::{ActiveAdmin, Rows, Sqids};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, Schema, Set};

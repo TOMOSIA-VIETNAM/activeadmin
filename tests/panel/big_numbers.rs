@@ -1,5 +1,6 @@
 //! Whole numbers beyond 2^53, which JavaScript would round.
 
+use activeadmin::Mount;
 use sea_orm::EntityTrait;
 use serde_json::{json, Value};
 
