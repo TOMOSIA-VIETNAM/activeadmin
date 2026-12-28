@@ -1,0 +1,7 @@
+[build]
+  base = "website"
+  command = "npm run build"
+  publish = "doc_build"
+
+[build.environment]
+  NODE_VERSION = "22"
