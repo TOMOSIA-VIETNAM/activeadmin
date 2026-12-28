@@ -1,7 +1,7 @@
 ---
 pageType: home
 hero:
-  badge: v0.3.0
+  badge: v0.3.1
   name: ActiveAdmin
   text: The admin panel, written in Rust.
   image:
