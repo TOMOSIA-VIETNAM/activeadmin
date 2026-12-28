@@ -13,15 +13,18 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#06080e' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'ActiveAdmin' }],
-    ['meta', { property: 'og:title', content: 'ActiveAdmin: the admin panel, written in Rust' }],
-    ['meta', { property: 'og:description', content: 'Describe your tables. Get an admin at /admin. Works with Loco and axum.' }],
-    ['meta', { property: 'og:url', content: `${site}/` }],
     ['meta', { property: 'og:image', content: `${site}/images/social-preview.png` }],
     ['meta', { name: 'twitter:image', content: `${site}/images/social-preview.png` }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    // One address per page, so search engines do not index copies.
+    (route) => ['link', { rel: 'canonical', href: `${site}${route.routePath}` }],
+    (route) => ['meta', { property: 'og:url', content: `${site}${route.routePath}` }],
   ],
   title: 'ActiveAdmin',
-  description: 'Documentation for ActiveAdmin, the admin panel framework for Rust.',
+  // Makes the sitemap's addresses absolute, as the protocol requires.
+  siteOrigin: site,
+  // For a page without its own, see descriptions in scripts/sync.mjs.
+  description: 'ActiveAdmin is an admin panel framework for Rust. Describe your tables and get an admin at /admin. Works with Loco and axum.',
   icon: '/logo.svg',
   logo: '/logo.svg',
   logoText: 'ActiveAdmin',

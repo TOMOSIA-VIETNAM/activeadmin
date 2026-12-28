@@ -1,5 +1,7 @@
 ---
 pageType: home
+titleSuffix: Rust admin panel for Loco and axum
+description: A Rust admin panel framework for Loco and axum. Describe your SeaORM tables and get an admin dashboard with CRUD, search and permissions at /admin.
 hero:
   badge: v0.3.1
   name: ActiveAdmin
