@@ -72,7 +72,7 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 
 [レコード見出しの詳細](docs/resources.md#record-heading-details)に、ID、タイムスタンプ、リンクを表示できます。
 
-コーディングエージェント向けには、[API マップ](llms.txt)と [activeadmin-resource スキル](skills/activeadmin-resource/SKILL.md)があります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
+コーディングエージェントには <https://activeadmin.netlify.app/llms.txt> を読ませてください。使い方と、作業ごとに読むページが書かれています。[activeadmin-resource スキル](skills/activeadmin-resource/SKILL.md)もあります。スキルのフォルダをエージェントの skills ディレクトリにコピーすると、Loco アプリで使えます。`assets/` フォルダは指示ファイルと一緒に置いてください。
 
 | ページ | 内容 |
 |---|---|
