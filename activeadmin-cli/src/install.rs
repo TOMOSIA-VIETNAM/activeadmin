@@ -1,6 +1,6 @@
 use crate::project::{builder, Project};
 
-const DEPENDENCY: &str = "activeadmin = \"0.2.2\"\n";
+const DEPENDENCY: &str = "activeadmin = \"0.3.0\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
@@ -28,6 +28,7 @@ async fn is_admin(ctx: Context, pid: String) -> bool {
 
 const HOOK: &str =
     "    async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+        use activeadmin::Mount;
         crate::admin::active_admin().mount(router, ctx)
     }
 
@@ -89,6 +90,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     if manual {
         println!(
             "\nsrc/app.rs already has `after_routes`. Add this to it yourself:\n\n    \
+             use activeadmin::Mount;\n    \
              crate::admin::{builder}().mount(router, ctx)"
         );
     }

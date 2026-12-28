@@ -1,4 +1,40 @@
-# Upgrading from 0.1 to 0.2
+# Upgrading
+
+## From 0.2 to 0.3
+
+The panel is split in several crates. Your app still depends on `activeadmin`
+only, and the names you import from it stay the same.
+
+```toml
+activeadmin = "0.3"
+```
+
+### Mounting needs the `Mount` trait
+
+`mount`, `mount_with`, `routes` and `connect_webhooks` are methods of a trait.
+Bring it into scope wherever you call one:
+
+```rust
+use activeadmin::Mount;
+```
+
+### `Context` instead of `AppContext`
+
+| Before | Now |
+| --- | --- |
+| `Context::from(&app_context)` | `activeadmin::context_of(&app_context)` |
+| `Tenant::new(key, label, app_context)` | `Tenant::new(key, label, activeadmin::context_of(&app_context))` |
+| `delete_unused_uploads(app_context, age)` | `delete_unused_uploads(activeadmin::context_of(app_context), age)` |
+
+### Errors in a Loco function
+
+`?` no longer turns a panel `Error` into a Loco error. Convert it:
+
+```rust
+.map_err(activeadmin::loco_error)?
+```
+
+## From 0.1 to 0.2
 
 Set the version, build, and follow the compiler. Then go through this page: the
 first section is about what the compiler can't tell you.
@@ -11,7 +47,7 @@ Coming from 0.1.0, also read "Before you upgrade" under 0.1.1 in the
 [changelog](../CHANGELOG.md). It covers edit locks, webhooks, impersonation and
 rules declared twice.
 
-## Resources without a rule are closed
+### Resources without a rule are closed
 
 A resource with neither `.authorize(..)` nor `.policy(..)` used to be open to
 everyone let into the panel. Now nobody can use it, and it isn't in the menu.
@@ -34,7 +70,7 @@ ActiveAdmin::new("App").open_by_default()
 Remove `.explicit_authorization()`: it does nothing now. Panels with
 [roles](permissions.md#roles-in-the-database) need no change.
 
-## The old names are gone
+### The old names are gone
 
 Search the app, its scripts and its environment for `station`:
 
@@ -55,7 +91,7 @@ These stay as they are, so there is nothing to move: the folders of uploaded fil
 the `loco_rs::station` log target and the name of your own builder function. What
 the browser keeps moves to the new names by itself.
 
-## `match` needs a `_` arm
+### `match` needs a `_` arm
 
 `Kind`, `Error`, `SourcePredicate` and `AssistantContext` may get more variants
 without a breaking release:
@@ -75,17 +111,17 @@ an error. Leaving it out would show rows the filter should hide.
 can't be written as struct literals. In a test, start from
 `SourceQuery::default()` and set what you need.
 
-## The parts of a `Field` are private
+### The parts of a `Field` are private
 
 Use the builder methods rather than setting `field.label` and the like. To look at a
 field, there are `field.key()` and `field.kind()`.
 
-## Fields added twice
+### Fields added twice
 
 `mount` refuses a field added twice to the list, the record page or the form. Once
 for the list and once for the form is fine.
 
-## Files of other records
+### Files of other records
 
 A save that puts a file in a record is refused with 422 when only records the user
 can't reach hold that file. The panel's own form always uploads, so this is about

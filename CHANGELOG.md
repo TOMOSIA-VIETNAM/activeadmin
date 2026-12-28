@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+[docs/upgrading.md](docs/upgrading.md) says what to change in an app on 0.2.
 
 - The panel is split in crates. `activeadmin-core` holds resources, fields,
   permissions and history and knows nothing of axum or Loco. `activeadmin-http`

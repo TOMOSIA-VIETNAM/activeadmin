@@ -144,6 +144,7 @@ Where the deliveries wait depends on the app's Loco `workers.mode`:
 
   ```rust
   async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
+      use activeadmin::Mount;
       crate::admin::active_admin()
           .connect_webhooks(ctx, queue)
           .await
