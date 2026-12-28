@@ -10,6 +10,39 @@ const src = join(here, '../../docs');
 const out = join(here, '../docs');
 const repo = 'https://github.com/TOMOSIA-VIETNAM/activeadmin';
 
+// What search results show under each page's title. Kept here, not in the
+// Markdown, because GitHub would print front matter above the page.
+const descriptions = {
+  'getting-started': 'Add a Rust admin panel to a Loco or axum app: install ActiveAdmin, generate a resource from a SeaORM table and sign in at /admin.',
+  'features': 'Everything the ActiveAdmin Rust admin panel does: lists, forms, relations, permissions, REST API and more.',
+  'databases': 'The databases ActiveAdmin supports through SeaORM, and what to set up for each in your Rust admin panel.',
+  'resources': 'Declare a resource to manage a SeaORM table in your Rust admin panel: columns, menu, scopes and behaviour.',
+  'fields': 'Field types of the ActiveAdmin Rust admin panel, field discovery from SeaORM columns, validations and custom components.',
+  'relations': 'Show and edit belongs_to, has_many, many-to-many, has-one and polymorphic relations in a Rust admin panel.',
+  'lists': 'Search, filters, sorting, export, CSV import, Kanban, calendar and tree views for lists in your Rust admin panel.',
+  'forms': 'Build admin forms in Rust: layout, validations, autosave and forms in steps.',
+  'actions': 'Add custom actions, batch actions and action forms to records in your Rust admin panel.',
+  'files-and-rich-text': 'File uploads, image cropping and rich text editing in the ActiveAdmin Rust admin panel.',
+  'media-library': 'A library of reusable uploads in your Rust admin panel: search, preview and manage assets.',
+  'permissions': 'Role-based access control in a Rust admin panel: who gets in, and what they may do with each resource and row.',
+  'records': 'Hooks, trash, undo, history, versions and record comments in your Rust admin panel.',
+  'realtime': 'Keep lists and records in your Rust admin panel up to date as other people change them.',
+  'notifications': 'A persistent notification inbox with a bell in your Rust admin panel.',
+  'rest-api': 'A REST API for the resources of your Rust admin panel, with tokens and the same permissions.',
+  'webhooks': 'Send webhooks when records change in your Rust admin panel.',
+  'mcp': 'Connect AI agents to your Rust admin panel through its MCP server.',
+  'assistant': 'The AI assistant built into the ActiveAdmin Rust admin panel, and how to set it up.',
+  'customization': 'Change the menu, dashboard, theme and pages of your Rust admin panel.',
+  'parts': 'Replace parts of the ActiveAdmin interface with your own components.',
+  'plugins': 'Write and use plugins that extend the ActiveAdmin Rust admin panel.',
+  'languages': 'Translate your Rust admin panel and add languages.',
+  'developer-tools': 'See a record as raw JSON and find undeclared columns, from inside your Rust admin panel.',
+  'generators': 'CLI generators of cargo activeadmin: a Rust CRUD generator for resources and more.',
+  'testing': 'Test the resources and permissions of your Rust admin panel.',
+  'upgrading': 'Upgrade ActiveAdmin for Rust from one version to the next.',
+  'avo-comparison': 'ActiveAdmin for Rust compared with Avo for Rails: what matches and what differs.',
+};
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, '../assets'), join(out, 'public'), { recursive: true });
@@ -28,6 +61,9 @@ for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
     // The home page: hero and cards from home.md, then the table of pages.
     const home = readFileSync(join(here, '../home.md'), 'utf8');
     text = home; // the sidebar lists every page, so the table is not repeated
+  } else {
+    const description = descriptions[name.slice(0, -3)];
+    if (description) text = `---\ndescription: ${JSON.stringify(description)}\n---\n\n${text}`;
   }
   const target = name === 'README.md' ? 'index.md' : name;
   writeFileSync(join(out, target), text);
