@@ -43,7 +43,7 @@ sha2 = "0.11"
 getrandom = "0.4"
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 sqids = "0.4"
-rust_xlsxwriter = { version = "0.106.0", default-features = false, features = ["zlib"] }
+rust_xlsxwriter = { version = "0.107.0", default-features = false, features = ["zlib"] }
 
 [dev-dependencies]
 hmac = "0.13"
