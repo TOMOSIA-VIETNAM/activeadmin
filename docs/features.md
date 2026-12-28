@@ -78,7 +78,8 @@ Next:
 
 Related lists can [load on demand](relations.md#load-related-lists-on-demand), and [record heading details](resources.md#record-heading-details) can show IDs, timestamps and links on record pages. The [form guide](forms.md#after-saving) covers save destinations and creating records one after another.
 
-For coding agents, use the [API map](../llms.txt) and the
+For coding agents, give them <https://activeadmin.netlify.app/llms.txt>: it says
+how to work with the panel and which page to read for each task. There is also an
 [activeadmin-resource skill](../skills/activeadmin-resource/SKILL.md).
 Copy the skill folder into your agent's skills directory to use it in a
 Loco app. Keep its `assets/` folder with the instructions.

@@ -5,7 +5,7 @@
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "dev": "npm run sync && rspress dev",
-    "build": "npm run sync && rspress build",
+    "build": "npm run sync && rspress build && cp ../llms.txt doc_build/llms.txt",
     "preview": "rspress preview"
   },
   "devDependencies": {

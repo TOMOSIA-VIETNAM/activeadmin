@@ -1,32 +1,98 @@
 # ActiveAdmin
 
-> An administration framework for Loco. Register SeaORM-backed resources on an ActiveAdmin builder and mount the panel, at /admin by default.
+> An admin panel framework for Rust, for apps on Loco or plain axum with SeaORM entities. You describe resources in Rust and get lists, forms, permissions and history at /admin. No frontend code is needed.
 
-A resource is an admin page with its own name, fields and rules. Several
-resources can share a table. Add fields explicitly and use the app's Loco
-authentication. ActiveAdmin::mount validates declarations before serving routes.
+This is the entry point for AI coding agents. Read it first, then fetch only the
+pages your task needs. You do not need to read the crate's source.
+
+## How to work
+
+1. Look at the app: `Cargo.toml` and `Cargo.lock` for the ActiveAdmin version and
+   for Loco or plain axum, the SeaORM entities (`src/models/_entities/` in Loco),
+   and `src/admin/` if the panel is already installed.
+2. Fetch the pages listed below that match the task. Take method names and
+   signatures from those pages, not from memory or from other admin libraries
+   (the Ruby ActiveAdmin has a different API).
+3. The pages describe the `main` branch. If the app is on an older version and
+   something does not compile, check https://docs.rs/activeadmin for that
+   version and the upgrading page.
+4. Verify with `cargo check` and a test that mounts the panel.
+
+## Install
+
+In a Loco app created with the SaaS starter:
+
+```sh
+cargo install activeadmin-cli
+cargo activeadmin install            # add the panel to the app
+cargo activeadmin resource product   # one table, or --all for every table
+ADMIN_EMAILS=you@example.com cargo loco start
+```
+
+On plain axum, depend on `activeadmin` with `default-features = false` and mount
+with `mount_with`. The CLI and `ActiveAdmin::mount` are for Loco. See
+https://activeadmin.netlify.app/getting-started.md
+
+## Rules that are easy to get wrong
+
+- The panel is closed until `ActiveAdmin::authorize` lets a user in, and each
+  resource is closed until it has its own rule.
+- A resource is one admin page with a unique key. Several can use one table.
+- Declare fields explicitly and leave secrets out.
+- `Field::belongs_to("category_id", "categories", "name")` takes the foreign
+  key, the registered target resource and the column to show.
+- `rows` limits which records a user can reach. Filters and scopes do not: users
+  can remove them.
+- Bring `activeadmin::Mount` into scope to call `mount` or `mount_with`.
+- Callbacks receive `activeadmin::Context`, not Loco's `AppContext`. Reach the
+  latter with `ctx.host::<AppContext>()`.
+- Invalid declarations fail when the panel mounts, so a mount test catches them.
 
 ## Start here
 
-- [Install and mount](docs/getting-started.md): CLI setup and Loco Hooks::after_routes.
-- [Resource authoring skill](skills/activeadmin-resource/SKILL.md): create and test working resource, action and filter declarations.
-- [Conventions](CONVENTIONS.md): declarations, permissions, writes, load-time validation and translations.
+- [Getting started](https://activeadmin.netlify.app/getting-started.md): install, the first resource, plain axum, custom paths and several panels.
+- [Resource authoring skill](https://raw.githubusercontent.com/TOMOSIA-VIETNAM/activeadmin/main/skills/activeadmin-resource/SKILL.md): steps to add and test a resource, action or filter in a Loco app.
+- [Compiled resource example](https://raw.githubusercontent.com/TOMOSIA-VIETNAM/activeadmin/main/skills/activeadmin-resource/assets/products.rs): a complete resource to adapt.
 
-## API guides
+## Build the panel
 
-- [Resources](docs/resources.md): Resource::new, titles, menu and layout.
-- [Fields](docs/fields.md): Field constructors, validation and options.
-- [Relations](docs/relations.md): belongs_to, has_many and many-to-many.
-- [Lists](docs/lists.md): search, scopes, filters, pagination and exports.
-- [Actions](docs/actions.md): CustomAction, input, confirmation and bulk operations.
-- [Permissions](docs/permissions.md): panel authorization, resource rules, rows and fields.
-- [Translations](docs/languages.md): app locale files and field labels.
+- [Resources](https://activeadmin.netlify.app/resources.md): titles, menu, order and layout.
+- [Fields](https://activeadmin.netlify.app/fields.md): field types, options, validation and computed values. Long: search it for the field you need.
+- [Relations](https://activeadmin.netlify.app/relations.md): belongs_to, has_many, many-to-many and polymorphic references.
+- [Lists and search](https://activeadmin.netlify.app/lists.md): search, filters, scopes, sorting, pagination, export and other layouts such as kanban.
+- [Forms](https://activeadmin.netlify.app/forms.md): saving, autosave, steps, prefilling and edit conflicts.
+- [Actions and bulk changes](https://activeadmin.netlify.app/actions.md): custom buttons, their inputs and confirmation.
+- [Files and rich text](https://activeadmin.netlify.app/files-and-rich-text.md): uploads, limits, image cropping.
+- [Media library](https://activeadmin.netlify.app/media-library.md): reusable uploads.
+
+## Access and records
+
+- [Permissions](https://activeadmin.netlify.app/permissions.md): who gets in, per resource, record, row and field, and tenants.
+- [Hooks, trash and history](https://activeadmin.netlify.app/records.md): code around changes, soft delete, versions.
+- [Realtime updates](https://activeadmin.netlify.app/realtime.md): tell open pages that records changed.
+- [Notification inbox](https://activeadmin.netlify.app/notifications.md): a bell and inbox on panel pages.
+
+## Connect
+
+- [REST API](https://activeadmin.netlify.app/rest-api.md): versioned JSON API with scoped credentials.
+- [Webhooks](https://activeadmin.netlify.app/webhooks.md): signed requests when records change.
+- [MCP server](https://activeadmin.netlify.app/mcp.md): let an MCP client work with the panel's data.
+- [Panel assistant](https://activeadmin.netlify.app/assistant.md): read-only chat with a model the app provides.
+
+## Customize and tooling
+
+- [Your own UI](https://activeadmin.netlify.app/customization.md): dashboards, custom pages, field components and themes.
+- [Building from parts](https://activeadmin.netlify.app/parts.md): reuse settings and declare resources as types.
+- [Plugins](https://activeadmin.netlify.app/plugins.md): ship fields, pages and routes in a crate.
+- [Languages](https://activeadmin.netlify.app/languages.md): translate labels and messages.
+- [Databases](https://activeadmin.netlify.app/databases.md): PostgreSQL, SQLite, MySQL and MariaDB.
+- [CLI generators](https://activeadmin.netlify.app/generators.md): generate resources, actions, filters, cards and pages.
+- [Developer tools](https://activeadmin.netlify.app/developer-tools.md): raw records, undeclared columns and a resource reference.
+- [Testing the panel](https://activeadmin.netlify.app/testing.md): mount and call the panel from the app's tests.
 
 ## Optional
 
-- [Forms](docs/forms.md)
-- [History and hooks](docs/records.md)
-- [Developer tools](docs/developer-tools.md): a Raw tab with secrets masked, undeclared columns and a resource reference.
-- [Webhooks](docs/webhooks.md)
-- [Uploads and rich text](docs/files-and-rich-text.md)
-- [Dashboard cards and custom pages](docs/customization.md)
+- [All features](https://activeadmin.netlify.app/features.md): every feature with a link, and the production checklist.
+- [Upgrading](https://activeadmin.netlify.app/upgrading.md): changes between minor versions.
+- [Compared with Avo](https://activeadmin.netlify.app/avo-comparison.md)
+- [Everything in one file](https://activeadmin.netlify.app/llms-full.txt): very large, so prefer single pages.

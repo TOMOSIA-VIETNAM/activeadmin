@@ -66,13 +66,20 @@ ADMIN_EMAILS=you@example.com cargo loco start
 Open `/admin` and sign in with that email. Not on Loco? [Getting started](docs/getting-started.md)
 covers plain axum and doing it by hand.
 
+## Using an AI agent
+
+Paste this into Claude Code, Cursor or another coding agent, with your task at the end:
+
+```text
+Read https://activeadmin.netlify.app/llms.txt and follow it. Then add an admin panel for my products table.
+```
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md): your first resource, step by step.
 - [Features](docs/features.md) and [all the docs](docs/README.md): one page per topic.
 - [Demo app](examples/demo/src/main.rs): `cargo run -p activeadmin-demo`, then open <http://127.0.0.1:5150/admin>.
 - [Production checklist](docs/features.md#before-deploying-to-production): read it before you deploy.
-- Using a coding agent? Point it at [`llms.txt`](llms.txt) and the [skill](skills/activeadmin-resource/SKILL.md).
 
 ## Need help?
 

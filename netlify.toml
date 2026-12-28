@@ -2,6 +2,9 @@
   base = "website"
   command = "npm run build"
   publish = "doc_build"
+  # The pages and llms.txt live outside the base directory, and Netlify would
+  # otherwise skip a build when only they change.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../docs ../llms.txt"
 
 [build.environment]
   NODE_VERSION = "22"
