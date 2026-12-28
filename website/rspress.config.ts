@@ -24,6 +24,7 @@ export default defineConfig({
   description: 'Documentation for ActiveAdmin, the admin panel framework for Rust.',
   icon: '/logo.svg',
   logo: '/logo.svg',
+  logoText: 'ActiveAdmin',
   themeConfig: {
     darkMode: 'light',
     footer: {
