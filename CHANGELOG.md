@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - The search button and the button that collapses the sidebar are in the header,
   which stays at the top of a wide screen as the page scrolls.

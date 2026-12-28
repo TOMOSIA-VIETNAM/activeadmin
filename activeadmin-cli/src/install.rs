@@ -1,6 +1,6 @@
 use crate::project::{builder, Project};
 
-const DEPENDENCY: &str = "activeadmin = \"0.3.0\"\n";
+const DEPENDENCY: &str = "activeadmin = \"0.3.1\"\n";
 
 const ADMIN: &str = r#"//! The admin at `/admin`. One file per resource.
 
