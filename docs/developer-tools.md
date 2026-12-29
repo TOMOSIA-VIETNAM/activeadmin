@@ -1,7 +1,7 @@
 # Developer tools
 
-Three pages for the people who build the app, so that looking into a record
-doesn't mean opening a database console:
+Look into a record without opening a database console. Three pages for the people who
+build the app:
 
 - A **Raw** tab on the record page: every column of the record as JSON.
 - **Undeclared columns**: the columns of each table that no field declares, with

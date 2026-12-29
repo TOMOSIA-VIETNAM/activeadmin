@@ -1,10 +1,8 @@
 # REST API v1
 
-Enable the versioned JSON API on a panel and declare the operations each
-resource exposes. The host verifies bearer credentials and supplies an
-existing user PID together with the credential's grants. The verifier receives
-ActiveAdmin's `Context` for the identity database. Loco apps can access their
-full `AppContext` using `ctx.host::<AppContext>()`.
+Give other programs JSON access to your resources. You enable the API on the
+panel, say which operations each resource exposes, and check the bearer token
+yourself:
 
 ```rust
 use activeadmin::{Action, ActiveAdmin, RestApi, RestToken};
@@ -26,26 +24,31 @@ let active_admin = ActiveAdmin::new("Back office")
     .rest_api(api);
 ```
 
-The sample models a credential stored with read and update access to products.
-Use the grants assigned to each credential in your own verifier. The host owns
-token issuance, secure storage, expiry, and revocation. Return `None` for an
-invalid, expired, or revoked credential. Clients send
-`Authorization: Bearer <token>` with every request. REST v1 has its own
-credential verifier. The browser panel keeps its existing sign-in.
+Your verifier returns the owner's user PID and the credential's grants, or `None`
+for an invalid, expired or revoked one. Your app owns token issuance, storage,
+expiry and revocation. It gets ActiveAdmin's `Context` for the identity database;
+Loco apps reach their `AppContext` with `ctx.host::<AppContext>()`.
 
-An operation must be granted by the API declaration, the credential, and the
-panel. All operations also require `Action::Read`. Mount rejects empty
-declarations, duplicate or unknown resource names, and unsupported operation
-lists. Resource names use ASCII letters, digits, hyphens, and underscores.
-For a tenant panel, bind the credential with `.tenant(key)` and use
-`/backoffice/api/v1/tenants/{key}` as the API base. The owner must still be a
-member of that tenant. When the panel uses MFA, return
-`.session(verified_session_id)` with the session identifier used for the
-panel's proof. The request must carry that session's `X-MFA-Token`.
+Clients send `Authorization: Bearer <token>` with every request. REST v1 has its
+own verifier; the browser panel keeps its sign-in.
+
+## Who may do what
+
+An operation must be granted by the API declaration, the credential **and** the
+panel, and all operations also need `Action::Read`.
+
+- `mount` rejects empty declarations, duplicate or unknown resource names and
+  unsupported operations. Names are ASCII letters, digits, hyphens and
+  underscores.
+- **Tenants:** bind the credential with `.tenant(key)` and use
+  `/backoffice/api/v1/tenants/{key}` as the base. The owner must still be a
+  member.
+- **MFA:** return `.session(verified_session_id)` with the session identifier of
+  the panel's proof. The request must carry that session's `X-MFA-Token`.
 
 ## Endpoints
 
-Paths below are relative to `/backoffice/api/v1` or the tenant's API base.
+Paths are relative to `/backoffice/api/v1` or the tenant's base.
 
 | Method | Path | Response |
 | --- | --- | --- |
@@ -61,44 +64,48 @@ curl -H "Authorization: Bearer $ACTIVEADMIN_API_TOKEN" \
   'https://example.com/backoffice/api/v1/resources/products?page=1&per_page=20'
 ```
 
-Lists use the resource's default sort and pagination settings. `page` starts
-at 1, and `per_page` must match an allowed size for the resource. When the
-resource uses countless pagination, `total` and `total_pages` are `null`.
-Use `more` to tell whether another page exists.
+### Lists
 
-A resource with [cursor pagination](lists.md#cursor-pagination) answers with
-`cursors` too: `{ "next": "…", "previous": "…" }`, `null` where there is no
-page that way. Ask for one with `?cursor=`, keeping `per_page`; `page` above 1
-is refused. `total` and `total_pages` are `null`, and `page` is always 1.
+Lists use the resource's default sort and page settings. `page` starts at 1, and
+`per_page` must be a size the resource allows. With countless pagination, `total`
+and `total_pages` are `null`; use `more`.
 
-The API applies the panel's row rules and index or detail field visibility.
-Field visibility that varies by row can omit a documented field from individual
-records. Send a JSON object with `Content-Type: application/json` for POST
-and PATCH. Include only direct writable fields. With optimistic locking,
-pass the last read `_version` in PATCH. Writes use the panel's validations,
-hooks, and history. DELETE uses the configured trash behavior. Trashed records
-are omitted from reads. Custom actions, nested writes, editing through tables,
-and token administration are outside v1.
+With [cursor pagination](lists.md#cursor-pagination) the answer also has
+`cursors`: `{ "next": "…", "previous": "…" }`, `null` where there is no page. Ask
+with `?cursor=`, keeping `per_page`; `page` above 1 is refused, and it is always
+1.
 
-Error responses contain a `message` and may include per-field `errors`.
-Requests without a valid credential receive 401, and requests outside the
-caller's grants receive 403. Unexposed or inaccessible records return 404.
-Validation errors return 422, and conflicting versions return 409. Use the
-panel's locale header `X-Locale` to request a configured language.
+### Writing
+
+Send a JSON object with `Content-Type: application/json`, with only direct
+writable fields. With optimistic locking, pass the last `_version` in `PATCH`.
+Writes use the panel's validations, hooks and history, and `DELETE` follows the
+trash setting.
+
+Row rules and list or record field visibility apply, so a field whose visibility
+varies by row can be missing from some records. Trashed records aren't returned.
+Custom actions, nested writes, `through` editing and token administration are not
+part of v1.
+
+### Errors
+
+Errors have a `message` and may have per-field `errors`.
+
+| Status | Meaning |
+|---|---|
+| 401 | No valid credential. |
+| 403 | Outside the caller's grants. |
+| 404 | Unexposed or inaccessible record. |
+| 409 | Conflicting version. |
+| 422 | Validation error. |
+
+Send `X-Locale` to get another configured language.
 
 ## Command-line client
 
-Install the CLI with `cargo install activeadmin-cli`.
-Use `cargo activeadmin records` from any directory. Set `ACTIVEADMIN_URL` to the
-full REST API base URL and supply `ACTIVEADMIN_API_TOKEN` through the
-environment. The URL must be `https`; plain `http` is accepted only for
-`localhost`, `127.0.0.1` and `::1`, since every request carries the token. The
-MCP server follows the same rule. For a tenant panel, include `/tenants/{key}`
-in the base URL. Set `ACTIVEADMIN_MFA_TOKEN` when the server requires a session
-proof. Use `ACTIVEADMIN_LOCALE=vi` for Vietnamese CLI messages and API responses
-on a panel configured for Vietnamese. The default locale is English.
-
 ```sh
+cargo install activeadmin-cli
+
 export ACTIVEADMIN_URL=https://example.com/backoffice/api/v1
 
 cargo activeadmin records list products --page 2 --per-page 20
@@ -110,14 +117,17 @@ cargo activeadmin records delete products 42
 cargo activeadmin records openapi > openapi.json
 ```
 
-Create and update read a JSON object from the file named by `--input`, or from
-stdin with `--input -`. Include the last observed `_version` when the resource
-uses optimistic locking. Lists return one page and retain the server's
-pagination fields. Successful commands print JSON to stdout. Delete prints
-`null` when the server returns HTTP 204. Errors go to stderr and set a nonzero
-exit status. For HTTP errors, stderr includes the status code and any JSON
-error supplied by ActiveAdmin.
+It works from any directory, using the API you enabled above, with the same
+grants and rules.
 
-The CLI uses the panel's REST declarations. Enable and validate them at
-mount as shown above. The API enforces credential grants and the panel's
-authorization, row rules, field visibility, and write behavior for every command.
+| Variable | What it is |
+|---|---|
+| `ACTIVEADMIN_URL` | Full API base URL, with `/tenants/{key}` for a tenant. Must be `https`, except `localhost`, `127.0.0.1` and `::1`, since every request carries the token. |
+| `ACTIVEADMIN_API_TOKEN` | The token. |
+| `ACTIVEADMIN_MFA_TOKEN` | The session proof, when required. |
+| `ACTIVEADMIN_LOCALE` | `vi` for Vietnamese messages and responses; English by default. |
+
+`create` and `update` read a JSON object from `--input <file>`, or stdin with
+`--input -`. Lists print one page with the pagination fields. Success prints JSON
+to stdout (`delete` prints `null`). Errors go to stderr with a nonzero exit, and
+HTTP errors include the status and any JSON error.

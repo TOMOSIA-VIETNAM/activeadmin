@@ -1,15 +1,13 @@
 # Notification inbox
 
-Add a persistent inbox with a bell on authenticated panel pages. The host
-provides the SeaORM table and shares the same `Notifications` handle with
-the code that sends notifications.
+Give staff an inbox with a bell on every panel page, and send notices from your
+code. You provide the table and share one `Notifications` handle with whatever
+sends.
 
 ## Set up the table
 
-Create the table in an app migration and use an entity with these columns.
-`DateTimeWithTimeZone` is the SeaORM prelude type. An index on
-`(recipient_pid, expires_at)` supports reads and expiry checks. Index
-`expires_at` separately if the cleanup job needs it.
+Create it in a migration and use an entity like this. `DateTimeWithTimeZone` is
+from SeaORM's prelude.
 
 ```rust
 use sea_orm::entity::prelude::*;
@@ -37,10 +35,11 @@ pub enum Relation {}
 impl ActiveModelBehavior for ActiveModel {}
 ```
 
-Store the title and body as text columns sized for your app's messages.
-Use an auto-incrementing integer or a UUID for the sole primary key, named
-`id`. ActiveAdmin generates UUIDs on delivery and validates the model's key,
-required columns and types at mount.
+- Size the title and body text columns for your messages.
+- The only primary key is `id`, an auto-incrementing integer or a UUID (the panel
+  generates UUIDs). `mount` checks the key, columns and types.
+- Index `(recipient_pid, expires_at)` for reads, and `expires_at` if your cleanup
+  job needs it.
 
 ## Enable the bell and send notices
 
@@ -66,19 +65,19 @@ inbox
     .await?;
 ```
 
-Pass the panel user's PID and an `activeadmin::Context`. In a tenant panel, use
-the recipient's tenant context. Actions and hooks already receive the context
-for their tenant. The browser reads the inbox belonging to the signed-in user
-and selected tenant. A linked notice appears only while the user can read that
-live record under the current resource and row rules. The inbox shows the
-message supplied by the app. Use recipient-appropriate text if it mentions
-record data or fields that may have restricted visibility.
+`send` takes the recipient's panel PID and an `activeadmin::Context`, the tenant's
+in a tenant panel (actions and hooks already have it). Users read their own inbox
+for the selected tenant.
 
-Opening the bell loads the latest page. Use **Older** and **Newer** to browse
-and **Mark as read** to clear an unread notice. The badge refreshes every 30
-seconds while the browser tab is visible and shows `99+` above 99.
+A linked notice shows only while the user can read that record. The message itself
+is shown as you wrote it, so don't put restricted data in it.
 
-Notices expire 30 days after delivery by default. Set `.expires_at(time)` to
-override the deadline. Expired notices disappear from the inbox and unread
-count. Schedule `inbox.purge_expired(&ctx).await?` in an app job to remove
-expired rows, using each tenant's context in a tenant panel.
+## Reading and expiry
+
+The bell loads the latest page, with **Older**, **Newer** and **Mark as read**. The
+badge refreshes every 30 seconds while the tab is visible, and shows `99+` above
+99.
+
+Notices expire after 30 days, or at `.expires_at(time)`, and then leave the inbox
+and count. To delete the rows, run `inbox.purge_expired(&ctx).await?` in a job,
+with each tenant's context.

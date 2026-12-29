@@ -483,7 +483,7 @@ impl Resource {
     ///
     /// Each condition is a field, an operator and a value. Conditions combine
     /// with and, and with the declared filters. The value is a bound
-    /// parameter. See `docs/lists.md`.
+    /// parameter. See `docs/search-and-filters.md`.
     ///
     /// ```ignore
     /// products::resource().dynamic_filters()

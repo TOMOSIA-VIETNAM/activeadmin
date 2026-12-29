@@ -1,9 +1,12 @@
 # Actions and bulk changes
 
+Add your own buttons, such as Publish or Refund, that run Rust code on one record,
+on records picked in a list, or on none. The last sections cover editing and
+deleting many records at once.
+
 ## Actions
 
-Buttons that run your own code on the records picked in the list, or on the one
-being viewed:
+A button that publishes the selected records, or the one you're viewing:
 
 ```rust
 use activeadmin::CustomAction;
@@ -17,8 +20,12 @@ products::resource().action(
 )
 ```
 
-To ask for something first, use `with_input` and add fields. They're checked
-like any other, and arrive by key:
+The returned text is shown to the user, as success for `Ok` and as an error for
+`Err`. Running an action needs `Update` permission; change it with
+`.requires(Action::Delete)`. Translate the label at
+`resources.products.actions.publish`.
+
+To ask for input first, use `with_input` and add fields, checked like any other:
 
 ```rust
 CustomAction::with_input("reject", "Reject", |ctx, ids, input| async move {
@@ -29,7 +36,7 @@ CustomAction::with_input("reject", "Reject", |ctx, ids, input| async move {
 .field(Field::textarea("reason").required())
 ```
 
-To know who pressed the button, use `with_context`:
+To know who pressed it, use `with_context`:
 
 ```rust
 CustomAction::with_context("approve", "Approve", |action| async move {
@@ -40,29 +47,23 @@ CustomAction::with_context("approve", "Approve", |action| async move {
 })
 ```
 
-It also has `locale`, the request's `headers` (without its credentials) and
-what was typed, as `input`.
+`action` also has `locale`, the request `headers` (without credentials) and the typed
+`input`.
 
-`ids` is a list of [`Id`](getting-started.md#uuid-ids), which goes straight into a query:
-`Column::Id.is_in(ids)`. Where you need the plain value, use `id.as_i64()` or
-`id.as_uuid()`, or `id.as_str()` for [string ids](getting-started.md#string-ids).
-A table with a [composite key](getting-started.md#composite-keys) reads each value
-with `id.parts()` instead.
+### Using the ids
 
-The returned text is shown to the user, as success for `Ok` and as an error for
-`Err`. Running an action needs the `Update` permission; change that with
-`.requires(Action::Delete)`. Translate its label with
-`resources.products.actions.publish`.
+`ids` is a list of [`Id`](getting-started.md#uuid-ids), which goes straight into a
+query: `Column::Id.is_in(ids)`. For a plain value use `id.as_i64()`, `id.as_uuid()`
+or `id.as_str()` for [string ids](getting-started.md#string-ids). With a
+[composite key](getting-started.md#composite-keys), read values with `id.parts()`.
 
 ### Multi-step actions and inputs
 
-Use a `belongs_to` field to choose a record in an action dialog. The ID is
-available by field key in `ActionContext::input`. Choices use the target
-resource's read permission and row restrictions, and the server checks the
-chosen ID again when the form is submitted. Add `choices_where` to narrow
-the choices for this input.
+A `belongs_to` field picks a record in the action dialog, and its ID is in
+`ActionContext::input`. Choices follow the target's read permission and row rules,
+checked again on submit. `choices_where` narrows them.
 
-Return `ActionResult::next(key, state)` to open the next dialog:
+Return `ActionResult::next(key, state)` to open another dialog:
 
 ```rust
 use activeadmin::{ActionResult, CustomAction, Field};
@@ -88,37 +89,34 @@ products::resource()
     )
 ```
 
-Declare each possible next step with `then_action` and mark its target
-`follow_up`. Follow-up actions open from another action on the same resource.
-The server keeps the state and selected record IDs for up to 15 minutes. A
-step can run once, by the same signed-in user, after rechecking permissions
-and conditions. Validation errors before the handler runs leave the step
-available for correction. A restart clears pending steps.
+- Declare each next step with `then_action`, and mark its target `follow_up`. A
+  follow-up opens only from another action on the resource.
+- The server keeps state and selected ids for 15 minutes. A step runs once, by the
+  same user, after rechecking permissions and conditions.
+- A validation error before the handler runs leaves the step open to correct. A
+  restart clears pending steps.
 
-A `File` input is sent when the action runs. Its safe filename is in
-`action.input` and its filename and bytes are in `action.files`. The panel
-checks the field's size, accepted types and upload rule. The handler decides
-whether to store the bytes. File inputs and multi-step actions run in the
-foreground. Mount checks the relationship targets and allowed transitions.
+**Files.** A `File` input is sent when the action runs: its safe name is in
+`action.input`, and name and bytes in `action.files`. The panel checks size, types
+and upload rule; your handler decides whether to store it. File inputs and
+multi-step actions run in the foreground. `mount` checks relationship targets and
+transitions.
 
 ### Run from a related list or link
 
-Row, bulk and standalone actions in a `has_many` panel receive
-`ActionContext::parent`, which contains the parent resource, its record ID
-and the child's relation key. The server checks access to the parent and
-association and checks that every selected record still belongs there.
-Follow-up steps keep this context and check it again.
+In a `has_many` panel, actions get `ActionContext::parent`: the parent resource, its
+record ID and the child's relation key. The server checks access to the parent and
+association, and that every selected record still belongs there. Follow-up steps
+keep and recheck it.
 
-Use `.in_association("categories", "category_id")` on a product action
-to offer it only in that related list. Mount checks that the named panel
-exists. Outside a related list, a regular action receives no parent.
+`.in_association("categories", "category_id")` offers an action only in that related
+list; `mount` checks the panel exists. Elsewhere, a regular action has no parent.
 
-Link to `/admin/products/action/publish?ids=1,2` to open an action's
-confirmation dialog. The browser also accepts the older hash-link form
-`/admin#/products/action/publish?ids=1,2`. The link only opens the dialog.
-Submitting it checks the usual resource, row and action permissions.
-Use an action link from a menu or dashboard. Standalone actions can also
-use the existing menu and dashboard action declarations.
+You can also link to an action, from a menu or dashboard:
+`/admin/products/action/publish?ids=1,2` opens its confirmation dialog, and the older
+`/admin#/products/action/publish?ids=1,2` still works. The link only opens the
+dialog; submitting checks permissions as usual. Standalone actions also work with the
+menu and dashboard action declarations.
 
 ### When and for whom
 
@@ -131,15 +129,11 @@ CustomAction::new("publish", "Publish", publish)
     .visible_on(View::Show)
 ```
 
-- **`only_when`** looks at each record as stored. A record's page leaves the
-  button out where it doesn't apply, and the list does when none of the selected
-  rows qualifies. Records it doesn't apply to are skipped and counted; if none
-  is left, the run is refused. The record isn't locked meanwhile, so check in
-  your own code whatever must hold.
-- **`allowed_if`** decides who gets the button and may run it, on top of the
-  permission in `requires`.
-- **`visible_on`** puts the button only above the list (`View::Index`) or only
-  on a record's page (`View::Show`). It isn't a permission.
+| Call | Effect |
+|---|---|
+| `only_when` | Looks at each stored record. The button is hidden where it doesn't apply, records it doesn't apply to are skipped and counted, and a run with none left is refused. The record isn't locked, so check in your code what must hold. |
+| `allowed_if` | Who gets the button and may run it, on top of `requires`. |
+| `visible_on` | Only above the list (`View::Index`) or only on the record page (`View::Show`). Not a permission. |
 
 ### Ones that are hard to undo
 
@@ -149,10 +143,9 @@ CustomAction::new("purge", "Purge", purge)
     .confirm_text("PURGE")   // which also has to be typed, exactly
 ```
 
-Each works without the other. The dialog says how many records it will run on,
-and the server refuses a run without the right text. That text guards against a
-slip, not against anyone, since it's on the screen: `requires` and `allowed_if`
-decide who may run it.
+Each works without the other. The dialog says how many records it will run on, and
+the server refuses a run without the right text. The text guards against slips, not
+people, since it's on screen: `requires` and `allowed_if` decide who may run it.
 
 ### The dialog
 
@@ -164,15 +157,14 @@ CustomAction::new("send", "Send email", send)
     .closes_on_backdrop()
 ```
 
-`description` and `confirm_label` make the action ask before running. `wide`
-suits a long form, and `closes_on_backdrop` closes it on a click outside, losing
-what was typed; both need an action that opens a dialog. Translate the texts
-with `resources.products.action_descriptions.send` and
+`description` and `confirm_label` make the action ask first. `wide` suits long forms.
+`closes_on_backdrop` closes on an outside click, losing what was typed. Both need an
+action with a dialog. Translate at `resources.products.action_descriptions.send` and
 `resources.products.action_confirm_labels.send`.
 
 ## Action feedback
 
-Use `CustomAction::with_result` to send several notices in order:
+Send several notices with `with_result`:
 
 ```rust
 Ok(ActionResult::new()
@@ -182,21 +174,15 @@ Ok(ActionResult::new()
     .error("One notification could not be delivered"))
 ```
 
-`.error(...)` reports an issue within a completed run. Return `Err(message)`
-from the handler to report a failed run. An empty result is silent.
-`.silent()` clears the result's notices and can be combined with a redirect
-or download. The panel localizes the severity labels. Use `ActionContext::locale`
-to choose the message text in your handler.
+`.error(...)` reports a problem within a completed run; return `Err(message)` for a
+failed run. An empty result shows nothing, and `.silent()` clears notices, which you
+can combine with a redirect or download. Severity labels are localized; use
+`ActionContext::locale` for your text.
 
-Notices follow redirects within the panel. The jobs panel shows the
-feedback from the latest successful batch, alongside the job's progress
-and failed batches. Existing actions that return a single message keep
-their usual response.
+Notices follow redirects within the panel. The jobs panel shows the latest
+successful batch's notices beside progress and failed batches.
 
 ## Send back a file or a page
-
-`with_result` gets the same `ActionContext` as `with_context`, and returns an
-`ActionResult` in place of the text:
 
 ```rust
 use activeadmin::{ActionResult, CustomAction};
@@ -207,20 +193,19 @@ CustomAction::with_result("invoice", "Invoice", |action| async move {
 })
 ```
 
-- `.download(name, bytes)` saves a file in the user's browser. It travels in the
-  reply, so it's at most 10 MiB.
-- `.redirect(to)` opens a page: `/admin/orders/12` shows that record with your
-  message, an `http(s)` address leaves the panel. Other kinds of address are
-  refused.
+`with_result` gets the same `ActionContext` as `with_context`.
 
-The action has run either way; if what it sends back can't be used, the user is
-told so and the log says why. There's nothing to ask for a reload: the list or
-record is loaded again after every successful run.
+- `.download(name, bytes)` saves a file in the browser, up to 10 MiB since it
+  travels in the reply.
+- `.redirect(to)` opens a page: `/admin/orders/12` shows that record with your
+  message, an `http(s)` address leaves the panel, and others are refused.
+
+The action has run either way; if the result can't be used, the user is told and the
+log says why. The list or record reloads after every successful run.
 
 ## In the background
 
-An action over many records, or a slow one, would time out while the user
-waits. Queue it instead:
+Queue a slow action, or one over many records, so it doesn't time out:
 
 ```rust
 CustomAction::new("reindex", "Reindex", |ctx, ids| async move {
@@ -230,36 +215,34 @@ CustomAction::new("reindex", "Reindex", |ctx, ids| async move {
 .chunk(500) // or just `.in_background()`
 ```
 
-The panel answers "Queued: Reindex." at once, and a box at the bottom right
-shows how many records it has got through. Its **Cancel** stops it after the
-batch it is on. When it ends the list is loaded again, and the box stays until
-the user puts it away.
+The panel answers "Queued: Reindex." and a box at the bottom right shows progress.
+**Cancel** stops after the current batch. When done, the list reloads and the box
+stays until you dismiss it. Translate it with the `jobs.*` locale keys.
 
-- `chunk(n)` calls `run` once per `n` records, in order, with `ids` the batch.
-  Without it, all the records are one batch. It takes 1 to 10,000.
-- A batch that fails, with an `Err` or a panic, is written down with its reason
-  and shown in the box, and the next one goes ahead. Those records aren't in
-  the history; those of the batches that went well are, as for any action.
-- Up to 10,000 records may be picked for it, instead of 500. Over 500, only
-  such actions are offered; bulk edit and delete are not.
-- Who may run it, its `allowed_if`, `rows` and `only_when` are decided when the
-  button is pressed, as for any action. Records are not checked again for each
+**Batches**
+
+- `chunk(n)` calls `run` once per `n` records, in order. Without it, one batch. `n`
+  is 1 to 10,000.
+- A batch that fails, by `Err` or panic, is recorded with its reason, and the next
+  goes on. Its records aren't in history; successful ones are.
+- Up to 10,000 records can be picked instead of 500. Past 500, only such actions are
+  offered, not bulk edit or delete.
+- Permissions, `allowed_if`, `rows` and `only_when` are decided when the button is
+  pressed, not again per batch.
+
+**Limits**
+
+- Jobs run in the server process: a restart ends them, and what they did stays.
+- Finished jobs are kept in memory for an hour, and each user sees only their own.
+  The panel polls once a second while any runs.
+- A file or page returned in `ActionResult` has nobody to go to and is dropped.
+- `mount` refuses a `chunk` of 0 or over 10,000, or on a `standalone` action, which
+  has no records to split. A `standalone` one can still be `in_background`, as one
   batch.
-- It runs in the server's own process, not in a queue that outlives it: a
-  restart ends the jobs that are running, and what they did stays done. Jobs
-  are kept in memory for an hour after they end, and each user sees only their
-  own. The panel asks the server once a second while any is running.
-- What `run` hands over besides the message, a file or a page to open
-  (`ActionResult`), has nobody to be handed to and is dropped.
-- `mount` refuses a `chunk` of 0 or over 10,000, and one on a `standalone`
-  action, which has no records to cut up. A `standalone` action may still be
-  `in_background`: it is one batch.
-
-Translate the box with the `jobs.*` keys of the locale files.
 
 ## Without a record
 
-An import or a sync runs on no record in particular:
+For an import or sync that runs on no record:
 
 ```rust
 CustomAction::with_context("sync", "Sync", |action| async move {
@@ -269,17 +252,12 @@ CustomAction::with_context("sync", "Sync", |action| async move {
 .standalone()
 ```
 
-Its button is at the top of the list, with nothing to pick first. It takes
-inputs, confirmation and `requires` (`Update` unless changed) like any action,
-but not `only_when` or `visible_on`. The history is kept by record, so these
-runs aren't in it, and [`rows`](permissions.md) doesn't limit what your code
+The button is at the top of the list. It takes inputs, confirmation and `requires`
+(`Update` by default), but not `only_when` or `visible_on`. History is per record, so
+these runs aren't recorded, and [`rows`](permissions.md) doesn't limit what your code
 touches.
 
 ## Action icons and groups
-
-Use `.icon("📤")` on a custom action to put an emoji or a built-in icon
-beside its label. Use `.action_divider()` between declarations to
-separate groups.
 
 ```rust
 products::resource()
@@ -288,11 +266,10 @@ products::resource()
     .action(archive().icon("inbox"))
 ```
 
-When two or more actions are available in the same place, the panel groups
-them under **Actions**. A single available action has its own button.
-Dividers appear between visible groups after applying permissions, view
-settings and the selected rows. Each divider must separate two groups of
-declared actions. A blank icon or an invalid divider fails at mount.
+`.icon()` takes an emoji or built-in icon. Two or more actions in one place are
+grouped under **Actions**; a single one gets its own button. Dividers show between
+visible groups, after permissions, views and selection. Each must separate two groups
+of declared actions, and a blank icon or bad divider fails at `mount`.
 
 ## Edit many at once
 
@@ -302,17 +279,16 @@ Say which fields may be changed on many records together:
 products::resource().bulk_editable(&["status", "category_id", "price"])
 ```
 
-Select rows in the list, press **Edit**, tick what to change and save. Each
-record is saved as if edited by itself, so permissions, `rows`, validations,
-hooks and history all apply. Records that can't take the change are listed with
-the reason; the others are saved.
+Select rows, press **Edit**, tick what to change and save. Each record saves as if
+edited alone, so permissions, `rows`, validations, hooks and history apply. Records
+that can't take the change are listed with why, and the rest are saved.
 
-Fields that are read-only, `unique`, passwords, files or rich text can't be
-listed. One edit covers at most 500 records.
+Read-only, `unique`, password, file and rich text fields can't be listed. One edit
+covers up to 500 records.
 
 ## Delete many at once
 
-Anyone who may delete records can select rows in the list and press **Delete**.
-Each record is deleted as if by itself, so permissions, `rows`, hooks, history
-and [the trash](records.md#trash) apply, and a record still in use stays. Those that
-couldn't go are listed with the reason. One go covers at most 500 records.
+Anyone who may delete can select rows and press **Delete**. Each record is deleted as
+if alone, so permissions, `rows`, hooks, history and [the trash](records.md#trash)
+apply, and a record still in use stays. What couldn't go is listed with why. One go
+covers up to 500 records.

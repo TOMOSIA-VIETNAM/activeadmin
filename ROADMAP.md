@@ -110,6 +110,6 @@ what is left below is not needed for it.
 
 ## To do
 
-In order. The reasons are in [docs/avo-comparison.md](docs/avo-comparison.md).
+In order.
 
 1. More field types

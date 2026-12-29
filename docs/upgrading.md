@@ -1,5 +1,8 @@
 # Upgrading
 
+What to change in your app when moving to a newer minor version. Newest first;
+if you skip versions, apply each section in turn, oldest first.
+
 ## From 0.2 to 0.3
 
 The panel is split in several crates. Your app still depends on `activeadmin`

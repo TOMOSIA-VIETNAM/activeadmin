@@ -1,5 +1,7 @@
 # Databases
 
+The panel uses your app's own SeaORM connection, so there is nothing to set up.
+
 | Database | Tested in CI with |
 |---|---|
 | SQLite | the version in `sqlx` |
@@ -7,9 +9,7 @@
 | MySQL | 8.0 |
 | MariaDB | 11 |
 
-The panel uses the app's own SeaORM connection, so there is nothing to set up.
-Loco's own features cover PostgreSQL and SQLite. An app on MySQL or MariaDB
-turns the driver on itself:
+Loco covers PostgreSQL and SQLite. For MySQL or MariaDB, turn the driver on:
 
 ```toml
 sea-orm = { version = "2.0", features = ["sqlx-mysql"] }

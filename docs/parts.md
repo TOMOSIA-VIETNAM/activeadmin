@@ -1,6 +1,7 @@
 # Building from parts
 
-Everything in a panel is a part, and `with` puts parts together:
+Split a large panel into reusable pieces. Everything in a panel is a part, and
+`with` puts parts together:
 
 ```rust
 use activeadmin::{ActiveAdmin, Card, Field};

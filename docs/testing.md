@@ -1,22 +1,19 @@
 # Testing the panel
 
-Enable the `testing` feature for your app's tests. Use the same version or
-Git revision for the normal and dev dependencies.
+Test your panel's permissions, forms and actions from your app's tests, over the same
+HTTP API the panel uses.
+
+## Set up
+
+Enable the `testing` feature, with the same version or Git revision as your normal
+dependency:
 
 ```toml
 [dev-dependencies]
 activeadmin = { version = "0.3", features = ["testing"] }
 ```
 
-`Client::mount(active_admin, &ctx)` mounts the panel using your Loco test
-context. It returns declaration errors immediately. If your app has already
-mounted the panel, use `Client::new(router, &ctx)`.
-
-Use `.as_user(pid)` with a user ID from your fixtures. This builds the Loco
-JWT using your test configuration and sends it in the configured bearer
-header, cookie or query parameter. The panel checks authorization, row and
-field access as usual. Leave the user unset to test anonymous requests.
-Use `.locale("vi")` to ask for Vietnamese responses on panels that offer it.
+## Send requests
 
 ```rust
 use serde_json::json;
@@ -42,7 +39,15 @@ let (status, result) = admin.action("products", "publish", ActionRequest {
 assert!(status.is_success(), "{result}");
 ```
 
-Request methods return the HTTP status and body together. The status lets
-assertions cover refusals like 403 and 422. JSON responses are parsed, plain
-text is a JSON string, and an empty body is `Value::Null`. A problem
-constructing the request or reading its response is returned as a Rust error.
+- `Client::mount(active_admin, &ctx)` mounts the panel with your Loco test context and
+  returns declaration errors at once. If your app already mounted it, use
+  `Client::new(router, &ctx)`.
+- `.as_user(pid)` takes a user ID from your fixtures. It builds the Loco JWT from your
+  test configuration and sends it in the configured header, cookie or query parameter,
+  so authorization, row and field access apply as usual. Leave it out to test anonymous
+  requests.
+- `.locale("vi")` asks for Vietnamese responses, on panels that offer it.
+
+Each request method returns the HTTP status and body, so you can assert refusals such as
+403 and 422. JSON is parsed, plain text is a JSON string, and an empty body is
+`Value::Null`. A problem building the request or reading the response is a Rust error.

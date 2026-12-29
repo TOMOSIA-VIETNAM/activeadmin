@@ -59,7 +59,10 @@ https://activeadmin.netlify.app/getting-started.md
 - [Resources](https://activeadmin.netlify.app/resources.md): titles, menu, order and layout.
 - [Fields](https://activeadmin.netlify.app/fields.md): field types, options, validation and computed values. Long: search it for the field you need.
 - [Relations](https://activeadmin.netlify.app/relations.md): belongs_to, has_many, many-to-many and polymorphic references.
-- [Lists and search](https://activeadmin.netlify.app/lists.md): search, filters, scopes, sorting, pagination, export and other layouts such as kanban.
+- [Lists](https://activeadmin.netlify.app/lists.md): columns, row controls, editing in place and pagination.
+- [Search and filters](https://activeadmin.netlify.app/search-and-filters.md): search, filters, scopes, saved views and search engines.
+- [Views](https://activeadmin.netlify.app/views.md): grid, kanban, calendar, tree, timeline, split and map.
+- [Import and export](https://activeadmin.netlify.app/import-export.md): export files and CSV import.
 - [Forms](https://activeadmin.netlify.app/forms.md): saving, autosave, steps, prefilling and edit conflicts.
 - [Actions and bulk changes](https://activeadmin.netlify.app/actions.md): custom buttons, their inputs and confirmation.
 - [Files and rich text](https://activeadmin.netlify.app/files-and-rich-text.md): uploads, limits, image cropping.
@@ -81,7 +84,8 @@ https://activeadmin.netlify.app/getting-started.md
 
 ## Customize and tooling
 
-- [Your own UI](https://activeadmin.netlify.app/customization.md): dashboards, custom pages, field components and themes.
+- [Dashboard](https://activeadmin.netlify.app/dashboard.md): metrics, charts and custom cards.
+- [Your own UI](https://activeadmin.netlify.app/customization.md): custom pages, field components, menu, layout and themes.
 - [Building from parts](https://activeadmin.netlify.app/parts.md): reuse settings and declare resources as types.
 - [Plugins](https://activeadmin.netlify.app/plugins.md): ship fields, pages and routes in a crate.
 - [Languages](https://activeadmin.netlify.app/languages.md): translate labels and messages.
@@ -94,5 +98,4 @@ https://activeadmin.netlify.app/getting-started.md
 
 - [All features](https://activeadmin.netlify.app/features.md): every feature with a link, and the production checklist.
 - [Upgrading](https://activeadmin.netlify.app/upgrading.md): changes between minor versions.
-- [Compared with Avo](https://activeadmin.netlify.app/avo-comparison.md)
 - [Everything in one file](https://activeadmin.netlify.app/llms-full.txt): very large, so prefer single pages.

@@ -8,10 +8,10 @@ Loco 向けの管理フレームワークです。テーブルを Rust で記述
 
 ## 主な機能
 
-- 一覧: 検索([関連レコードの名前での検索](docs/lists.md#search-everything)を含む)、フィルター、[ユーザーが追加する条件](docs/lists.md#conditions-a-person-adds)、[選択肢ごとの件数表示](docs/lists.md#how-many-each-choice-matches)、スコープ、並べ替え、自動更新、その場での編集
+- 一覧: 検索([関連レコードの名前での検索](docs/search-and-filters.md#search-everything)を含む)、フィルター、[ユーザーが追加する条件](docs/search-and-filters.md#conditions-a-person-adds)、[選択肢ごとの件数表示](docs/search-and-filters.md#how-many-each-choice-matches)、スコープ、並べ替え、自動更新、その場での編集
   - [列の集計](docs/lists.md#column-summaries)、[値の分布](docs/lists.md#column-distributions)
-  - CSV / XLSX / JSON への[エクスポート](docs/lists.md#export)
-  - [列の配置](docs/lists.md#column-alignment-and-attributes)、[スコープごとの列](docs/lists.md#columns-per-scope)
+  - CSV / XLSX / JSON への[エクスポート](docs/import-export.md#export)
+  - [列の配置](docs/lists.md#column-alignment-and-attributes)、[スコープごとの列](docs/search-and-filters.md#columns-per-scope)
 - 一覧とレコードページでの[フィールド値のコピー](docs/fields.md#copying-a-field-value)
 - [リレーションからのクイック作成](docs/relations.md#quick-creation): フォームから関連レコードを作成して選択
 - [ポリモーフィック参照](docs/relations.md#polymorphic-belongs-to): リソース種別とレコードを選択
@@ -31,10 +31,10 @@ Loco 向けの管理フレームワークです。テーブルを Rust で記述
 - レコード、関連レコード、カスタムページのパンくずリスト
 - [管理者向けの設定状況表示](docs/customization.md#configuration-status)
 - ダッシュボード: 期間比較付きの指標、折れ線・面・縦棒・積み上げ・円・ドーナツグラフ、テーブル、リスト
-  - [更新間隔とキャッシュの設定](docs/customization.md#refresh-and-cache-dashboard-cards)
-  - [複数のダッシュボード](docs/customization.md#more-than-one-dashboard)
-  - [最近の操作](docs/customization.md#my-recent-actions)
-  - [リソースページ上の指標カード](docs/customization.md#cards-on-resource-pages)
+  - [更新間隔とキャッシュの設定](docs/dashboard.md#refresh-and-cache-dashboard-cards)
+  - [複数のダッシュボード](docs/dashboard.md#more-than-one-dashboard)
+  - [最近の操作](docs/dashboard.md#my-recent-actions)
+  - [リソースページ上の指標カード](docs/dashboard.md#cards-on-resource-pages)
   - [リソースページ周辺のスロット](docs/customization.md#slots)
   - 任意の言語で書けるカスタムページとフィールドコンポーネント
 - 関連リストの[オンデマンド読み込み](docs/relations.md#load-related-lists-on-demand)
@@ -58,7 +58,7 @@ curl localhost:5150/api/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"You","email":"you@example.com","password":"change-me"}'
 ```
 
-一覧では[カラムごとの検索](docs/lists.md#search-individual-columns)も使えます。
+一覧では[カラムごとの検索](docs/search-and-filters.md#search-individual-columns)も使えます。
 
 `resource` コマンドは `src/models/_entities/` のモデルを読み取り、カラムの型から各フィールドを推測して `src/admin/<table>.rs` を生成します。ラベルやオプションを変えたいときはこのファイルを編集してください。`category_id` をドロップダウンにしたい場合は、先に `category` を追加します。パスワードやトークンなど秘密情報に見えるカラムは除外されます。
 
@@ -87,7 +87,7 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 | [Hooks, trash and history](docs/records.md) | 変更前後のフック、削除前の依存チェック、削除の取り消し、操作履歴 |
 | [Realtime updates](docs/realtime.md) | 他の人がレコードを変更すると、開いている一覧・詳細ページ・編集フォームに再読み込みなしで通知 |
 | [Permissions](docs/permissions.md) | アクセス制御、[データベースで管理するロール](docs/permissions.md#roles-in-the-database)、[2 段階認証](docs/permissions.md#two-step-sign-in)、[他のユーザーとしてのサインイン](docs/permissions.md#signing-in-as-someone-else)、[レコード ID の秘匿](docs/permissions.md#hidden-record-ids)、レコード・フィールドの可視範囲 |
-| [Your own UI](docs/customization.md) | [カードレイアウト](docs/customization.md#card-layout)、カスタムページ、[メニュー](docs/customization.md#menu)、フィールドコンポーネント、[カスタムスタイル](docs/customization.md#custom-styles)、[厳格な CSP](docs/customization.md#a-strict-content-security-policy) |
+| [Your own UI](docs/customization.md) | [カードレイアウト](docs/dashboard.md#card-layout)、カスタムページ、[メニュー](docs/customization.md#menu)、フィールドコンポーネント、[カスタムスタイル](docs/customization.md#custom-styles)、[厳格な CSP](docs/customization.md#a-strict-content-security-policy) |
 | [Languages](docs/languages.md) | ラベル、メッセージ、リソースごとの保存・削除通知の翻訳 |
 
 [フォームガイド](docs/forms.md#after-saving)では、保存後の遷移先や連続作成について説明しています。
