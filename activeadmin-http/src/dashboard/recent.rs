@@ -9,6 +9,9 @@ use super::super::{auth::Admin, history::action_label, AppState};
 
 const SHOWN: usize = 10;
 const BATCH: u64 = 50;
+/// The most batches read for one card: after many records were deleted, their
+/// history would otherwise be read to its end on every visit.
+const BATCHES: u64 = 10;
 
 /// History identifies a table, which can have multiple resource pages. Use
 /// the first page in declaration order that currently allows the record.
@@ -38,7 +41,7 @@ pub(super) async fn load(admin: &Admin, state: &AppState) -> Result<Vec<Value>, 
     let tables: Vec<_> = resources.keys().cloned().map(Into::into).collect();
     let mut offset = 0;
     let mut items = Vec::new();
-    while items.len() < SHOWN {
+    while items.len() < SHOWN && offset < BATCH * BATCHES {
         let events = history::by_user(
             &**repo,
             &state.ctx.db,

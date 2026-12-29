@@ -152,6 +152,40 @@ fn active_admin(resource: Resource) -> ActiveAdmin {
         .authorize(|_, _| async { true })
 }
 
+#[tokio::test]
+async fn roles_leave_the_fields_everybody_sees_in_the_data() {
+    let receiver = Receiver::new(&[]).await;
+    let ctx = database().await;
+    let table =
+        Schema::new(DbBackend::Sqlite).create_table_from_entity(crate::roles::admin_roles::Entity);
+    ctx.db.execute(&table).await.unwrap();
+    let router = active_admin(products_resource())
+        .roles::<crate::roles::admin_roles::Entity, crate::roles::admin_roles::ActiveModel>()
+        .webhook(receiver.hook())
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let role = |name: &str, superadmin: bool, hidden: &[&str], member: &str| {
+        json!({
+            "name": name,
+            "superadmin": superadmin,
+            "permissions": { "products": { "actions": ["read"], "hidden": hidden } },
+            "members": [member],
+        })
+    };
+    for role in [
+        role("Admins", true, &[], "admin"),
+        role("Readers", false, &["price"], "ann"),
+    ] {
+        let (status, made) = app.post("/admin/api/roles", role).await;
+        assert_eq!(status, StatusCode::CREATED, "{made}");
+    }
+    app.product("Mouse", 5).await;
+    let data = receiver.wait(1).await[0].json()["data"].clone();
+    assert_eq!(data["name"], "Mouse", "{data}");
+    assert!(data.get("price").is_none(), "{data}");
+}
+
 async fn app(resource: Resource, webhook: Webhook) -> (App, AppContext) {
     let ctx = database().await;
     let router = active_admin(resource)

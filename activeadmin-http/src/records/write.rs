@@ -300,6 +300,8 @@ pub(crate) async fn options(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<Value>>, Error> {
     let owner = &*admin.resource(&state, &name, Action::Read).await?;
+    let mut params = params;
+    activeadmin_core::obfuscate::reveal_filters(owner, &mut params);
     let address = field.clone();
     let declared = owner
         .field_at(&field)

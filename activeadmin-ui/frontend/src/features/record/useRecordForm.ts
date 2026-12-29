@@ -131,6 +131,7 @@ export function useRecordForm({ resource, resources, query, id, start, onError, 
     })
       .then(({ value }) => {
         wizard?.changed(field.key);
+        remount({ [field.key]: value });
         setValues((c) => (c ? { ...c, [field.key]: value } : c));
       })
       .catch((e: unknown) => {
@@ -173,6 +174,19 @@ export function useRecordForm({ resource, resources, query, id, start, onError, 
   // Kept up with a save that lands between renders.
   const current = useRef(values);
   current.current = values;
+
+  // Rich text, code, lists and an app's own inputs read their value once. When
+  // something other than the user's typing replaces it, they are made again:
+  // left as they were, they would send the old text back.
+  const [revisions, setRevisions] = useState<Record<string, number>>({});
+  const remount = (next: Record<string, unknown>) => {
+    const now = current.current;
+    if (!now) return;
+    const replaced = Object.keys(next).filter((key) => same(now[key]) !== same(next[key]));
+    if (replaced.length) {
+      setRevisions((old) => ({ ...old, ...Object.fromEntries(replaced.map((key) => [key, (old[key] ?? 0) + 1])) }));
+    }
+  };
   const guardNavigation = !embedded || !!id;
   useEffect(() => guardNavigation ? guard(() => unsaved.current()) : undefined, [guardNavigation]);
 
@@ -180,6 +194,7 @@ export function useRecordForm({ resource, resources, query, id, start, onError, 
     setSaved(row);
     if (row._title) setTitle(titleOf(resource, id!, row));
     opened.current = editable(fields, row);
+    remount(opened.current);
     setValues(opened.current);
   };
 
@@ -310,6 +325,7 @@ export function useRecordForm({ resource, resources, query, id, start, onError, 
     const merge = (now: Record<string, unknown>) => absorbed(now, before, sent, fresh, keys, row._locked);
     const next = merge(current.current!);
     opened.current = next.baseline;
+    remount(next.values);
     current.current = next.values;
     setValues((now) => now && merge(now).values);
     // A write answers without what only the record's page asks for.
@@ -469,7 +485,7 @@ export function useRecordForm({ resource, resources, query, id, start, onError, 
     controlId, fields, given, parent, copy, source, context, related, back, actionNotice, actionFlow, values,
     setValues, errors, setErrors, refusal, saving, pressing, quickCreate, setQuickCreate, attachForm, dialog,
     uploads, setUploads, nested, saved, title, theirs, setTheirs, pushed, gone, locked, press, shown,
-    hiddenInputs, wizard, checking, canSave, lock, live, show, failed, load, automatic, manual,
+    hiddenInputs, wizard, checking, canSave, lock, live, show, revisions, failed, load, automatic, manual,
     autosave, next, confirmSave, submit, changed,
   };
 }

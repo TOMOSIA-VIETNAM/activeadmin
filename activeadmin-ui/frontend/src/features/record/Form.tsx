@@ -96,7 +96,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
   const {
     controlId, fields, given, parent, copy, source, context, related, back, actionNotice, actionFlow, values,
     setValues, errors, setErrors, refusal, saving, pressing, quickCreate, setQuickCreate, attachForm, dialog,
-    uploads, setUploads, nested, saved, title, theirs, setTheirs, pushed, gone, locked, press, shown,
+    uploads, setUploads, nested, saved, title, theirs, setTheirs, pushed, gone, locked, press, shown, revisions,
     hiddenInputs, wizard, checking, canSave, lock, live, show, failed, load, automatic, manual,
     autosave, next, confirmSave, submit, changed,
   } = useRecordForm({ resource, resources, query, id, start, onError, embedded, parentRecord });
@@ -179,7 +179,7 @@ export default function Form({ resource, resources, query, id, start, onError, e
                 onError={onError}
               />
             ) : (
-              <div className={sizeOf(f)}>
+              <div key={revisions[f.key] ?? 0} className={sizeOf(f)}>
                 <AffixButton field={f} busy={pressing === f.key} onPress={() => press(f)}>
                 <Input
                   field={f}
@@ -234,6 +234,8 @@ export default function Form({ resource, resources, query, id, start, onError, e
           className="btn"
           onClick={() => {
             show(theirs);
+            // The rows edited here have versions of their own to read again.
+            nested.retry();
             setTheirs(undefined);
             autosave.resume();
           }}

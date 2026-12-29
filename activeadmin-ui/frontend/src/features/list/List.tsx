@@ -100,7 +100,7 @@ export default function List({ resource, resources, onError, related, headingInP
   const columns = scopedColumns ? cardColumns(indexColumns, scopedColumns) : mayChoose ? shownColumns(indexColumns, columnChoice, resource) : indexColumns;
   const showIdentifier = scopedColumns?.includes('id') ?? true;
   const noColumns = scopedColumns !== undefined && !showIdentifier && columns.length === 0;
-  const { facetResult, refreshStatus, interval } = useListLoad({ resource, related, listQuery, listed, columns, table, gathering, setPicked, onError });
+  const { facetResult, refreshStatus, interval, stalled } = useListLoad({ resource, related, listQuery, listed, columns, table, gathering, setPicked, onError });
   const selection = useSelection({ resource, related, listQuery, data, rows, picked, setPicked, setGathering, onError });
   const { selected, allSelected, toggle } = selection;
   const filtering = useFilterDraft(resource, listQuery);
@@ -447,7 +447,8 @@ export default function List({ resource, resources, onError, related, headingInP
             resource={resource}
             infinite={infinite}
             data={data}
-            loadingMore={loading || data.page !== query.page}
+            loadingMore={loading || (data.page !== query.page && !stalled)}
+            stalled={stalled}
             perPage={query.per_page}
             onPerPage={(size) => setQuery((c) => ({ ...c, page: 1, per_page: size }))}
             onPage={(page) => setQuery((c) => ({ ...c, page }))}

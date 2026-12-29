@@ -142,6 +142,10 @@ async fn list(
     query: Result<Query<PageQuery>, QueryRejection>,
 ) -> Result<Json<Value>, Error> {
     let resource = client.resource(&state, &name, Action::Read).await?;
+    // One record, and no list of them, as in the panel.
+    if resource.singleton {
+        return Err(Error::NotFound);
+    }
     let invalid = || Error::Request(StatusCode::BAD_REQUEST, "rest_api.invalid_query");
     let Query(query) = query.map_err(|_| invalid())?;
     let mut params = HashMap::new();

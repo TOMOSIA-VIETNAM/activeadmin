@@ -1,5 +1,5 @@
 use activeadmin::Mount;
-use activeadmin::{Action, ActiveAdmin, Nested, Rows};
+use activeadmin::{Action, ActiveAdmin, Field, Nested, Rows};
 use axum::{http::StatusCode, Router};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{json, Value};
@@ -165,4 +165,54 @@ async fn nested_forms_refuse_wrong_declarations_and_oversized_requests() {
         .await;
     assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{info}");
     assert!(info["errors"]["_nested.0"].is_string());
+}
+
+#[tokio::test]
+async fn unique_values_hold_across_the_rows_of_one_save() {
+    let ctx = context().await;
+    let router = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(
+            categories_resource()
+                .title("name")
+                .has_many("products", "category_id")
+                .nested(Nested::on_form()),
+        )
+        .resource(
+            activeadmin::Resource::new::<products::Entity, products::ActiveModel>(
+                "products", "Products",
+            )
+            .field(Field::text("name"))
+            .field(Field::number("price"))
+            .field(Field::text("status"))
+            .field(Field::text("description").unique())
+            .field(Field::belongs_to("category_id", "categories", "name")),
+        )
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    let row = |name: &str| json!({ "values": { "name": name, "price": 1, "status": "draft", "description": "A1" } });
+    let twice = json!({"name":"Order", "_nested": group(vec![row("One"), row("Two")])});
+    let (code, error) = app.post(CATEGORIES, twice).await;
+    assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert!(
+        error["errors"]["_nested.0.1.description"].is_string(),
+        "{error}"
+    );
+
+    let once = json!({"name":"Order", "_nested": group(vec![row("One")])});
+    let (code, parent) = app.post(CATEGORIES, once).await;
+    assert_eq!(code, StatusCode::CREATED, "{parent}");
+    let url = format!("{CATEGORIES}/{}", parent["id"]);
+    let (_, children) = app
+        .get(&format!("{url}/has_many/products/category_id/nested"))
+        .await;
+    // The value a removed row held is free for the row that replaces it.
+    let swap = json!({"name":"Order", "_nested": group(vec![
+        json!({"id": children["rows"][0]["id"], "delete": true}),
+        row("Again"),
+    ])});
+    let (code, body) = app.put(&url, swap).await;
+    assert_eq!(code, StatusCode::OK, "{body}");
 }

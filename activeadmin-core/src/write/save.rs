@@ -76,7 +76,7 @@ impl<'a> Actor<'a> {
         if let Some(nested) = input.get("_nested") {
             return self.create_with_children(name, input, nested).await;
         }
-        let mut plan = self.plan_create(name, input, None).await?;
+        let mut plan = self.plan_create(name, input, None, &[]).await?;
         if saved_together(&plan.resource, &plan.links) {
             let transaction = self.ctx.db.begin().await?;
             let row = self.create_in(&mut plan, &transaction).await?;
@@ -163,7 +163,7 @@ impl<'a> Actor<'a> {
                 .update_with_children(name, id, input, write, nested, scope)
                 .await;
         }
-        let plan = self.plan_update(name, id, input, write, scope).await?;
+        let plan = self.plan_update(name, id, input, write, scope, &[]).await?;
         self.apply_update(plan).await
     }
 
@@ -191,6 +191,7 @@ impl<'a> Actor<'a> {
                     &edit.values,
                     Write::Patch,
                     None,
+                    &[],
                 ),
             )
             .await
@@ -230,6 +231,7 @@ impl<'a> Actor<'a> {
                     &input,
                     Write::Patch,
                     Some(UpdateScope::Link(key, (!attach).then_some(parent))),
+                    &[],
                 )
                 .await?,
             );

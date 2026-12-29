@@ -89,7 +89,7 @@ impl Actor<'_> {
             clean.insert(kind.column.clone(), kind.value.as_str().into());
         }
         let current = id.and_then(|id| base.id(id)).zip(before.as_ref());
-        self.check_unique(&part, &clean, current).await?;
+        self.check_unique(&part, &clean, current, &[]).await?;
 
         let complete = before.is_some()
             || resource

@@ -62,7 +62,7 @@ pub fn run(project: &Project) -> Result<(), String> {
     let app = project.read("src/app.rs")?;
 
     // Work out every edit before writing anything.
-    let cargo = if cargo.lines().any(|l| l.starts_with("activeadmin")) {
+    let cargo = if depends_on_activeadmin(&cargo) {
         None
     } else {
         Some(add_dependency(&cargo)?)
@@ -125,6 +125,23 @@ pub fn run(project: &Project) -> Result<(), String> {
         }
     );
     Ok(())
+}
+
+/// Whether `[dependencies]` has `activeadmin` itself already.
+fn depends_on_activeadmin(cargo: &str) -> bool {
+    let mut section = "";
+    cargo.lines().map(str::trim).any(|line| {
+        if line.starts_with('[') {
+            section = line
+                .split(']')
+                .next()
+                .unwrap_or(line)
+                .trim_start_matches('[');
+            return section == "dependencies.activeadmin";
+        }
+        let key = line.split(['=', '.']).next().unwrap_or(line).trim();
+        section == "dependencies" && key == "activeadmin"
+    })
 }
 
 fn add_dependency(cargo: &str) -> Result<String, String> {
@@ -294,6 +311,23 @@ mod tests {
         }
         assert!(!ADMIN.contains("open_by_default"));
         assert!(ADMIN.contains("use crate::models::users as user_model;"));
+    }
+
+    #[test]
+    fn knows_the_dependency_however_it_is_written() {
+        for has in [
+            "[dependencies]\nactiveadmin = \"1\"\n",
+            "[dependencies]\nactiveadmin.workspace = true\n",
+            "[dependencies.activeadmin]\nversion = \"1\"\n",
+        ] {
+            assert!(depends_on_activeadmin(has), "{has}");
+        }
+        for lacks in [
+            "[dev-dependencies]\nactiveadmin = \"1\"\n",
+            "[dependencies]\nactiveadmin-core = \"1\"\n",
+        ] {
+            assert!(!depends_on_activeadmin(lacks), "{lacks}");
+        }
     }
 
     #[test]

@@ -78,13 +78,13 @@ impl Actor<'_> {
     /// Tell open panels and the webhooks about a committed change to a record of
     /// `resource`, which has every field; `action` is as the history words it.
     /// Sending happens elsewhere: this neither waits nor fails.
-    pub(super) fn announce(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
+    pub(super) async fn announce(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
         self.publish(resource, id);
-        self.hook(resource, id, action, record);
+        self.hook(resource, id, action, record).await;
     }
 
     /// Only the webhooks' part of [`Actor::announce`].
-    fn hook(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
+    async fn hook(&self, resource: &Resource, id: Id, action: &str, record: &Value) {
         let Some(sender) = &self.active_admin.webhook_sender else {
             return;
         };
@@ -94,6 +94,23 @@ impl Actor<'_> {
             action,
             record,
             tenant: self.tenant,
+        };
+        // Roles gate every field, so say which ones really are for only some.
+        let mut told = None;
+        if let Some(roles) = &self.active_admin.roles {
+            if let Some(withheld) = roles.withheld(self.ctx, &resource.name).await {
+                let mut open = resource.clone();
+                for field in &mut open.fields {
+                    if !withheld.contains(&field.key) {
+                        field.see = None;
+                    }
+                }
+                told = Some(open);
+            }
+        }
+        let change = webhooks::Change {
+            resource: told.as_ref().unwrap_or(resource),
+            ..change
         };
         webhooks::announce(&**sender, &self.active_admin.webhooks, change);
     }
@@ -115,7 +132,7 @@ impl Actor<'_> {
             Ok::<_, sea_orm::DbErr>(Some(row))
         };
         match read.await {
-            Ok(Some(row)) => self.hook(resource, id, action, &row),
+            Ok(Some(row)) => self.hook(resource, id, action, &row).await,
             Ok(None) => {}
             Err(error) => {
                 tracing::error!(target: "loco_rs::station", %error, "couldn't read a changed record for the webhooks");

@@ -115,9 +115,16 @@ impl SourcePredicate {
 }
 
 fn contains(value: &Value, text: &str) -> bool {
-    value
-        .as_str()
-        .is_some_and(|value| value.to_lowercase().contains(text))
+    match value {
+        Value::String(value) => value.to_lowercase().contains(text),
+        Value::Number(value) => value.to_string().contains(text),
+        // A tags filter asks for an item as the column would write it, quotes
+        // and all; a search asks for the words alone.
+        Value::Array(items) => items
+            .iter()
+            .any(|item| contains(item, text) || item.to_string().to_lowercase() == text),
+        _ => false,
+    }
 }
 
 fn ordered(left: &Value, right: &Value) -> Ordering {
@@ -141,5 +148,23 @@ fn comparable(left: &Value, right: &Value) -> Option<Ordering> {
         (Value::String(a), Value::String(b)) => Some(a.cmp(b)),
         (Value::Bool(a), Value::Bool(b)) => Some(a.cmp(b)),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::contains;
+
+    #[test]
+    fn a_tag_or_a_number_can_be_found() {
+        let tags = json!(["rust", "rustic"]);
+        // As a tags filter asks, with quotes: the whole item.
+        assert!(contains(&tags, "\"rust\""));
+        assert!(!contains(&json!(["rustic"]), "\"rust\""));
+        // As a search asks: any part.
+        assert!(contains(&tags, "rus"));
+        assert!(contains(&json!(1204), "20"));
     }
 }

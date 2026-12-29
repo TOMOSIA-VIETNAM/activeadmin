@@ -63,6 +63,9 @@ pub(super) async fn document(
                 "responses": responses(messages, "200", "rest_api.openapi.page", Some(&list)),
             },
         });
+        if resource.singleton {
+            collection = json!({});
+        }
         let mut item = json!({
             "parameters": [{ "name": "id", "in": "path", "required": true, "schema": id(&resource) }],
             "get": { "tags": tags, "responses": responses(messages, "200", "rest_api.openapi.record", Some(&show)) },
@@ -98,7 +101,9 @@ pub(super) async fn document(
             };
             path_item[operation] = value;
         }
-        paths.insert(format!("/resources/{name}"), collection);
+        if collection.as_object().is_some_and(|own| !own.is_empty()) {
+            paths.insert(format!("/resources/{name}"), collection);
+        }
         paths.insert(format!("/resources/{name}/{{id}}"), item);
     }
 

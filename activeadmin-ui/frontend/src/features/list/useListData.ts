@@ -88,6 +88,10 @@ export function useListLoad({ resource, related, listQuery, listed, columns, tab
   const grown = useRef<Grown | undefined>(undefined);
   const [facetResult, setFacetResult] = useState<{ key: string; counts: FacetCounts }>();
   const interval = resource.refresh_every_ms;
+  // The query whose load failed, so a further page can be asked for again.
+  const [failedQuery, setFailedQuery] = useState<unknown>();
+  // A total is only sent when asked for, so showing its column loads again.
+  const summed = columns.some((field) => field.summaries?.length);
   const [refreshStatus, setRefreshStatus] = useState<'on' | 'failed' | 'blocked'>('on');
   const canRefresh = useEffectEvent(() => {
     const focused = document.activeElement;
@@ -111,7 +115,7 @@ export function useListLoad({ resource, related, listQuery, listed, columns, tab
     const hasFacets = filterable.some((field) => field.facets);
     const base = related?.url ?? endpoint(resource);
     if (!related) asked.set('cards', '1');
-    if (columns.some((field) => field.summaries?.length)) asked.set('summaries', '1');
+    if (summed) asked.set('summaries', '1');
     if (cursor) asked.set('cursor', cursor);
     const url = `${base}?${asked}`;
     asked.delete('cursor');
@@ -212,6 +216,7 @@ export function useListLoad({ resource, related, listQuery, listed, columns, tab
             setData(undefined);
             setPicked([]);
           }
+          setFailedQuery(query);
           onError(error);
         }
       } finally {
@@ -227,7 +232,7 @@ export function useListLoad({ resource, related, listQuery, listed, columns, tab
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite, cursor]);
+  }, [query, filters, conditions, scope, trashed, date, version, interval, related?.url, tableGroup, timeline, infinite, cursor, summed]);
 
-  return { facetResult, refreshStatus, interval };
+  return { facetResult, refreshStatus, interval, stalled: failedQuery === query };
 }

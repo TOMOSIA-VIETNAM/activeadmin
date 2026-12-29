@@ -407,3 +407,28 @@ async fn more_roles_than_are_read_give_no_rights() {
         StatusCode::FORBIDDEN
     );
 }
+
+#[tokio::test]
+async fn a_role_that_may_only_create_can_fill_in_a_new_record() {
+    let app = panel(products_resource()).await;
+    make(
+        &app,
+        json!({ "name": "Admins", "superadmin": true, "members": ["admin"] }),
+    )
+    .await;
+    make(
+        &app,
+        json!({
+            "name": "Adders",
+            "permissions": { "products": { "actions": ["read", "create"], "readonly": ["description"] } },
+            "members": ["ann"],
+        }),
+    )
+    .await;
+    let body = json!({ "name": "Desk", "status": "draft", "price": 9, "description": "no" });
+    let (status, made) = as_ann(&app, "POST", PRODUCTS, Some(body)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["name"], "Desk");
+    assert_eq!(made["price"], 9);
+    assert_ne!(made["description"], "no");
+}

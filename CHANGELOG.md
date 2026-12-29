@@ -21,6 +21,32 @@
   resource.
 - Deleting a role records what it granted.
 
+### Fixed
+
+- A role that only grants `create` can fill in a new record.
+- A role hiding a field no longer empties it from webhooks for everybody.
+- After a version conflict, loading the other version also reloads rich text,
+  code, list and nested editors, so saving keeps it.
+- A delete still waiting to be undone is sent before signing out or
+  impersonating.
+- Saved views keep custom filters, the layout and the grouping.
+- A failed "load more" can be tried again, showing a column with totals loads
+  them, and a slow version comparison no longer replaces a newer one.
+- Unique fields are checked across the rows of one nested save, and a row removed
+  in it frees its value.
+- `Sqids` keeps `min_length` whichever is set first, and hidden ids are read in
+  association filters.
+- Filtering in-memory data by tags or numbers finds them.
+- `discover()` leaves out the discriminator column.
+- The CLI adds `has_many` only where the child belongs to the parent, keeps
+  secret-looking foreign keys, lets a generated datetime be edited, adds its
+  rules to the panel's own `authorize`, keeps CRLF line endings, and sees a
+  `[dependencies.activeadmin]` table.
+- A background export reads the rows once, so changes made meanwhile can't
+  repeat or drop one.
+- The recent activity on the dashboard stops looking after ten batches.
+- The REST API has no list for a singleton, and granting a resource twice adds up.
+
 ## 0.3.1
 
 - The search button and the button that collapses the sidebar are in the header,

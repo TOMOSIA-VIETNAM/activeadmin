@@ -26,6 +26,7 @@ use crate::{
 pub struct Sqids {
     inner: Result<sqids::Sqids, String>,
     alphabet: String,
+    min_length: u8,
 }
 
 impl Default for Sqids {
@@ -33,6 +34,7 @@ impl Default for Sqids {
         Self {
             inner: Ok(sqids::Sqids::default()),
             alphabet: sqids::DEFAULT_ALPHABET.to_string(),
+            min_length: 0,
         }
     }
 }
@@ -42,13 +44,14 @@ impl Sqids {
     #[must_use]
     pub fn alphabet(mut self, alphabet: &str) -> Self {
         self.alphabet = alphabet.to_string();
-        self.inner = build(alphabet, 0);
+        self.inner = build(alphabet, self.min_length);
         self
     }
 
     /// Pad every id to at least this many characters.
     #[must_use]
     pub fn min_length(mut self, length: u8) -> Self {
+        self.min_length = length;
         self.inner = match self.inner {
             Ok(_) => build(&self.alphabet, length),
             Err(error) => Err(error),
@@ -396,11 +399,13 @@ pub fn reveal_filters(resource: &Resource, params: &mut std::collections::HashMa
             Some((format!("df.{index}.value"), field.clone()))
         })
         .collect();
-    for (name, text) in params.iter_mut() {
+    // A blank filter asks for nothing, and stays blank.
+    for (name, text) in params.iter_mut().filter(|(_, text)| !text.is_empty()) {
         let key = if let Some((_, field)) = dynamic.iter().find(|(value, _)| value == name) {
             field.as_str()
         } else {
             name.strip_prefix("f.")
+                .or_else(|| name.strip_prefix("with."))
                 .map(|rest| rest.split('.').next().unwrap_or(rest))
                 .unwrap_or(name)
         };
@@ -446,6 +451,15 @@ impl ActiveAdmin {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_alphabet_keeps_the_length_asked_for_first() {
+        let coder = super::Sqids::default()
+            .min_length(10)
+            .alphabet("abcdefghijklmnopqrstuvwxyz");
+        assert!(coder.check().is_ok());
+        assert_eq!(coder.encode(1).map(|id| id.len()), Some(10));
+    }
+
     use super::*;
 
     #[test]

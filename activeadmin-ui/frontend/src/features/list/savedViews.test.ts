@@ -48,3 +48,10 @@ test('keeps a date only where the list has a date bar', () => {
   assert.equal(usableQuery('date=last-week', dated), '');
   assert.equal(usableQuery('date=2026-03', resource), '');
 });
+
+test('keeps the app\u2019s own filters, the layout and the grouping', () => {
+  const offering = { ...resource, filters: [{ key: 'on_sale' }], group_by: ['price'], kanban: { field: 'name', movable: true } } as never;
+  const saved = 'f.on_sale=true&view=kanban&group=price';
+  assert.equal(usableQuery(saved, offering), saved);
+  assert.equal(usableQuery(saved, resource), '');
+});
