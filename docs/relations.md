@@ -1,57 +1,53 @@
 # Relations
 
+Link resources to each other: a dropdown for a foreign key, a list of child
+records on the parent's page, many-to-many links, has-one and polymorphic
+references. Start with [`belongs_to` and `has_many`](#belongs_to-and-has_many).
+
 ## `belongs_to` and `has_many`
+
+Pick a product's category from a dropdown:
 
 ```rust
 Field::belongs_to("category_id", "categories", "name")
 ```
 
-A `belongs_to` or many-to-many field offers a plain list while there are fewer
-than 50 records to pick from, then lets the user type to search them by the
-column shown, or by id.
+The target must also be a registered resource. Under 50 records, the dropdown
+lists them all; past that, you type to search by the shown column or id. The panel
+refuses to delete a row that another resource still points to.
 
-The target must also be a registered resource. The panel refuses to delete a
-row that another resource still points to.
-
-To list those rows on the target's own page, add `has_many` to it:
+To list a category's products on the category's page, add `has_many`:
 
 ```rust
 // in the `categories` resource
 .has_many("products", "category_id")
 ```
 
-That list has a **New** button, which opens the form with this record already
-chosen and locked, as long as the field is on the form.
+That list has a **New** button, which opens the form with the category already
+chosen and locked, if the field is on the form.
 
 ### Open records under their parent
 
-Declare the parent's `has_many("products", "category_id")` as above. On the
-`products` resource, add:
+To have product 5 open under category 1, keep the `has_many` above and add this to
+`products`:
 
 ```rust
 .nested_in("categories", "category_id")
 ```
 
-The related list now opens product 5 under category 1 at
-`/admin/categories/1/products/5`. Its Edit page adds `/edit`, and its Back
-button returns to category 1. The child must belong to that category, and
-both rows and the association must be visible to the current user. Edits
-keep the parent fixed and use the normal authorization and history rules.
+The record is at `/admin/categories/1/products/5`, its Edit page at `/edit` under
+that, and Back returns to the category. The child must belong to that category,
+and you must be able to see both rows and the association. Edits keep the parent
+fixed, with the usual permissions and history.
 
-The address includes one parent. The top-level product list still opens flat
-record URLs, and those URLs can still be used to change the parent. At mount,
-both resources must use database tables with record pages. The child must use
-the standard save path and declare an unconditional `belongs_to` that
-matches the parent's `has_many`.
+The address holds one parent. The top-level product list still uses flat
+addresses, which can change the parent. `mount` requires both resources to use
+database tables with record pages, and the child to use the standard save path and
+declare an unconditional `belongs_to` matching the parent's `has_many`.
 
 ### Pick many-to-many records from two lists
 
-Add `.dual_list()` to a `many_to_many` field to show **Available** and
-**Chosen** lists instead of checkboxes. Available has a search box that asks
-the server, so it works for a table too large to tick through. Select one or
-several (arrow keys, Shift or Ctrl) and use **Add the selected** or **Remove the
-selected**; a double click moves one. `mount` refuses `dual_list` on any other
-field.
+Show **Available** and **Chosen** lists instead of checkboxes:
 
 ```rust
 Field::many_to_many::<product_tags::Entity, product_tags::ActiveModel>(
@@ -60,39 +56,55 @@ Field::many_to_many::<product_tags::Entity, product_tags::ActiveModel>(
 .dual_list()
 ```
 
+Available has a search box that asks the server, so it works for large tables.
+Select one or several (arrow keys, Shift or Ctrl) and press **Add the selected**
+or **Remove the selected**, or double-click one. `mount` refuses `dual_list` on
+other fields.
+
 ### Attach and detach existing records
 
-Use `.has_many_attachable("products", "category_id")` on the parent.
-**Attach** opens a searchable list of existing products with a checkbox
-each: tick as many as you like (up to 500) and attach them together. The
-records are saved in one transaction, so if one is refused (a rule, a lock, a
-permission) none is attached. The list shows 50 at a time; **Load more** shows
-the next 50. A product linked to another category moves to this one. **Detach** clears the category without
-deleting the product. Set `.title("name")` on products to offer names in the
-picker. The picker also searches by ID.
+Move existing records onto the parent:
 
-The child must declare an editable `belongs_to` on a nullable column and
-use the standard save path. `POST .../has_many/products/category_id/members` with `{"ids": ["1", "2"]}`
-attaches several at once; `GET .../options?q=...&limit=100` returns
-`{"choices": [...], "more": true}`.
+```rust
+.has_many_attachable("products", "category_id")
+```
 
-Both operations require read access to the
-parent and child and permission to update the child. The update follows
-the child's validation, save hooks, and history settings.
+**Attach** opens a searchable list with a checkbox per product. Tick up to 500 and
+attach them together, in one transaction: if one is refused (a rule, lock or
+permission), none is attached. The list shows 50 at a time, then **Load more**. A
+product from another category moves to this one. **Detach** clears the category
+without deleting the product.
+
+The picker searches by name, if products set `.title("name")`, and by ID.
+
+- The child needs an editable `belongs_to` on a nullable column and the standard
+  save path.
+- Both actions need read access to parent and child, and update permission on the
+  child. The child's validation, save hooks and history apply.
+
+In the API:
+
+| Request | Does |
+|---|---|
+| `POST .../has_many/products/category_id/members` with `{"ids": ["1", "2"]}` | Attaches several. |
+| `GET .../options?q=...&limit=100` | Returns `{"choices": [...], "more": true}`. |
 
 ### Load related lists on demand
 
-Declare an association with `.has_many_lazy("products", "category_id")`
-to start with its related list collapsed. Open **Load** to fetch its
-records, **Collapse** to close it, or **Reload Products** to fetch the
-current page again. This works well on Show pages with several lists.
+On a page with several lists, start them collapsed:
 
-The browser remembers whether each association is open for a resource,
-including when you visit another record of that resource. The list uses the
-same access rules as `has_many`. Mount requires a matching `belongs_to`
-field and rejects duplicate declarations of the same association.
+```rust
+.has_many_lazy("products", "category_id")
+```
+
+**Load** fetches the records, **Collapse** closes the list, and **Reload
+Products** fetches the page again. The browser remembers which are open for the
+resource, across records. Access rules are those of `has_many`. `mount` requires a
+matching `belongs_to` field and rejects declaring an association twice.
 
 ### Edit children in the parent form
+
+Add, edit and remove products while editing their category:
 
 ```rust
 use activeadmin::Nested;
@@ -102,32 +114,19 @@ categories::resource()
     .nested(Nested::on_form().limit(20))
 ```
 
-The New and Edit forms can add, edit, and remove rows of that association.
-Removing an existing row marks it for deletion when the parent is saved.
-The parent and its submitted child rows are written in one transaction.
-Validation messages point to the corresponding row and field. The editor displays up to the configured number
-of rows, between 1 and 100. It uses each resource's normal permissions,
-row scopes, and any [association rule](#association-permissions).
+Removing a row marks it for deletion when the parent is saved. Parent and child
+rows are written in one transaction, and errors point at the row and field. The
+limit is how many rows the editor shows, 1 to 100. Permissions, row scopes and
+[association rules](#association-permissions) apply.
 
-The child must declare an editable `belongs_to` to this parent resource.
-The editor fills that foreign key itself. The parent and child must use
-the standard transactional save path. Configure independent custom saves,
-custom child deletes, or editable through fields on forms outside this
-nested editor.
+The child needs an editable `belongs_to` to this parent, which the editor fills.
+Both must use the standard transactional save path. Independent custom saves,
+custom child deletes and editable `through` fields belong on forms outside this
+editor.
 
 ### Association permissions
 
-`.authorize_association` follows a `has_many` or `has_one` and can refuse
-view, create, attach, detach, or destroy for that association. It never
-grants a permission the child resource already refuses. Calling it anywhere
-else is rejected when the panel mounts.
-
-A refused view is answered like a missing association: the panel is left out
-of the metadata and its URLs are not found. Create hides the association's
-New button and refuses new nested rows. Attach and detach are checked on
-the member routes. Destroy hides delete on that related list and refuses
-nested removal. Creating or deleting the child from its own resource still
-follows the child's permissions.
+Refuse some things on one association, even if the child resource allows them:
 
 ```rust
 use activeadmin::AssocAction;
@@ -139,11 +138,22 @@ categories::resource()
     })
 ```
 
-The same method follows `has_one`.
+It follows a `has_many` or `has_one`, and `mount` rejects it anywhere else. It
+never grants what the child resource refuses.
+
+| Refused | Effect |
+|---|---|
+| View | As if the association didn't exist: no panel, and its URLs are not found. |
+| Create | No **New** button, and no new nested rows. |
+| Attach, detach | Refused on the member routes. |
+| Destroy | No delete on the related list, and nested removal is refused. |
+
+Creating or deleting the child from its own resource follows the child's
+permissions.
 
 ## Limit what can be chosen
 
-Offer and accept only some records, by a condition on their columns:
+Only offer and accept records matching a condition:
 
 ```rust
 use sea_orm::{ColumnTrait, Condition};
@@ -153,19 +163,18 @@ Field::belongs_to("category_id", "categories", "name").choices_where(|_| async {
 })
 ```
 
-It works for many-to-many too. The function gets `ctx`, `user_pid` and `record`:
-the record as stored, or `None` for a new one and when editing many at once. It
-doesn't see what's being typed into the form.
+It works for many-to-many too. The function gets `ctx`, `user_pid` and `record`,
+the stored record, or `None` for a new one or bulk edit. It doesn't see what is
+being typed.
 
-The server checks every save: a form, an edit in the list, a bulk edit or the
-API. What a record already points to may stay and is still named, so closing a
-category doesn't force its products to move; a copy of one has to choose again.
-Filters above a list still offer every record. The condition must be on the
-target's columns: a mistake there only shows when it runs.
+The server checks every save, from the form, list, bulk edit or API. A record can
+keep what it already points to, so closing a category doesn't force products to
+move, but a copy must choose again. Filters still offer every record. The
+condition uses the target's columns; a mistake shows only when it runs.
 
 ## Counts and sums
 
-Show how many records point at each one, or add up a column of theirs:
+Show how many records point at each one, or add up one of their columns:
 
 ```rust
 categories::resource()
@@ -173,24 +182,20 @@ categories::resource()
     .field(Field::sum("stock_total", "products", "category_id", "stock"))
 ```
 
-The second and third arguments name the other resource and its `belongs_to`
-field. Each column takes one query for the whole page, and sorting by it uses a
-subquery, so index the foreign key on large tables. `default_sort` takes a
-sortable one too.
+The second and third arguments are the other resource and its `belongs_to` field.
 
-Only records the user can reach, outside the trash, are counted. A user who may
-not read them, or see the column added up, doesn't get the field.
-
-A figure links to the list it counts when the foreign key is `filterable`,
-otherwise to the record's page if `has_many` lists them there.
-
-`sum` takes integer and float columns, not decimals. Many-to-many links aren't
-counted, and a resource counting its own table can't sort by the figure.
+- Each column takes one query per page. Sorting uses a subquery, so index the
+  foreign key on large tables. `default_sort` accepts a sortable one.
+- Only records you can reach, outside the trash, are counted. Without permission
+  to read them or the summed column, you don't get the field.
+- A figure links to the list it counts if the foreign key is `filterable`, else to
+  the record page if `has_many` lists them there.
+- `sum` takes integer and float columns, not decimals. Many-to-many links aren't
+  counted, and a resource counting its own table can't sort by the figure.
 
 ## Show and edit a column of the linked record
 
-Show a column of the record a `belongs_to` field points at, as if it were one
-of this resource's own, and edit it from here:
+Show the author's bio on the book's page, and edit it there:
 
 ```rust
 books::resource()
@@ -200,56 +205,46 @@ books::resource()
 ```
 
 `through` takes the `belongs_to` field to follow and the column to show. The
-field's own name is only what it's called here, so it can't be a column of this
-table. Its kind says how the value is shown and checked, as for any column;
-give it one that suits the column, such as `Field::number` for an integer. Add
-`readonly()` to only show it.
+field's name is only its name here, so it can't be a column of this table. Its
+kind decides display and checks, so pick one that suits the column, such as
+`Field::number` for an integer. Add `readonly()` to only show it.
 
-**Reading.** A page takes one query for each such field, not one per row. The
-other resource has to declare the column, and the user needs to be allowed to
-read it and see that column. The rows they can reach there apply too: a record
-outside them shows nothing, as does one in the trash. A user who may not read
-the other resource doesn't get the field.
+**Reading** takes one query per such field per page, not one per row. The other
+resource must declare the column and you must be allowed to read it. Its row rules
+apply: an unreachable or trashed record shows nothing. Without read access to the
+other resource, you don't get the field.
 
-**Sorting, searching and filtering.** Add `sortable()`, `searchable()` or
-`filterable()` as on any field, and they work on the other record's column:
+**Sorting, searching and filtering** work on the other record's column:
 
 ```rust
 Field::text("author_name").through("author_id", "name").sortable().searchable().filterable()
 ```
 
-The filter is the one the column's kind has, such as a range for a number. The
-list orders by a subquery on the foreign key, and finds rows by what the other
-table holds, so index `author_id` on a large table. They only see the records
-the user may reach there: one outside them is blank to the list, and sorts,
-searches and filters as such. All of these need a plain column of the other
-table, not a field the other resource works out; `mount` refuses the rest.
+The filter matches the column's kind. The list sorts by a subquery on the foreign
+key and finds rows by the other table, so index `author_id` on a large table. A
+record you can't reach counts as blank. These need a plain column, not a computed
+field; `mount` refuses others.
 
-**Writing.** Saving changes the other record the way its own resource would: the
-user needs to be allowed to update it (without that, the field is shown but
-read-only for them), its `rows`, `readonly_when`, `before_save`, `after_save`,
-checks and the column's own rules apply, and the change goes in *its* history, not
-this record's. The two are saved in one transaction, so either both change or
-neither does. A problem with the value is reported on this field.
+**Writing** changes the other record as its own resource would. You need update
+permission there (else the field is read-only), its `rows`, `readonly_when`,
+`before_save`, `after_save`, checks and column rules apply, and the change goes in
+*its* history. Both records save in one transaction, and errors show on this field.
 
-A few things to know:
+Things to know:
 
-- Only a value that differs from what's stored is sent on, so a form that sends
-  everything back doesn't touch the other record.
-- Changing the `belongs_to` field and the value in one save is refused, since
-  it isn't clear which record is meant. Save one, then the other.
-- A new record can't set it: there is nothing yet to follow. The form leaves
-  it out when creating or copying.
-- Several fields through the same `belongs_to` are saved together, as one change
-  of the other record.
-- Editing needs a plain column on the other resource, and neither resource may
-  use `save_with`, which couldn't join the transaction. Both are refused when the
-  panel starts; `readonly()` has no such limits.
+- Only a changed value is sent on, so sending everything back leaves the other
+  record alone.
+- Changing the `belongs_to` and the value in one save is refused, since it's
+  unclear which record is meant. Save one, then the other.
+- A new record can't set it, so the create and copy forms leave it out.
+- Several fields through one `belongs_to` save together as one change.
+- Editing needs a plain column on the other resource, and neither resource may use
+  `save_with`. Both are refused at boot; `readonly()` has no such limits.
 - It isn't available for bulk or inline editing.
 
 ## Many-to-many
 
-Tie a record to any number of others through a join table, such as one made by
+Link a record to many others through a join table, such as one made by
 `cargo loco generate migration CreateJoinTableProductsAndTags`:
 
 ```rust
@@ -264,15 +259,14 @@ Field::many_to_many::<product_tags::Entity, product_tags::ActiveModel>(
 ```
 
 The form shows a checkbox per record, with a search box once there are many. A
-linked record can't be deleted; deleting
-the one that declares the field removes its links.
+linked record can't be deleted. Deleting the one that declares the field removes
+its links.
 
 ### Many-to-many tables and link attributes
 
-Use `.as_association_table()` to manage links in a searchable, paginated
-table on the parent record's Show page. This moves link editing from the
-parent form to the table. To store additional attributes on the join row,
-declare fields for those columns:
+Manage links in a searchable, paginated table on the parent's record page with
+`.as_association_table()`, instead of on the form. To keep extra data on each
+link, declare fields for the join columns:
 
 ```rust
 Field::many_to_many::<memberships::Entity, memberships::ActiveModel>(
@@ -284,20 +278,19 @@ Field::many_to_many::<memberships::Entity, memberships::ActiveModel>(
 ])
 ```
 
-The database should enforce uniqueness of the pair of foreign keys, for
-example by making the pair its primary key. Attribute names must match
-editable join columns other than the foreign keys. Supported inputs include
-text, textarea, email, numbers, booleans, static selects, dates and times.
-
-**Attach** saves the chosen record with its link attributes. **Edit** changes
-the attributes of that link. **Detach** removes the join row. Changing a link
-requires Update permission on the parent and read access to the linked
-record. A field's `.choices_where()` also limits which records can be attached.
+- Make the pair of foreign keys unique in the database, for example as the primary
+  key.
+- Field names must match editable join columns other than the foreign keys. They
+  can be text, textarea, email, number, boolean, static select, date and time.
+- **Attach** saves the record with its attributes, **Edit** changes them and
+  **Detach** removes the link.
+- Changing a link needs update permission on the parent and read access to the
+  linked record. `.choices_where()` limits what can be attached.
 
 ### Run callbacks when links change
 
-Add `.on_link()` or `.on_unlink()` to an editable many-to-many field, or
-after `.has_many_attachable(...)` on a parent resource:
+Add `.on_link()` or `.on_unlink()` to an editable many-to-many field, or after
+`.has_many_attachable(...)`:
 
 ```rust
 categories::resource()
@@ -311,38 +304,36 @@ categories::resource()
     })
 ```
 
-A callback receives the database transaction, the administrator's PID, the
-parent ID, and the linked record ID. It runs after its link changes and
-before commit. Use that transaction for database writes. Returning an
-error rolls back the request, including earlier writes in a batch. Returning
-a locale key displays the application's translation.
+The callback gets the database transaction, the administrator's PID, the parent ID
+and the linked ID. It runs after the link changes and before commit, so write with
+that transaction. An error rolls back the whole request, earlier writes in a batch
+included. Return a locale key to show a translation.
 
-For many-to-many fields, callbacks run for link changes made in the form or
-the association table. For an attachable has-many, they run when using the
-association panel. Moving a child calls the unlink callback for its former
-parent and the link callback for its new parent.
+On many-to-many fields, it runs for changes from the form or association table. On
+an attachable has-many, for changes from the association panel: moving a child
+calls unlink for the old parent and link for the new one.
 
 ## Has one
+
+One child per parent, such as a category's profile:
 
 ```rust
 categories::resource().has_one("profiles", "category_id")
 profiles::resource().field(Field::belongs_to("category_id", "categories", "name").unique())
 ```
 
-A has-one panel displays the child's Show fields on the parent's Show and
-Edit pages. It links to the child's Show and Edit pages when authorized.
-When the relationship is empty and creation is allowed, the panel opens
-the child's normal New form with its parent filled in. On the parent's
-New form, save the parent first.
+The parent's record and edit pages show the child's fields, with links to view and
+edit it if you may. If there is none and you may create one, the panel opens the
+child's New form with the parent filled in. On a new parent, save it first.
 
-Declare the child's foreign key as an unscoped `unique` belongs-to field,
-and add a database unique constraint on the foreign key so concurrent
-writes cannot create two children. The panel respects target resource
-permissions, field visibility, and row scopes. A linked child that is
-outside the reader's scope prevents adding a second one.
-
+Declare the foreign key as an unscoped `unique` belongs-to, and add a unique
+constraint in the database so two saves at once can't create two children.
+Permissions, field visibility and row scopes apply. A child outside your scope
+still prevents adding a second.
 
 ## Polymorphic belongs-to
+
+Let a comment belong to a post or a project:
 
 ```rust
 Field::belongs_to_any(
@@ -351,33 +342,29 @@ Field::belongs_to_any(
 )
 ```
 
-The type column holds the registered resource name and the ID column holds
-its record ID. Both columns have the same nullability and the ID type must
-match each target resource. Use the ID column name as the form field key.
-An API value is `{"type":"posts","id":42}`. An optional reference can be
-cleared with null.
+The type column holds the resource name and the ID column the record's ID. Both
+have the same nullability, and the ID type must match every target. The form field
+key is the ID column's name. In the API the value is `{"type":"posts","id":42}`,
+and `null` clears an optional one.
 
-Choose a type, then pick or search for a record of that type. The list and
-record detail link to the selected resource. The panel applies resource,
-display field and row permissions when it offers a choice, reads a link,
-or accepts a change.
-
+On the form, pick a type, then pick or search a record. The list and record page
+link to it. Resource, display field and row permissions apply when offering,
+reading and changing it.
 
 ## Quick creation
+
+Create a missing category without leaving the product form:
 
 ```rust
 Field::belongs_to("category_id", "categories", "name").can_create()
 ```
 
-The editable belongs-to field shows an add button to users who may read and
-create records in the target resource. It opens that resource's New form
-in a dialog and keeps the source form open. After a successful save the
-dropdown selects the new record if it fits the field's available choices.
-The target's usual field permissions, validation, hooks, and create rules
+People who may read and create categories get an add button. It opens the New form
+in a dialog, keeping your form open, and selects the new record if it fits the
+field's choices. The usual field permissions, validation, hooks and create rules
 apply.
 
-On a `has_many` list, **New** uses the same dialog. The foreign key to the
-parent is filled in and locked. The related list reloads after the child is
-saved, keeping its filters and the parent page in place. The button requires
-child create permission, association create permission, and an editable
-foreign-key field on the child's New form.
+A `has_many` list's **New** uses the same dialog, with the parent filled in and
+locked, and reloads the list after saving, keeping its filters. It needs create
+permission on the child and the association, and an editable foreign key on the
+child's New form.

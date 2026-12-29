@@ -1,10 +1,21 @@
 # Resources
 
+A resource is one admin page over a table: a list, a record page and forms. You
+give it a SeaORM entity, a key that becomes the address, and a label:
+
+```rust,ignore
+Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
+    .field(Field::text("name"))
+```
+
+This page covers the resource itself: its title, layout, order and place in the
+menu. What goes in it is in [Fields](fields.md) and [Relations](relations.md).
+
 ## Record types on a shared table
 
-Declare one resource per type on a table that has a text discriminator
-column. For example, a table called `vehicles` can back a general resource
-and a separate car resource:
+One table can hold several kinds of record, told apart by a text column. Give
+each kind its own resource. Here a `vehicles` table backs a general resource and
+one for cars:
 
 ```rust,ignore
 let vehicles = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("vehicles", "Vehicles")
@@ -15,27 +26,25 @@ let cars = Resource::new::<vehicles::Entity, vehicles::ActiveModel>("cars", "Car
 let active_admin = ActiveAdmin::new("Fleet").resource(vehicles).resource(cars);
 ```
 
-The car resource only reaches rows with `kind = "car"`. Its own user and
-tenant row rules still apply. Creating a car sets `kind` automatically,
-including from imports and nested forms. A caller cannot change the type
-through the car resource. The model and database migration still belong to
-the host app.
+The car resource only reaches rows with `kind = "car"`, and its own user and
+tenant row rules still apply. Creating a car sets `kind` for you, imports and
+nested forms included. Nobody can change the type through the car resource. The
+model and the migration are still yours.
 
-An association can point to `vehicles` and use the same dropdown for every
-type. Its record link opens `cars` when the viewer can read the matching car
-there. The general list and search results resolve detail links the same
-way. A record with no matching accessible type keeps the general link.
-Edits and actions continue to use the rules of the resource offering them.
+An association can point to `vehicles` and offer every type in one dropdown. A
+record's link opens `cars` if the viewer can read that car there, and keeps the
+general link otherwise. The general list and search results do the same. Edits
+and actions follow the rules of the resource offering them.
 
-Resources on a table use one discriminator column with distinct values.
-Use a text column whose collation distinguishes the types you configure.
-Mount rejects invalid columns, duplicate values, and editable fields on a
-typed resource that would write its discriminator.
+- Resources on a table share one discriminator column, with different values.
+- Use a text column whose collation tells your types apart.
+- `mount` rejects invalid columns, duplicate values, and editable fields that
+  would write the discriminator.
 
 ## Resources without a table
 
-`Resource::array` takes a schema and JSON records for a read-only list and
-Show page:
+Your records don't have to come from the database. `Resource::array` takes a
+schema and JSON records, and gives a read-only list and record page:
 
 ```rust
 use sea_orm::ColumnType;
@@ -55,10 +64,11 @@ let statuses = Resource::array(
 .title("label");
 ```
 
-For a remote API, implement `CustomRepo` and pass it to `Resource::custom`.
-This example uses an app dependency on `reqwest` with JSON and TLS enabled.
-It reads a small directory as an array. The app owns the endpoint, HTTP
-client and any credentials.
+### From a remote API
+
+Implement `CustomRepo` and pass it to `Resource::custom`. This example reads a
+small directory as one array. It needs `reqwest` with JSON and TLS in your app,
+which owns the endpoint, the HTTP client and any credentials.
 
 ```rust,ignore
 use sea_orm::ColumnType;
@@ -108,81 +118,90 @@ let directory = Resource::custom(
 .title("name");
 ```
 
-Register either resource with `ActiveAdmin::resource`. Its schema describes the
-returned values. Each record needs a stable, unique integer, UUID or string `id`.
-The panel exposes only the declared fields and applies resource and field
-permissions. Mount checks the schema and incompatible declarations. A
-provider can also check its configuration using `CustomRepo::check`.
+Register either kind with `ActiveAdmin::resource`.
 
-For larger APIs, translate `SourceQuery` into upstream parameters and return
-the matching total with the requested slice. A zero limit requests the total
-alone. For small, complete snapshots, `SourceQuery::select` handles sorting,
-search, filters and paging in memory.
+- The schema describes the values returned. Each record needs a stable, unique
+  integer, UUID or string `id`.
+- Only declared fields are shown, with resource and field permissions applied.
+- `mount` checks the schema and rejects incompatible declarations. A provider can
+  check its own configuration with `CustomRepo::check`.
 
-A provider can separately opt in to Create, Update and Delete with
-`CustomRepo::supports` and the corresponding methods. The panel still checks
-resource and record permissions and runs normal field validation and save
-hooks. The provider is responsible for persisting each operation atomically.
-Database associations, SQL row rules and scopes, and features that require a
-database transaction across records are unavailable for a custom source.
+For a large API, turn `SourceQuery` into the API's parameters and return the
+requested slice with the matching total. A limit of zero asks for the total only.
+For a small, complete set, `SourceQuery::select` does the sorting, search,
+filters and paging in memory.
+
+### Writing to a custom source
+
+Opt in to create, update and delete with `CustomRepo::supports` and the matching
+methods. The panel still checks permissions, validates fields and runs save
+hooks. Your provider must save each operation atomically.
+
+A custom source can't have database associations, SQL row rules or scopes, or
+features that need a transaction across records.
 
 ## Open the resource in your editor
 
-Use `ActiveAdmin::editor(Editor::VsCode)` or
-`ActiveAdmin::editor(Editor::Cursor)` to add an **Open in editor** link to
-resource lists and record pages. The app must use a debug build and run in
-Loco's `development` environment.
+Add an **Open in editor** link to lists and record pages while you develop:
 
-The link looks for `src/admin/<resource>.rs` relative to the app's working
-directory. For a different layout, use `.editor_source("src/admin/shop/orders.rs")`
-on the resource. In development, an explicit file must exist under the
-app directory at mount. A resource without a conventional or explicit file
-has no link.
+```rust
+ActiveAdmin::new("Shop").editor(Editor::VsCode)   // or Editor::Cursor
+```
 
-Open the panel in a browser on the machine with the editor and source
-checkout. The browser hands the local file path to the registered editor.
+It works in a debug build running in Loco's `development` environment. Open the
+panel on the machine that has your editor and source code, since the browser
+hands the local file path to the editor.
+
+The link looks for `src/admin/<resource>.rs` under the app's working directory.
+If your file is elsewhere, set it on the resource:
+
+```rust
+.editor_source("src/admin/shop/orders.rs")
+```
+
+In development, that file must exist under the app directory, or `mount` fails. A
+resource with no such file has no link.
 
 ## Record titles
 
-Pages call a record `Products #12` unless you name a column for it:
+A record is called `Products #12` until you name a column for its title:
 
 ```rust
 products::resource().title("name")
 ```
 
-The same title heads the browser tab, followed by the name of the app:
-`Mouse #3 — Admin`. A list says `Products — Admin`, a form `Edit: Mouse #3`,
-and the dashboard, a custom page and an error say their own heading.
+The title also heads the browser tab, followed by the app's name:
+`Mouse #3 — Admin`. A list says `Products — Admin`, a form `Edit: Mouse #3`, and
+the dashboard, custom pages and errors use their own headings.
 
 ## Cover images and avatars
 
-Declare which fields supply the images on a record's Show page:
+Put a picture at the top of a record's page:
 
 ```rust
 products::resource()
     .field(Field::external_image("photo"))
     .field(Field::file("banner").accept(&["image/*"]))
-    .avatar("photo")
-    .cover("banner")
-    .record_images_on_index()
+    .avatar("photo")               // beside the heading
+    .cover("banner")               // a wide banner under it
+    .record_images_on_index()      // in tables and cards too
 ```
 
-The avatar appears beside the heading, and the cover is a wide banner under
-it. `record_images_on_index` also shows them in tables and cards. A grid's
-own cover takes precedence on its cards.
+A grid view's own cover wins on its cards.
 
-Use an external image or text field holding an absolute HTTP(S) URL, or a
-single file field holding an image. Mount checks the declared source fields
-and requires a list when images are enabled on the index. A missing value or
-unavailable image is omitted. Images follow the source field's user and
-record visibility. Uploaded images also require permission to download,
-and the panel uses thumbnails in lists when available. You can hide a
-source from the ordinary detail fields with `hide_on_show` or from its
-list column with `hide_on_index` and still display it as a cover or avatar.
+The source can be an external image or text field with an absolute HTTP(S) URL,
+or a single file field holding an image.
+
+- A missing value or unavailable image is left out.
+- Images follow the source field's user and record visibility. Uploads also need
+  permission to download. Lists use thumbnails when there are any.
+- You can hide the source field with `hide_on_show` or `hide_on_index` and still
+  use it as a cover or avatar.
+- `mount` checks the source fields, and requires a list for images on the index.
 
 ## Record heading details
 
-Show a record ID, timestamps or links next to the title on Show and Edit:
+Show the ID, timestamps or links beside the title on the record and edit pages:
 
 ```rust
 use activeadmin::{Discreet, DiscreetLink};
@@ -198,21 +217,20 @@ products::resource().discreet(&[
 ])
 ```
 
-`Timestamps` uses whichever of `created_at` and `updated_at` exist as timestamp
-columns. Open **Timestamps** to see their values in the panel's time zone and
-format. A timestamp configured as a field still follows its user and record
-visibility rules.
+`Timestamps` uses `created_at` and `updated_at`, whichever exist as timestamp
+columns. Open it to see their values in the panel's time zone and format. A
+timestamp declared as a field still follows its visibility rules.
 
-Record links receive the fields available for this user and record. Return
-`None` to omit the link. Destinations must be site paths starting with `/`
-or HTTP(S) URLs. Mount rejects invalid fixed links, duplicate keys and an
-invalid timestamp declaration. An invalid destination returned for an
-individual record is omitted. Translate link labels at
-`resources.products.discreet.<key>` in your locale files.
+- A record link receives the fields available to this user. Return `None` to
+  leave the link out.
+- Links must be site paths starting with `/`, or HTTP(S) URLs.
+- `mount` rejects invalid fixed links, duplicate keys and an invalid timestamp
+  declaration. An invalid link returned for one record is left out.
+- Translate labels at `resources.products.discreet.<key>` in your locale files.
 
 ## Order and page size
 
-A list shows the newest records first, 20 to a page. Change either:
+A list shows the newest records first, 20 to a page. To change that:
 
 ```rust
 products::resource()
@@ -228,20 +246,18 @@ products::resource()
     .then_sort_desc("price")    // or .then_sort("name")
 ```
 
-A user sorts by a column marked `sortable` by clicking its heading, and adds
-more with Shift+click: once for smallest first, again to turn it round, a third
-time to drop it. The address keeps it as `?sort=status,-price`, which the API
-and the CSV export take too.
+The column doesn't need to be a field. Users can still sort and change the page
+size themselves. Clicking the heading of a `sortable` column sorts by it, and
+Shift+click adds more columns: once for smallest first, twice to reverse, three
+times to remove.
 
-The column needn't be a field. Users can still sort by any `sortable` column and
-switch between page sizes.
-
-What a list is showing (search, filters, scope, sorting, page) is kept in its
-address, so it survives a reload and can be sent to someone else.
+Search, filters, scope, sorting and page are all kept in the address, so a list
+survives a reload and can be shared. The sort looks like `?sort=status,-price`,
+and the API and CSV export accept it too.
 
 ## Panels and tabs
 
-Group a long record into headed panels, or tabs:
+Break a long record into headed panels or tabs:
 
 ```rust
 Resource::new::<Entity, ActiveModel>("products", "Products")
@@ -251,11 +267,11 @@ Resource::new::<Entity, ActiveModel>("products", "Products")
     .tab("Media", [Field::file("photo")])
 ```
 
-Fields outside any group come first, then panels and
-[cards](#cards-and-the-place-of-the-heading), then the tabs. Translate their
-names under `resources.products.sections.Pricing`.
+Ungrouped fields come first, then panels and
+[cards](#cards-and-the-place-of-the-heading), then tabs. Translate their names
+under `resources.products.sections.Pricing`.
 
-Use `Panel` and `Tab` to add display options:
+For more options, use `Panel` and `Tab`:
 
 ```rust,ignore
 use activeadmin::{Field, Panel, Tab};
@@ -272,62 +288,64 @@ products::resource()
         .fields([Field::files("attachments")]))
 ```
 
-The selected tab appears in the URL fragment. Give a tab a stable `key`
-such as `media` to keep links like `#sm-tab-media` working after reordering
-tabs or changing their labels. Keys start with a lowercase letter and may
-contain lowercase letters, digits, hyphens or underscores. Translate
-descriptions under `resources.products.section_descriptions`, using the key
-when set and the declared label otherwise.
+**Keys.** The selected tab is in the URL fragment. A stable key such as `media`
+keeps links like `#sm-tab-media` working after you reorder or rename tabs. A key
+starts with a lowercase letter and holds lowercase letters, digits, hyphens or
+underscores. Translate descriptions under
+`resources.products.section_descriptions`, by key, or by label without one.
 
-On a record page, `.lazy()` fetches the tab's fields when it first opens.
-`.manual()` waits for a **Load tab** click. Both offer a retry if loading
-fails. Forms load all their values up front so users can save and see
-validation errors across tabs. Badges count from the saved record.
+**Loading.** On a record page, `.lazy()` loads a tab's fields when it first
+opens, and `.manual()` waits for a **Load tab** click. Both offer a retry. Forms
+load everything up front, so you can save and see errors on any tab. Badges count
+from the saved record.
 
-`.visible_if(|ctx, pid| async move { … })` controls which users may see
-the group and its fields. `.visible_when(|record| …)` hides the layout group
-on the record page and edit form when the stored row fails the check. Use
-field and resource permissions to restrict access through other views and
-operations. The record predicate is evaluated on saved rows.
+**Visibility.** `.visible_if(|ctx, pid| async move { … })` chooses which users
+see the group and its fields. `.visible_when(|record| …)` hides the group on the
+record page and edit form when the saved row fails the check. It only hides the
+layout: restrict access with field and resource permissions.
 
 ### Section navigation
 
-Add `.section_nav()` to a resource with long record pages or forms. The
-**On this page** menu lists visible panels and tabs. On a record page it
-also lists the related lists the user may access. Selecting a tab opens it
-and jumps to it. Section links add a fragment to the URL so you can reload,
-share, or revisit that part of the same page. Labels use the current panel
-language.
+On a long page or form, add an **On this page** menu:
 
-Use nonblank names for panels and tabs when enabling section navigation.
-Panels with no visible fields, cards outside a panel and a sidebar without a
-title have no menu entry.
+```rust
+products::resource().section_nav()
+```
+
+It lists the visible panels and tabs, and on a record page the related lists the
+user can open. Choosing a tab opens it and jumps there. The URL gets a fragment,
+so you can reload or share that spot. Labels use the panel's language.
+
+Panels and tabs need nonblank names. A panel with no visible fields, a card
+outside a panel and an untitled sidebar have no entry.
 
 ## Fields side by side, and a sidebar
 
-A field takes a whole row unless it says how much:
+A field takes a whole row unless you give it a width:
 
 ```rust
 .field(Field::text("first_name").width(Width::Half))
 .field(Field::text("last_name").width(Width::Half))
-.field(Field::text("title").stacked())
+.field(Field::text("title").stacked())                 // label above the field
 .sidebar([Field::select("status", &[("draft", "Draft")]), Field::datetime("created_at")])
 ```
 
-- `Width` is `Full`, `TwoThirds`, `Half` or `Third`. Neighbours that add up to a
-  row share it; a field that doesn't fit goes on to the next row. On a narrow
-  screen every field takes a whole row. It works in panels and tabs too.
-- A field narrower than a row has its label above it, since there's no room
-  beside it. `stacked()` does the same for a whole-row field.
-- Widths that don't add up to a row leave the rest of it blank. `mount` logs a
-  warning naming those fields, in case it isn't meant.
-- `sidebar` puts fields in a narrow column beside the others, on a record's
-  page and in its form, with their labels above. A resource has one, and its
-  fields can't have a `width`; `mount` refuses both.
+**Widths** are `Full`, `TwoThirds`, `Half` and `Third`:
 
-Give the sidebar a title, or put it before the other fields, with
-`sidebar_with`. `start()` is the left in a left-to-right language; on a narrow
-screen the sidebar's fields then come first.
+- neighbours that add up to a row share it, and a field that doesn't fit moves to
+  the next one;
+- on a narrow screen every field takes a whole row;
+- they work in panels and tabs too;
+- a narrow field has its label above it, since there's no room beside it;
+  `stacked()` does that for a full-width field;
+- a row that isn't filled stays partly blank, and `mount` logs a warning naming
+  the fields.
+
+**The sidebar** is a narrow column beside the other fields, on the record page
+and the form, with labels above. A resource has one, and its fields can't have a
+`width`: `mount` refuses both.
+
+To title it, or put it first, use `sidebar_with`:
 
 ```rust,ignore
 use activeadmin::{Field, Sidebar};
@@ -339,23 +357,25 @@ posts::resource()
         .fields([Field::datetime("published_at")]))
 ```
 
-To put every label above its field across the panel, use `stacked_fields` on
-the panel. `label_beside` leaves a field out:
+`start()` puts it on the left in a left-to-right language. On a narrow screen its
+fields then come first.
+
+### Labels above every field
 
 ```rust,ignore
-ActiveAdmin::new("Shop").stacked_fields()
+ActiveAdmin::new("Shop").stacked_fields()     // for the whole panel
 
-Field::text("sku").label_beside()
+Field::text("sku").label_beside()             // except this one
 ```
 
-`mount` refuses `label_beside` on a field narrower than a row or in the
-sidebar, where there's no room for it.
+`mount` refuses `label_beside` on a narrow field or in the sidebar, where there's
+no room.
 
 ### Cards, and the place of the heading
 
-A `FieldCard` sets a few fields apart, more lightly than a panel: its title and
-description are inside the card, and both can be left out. Use it among the
-panels, or inside a panel, a tab or the sidebar:
+A `FieldCard` sets a few fields apart, more lightly than a panel. Its title and
+description sit inside the card, and both are optional. Put it among the panels,
+or inside a panel, tab or sidebar:
 
 ```rust,ignore
 use activeadmin::{Field, FieldCard, Panel};
@@ -370,40 +390,44 @@ orders::resource()
             .fields([Field::text("city"), Field::text("street")])))
 ```
 
-`page_header` puts the page's heading and buttons below the panels and cards
-declared before it, on a record's page and in its form. Without it they're at the
-top. It goes after at least one panel or card, and before the tabs and the
-sidebar; fields outside any group stay below it. `mount` refuses anything else,
-and a card with no fields.
+The page heading and buttons are at the top. `page_header` moves them below the
+panels and cards declared before it, on the record page and the form.
 
-Translate a card's title and the sidebar's under
-`resources.products.sections`, and a card's description under
-`resources.products.section_descriptions`, as for a panel.
+- It goes after at least one panel or card, and before the tabs and sidebar.
+- Ungrouped fields stay below it.
+- `mount` refuses any other position, and a card with no fields.
+
+Translate the titles of cards and the sidebar under `resources.products.sections`,
+and card descriptions under `resources.products.section_descriptions`, as for
+panels.
 
 ## Resource descriptions and public pages
 
-Use `.description("Products available in the catalog")` to add a short
-description to list and record pages. Translate it in your app's locale files
-under `resources.products.description`.
-
-Use `.public_path("/catalog")` for a fixed destination, or build the link
-from visible record fields:
+Say what a list is for, and link each record to its page on your site:
 
 ```rust
+.description("Products available in the catalog")
+
 products::resource().public_url(|record| {
     let slug = record["slug"].as_str()?;
     Some(format!("/products/{slug}"))
 })
 ```
 
-Show opens the public page in a new tab. Use same-site paths starting with
-`/` or absolute HTTP(S) URLs. Mount rejects blank descriptions and invalid
-fixed destinations. Return `None` to omit a link for an individual record.
-An invalid computed destination is omitted too.
+The description shows on list and record pages. Translate it under
+`resources.products.description`.
+
+The record page opens the public page in a new tab. For one fixed destination,
+use `.public_path("/catalog")`.
+
+- Use same-site paths starting with `/`, or absolute HTTP(S) URLs.
+- Return `None` to leave out the link for a record. An invalid computed link is
+  left out too.
+- `mount` rejects blank descriptions and invalid fixed links.
 
 ## A resource with one record
 
-For what there is one of, such as the settings of the app:
+For things there is only one of, such as your app's settings:
 
 ```rust
 Resource::singleton::<settings::Entity, settings::ActiveModel>("settings", "Settings")
@@ -411,17 +435,16 @@ Resource::singleton::<settings::Entity, settings::ActiveModel>("settings", "Sett
     .icon("settings")
 ```
 
-Its entry in the menu opens the form of its record, and saving goes back to
-that form. The record is made the first time the form is saved. There's no
-list, no deleting and no export, and a second record is refused with a 422
-(through the API too), whoever asks.
+The menu entry opens the form directly, and saving returns to it. The record is
+created on the first save. There's no list, delete or export, and a second record
+is refused with a 422, for anyone, through the API too.
 
-Fields, hooks, `authorize`, `rows`, `visible_if` and the history work as on any
-resource: the history is on the record's page, and a user who may read it but
-not change it sees the record as it is. If `rows` keeps a user from the record
-there is, they're shown the form for a new one, which is refused.
+Fields, hooks, `authorize`, `rows`, `visible_if` and history work as usual.
+History is on the record's page, and someone who may read but not change the
+record sees it as it is. If `rows` keeps a user from the existing record, they get
+a new-record form, which is refused.
 
-`mount` refuses what only a list has: `exportable`, scopes, `duplicable`, bulk
+`mount` refuses list-only features: `exportable`, scopes, `duplicable`, bulk
 editing and the trash.
 
 ## Resource colors and shortcuts
@@ -433,53 +456,49 @@ Resource::new::<products::Entity, products::ActiveModel>("products", "Products")
     .hotkey("g p")
 ```
 
-The six-digit hex color adds an accent to the menu entry and to list, record,
-and form headings. It works with or without an icon.
+**Color.** A six-digit hex color accents the menu entry and the list, record and
+form headings, with or without an icon.
 
-Press g, then p to open the list from anywhere in the panel. The shortcut is
-shown in the menu and the keyboard shortcuts dialog when the resource's menu
-entry is visible to the signed-in user. A custom menu item can supply its
-own shortcut. Shortcuts pause while typing or when a dialog is open, and
-respect the panel's shortcut and badge settings.
+**Shortcut.** Press g, then p to open the list from anywhere in the panel. It is
+shown in the menu and the shortcuts dialog to users who can see the menu entry. A
+custom menu item can have its own. Shortcuts pause while you type or a dialog is
+open, and follow the panel's shortcut and badge settings.
 
-Use one to three lowercase letters or digits separated by single spaces.
-Mount rejects invalid colors, duplicate shortcuts, ambiguous prefixes,
-conflicts with built-in shortcuts, and resource shortcuts on singletons.
+A shortcut is one to three lowercase letters or digits separated by single
+spaces. `mount` rejects invalid colors, duplicate shortcuts, ambiguous prefixes,
+clashes with built-in shortcuts, and shortcuts on singletons.
 
 ## Menu
 
-Group resources under headings and give them an icon:
+Group resources under headings and give them icons:
 
 ```rust
 products::resource().group("Shop").icon("box")
 ```
 
-`.icon()` accepts these values on a resource or a page:
+`.icon()` works on a resource or a page, and accepts:
 
-- `Icon::heroicon("cube")`, a bundled
-  [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline)
-  SVG. Import `activeadmin::Icon`. Unknown Heroicons fail at mount.
+| Value | Example |
+|---|---|
+| A built-in icon | `bell`, `box`, `briefcase`, `building`, `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`, `folder`, `gift`, `globe`, `heart`, `home`, `image`, `inbox`, `layers`, `list`, `lock`, `mail`, `message`, `money`, `settings`, `shield`, `star`, `tag`, `truck`, `user`, `users` |
+| A [Heroicons 24px Outline](https://github.com/tailwindlabs/heroicons/tree/v2.2.0/optimized/24/outline) SVG | `Icon::heroicon("cube")` |
+| Your own picture, starting with `/` | `/static/icons/invoice.svg` |
+| Anything else, written as it is | `.icon("📦")` |
 
-- A name the panel draws itself: `bell`, `box`, `briefcase`, `building`,
-  `calendar`, `cart`, `chart`, `clock`, `credit-card`, `database`, `file`,
-  `folder`, `gift`, `globe`, `heart`, `home`, `image`, `inbox`, `layers`,
-  `list`, `lock`, `mail`, `message`, `money`, `settings`, `shield`, `star`,
-  `tag`, `truck`, `user` or `users`.
-- The address of a picture your app serves, starting with `/`, such as
-  `/static/icons/invoice.svg`. It is used as a stencil: only its shape shows,
-  in the colour of the text.
-- Anything else is written as it is, so an emoji works: `.icon("📦")`.
+Import `activeadmin::Icon` for Heroicons. An unknown one fails at `mount`. Your
+own picture is used as a stencil: only its shape shows, in the text color.
 
-The sidebar can be collapsed to its icons. An entry with neither an icon nor
-a resource color then shows its first letter.
+The sidebar can collapse to icons. An entry with no icon and no color then shows
+its first letter.
 
-A resource reached from somewhere else, such as the lines of an order, can stay
-out of the menu:
+### Hide a resource from the menu
+
+For records reached from elsewhere, such as the lines of an order:
 
 ```rust
 line_items::resource().hide_from_menu()
 ```
 
-Its pages still open by their address, and `belongs_to` choices, `has_many`
-lists and the search work as before. It keeps nobody out: that's what
-[permissions](permissions.md) are for. It can't have a `group` as well.
+Its pages still open by address, and `belongs_to` choices, `has_many` lists and
+search work as before. It keeps nobody out: use
+[permissions](permissions.md) for that. It can't also have a `group`.

@@ -19,7 +19,10 @@ const descriptions = {
   'resources': 'Declare a resource to manage a SeaORM table in your Rust admin panel: columns, menu, scopes and behaviour.',
   'fields': 'Field types of the ActiveAdmin Rust admin panel, field discovery from SeaORM columns, validations and custom components.',
   'relations': 'Show and edit belongs_to, has_many, many-to-many, has-one and polymorphic relations in a Rust admin panel.',
-  'lists': 'Search, filters, sorting, export, CSV import, Kanban, calendar and tree views for lists in your Rust admin panel.',
+  'lists': 'Columns, row controls, editing in place and pagination for the lists of your Rust admin panel.',
+  'search-and-filters': 'Search, filters, scopes, saved views and search engines for lists in your Rust admin panel.',
+  'views': 'Grid, Kanban, calendar, tree, timeline, split and map views in your Rust admin panel.',
+  'import-export': 'Export records and import them from CSV in your Rust admin panel.',
   'forms': 'Build admin forms in Rust: layout, validations, autosave and forms in steps.',
   'actions': 'Add custom actions, batch actions and action forms to records in your Rust admin panel.',
   'files-and-rich-text': 'File uploads, image cropping and rich text editing in the ActiveAdmin Rust admin panel.',
@@ -32,7 +35,8 @@ const descriptions = {
   'webhooks': 'Send webhooks when records change in your Rust admin panel.',
   'mcp': 'Connect AI agents to your Rust admin panel through its MCP server.',
   'assistant': 'The AI assistant built into the ActiveAdmin Rust admin panel, and how to set it up.',
-  'customization': 'Change the menu, dashboard, theme and pages of your Rust admin panel.',
+  'dashboard': 'Metrics, charts and custom cards on the dashboard of your Rust admin panel.',
+  'customization': 'Change the menu, theme, layout and pages of your Rust admin panel.',
   'parts': 'Replace parts of the ActiveAdmin interface with your own components.',
   'plugins': 'Write and use plugins that extend the ActiveAdmin Rust admin panel.',
   'languages': 'Translate your Rust admin panel and add languages.',
@@ -40,7 +44,6 @@ const descriptions = {
   'generators': 'CLI generators of cargo activeadmin: a Rust CRUD generator for resources and more.',
   'testing': 'Test the resources and permissions of your Rust admin panel.',
   'upgrading': 'Upgrade ActiveAdmin for Rust from one version to the next.',
-  'avo-comparison': 'ActiveAdmin for Rust compared with Avo for Rails: what matches and what differs.',
 };
 
 rmSync(out, { recursive: true, force: true });
@@ -60,7 +63,9 @@ for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
   if (name === 'README.md') {
     // The home page: hero and cards from home.md, then the table of pages.
     const home = readFileSync(join(here, '../home.md'), 'utf8');
-    text = home; // the sidebar lists every page, so the table is not repeated
+    // The sidebar lists every page, so the table is not repeated.
+    const version = readFileSync(join(here, '../../Cargo.toml'), 'utf8').match(/^version = "(.+)"$/m)[1];
+    text = home.replace('{version}', version);
   } else {
     const description = descriptions[name.slice(0, -3)];
     if (description) text = `---\ndescription: ${JSON.stringify(description)}\n---\n\n${text}`;
@@ -73,12 +78,13 @@ for (const name of readdirSync(src).filter((f) => f.endsWith('.md'))) {
 const group = (label, items) => ({ type: 'section-header', label, items });
 const groups = [
   ['Start', ['index', 'getting-started', 'features', 'databases']],
-  ['Build the panel', ['resources', 'fields', 'relations', 'lists', 'forms', 'actions', 'files-and-rich-text', 'media-library']],
+  ['Build the panel', ['resources', 'fields', 'relations', 'forms', 'actions', 'files-and-rich-text', 'media-library']],
+  ['Lists', ['lists', 'search-and-filters', 'views', 'import-export']],
   ['Access and records', ['permissions', 'records', 'realtime', 'notifications']],
   ['Connect', ['rest-api', 'webhooks', 'mcp', 'assistant']],
-  ['Make it yours', ['customization', 'parts', 'plugins', 'languages', 'developer-tools']],
+  ['Make it yours', ['dashboard', 'customization', 'parts', 'plugins', 'languages', 'developer-tools']],
   ['Tooling', ['generators', 'testing']],
-  ['Reference', ['upgrading', 'avo-comparison']],
+  ['Reference', ['upgrading']],
 ];
 const meta = [];
 for (const [label, files] of groups) {

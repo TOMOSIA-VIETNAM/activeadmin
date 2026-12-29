@@ -1,66 +1,70 @@
 # Forms
 
+The New and Edit forms are built from the resource's [fields](fields.md), with
+nothing extra to declare. This page covers how they save, how to split a long one
+and what happens when two people edit the same record.
+
 ## Saving
 
-A form's **Save** stays in view however long it is, and **⌘S** (**Ctrl S**)
-saves too. Leaving a form with unsaved changes asks first.
+**Save** stays in view however long the form is, and **⌘S** (**Ctrl S**) saves
+too. Leaving with unsaved changes asks first.
 
-Enable `.confirm_on_save()` to ask before submitting a create or edit form:
+To ask before every create or edit is submitted:
 
 ```rust
 products::resource().confirm_on_save()
 ```
 
-The prompt also appears for keyboard submission and when you choose to
-overwrite after an edit conflict. Cancel or press Escape to keep editing.
-This setting applies to the resource's forms. API clients and inline edits
-use their existing save behavior.
+The prompt also appears on keyboard submission and when you overwrite after an edit
+conflict. Cancel or Escape keeps editing. It applies to forms only: API clients and
+inline edits save as before.
 
 ## Autosave
 
-`autosave` saves the Edit form by itself once the user has stopped typing for
-the given time. **Save** keeps working as before.
+Save the Edit form once the user stops typing:
 
 ```rust
 posts::resource().autosave(Duration::from_secs(3))
 ```
 
-Beside the buttons the form says **Saving…**, then **Saved at 10:42**, or why
-it couldn't save. Leaving the page asks first only if something isn't saved.
+Beside the buttons the form says **Saving…**, then **Saved at 10:42**, or why it
+couldn't save. **Save** works as before, and leaving asks only if something isn't
+saved.
 
-- Only the Edit page (and a `singleton`'s page) saves by itself: not a new
-  record, a dialog, the split view or bulk edit.
-- Each autosave is an ordinary update of the fields that changed, sent with the
-  record's version. `authorize`, `rows`, field rules, validations and
-  [edit conflicts](#edit-conflicts) apply. A refused value is shown under its
-  field and isn't sent again until something changes; meanwhile the other
-  changes aren't saved either. After a conflict, or once the user is signed out
-  or no longer allowed, it stops.
-- Passwords and [virtual inputs](records.md#inputs-that-arent-saved) are saved
-  only by **Save**.
-- With [drafts](#drafts-and-publishing), only a draft saves by itself. A
-  published record is live, so it changes only with **Save**.
-- With [steps](#steps), autosave saves what has changed without waiting for
-  the step to be checked.
-- It waits while a file is uploading and while someone else holds the
+**Where it applies**
+
+- Only the Edit page and a `singleton`'s page: not a new record, dialog, split view
+  or bulk edit.
+- With [drafts](#drafts-and-publishing), only drafts. A published record is live, so
+  it changes only with **Save**.
+- With [steps](#steps), it saves changes without waiting for the step to be checked.
+- It waits while a file uploads and while someone else holds the
   [edit lock](#who-is-editing-a-record).
+- Passwords and [virtual inputs](records.md#inputs-that-arent-saved) are saved only
+  by **Save**.
 
-**What runs on every autosave**: `before_save`, `after_save`, `save_with`, link
-hooks and [`updated` webhooks](webhooks.md), as for any save. Keep them quick
-and safe to repeat. A file taken off a record is deleted as soon as that is
-saved, and **Cancel** doesn't take back what was already saved.
+**Each autosave is an ordinary update** of the changed fields, with the record's
+version, so `authorize`, `rows`, field rules, validations and
+[edit conflicts](#edit-conflicts) apply. A refused value shows under its field and
+isn't sent again until something changes; meanwhile other changes aren't saved.
+After a conflict, sign-out or loss of permission, it stops.
 
-**History and versions**: what one person changes while the form is open is
-[one history entry](records.md#history), from the first value of each field to
-the last, and one [version](records.md#versions). Reloading the page, or a
-change by someone else in between, starts a new one.
+So `before_save`, `after_save`, `save_with`, link hooks and
+[`updated` webhooks](webhooks.md) run every time. Keep them quick and safe to
+repeat. A file removed from a record is deleted once saved, and **Cancel** doesn't
+undo what was saved.
 
-`mount` refuses a zero delay, `autosave` with `confirm_on_save` or with nested
-forms, and a form with no field it could save.
+**History:** one person's changes while the form is open make
+[one history entry](records.md#history), from each field's first value to its last,
+and one [version](records.md#versions). A reload, or someone else's change in
+between, starts a new one.
+
+`mount` refuses a zero delay, `autosave` with `confirm_on_save` or nested forms, and
+a form with no field it could save.
 
 ## Steps
 
-Split a long form into steps that are filled in one at a time:
+Split a long form into steps filled in one at a time:
 
 ```rust
 products::resource()
@@ -68,18 +72,21 @@ products::resource()
     .step("Pricing", [Field::number("price"), Field::number("cost")])
 ```
 
-The form shows its steps with **Back** and **Next**. **Next** asks the server to
-check the step, and nothing is written until **Save** on the last one, which
-checks everything again and saves once, with hooks and history as usual. A
-refused save opens the first step with an error. The open step is in the
-address, so the browser's Back and Forward move between steps without losing
-what's typed. On the record's page, each step is a
-[panel](resources.md#panels-and-tabs), and [`section_nav`](resources.md#section-navigation)
-lists them there; the form's own list of steps takes its place.
+The form shows **Back** and **Next**. **Next** has the server check the step.
+Nothing is written until **Save** on the last step, which checks everything again
+and saves once, with hooks and history.
 
-`step_with` takes a `Step` with the display options of a panel: `key` (for a
-stable address such as `#sm-step-pricing`), `description`, `card`,
-`visible_if` and `visible_when`:
+- A refused save opens the first step with an error.
+- The open step is in the address, so Back and Forward move between steps without
+  losing what you typed.
+- On the record page each step is a [panel](resources.md#panels-and-tabs), and
+  [`section_nav`](resources.md#section-navigation) lists them. On the form, the list
+  of steps takes its place.
+
+### Step options
+
+`step_with` takes a `Step` with a panel's options: `key` (a stable address such as
+`#sm-step-pricing`), `description`, `card`, `visible_if` and `visible_when`:
 
 ```rust,ignore
 use activeadmin::{Field, Step};
@@ -93,38 +100,40 @@ products::resource().step_with(
 )
 ```
 
-A step with nothing for this user to fill in is skipped. `visible_when`, on a
-step or a field, looks at the saved record, so it skips steps only when editing.
+A step with nothing for this user to fill in is skipped. `visible_when`, on a step
+or field, looks at the saved record, so it only skips steps when editing. Translate
+names and descriptions as for panels, under `resources.products.sections` and
+`resources.products.section_descriptions`.
 
-- **New and duplicated records** go step by step: later steps open once the
-  ones before have passed, and changing an earlier field means passing its step
-  again. **Save** is on the last step; before it, **⌘S** means **Next**.
-- **Saved records** open any step in any order, and **Save** is on all of them.
-  **Next** still checks the step.
-- **Quick create** and adding a related record show the same steps in the
-  dialog, without changing the address.
-- Records [edited along with this one](relations.md) appear on the last step.
+### How people move through them
 
-**Next** applies permissions, row rules, field rules, references and
-uniqueness. It runs no hooks, so what `before_save` refuses is said on saving.
-A [`validate`](fields.md#rules-across-fields) rule gets a whole record, so on a new one it runs
-on **Next** only once every field of the later steps has a value, and otherwise
-on saving. A value that's `unique_within` a field of a later step is checked
-when that step is.
+| Record | Behaviour |
+|---|---|
+| New or duplicated | Step by step: later steps open once earlier ones pass, and changing an earlier field means passing its step again. **Save** is on the last step; before it, **⌘S** means **Next**. |
+| Saved | Any step, any order, **Save** on all of them. **Next** still checks. |
 
-`mount` refuses a field on the form that is in no step (tabs, panels, cards and
-the sidebar may hold only what the form doesn't show), a step with nothing to
-show, `page_header` with steps, and a field that `depends_on` one of a later
-step.
+Quick create and adding a related record show the same steps in the dialog, without
+changing the address. Records [edited along with this one](relations.md) are on the
+last step.
 
-Translate step names and descriptions as for panels, under
-`resources.products.sections` and `resources.products.section_descriptions`.
+### What Next checks
+
+**Next** applies permissions, row rules, field rules, references and uniqueness. It
+runs no hooks, so what `before_save` refuses is reported on saving.
+
+- A [`validate`](fields.md#rules-across-fields) rule needs a whole record. On a new
+  one it runs on **Next** only once every later field has a value, else on saving.
+- A `unique_within` value depending on a later step's field is checked at that step.
+
+`mount` refuses a form field in no step (tabs, panels, cards and sidebar may only
+hold what the form doesn't show), an empty step, `page_header` with steps, and a
+field that `depends_on` one of a later step.
 
 ## Long lists
 
-A `Field::select`, or a `CustomFilter::select`, with more than 15 options gets a
-box to type in, matching any part of a label. `belongs_to` and many-to-many do
-the same once there are many records.
+A `Field::select` or `CustomFilter::select` with more than 15 options gets a box to
+type in, matching any part of a label. `belongs_to` and many-to-many do too once
+there are many records.
 
 ## Duplicate a record
 
@@ -134,39 +143,35 @@ products::resource()
     .duplicate_except(&["status"])   // optional
 ```
 
-**Duplicate**, on a record and on its row, opens the form for a new one filled
-in from it. Nothing is created until the user saves, and saving is an ordinary
-create: the `Create` permission, `rows`, validations, hooks and history apply.
+**Duplicate**, on a record and its row, opens a new-record form filled in from it.
+Nothing is created until you save, and saving is an ordinary create: `Create`
+permission, `rows`, validations, hooks and history apply.
 
-`unique` fields, passwords, read-only fields and fields left off the form start
-as they would on any new record. Many-to-many
-choices are copied; the records of a `has_many` aren't. A copied file is the same
-file, which stays until no record holds it.
+`unique` fields, passwords, read-only fields and fields not on the form start as on
+any new record. Many-to-many choices are copied, `has_many` records aren't. A copied
+file is the same file, kept until no record holds it.
 
 ## Prefill a new record
 
-Name the fields a link may fill in, for links from your own pages, emails or
-dashboards:
+Let links from your pages, emails or dashboards fill in fields:
 
 ```rust
 products::resource().prefillable(&["status", "category_id"])
 ```
 
-`/admin/products/new?v.status=draft&v.category_id=3` then opens the form with
-both filled in. Give many-to-many ids with commas between them
-(`v.tags=1,2`), and a boolean as `true` or `false`.
+`/admin/products/new?v.status=draft&v.category_id=3` opens the form with both filled
+in. Give many-to-many ids comma-separated (`v.tags=1,2`), and booleans as `true` or
+`false`.
 
-Other fields are ignored, as is a value the field can't hold. Nothing is
-created until the user saves, and saving is an ordinary create: the `Create`
-permission, `rows`, validations, hooks and history apply.
+Other fields are ignored, as are values a field can't hold. Saving is an ordinary
+create.
 
-Anyone can write such a link, so name only what's harmless to save without a
-second look. Passwords, files, formatted text and fields the form can't write
-stop `mount`.
+Anyone can write such a link, so name only what's harmless to save without a second
+look. Passwords, files, formatted text and fields the form can't write stop `mount`.
 
 ## After saving
 
-Choose where the form goes after a successful save:
+Choose where the form goes after saving:
 
 ```rust
 use activeadmin::{SaveDestination, View};
@@ -176,27 +181,23 @@ products::resource()
     .after_update_go_to(SaveDestination::Edit)
 ```
 
-Use `.after_create_go_to()` or `.after_update_go_to()` to set just one
-destination. Both accept `View::Index`, `View::Show`,
-`SaveDestination::Edit` or `SaveDestination::path("/moderation")`. Index
-returns to the last list for the resource, including its filters. A custom
-path stays on the host application and may include a query. Mount rejects
-addresses for another site and `View::Export`.
+`.after_create_go_to()` and `.after_update_go_to()` set one each. Both take
+`View::Index`, `View::Show`, `SaveDestination::Edit` or
+`SaveDestination::path("/moderation")`.
 
-Without a destination, the form opens the saved record, or the parent
-record after adding a related item. An explicit destination overrides this
-default.
+- Index returns to the resource's last list, filters included.
+- A custom path stays on your app and may have a query. `mount` rejects other sites
+  and `View::Export`.
+- Without a destination, you get the saved record, or the parent after adding a
+  related item.
 
-**Save and create another** on a new or duplicate form opens a fresh form
-after saving, regardless of the configured destination. When adding a
-related record, the new form keeps its parent. It starts from the usual
-defaults without reusing copied values or one-off prefills.
+**Save and create another** on a new or duplicate form opens a fresh one, whatever
+the destination. It keeps the parent of a related record, and starts from defaults
+without copied or prefilled values.
 
 ## A button beside an input
 
-`suffix_action` puts a button after a text, email or number input. Pressing it
-sends what the form holds to your code, and the text or number you return
-fills the field:
+Add a button, such as **Generate**, after a text, email or number input:
 
 ```rust
 Field::text("sku").suffix_action("generate", "Generate", |action| async move {
@@ -205,48 +206,43 @@ Field::text("sku").suffix_action("generate", "Generate", |action| async move {
 })
 ```
 
-`action` has `ctx`, `user_pid`, `values` (the form's editable fields, by key)
-and `record` (the id being edited, none on a New form). Return `Err("text")` to
-show that text under the field.
+It sends what the form holds to your code, and the text or number you return fills
+the field. `action` has `ctx`, `user_pid`, `values` (editable fields by key) and
+`record` (the id, none on New). Return `Err("text")` to show it under the field.
 
-Nothing is saved by the button: the value is saved with the form, through the
-usual validation, hooks and history. The person must be allowed to create (New
-form) or update (Edit form) the record, and the field must not be locked for
-it. `mount` refuses a button on any other kind of field, on a read-only field,
-or with no key or label (the key is letters, digits, `-` and `_`).
+The button saves nothing: the value saves with the form. The user needs create (New)
+or update (Edit) permission, and the field must not be locked for them. `mount`
+refuses it on other kinds, read-only fields, or with no key or label (keys are
+letters, digits, `-` and `_`).
 
 ## Edit conflicts
 
-Two people open the same record; both save. Without this, the second save
-silently undoes the first. Name a column that tells versions apart:
+Two people edit one record, and the second save silently undoes the first. Name a
+column that tells versions apart to prevent that:
 
 ```rust
 products::resource().lock_version("updated_at")
 ```
 
-The second person is then told what changed while they were editing, and chooses
-to load that version or save theirs over it.
+The second person is told what changed, and chooses to load that version or save
+theirs over it.
 
-The column is a timestamp, set on every save, or an integer, counted up on every
-save. The panel writes it, so it can't be a field the form edits.
-
-Over the API, records come with `_version`. Send it back with a `PUT` or `PATCH`
-and an out-of-date one is refused with status 409; without it nothing is
-checked.
-
-Only changes that move the column are noticed. If your own code writes the
-table, custom actions included, have it move the column too.
+- The column is a timestamp set on every save, or an integer counted up. The panel
+  writes it, so the form can't edit it.
+- In the API, records come with `_version`. Send it back with `PUT` or `PATCH`: an
+  outdated one is a 409, and without it nothing is checked.
+- Only changes that move the column are noticed. If your code writes the table,
+  custom actions included, move it too.
 
 ## Who is editing a record
 
-To keep a second person out while someone is editing, instead of telling them
-afterwards, make the resource lockable:
+To keep others out while someone edits, rather than telling them afterwards:
 
 ```sh
 cargo activeadmin locks   # with your database running
 ```
 
-That creates an `admin_locks` table and adds it to your panel:
+This creates an `admin_locks` table and adds it to your panel:
 
 ```rust
 use std::time::Duration;
@@ -256,11 +252,32 @@ ActiveAdmin::new("My App")
     .resource(products::resource().lockable(Duration::from_secs(300)))
 ```
 
-By hand, the table needs `resource`, `record_id` and `owner_pid` (text) and
-`expires_at` (a timestamp with a time zone), and a unique index on
-`(resource, record_id)`. The command adds it to a table it creates. For a table
-made before, add it in a migration of your own, emptying the table first, since
-two rows for one record would stop it:
+Opening a record's form takes a lock, held while the form is open. It lapses after
+the time you give (10 seconds to a day) without a sign of life, so a closed laptop
+doesn't keep the record.
+
+- Others see who is editing and can't save until they **take over**. The first
+  editor is told, and their save is refused.
+- Lists mark records someone else is editing with a lock.
+- API save or delete of a locked record is a 422 naming the holder; a bulk delete
+  reports it and continues. A take-over goes in [history](records.md#history) as
+  `take_over`.
+- Only people who may update the record (resource rules and `authorize_record`) and
+  have it in their `rows` can lock it.
+
+This is separate from [edit conflicts](#edit-conflicts), and you can use both.
+`mount` refuses `lockable` without `ActiveAdmin::locks`, a time outside that range,
+and a table without the columns.
+
+### The locks table
+
+The table needs `resource`, `record_id` and `owner_pid` (text), `expires_at`
+(timestamp with time zone) and a unique index on `(resource, record_id)`, which
+guarantees one holder when two people open a record at once. Without it both may
+think they have it until the next sign of life.
+
+The command creates the index. For an older table, add it in your own migration,
+emptying the table first since two rows for one record would stop it:
 
 ```rust
 m.get_connection()
@@ -277,30 +294,6 @@ m.create_index(
 )
 .await
 ```
-
-Opening a record's form takes a lock on it, which the form keeps while it's open
-and lets go of when it closes. A lock lapses after the time you gave (10 seconds
-to a day) without a sign of life, so a closed laptop doesn't keep the record.
-Whoever opens the record meanwhile sees who is editing it and can't save, until
-they **take over**; the one who was editing is then told, and their save is
-refused. Lists mark the records someone else is editing with a lock.
-
-It is kept to the one record: saving or deleting it through the API is refused,
-with status 422 and a message naming who has it, while someone else holds a live
-lock (a bulk delete reports that record and goes on), and a take-over is noted
-in the record's [history](records.md#history) as `take_over`. Only those who may
-update the record, by the resource's rules and `authorize_record`, and have it
-among their `rows`, can take a lock. A resource that isn't lockable is as
-before.
-
-This is separate from [edit conflicts](#edit-conflicts), which notice that a
-record changed under you; use both if you like. `mount` refuses `lockable`
-without `ActiveAdmin::locks`, a time outside that range, and a table without
-those columns.
-
-The lock is a row, one for each record, which the unique index sees to: of two
-people who open the same record in the same instant, one gets it. Without the
-index both may think they have it until the next sign of life settles it.
 
 ## Drafts and publishing
 
@@ -319,17 +312,14 @@ posts::resource()
 ```
 
 `status` is a text column holding `draft` or `published`, and `published_at` a
-timestamp column that may be empty. The panel writes both: it sets them when a
-record is published, and clears `published_at` when it's taken back. Show them
-with read-only fields, as above; `mount` refuses a field that edits either, and
-columns that are missing or of the wrong kind.
+nullable timestamp. The panel writes both, setting them on publish and clearing
+`published_at` on unpublish. `mount` refuses a field that edits either, and missing
+or wrong-type columns.
 
-A new record is a draft. Its form has **Save draft** and **Publish**; a
-published record's has **Save** and **Unpublish**. Lists and pages show the
-status like any other field, so the status badge, a filter or a scope tells them
-apart.
+A new record is a draft, with **Save draft** and **Publish**. A published one has
+**Save** and **Unpublish**. A badge, filter or scope on the status tells them apart.
 
-To let only some users publish, and everyone who may edit save drafts:
+To let only some users publish:
 
 ```rust
 posts::resource()
@@ -337,23 +327,20 @@ posts::resource()
     .publish_if(|_ctx, pid| async move { is_editor(&pid).await })
 ```
 
-Without it, anyone who may edit may publish. Without the right, the Publish
-button isn't shown and the API answers 403.
+Without it, anyone who may edit may publish. Without the right, the button is
+hidden and the API answers 403.
 
-Over the API, add `"_publish": true` or `false` to a `POST`, `PUT` or `PATCH`.
-Without it a record's state is left as it is, so saving a published record's
-text doesn't take it down. Whatever a request sends as `status` or
-`published_at` is ignored. Each publishing and unpublishing is noted in the
-record's [history](records.md#history), as `publish` and `unpublish`.
+In the API, add `"_publish": true` or `false` to `POST`, `PUT` or `PATCH`. Without
+it the state is unchanged, so editing published text doesn't unpublish it. Sent
+`status` or `published_at` values are ignored. Publishing and unpublishing go in
+[history](records.md#history).
 
-Drafts are only marked, not hidden: the panel lists all records, and your own
-pages and API should show those with `status = 'published'`.
+Drafts are only marked, not hidden: your own pages and API should show records with
+`status = 'published'`.
 
 ## Standalone page forms
 
-Use a page form for a panel operation that has no backing model of its own.
-Declare who can open and submit it, then pass validated inputs to a Rust
-handler. ActiveAdmin supplies the panel context, user PID and locale.
+Make a form for something with no model, such as sending a message:
 
 ```rust
 use activeadmin::{ActiveAdmin, Field, Page, PageForm};
@@ -374,28 +361,29 @@ let message = Page::new("send-message", "Send a message")
 let panel = ActiveAdmin::new("Admin").page(settings).page(message);
 ```
 
-A root page can organize subpages, render a form, or use the existing
-scripted page API. The default sidebar lists root pages. The root and its children
-show links to the children that the user can open. A child's own rule and
-its root's rule both apply to the page and its form endpoints. A native form
-page declares its own authorization rule and renders without a page script.
+Your handler gets only validated, writable fields, with the panel context, user PID
+and locale. `Ok(())` shows a translated confirmation; an error is logged and the
+user sees a generic message.
 
-The initial field types are text, textarea, email, number, boolean, static
-select, date, time and datetime. Use field defaults, validations,
-`visible_if` and `editable_if` as for other panel inputs. The handler
-receives only validated writable fields. Returning `Ok(())` shows a
-translated confirmation. A handler error is logged on the server and the
-panel shows a generic failure message. Translate labels and static choices
-under `page_forms.<page>.fields.<field>` and
-`page_forms.<page>.options.<field>.<value>` in the app's locale files.
+- Fields can be text, textarea, email, number, boolean, static select, date, time
+  and datetime, with defaults, validations, `visible_if` and `editable_if`.
+- Translate under `page_forms.<page>.fields.<field>` and
+  `page_forms.<page>.options.<field>.<value>`.
+- A root page can group subpages, render a form or use the scripted page API. The
+  sidebar lists root pages, which link to the children you may open.
+- A child's rule and its root's both apply to the page and its endpoints. A form page
+  declares its own rule and needs no script.
 
 ### Prefill a page form from a record
 
-Add `.prefill_from("orders", &[("name", "subject")])` to the form, then link to
-`/admin/_pages/send-message?record=123`. Each pair maps a resource field
-to a form field of the same kind. Without the record parameter, the form
-opens with its ordinary defaults. Prefill opens only readable records and
-copies only declared detail fields visible to the user on that record.
-ActiveAdmin checks read access again on submission and passes the verified
-record ID as `request.record_id`. The form itself makes no writes to the
-source record.
+```rust
+.prefill_from("orders", &[("name", "subject")])
+```
+
+Each pair maps a resource field to a form field of the same kind. Link to
+`/admin/_pages/send-message?record=123`. Without the parameter the form opens with
+its defaults.
+
+Only readable records prefill, with only the detail fields visible to the user.
+Read access is checked again on submit, and the verified ID is
+`request.record_id`. The form writes nothing to the source record.

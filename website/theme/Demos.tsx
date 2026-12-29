@@ -50,8 +50,8 @@ type Demo = { id: string; label: string; video: string; poster: string; url: str
 
 // Recordings of a real shop app built with ActiveAdmin.
 const DEMOS: Demo[] = [
-  { id: 'search', label: 'Search a list', video: 'products-search', poster: 'products-desktop', url: 'localhost:5150/admin/products', href: '/lists' },
-  { id: 'board', label: 'Move cards on a board', video: 'kanban-move', poster: 'kanban-desktop', url: 'localhost:5150/admin/orders', href: '/lists#kanban-board' },
+  { id: 'search', label: 'Search a list', video: 'products-search', poster: 'products-desktop', url: 'localhost:5150/admin/products', href: '/search-and-filters' },
+  { id: 'board', label: 'Move cards on a board', video: 'kanban-move', poster: 'kanban-desktop', url: 'localhost:5150/admin/orders', href: '/views#kanban-board' },
 ];
 
 function Player() {
