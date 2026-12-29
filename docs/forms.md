@@ -121,7 +121,7 @@ last step.
 **Next** applies permissions, row rules, field rules, references and uniqueness. It
 runs no hooks, so what `before_save` refuses is reported on saving.
 
-- A [`validate`](fields.md#rules-across-fields) rule needs a whole record. On a new
+- A [`validate`](field-rules.md#rules-across-fields) rule needs a whole record. On a new
   one it runs on **Next** only once every later field has a value, else on saving.
 - A `unique_within` value depending on a later step's field is checked at that step.
 

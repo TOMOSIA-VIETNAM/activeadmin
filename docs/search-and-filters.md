@@ -4,6 +4,8 @@ Help people find records. Mark fields `.searchable()` for the search box, add
 filters for conditions they pick themselves, and add scopes for the ones they use
 every day.
 
+![The products list with its filter panel open: category, status, featured and tags](./images/filters.webp)
+
 ## Search everything
 
 Press **⌘K** (**Ctrl K**) to search every resource that has a `searchable` field.
@@ -293,7 +295,7 @@ For records that happen over time, add a date bar:
 orders::resource().date_hierarchy("created_at")
 ```
 
-The field is a [`date`](fields.md) or `datetime` of the resource. The bar above
+The field is a [`date`](value-fields.md#dates-and-times) or `datetime` of the resource. The bar above
 the list shows **All dates** and the years with records. Click a year for its
 months, then a month for its days, each with a count. Empty months and days aren't
 offered. The path back is in the bar: `All dates › 2026 › March`.

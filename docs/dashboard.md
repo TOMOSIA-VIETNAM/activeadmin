@@ -3,6 +3,8 @@
 The front page of the panel: numbers, charts and tables from your own queries. You
 can also put [cards on resource pages](#cards-on-resource-pages).
 
+![A dashboard with four metric cards, an area chart and a donut chart](./images/dashboard.webp)
+
 Add cards and the panel opens on a dashboard:
 
 ```rust

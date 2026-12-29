@@ -57,7 +57,11 @@ https://activeadmin.netlify.app/getting-started.md
 ## Build the panel
 
 - [Resources](https://activeadmin.netlify.app/resources.md): titles, menu, order and layout.
-- [Fields](https://activeadmin.netlify.app/fields.md): field types, options, validation and computed values. Long: search it for the field you need.
+- [Fields](https://activeadmin.netlify.app/fields.md): the list of field types, common options, looks, sorting and discovery.
+- [Choices](https://activeadmin.netlify.app/choice-fields.md): selects, radio buttons, checkboxes, countries, states and tags.
+- [Values](https://activeadmin.netlify.app/value-fields.md): numbers, money, dates, text, structured data, images and places.
+- [Repeaters and blocks](https://activeadmin.netlify.app/repeaters-and-blocks.md): lists of items inside one record.
+- [Rules and validation](https://activeadmin.netlify.app/field-rules.md): validations, reactive fields and computed values.
 - [Relations](https://activeadmin.netlify.app/relations.md): belongs_to, has_many, many-to-many and polymorphic references.
 - [Lists](https://activeadmin.netlify.app/lists.md): columns, row controls, editing in place and pagination.
 - [Search and filters](https://activeadmin.netlify.app/search-and-filters.md): search, filters, scopes, saved views and search engines.

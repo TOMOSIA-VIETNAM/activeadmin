@@ -32,6 +32,8 @@ to change labels and options.
 - For a `category_id` dropdown, add `category` first.
 - Columns that look secret (passwords, tokens) are left out.
 
+![A products list in the panel, with search, filters, status badges and row actions](./images/products-list.webp)
+
 ### Add every table at once
 
 ```sh

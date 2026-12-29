@@ -7,8 +7,8 @@ New here? Start with the [README](../README.md) and
 ## What you get
 
 - **Lists:** search (including [a related record's name](search-and-filters.md#search-everything)), [filters](search-and-filters.md#filters), scopes, sorting, editing in place, [copyable values](fields.md#copying-a-field-value), [column summaries](lists.md#column-summaries), [export](import-export.md#export) as CSV, XLSX or JSON, and [CSV import](import-export.md#import-records-from-csv). Besides the table: [Kanban](views.md#kanban-board), [calendar](views.md#calendar-view), [tree](views.md#tree-view), [timeline](views.md#timeline), [split view](views.md#split-view), grid and map.
-- **Forms:** validations, [reactive fields](fields.md#reacting-to-another-field), relations, file uploads, rich text, [image cropping](files-and-rich-text.md#cropping-and-aspect-ratio), [autosave](forms.md#autosave) and [forms in steps](forms.md#steps).
-- **Fields:** text, numbers, dates, money, selects, tags, JSON, [blocks](fields.md#blocks), [locations](fields.md#locations), [areas](fields.md#areas), [countries](fields.md#countries), [avatars](fields.md#avatars), [star ratings](fields.md#star-ratings) and your own components. [Field discovery](fields.md#discovering-fields) reads them from your SeaORM columns.
+- **Forms:** validations, [reactive fields](field-rules.md#reacting-to-another-field), relations, file uploads, rich text, [image cropping](files-and-rich-text.md#cropping-and-aspect-ratio), [autosave](forms.md#autosave) and [forms in steps](forms.md#steps).
+- **Fields:** text, numbers, dates, money, selects, tags, JSON, [blocks](repeaters-and-blocks.md#blocks), [locations](value-fields.md#locations), [areas](value-fields.md#areas), [countries](choice-fields.md#countries), [avatars](value-fields.md#avatars), [star ratings](value-fields.md#star-ratings) and your own components. [Field discovery](fields.md#discovering-fields) reads them from your SeaORM columns.
 - **Relations:** `belongs_to`, `has_many`, many-to-many, [polymorphic references](relations.md#polymorphic-belongs-to), [has-one panels](relations.md#has-one) and [quick creation](relations.md#quick-creation) without leaving the page.
 - **Actions and history:** custom actions, changing or deleting many records at once, trash, and who changed what.
 - **Access:** sign in with [the app's own sessions or SSO](getting-started.md#use-the-apps-own-sign-in). Permissions per resource, record, row and field, with optional [tenant isolation](permissions.md#multiple-tenants), [signing in as someone else](permissions.md#signing-in-as-someone-else) and [hidden record ids](permissions.md#hidden-record-ids).
@@ -51,7 +51,11 @@ Next:
 |---|---|
 | [Getting started](getting-started.md) | Install the panel, describe the first resource and [share data within a request](getting-started.md#share-data-within-a-request). Tables keyed by [several columns](getting-started.md#composite-keys). |
 | [Resources](resources.md) | Titles, [cover images and avatars](resources.md#cover-images-and-avatars), [array and HTTP data sources](resources.md#resources-without-a-table), [record types on a shared table](resources.md#record-types-on-a-shared-table), [panels and lazy tabs](resources.md#panels-and-tabs), [resource colors and shortcuts](resources.md#resource-colors-and-shortcuts), and [editor links](resources.md#open-the-resource-in-your-editor). |
-| [Fields](fields.md) | Field types, their options, validations and computed values. |
+| [Fields](fields.md) | Field types, common options, how a field looks, sorting and discovery. |
+| [Choices](choice-fields.md) | Selects, radio buttons, checkboxes, countries, states and tags. |
+| [Values](value-fields.md) | Numbers, money, dates, text, structured data, images and places. |
+| [Repeaters and blocks](repeaters-and-blocks.md) | Lists of items inside one record. |
+| [Rules and validation](field-rules.md) | Validations, reactive fields and computed values. |
 | [Relations](relations.md) | `belongs_to`, [nested record pages](relations.md#open-records-under-their-parent), nested forms, many-to-many tables, link callbacks, and [association permissions](relations.md#association-permissions). |
 | [Media library](media-library.md) | Manage reusable uploads in an authorized resource with previews and downloads. |
 | [Files and rich text](files-and-rich-text.md) | Upload limits, image cropping, direct uploads to object storage, formatted text and pictures. |

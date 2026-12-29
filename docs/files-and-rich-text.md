@@ -28,8 +28,8 @@ async fn after_context(ctx: AppContext) -> Result<AppContext> {
 
 PNG, JPEG, GIF, WebP and AVIF images are previewed in the list, record page and
 form. Clicking one downloads it instead of opening it in the browser. File and rich
-text fields also work inside [repeaters](fields.md#repeater) and
-[blocks](fields.md#blocks).
+text fields also work inside [repeaters](repeaters-and-blocks.md#repeater) and
+[blocks](repeaters-and-blocks.md#blocks).
 
 ### Several files
 

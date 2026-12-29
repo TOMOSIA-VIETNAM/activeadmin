@@ -33,7 +33,7 @@ In `before_save`:
 - `before` is the stored record, or `None` for a new one.
 - `set` can write any column of the table, field or not.
 - `Err("…")` saves nothing and shows the message on the form. To put it under a
-  field, call [`refuse`](fields.md#rules-across-fields).
+  field, call [`refuse`](field-rules.md#rules-across-fields).
 
 Deleting has its own pair:
 
@@ -71,7 +71,7 @@ history. `required`, `validate`, `default`, `help` and
 [field permissions](permissions.md) work as usual.
 
 `before_save`, `after_save` and `save_with` read what was typed from `inputs`, and
-the resource's [`validate`](fields.md#rules-across-fields) sees it too. An edit
+the resource's [`validate`](field-rules.md#rules-across-fields) sees it too. An edit
 sends only what changed, so an unchecked box is absent. Ticking only that box writes
 nothing and still runs the hooks.
 
@@ -274,8 +274,8 @@ hooks, so one that wouldn't pass today is refused with why. History logs
 
 - Only fields the form edits are kept. Files, passwords, computed and read-only fields
   (such as those [drafts](forms.md#drafts-and-publishing) keep) aren't, so going back
-  doesn't touch them. A [repeater](fields.md#repeater) or
-  [blocks](fields.md#blocks) with files is left out too, so no version points at a
+  doesn't touch them. A [repeater](repeaters-and-blocks.md#repeater) or
+  [blocks](repeaters-and-blocks.md#blocks) with files is left out too, so no version points at a
   deleted file.
 - Seeing versions needs `Read`, going back needs `Update`, on the record (`authorize`,
   `rows`). Fields you can't see are left out of comparisons and of what's written.

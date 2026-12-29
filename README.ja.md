@@ -19,12 +19,12 @@ Loco 向けの管理フレームワークです。テーブルを Rust で記述
 - [フィールドの自動検出](docs/fields.md#discovering-fields): SeaORM のカラム情報からフィールドを宣言
 - [計算値・関連値による並べ替え](docs/fields.md#sorting-by-computed-and-related-values): データベース側で並べ替え
 - [フィールドオプション](docs/fields.md#options-for-booleans-text-dates-and-selects): カレンダー、真偽値、HTML テキスト、enum の選択肢
-- [配列フィールド](docs/fields.md#arrays)、[エリアフィールド](docs/fields.md#areas)(GeoJSON の描画と表示)、[位置情報フィールド](docs/fields.md#locations)(座標の保存と地図表示)
-- [計算されたレコードリンク](docs/fields.md#computed-record-links)、[hidden 入力](docs/fields.md#hidden-inputs)、[フィールド見出し](docs/fields.md#field-headings)
-- [チェックボックスのグループとリスト](docs/fields.md#checkbox-groups-and-lists)(JSON 値用)
-- [国フィールド](docs/fields.md#countries)(ローカライズされた名称と ISO コード)
-- [アバターと Gravatar](docs/fields.md#avatars)、[外部画像フィールド](docs/fields.md#external-images)、[星評価](docs/fields.md#star-ratings)
-- フォーム: バリデーション、[null として保存](docs/fields.md#saving-empty-values-as-null)、[ヒントと自動入力](docs/fields.md#field-hints-and-autofill)、[リアクティブフィールド](docs/fields.md#reacting-to-another-field)、リレーション、ファイルアップロード、リッチテキスト
+- [配列フィールド](docs/value-fields.md#arrays)、[エリアフィールド](docs/value-fields.md#areas)(GeoJSON の描画と表示)、[位置情報フィールド](docs/value-fields.md#locations)(座標の保存と地図表示)
+- [計算されたレコードリンク](docs/value-fields.md#computed-record-links)、[hidden 入力](docs/fields.md#hidden-inputs)、[フィールド見出し](docs/fields.md#field-headings)
+- [チェックボックスのグループとリスト](docs/choice-fields.md#checkbox-groups-and-lists)(JSON 値用)
+- [国フィールド](docs/choice-fields.md#countries)(ローカライズされた名称と ISO コード)
+- [アバターと Gravatar](docs/value-fields.md#avatars)、[外部画像フィールド](docs/value-fields.md#external-images)、[星評価](docs/value-fields.md#star-ratings)
+- フォーム: バリデーション、[null として保存](docs/field-rules.md#saving-empty-values-as-null)、[ヒントと自動入力](docs/fields.md#field-hints-and-autofill)、[リアクティブフィールド](docs/field-rules.md#reacting-to-another-field)、リレーション、ファイルアップロード、リッチテキスト
 - カスタムアクション、複数レコードの一括変更・削除、ゴミ箱、変更履歴
 - サイドバーとヘッダーなしの[埋め込み一覧](docs/customization.md#embedded-tables)。アプリの iframe 向け
 - リソース・レコード・行・フィールド単位の権限管理
@@ -78,7 +78,11 @@ CLI を使わずに追加する場合は、[手動でセットアップする](d
 |---|---|
 | [Getting started](docs/getting-started.md) | 管理画面の導入と最初のリソースの定義 |
 | [Resources](docs/resources.md) | タイトル、並び順、レイアウト、メニュー、[エディタへのリンク](docs/resources.md#open-the-resource-in-your-editor) |
-| [Fields](docs/fields.md) | フィールドの種類、オプション、バリデーション、計算値 |
+| [Fields](docs/fields.md) | フィールドの種類、共通オプション、表示、並べ替え、自動検出 |
+| [Choices](docs/choice-fields.md) | セレクト、ラジオボタン、チェックボックス、国、状態、タグ |
+| [Values](docs/value-fields.md) | 数値、金額、日時、テキスト、構造化データ、画像、位置 |
+| [Repeaters and blocks](docs/repeaters-and-blocks.md) | 1 つのレコード内の項目リスト |
+| [Rules and validation](docs/field-rules.md) | バリデーション、連動するフィールド、計算値 |
 | [Relations](docs/relations.md) | `belongs_to`、ネストしたフォーム、多対多、[関連の権限](docs/relations.md#association-permissions) |
 | [Files and rich text](docs/files-and-rich-text.md) | アップロードと上限、書式付きテキスト、画像 |
 | [Lists and search](docs/lists.md) | 検索、フィルター、スコープ、グリッド、地図、[行の色](docs/lists.md#row-colors)、[プレビュー](docs/lists.md#record-previews)、[手動の並べ替え](docs/lists.md#manual-record-ordering)、エクスポート |
