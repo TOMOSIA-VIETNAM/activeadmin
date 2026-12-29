@@ -226,7 +226,7 @@ A job or endpoint of yours can add to the same history:
 ```rust
 use activeadmin::Change;
 
-Change::new("products", product.id, "update") // the database table, the row
+Change::new("products", i64::from(product.id), "update") // the database table, the row
     .by("price-sync")                         // a user's pid, or the job's name
     .field("price", old_price, new_price)
     .record::<admin_changes::Entity, admin_changes::ActiveModel>(&ctx.db)

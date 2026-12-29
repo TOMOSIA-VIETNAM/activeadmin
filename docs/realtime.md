@@ -60,9 +60,9 @@ static REALTIME: LazyLock<Realtime> = LazyLock::new(Realtime::new);
 ActiveAdmin::new("Admin").realtime_with(REALTIME.clone())
 
 // After writing the row:
-REALTIME.changed("orders", order.id);
+REALTIME.changed("orders", i64::from(order.id));
 // In a panel with tenants:
-REALTIME.changed_in("north", "orders", order.id);
+REALTIME.changed_in("north", "orders", i64::from(order.id));
 ```
 
 Resources on one table hear of each other's changes. Panels keep their own events;

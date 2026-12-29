@@ -165,7 +165,7 @@ let latest = Card::table(
             .await
             .map_err(|e| e.to_string())?;
         Ok(latest.into_iter().map(|product| {
-            CardRow::new([json!(product.name), json!(product.status)]).record(product.id)
+            CardRow::new([json!(product.name), json!(product.status)]).record(i64::from(product.id))
         }).collect())
     },
 )
