@@ -45,6 +45,8 @@
 /* The wrap and copy buttons sit on the block's top border, clear of the first
    line of code. They show while the block is hovered or one of them has focus. */
 .rp-doc .rp-codeblock, .rp-doc .rp-codeblock__content { overflow: visible; }
+/* On narrow screens the theme contains each block's painting, which clips too. */
+.rp-doc .rp-codeblock { contain: none; }
 /* Visible overflow no longer clips the corners, so round what is inside. */
 .rp-doc .rp-codeblock__content, .rp-doc .rp-codeblock__content__scroll-container { border-radius: inherit; }
 .rp-codeblock .rp-code-button-group {
