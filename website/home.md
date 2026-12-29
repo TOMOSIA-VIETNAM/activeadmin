@@ -15,6 +15,9 @@ hero:
       text: Get started
       link: /getting-started
     - theme: alt
+      text: Live demo
+      link: https://activeadmin-demo-0713.onrender.com/
+    - theme: alt
       text: Everything it can do
       link: /features
 ---

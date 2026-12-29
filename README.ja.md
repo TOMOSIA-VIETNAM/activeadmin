@@ -1,6 +1,6 @@
 # activeadmin
 
-[English](README.md) | **日本語**
+[English](README.md) | **日本語** | [ライブデモ](https://activeadmin-demo-0713.onrender.com/)
 
 Loco 向けの管理フレームワークです。テーブルを Rust で記述するだけで、フロントエンドを書かずに管理画面が用意されます。
 

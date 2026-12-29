@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="docs/getting-started.md">Get started</a> ·
+  <a href="https://activeadmin-demo-0713.onrender.com/">Live demo</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="https://activeadmin.netlify.app/">Website</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
