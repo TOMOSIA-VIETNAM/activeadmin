@@ -66,36 +66,63 @@ add `--force`, here or with `resource <name> --force`.
    Your app needs Loco's `auth` and database features, and a `users` table with
    sign-in. Loco's SaaS starter has both.
 
-2. Describe a resource:
+2. Describe a resource in `src/admin/products.rs`, one file for each:
 
    ```rust
-   Resource::new::<Entity, ActiveModel>("products", "Products")
-       .authorize(|_, _, _| async { true }) // everyone let into the panel
-       .field(Field::text("name").searchable().sortable())
-       .field(Field::number("price").sortable())
-       .field(Field::select("status", &[("draft", "Draft")]).filterable())
-       .field(Field::textarea("description"))
-       .field(Field::datetime("created_at").label("Created").sortable())
-   ```
+   use activeadmin::{Field, Resource};
 
-   It works with any SeaORM entity that has an integer, [UUID](#uuid-ids) or
-   [string](#string-ids) `id`, or a [composite key](#composite-keys). `mount`
-   refuses any other kind.
+   use crate::models::_entities::products::{ActiveModel, Entity};
 
-3. Mount it in `impl Hooks for App`:
-
-   ```rust
-   use activeadmin::Mount; // brings `mount` into scope
-
-   async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
-       ActiveAdmin::new("My App")
-           .resource(products::resource())
-           .authorize(is_admin) // async fn(Context, user_pid: String) -> bool
-           .mount(router, ctx)
+   pub fn resource() -> Resource {
+       Resource::new::<Entity, ActiveModel>("products", "Products")
+           .authorize(|_, _, _| async { true }) // everyone let into the panel
+           .field(Field::text("name").searchable().sortable())
+           .field(Field::number("price").sortable())
+           .field(Field::select("status", &[("draft", "Draft")]).filterable())
+           .field(Field::textarea("description"))
+           .field(Field::datetime("created_at").label("Created").sortable())
    }
    ```
 
-4. Open `/admin`. Sign-in uses your app's `POST /api/auth/login`.
+   Name the fields after your own columns. It works with any SeaORM entity that
+   has an integer, [UUID](#uuid-ids) or [string](#string-ids) `id`, or a
+   [composite key](#composite-keys). `mount` refuses any other kind.
+
+3. Build the panel in `src/admin/mod.rs` and say who gets in:
+
+   ```rust
+   mod products;
+
+   use activeadmin::{ActiveAdmin, Context};
+
+   use crate::models::users;
+
+   pub fn active_admin() -> ActiveAdmin {
+       ActiveAdmin::new("My App")
+           .resource(products::resource())
+           .authorize(is_admin)
+   }
+
+   /// Only this user gets in. Put your own rule here.
+   async fn is_admin(ctx: Context, user_pid: String) -> bool {
+       users::Model::find_by_pid(&ctx.db, &user_pid)
+           .await
+           .is_ok_and(|user| user.email == "you@example.com")
+   }
+   ```
+
+4. Add `pub mod admin;` to `src/lib.rs`, then mount the panel in
+   `impl Hooks for App` in `src/app.rs`:
+
+   ```rust
+   async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
+       use activeadmin::Mount; // brings `mount` into scope
+
+       crate::admin::active_admin().mount(router, ctx)
+   }
+   ```
+
+5. Open `/admin`. Sign-in uses your app's `POST /api/auth/login`.
 
 Everything is closed until you open it. Without `authorize` on the panel, nobody
 gets in. A resource without its own

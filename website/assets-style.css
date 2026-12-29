@@ -42,6 +42,24 @@
 
 /* Code blocks and tables */
 .rp-codeblock { border-radius: var(--rp-radius-large); }
+/* The wrap and copy buttons sit on the block's top border, clear of the first
+   line of code. They show while the block is hovered or one of them has focus. */
+.rp-doc .rp-codeblock, .rp-doc .rp-codeblock__content { overflow: visible; }
+/* Visible overflow no longer clips the corners, so round what is inside. */
+.rp-doc .rp-codeblock__content, .rp-doc .rp-codeblock__content__scroll-container { border-radius: inherit; }
+.rp-codeblock .rp-code-button-group {
+  top: -16px;
+  right: 12px;
+  padding: 3px;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--rp-radius);
+}
+.rp-codeblock:hover .rp-code-button-group,
+.rp-codeblock:focus-within .rp-code-button-group {
+  background: var(--rp-c-bg);
+  border-color: var(--rp-c-divider);
+}
 .rp-doc table { border-radius: var(--rp-radius); overflow: hidden; }
 .rp-doc a:not(.rp-header-anchor) { text-underline-offset: 3px; }
 

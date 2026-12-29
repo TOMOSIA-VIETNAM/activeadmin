@@ -89,7 +89,7 @@ labels. `select_enum` takes a SeaORM `ActiveEnum` whose variants implement
 Field::boolean("active").toggle()             // a switch
 Field::text("phone").protocol(Protocol::Tel)  // a link to call; or Mailto
 Field::textarea("notes").rows(10)             // taller; 5 lines unless set
-Field::password("password").revealable()      // a button to show what's typed
+Field::password("password", hash).revealable()  // a button to show what's typed
 ```
 
 A number can go in steps, counted from `min`, or from 0 without one. The server
