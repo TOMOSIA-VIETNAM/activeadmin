@@ -74,7 +74,7 @@ the document's language and writing direction from the tag, region and script in
 and reads base language files before region-specific ones. `mount` stops on an invalid
 tag.
 
-The date field's [calendar](fields.md) uses the locale's month and weekday names, digits
+The date field's [calendar](value-fields.md#dates-and-times) uses the locale's month and weekday names, digits
 and button labels. The grid and submitted date are Gregorian, and the API gets
 `YYYY-MM-DD`. Native date inputs look as the browser draws them. Set the first day of the
 week with `Field::first_day_of_week`.

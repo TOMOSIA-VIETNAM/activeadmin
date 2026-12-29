@@ -29,6 +29,8 @@ page and selection. A layout other than the default is kept in the address.
 
 ## Kanban board
 
+![Orders as a Kanban board, one column per stage](./images/kanban.webp)
+
 Move records between columns, such as stages of an order. You need a select or
 status field with at least two fixed choices on the list. The choices give the
 columns, their order and labels:
@@ -61,6 +63,8 @@ apply.
 - The board is on the main list only, and the table stays available.
 
 ## Calendar view
+
+![Orders on a month calendar, colored by stage](./images/calendar.webp)
 
 See records by month and week. The calendar is read-only and needs a resource
 backed by the database:

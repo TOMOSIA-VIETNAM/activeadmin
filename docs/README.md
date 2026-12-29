@@ -6,7 +6,11 @@
 | [Getting started](getting-started.md) | Install the panel and describe the first resource. |
 | [Databases](databases.md) | Which databases work, and how they differ. |
 | [Resources](resources.md) | Titles, order, layout and the menu. |
-| [Fields](fields.md) | Field types, their options, validations and computed values. |
+| [Fields](fields.md) | Field types, common options, how a field looks, sorting and discovery. |
+| [Choices](choice-fields.md) | Selects, radio buttons, checkboxes, countries, states and tags. |
+| [Values](value-fields.md) | Numbers, money, dates, text, structured data, images and places. |
+| [Repeaters and blocks](repeaters-and-blocks.md) | Lists of items inside one record. |
+| [Rules and validation](field-rules.md) | Validations, reactive fields and computed values. |
 | [Relations](relations.md) | `belongs_to`, `has_many` and many-to-many. |
 | [Files and rich text](files-and-rich-text.md) | Uploads, their limits, image cropping, formatted text and pictures. |
 | [Lists](lists.md) | Columns, row controls, editing in place and [cursor pagination](lists.md#cursor-pagination). |
