@@ -3,6 +3,7 @@ import Crumbs, { BreadcrumbStart } from '../components/Crumbs';
 import { useEffect, useId, useRef, useState, lazy, Suspense } from 'react';
 import { type NoticeContent, ApiError, endHostSession, type Meta, request, session } from '../api/api';
 import { hostSession } from '../api/session';
+import { flush } from '../lib/undo';
 import SessionOverlay, { type Halt } from './SessionOverlay';
 import { bindTenant, rememberTenant, type TenantChoice } from '../api/tenant';
 import { forgetTrails } from '../features/list/browse';
@@ -150,7 +151,9 @@ export default function App() {
     setLoggedIn(false);
   };
 
-  const signOut = () => {
+  const signOut = () => void flush().then(endSession);
+
+  const endSession = () => {
     if (!hostAuth) {
       logout();
       return;
@@ -408,8 +411,10 @@ export default function App() {
               <span>{t('impersonate.banner', { name: meta.impersonating.name })}</span>
               <button type="button" className="btn" onClick={() => {
                 // The page is about to be replaced: a 401 on the way says nothing.
-                halted.current = true;
-                request(apiPath('impersonate/stop'), 'POST')
+                void flush().then(() => {
+                  halted.current = true;
+                  return request(apiPath('impersonate/stop'), 'POST');
+                })
                   .catch(() => {})
                   .finally(() => {
                     // Another tab may have stopped it: then the token is the admin's own.

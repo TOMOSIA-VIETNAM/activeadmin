@@ -14,6 +14,8 @@ impl Actor<'_> {
         resource: &Resource,
         values: &Map<String, Value>,
         before: Option<(Id, &Value)>,
+        // Records the same save deletes for good: what they hold is free.
+        leaving: &[Value],
     ) -> Result<(), Failure> {
         let mut errors = Map::new();
         for field in &resource.fields {
@@ -46,7 +48,10 @@ impl Actor<'_> {
                 continue;
             }
             let except = before.map(|(id, _)| id);
-            if resource.repo.exists(&self.ctx.db, held, except).await? {
+            let freed = leaving
+                .iter()
+                .any(|row| held.iter().all(|(column, value)| row[column] == *value));
+            if !freed && resource.repo.exists(&self.ctx.db, held, except).await? {
                 errors.insert(field.key.clone(), self.taken(resource, &field.key));
             }
         }
@@ -139,7 +144,7 @@ impl Actor<'_> {
         }
     }
 
-    fn taken(&self, resource: &Resource, key: &str) -> Value {
+    pub(super) fn taken(&self, resource: &Resource, key: &str) -> Value {
         let label = resource
             .fields
             .iter()

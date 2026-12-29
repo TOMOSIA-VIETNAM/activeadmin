@@ -98,6 +98,10 @@ impl Resource {
             .iter()
             .any(|part| lower.contains(part))
             || super::developer::secret_name(key)
+            || self
+                .discriminator
+                .as_ref()
+                .is_some_and(|kind| kind.column == key)
             || self.lock.as_deref() == Some(key)
             || self.trash.as_deref() == Some(key)
             || self

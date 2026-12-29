@@ -23,7 +23,7 @@ impl<'a> Actor<'a> {
                 .map_err(Failure::Rejected)?;
             self.mark(target, id, &reach, &before, true).await?;
             self.note(target, id, "delete", None).await;
-            self.announce(target, id, "delete", &before);
+            self.announce(target, id, "delete", &before).await;
             target.deleted(self.ctx, self.pid, &before).await;
             return Ok(());
         }
@@ -76,7 +76,7 @@ impl<'a> Actor<'a> {
                 self.discard(target, &before, Some(&after)).await;
                 let changes = target.changes(&before, &after);
                 if !changes.is_empty() {
-                    self.announce(target, id, "update", &after);
+                    self.announce(target, id, "update", &after).await;
                     self.note(target, id, "update", Some(changes)).await;
                 }
             }
@@ -97,7 +97,7 @@ impl<'a> Actor<'a> {
             .keep_deleted_values
             .then(|| target.changes(before, &Value::Object(Map::new())));
         self.note(target, id, done, kept).await;
-        self.announce(target, id, done, before);
+        self.announce(target, id, done, before).await;
         target.deleted(self.ctx, self.pid, before).await;
     }
 

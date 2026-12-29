@@ -219,7 +219,8 @@ pub fn suggested(
     searchable: &mut bool,
     target: Option<(&str, &str)>,
 ) -> Suggestion {
-    if LEFT_OUT.iter().any(|secret| name.contains(secret)) {
+    let to_record = target.is_some() && name.ends_with("_id");
+    if !to_record && LEFT_OUT.iter().any(|secret| name.contains(secret)) {
         return Suggestion::Secret;
     }
     let integer = matches!(
@@ -236,7 +237,13 @@ pub fn suggested(
     let target = target.filter(|_| integer || matches!(kind, ColumnType::Uuid));
     let field = match kind {
         ColumnType::DateTime | ColumnType::Timestamp | ColumnType::TimestampWithTimeZone => {
-            format!("Field::datetime({name:?}).sortable()")
+            // Read-only unless made editable; when a row was made isn't typed.
+            let editable = if name == "created_at" {
+                ""
+            } else {
+                ".editable()"
+            };
+            format!("Field::datetime({name:?}).sortable(){editable}")
         }
         ColumnType::Text => format!("Field::textarea({name:?})"),
         ColumnType::Date => format!("Field::date({name:?}).sortable()"),
@@ -393,7 +400,7 @@ mod tests {
                 "seen_at",
                 &ColumnType::TimestampWithTimeZone,
                 None,
-                "Field::datetime(\"seen_at\").sortable()",
+                "Field::datetime(\"seen_at\").sortable().editable()",
             ),
             ("meta", &ColumnType::Json, None, "Field::json(\"meta\")"),
             (

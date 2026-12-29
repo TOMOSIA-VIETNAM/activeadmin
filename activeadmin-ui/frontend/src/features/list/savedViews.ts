@@ -30,9 +30,9 @@ export function keptQuery(search: string): string {
  */
 export function usableQuery(
   query: string,
-  resource: Pick<Resource, 'fields' | 'scopes' | 'trash' | 'page_sizes' | 'date_hierarchy'> & {
-    dynamic_filters?: boolean;
-  },
+  resource: Pick<Resource, 'fields' | 'scopes' | 'trash' | 'page_sizes' | 'date_hierarchy'>
+    & Partial<Pick<Resource, 'filters' | 'group_by' | 'grid' | 'map' | 'calendar' | 'kanban' | 'tree' | 'split_view' | 'timeline' | 'custom_views'>>
+    & { dynamic_filters?: boolean },
 ): string {
   const field = (key: string) => resource.fields.find((f) => f.key === key);
   const kept = new URLSearchParams();
@@ -53,7 +53,16 @@ export function usableQuery(
     } else if (name.startsWith('s.')) {
       if (field(name.slice(2))?.searchable_individually) kept.set(name, value);
     } else if (name.startsWith('f.')) {
-      if (field(name.slice(2).split('.')[0])?.filterable) kept.set(name, value);
+      const key = name.slice(2).split('.')[0];
+      if (field(key)?.filterable || resource.filters?.some((filter) => filter.key === key)) kept.set(name, value);
+    } else if (name === 'view') {
+      const offered = { grid: resource.grid, map: resource.map, calendar: resource.calendar, kanban: resource.kanban,
+        tree: resource.tree, split: resource.split_view, timeline: resource.timeline };
+      if (value === 'table' || offered[value as keyof typeof offered]
+        || resource.custom_views?.items.some((item) => item.key === value)) kept.set(name, value);
+    } else if (name === 'group') {
+      // Empty groups by nothing, which the list may not do on its own.
+      if (value === '' || resource.group_by?.includes(value)) kept.set(name, value);
     } else if (resource.dynamic_filters) {
       const match = /^df\.(\d+)\.(field|op|value)$/.exec(name);
       if (!match) continue;

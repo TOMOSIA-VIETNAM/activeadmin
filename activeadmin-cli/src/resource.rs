@@ -290,6 +290,25 @@ fn in_order<'a>(tables: &[&'a Table]) -> (Vec<&'a Table>, Vec<(String, String)>)
     (done, cut)
 }
 
+/// Whether the resource for `child` will have a `belongs_to` on `column`: a
+/// file that is kept may not, and a name already taken gets no file.
+fn will_belong(
+    project: &Project,
+    child: &Table,
+    column: &str,
+    parent: &str,
+    force: bool,
+) -> Result<bool, String> {
+    let file = format!("src/admin/{}.rs", child.name);
+    if project.has(&file) && !force {
+        let code: String = project.read(&file)?.split_whitespace().collect();
+        return Ok(code.contains(&format!("belongs_to(\"{column}\",\"{parent}\"")));
+    }
+    let admin = project.read("src/admin/mod.rs")?;
+    let others = siblings(project, &child.name)?;
+    Ok(make_room(&admin, &child.name, &others).is_some())
+}
+
 pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String> {
     let words = Words::current();
     if !project.has("src/admin/mod.rs") {
@@ -309,6 +328,7 @@ pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String>
     let by_name = |name: &str| usable_tables.iter().copied().find(|t| t.name == name);
 
     let (mut made, mut skipped) = (0, 0);
+    let mut joined = std::collections::HashSet::new();
     let mut seen: Vec<&Table> = Vec::new();
     for table in &order {
         // What points here, and what joins this to something.
@@ -319,7 +339,7 @@ pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String>
                     == Some(&table.name)
                     && !cut.contains(&(other.name.clone(), column.name.clone()))
                     && display_of(&table.columns).is_some();
-                if reaches {
+                if reaches && will_belong(project, other, &column.name, &table.name, force)? {
                     links
                         .has_many
                         .push((other.name.clone(), column.name.clone()));
@@ -377,6 +397,9 @@ pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String>
                 .map(|n| format!("{}: {n}", table.name)),
         );
         let file = format!("src/admin/{}.rs", table.name);
+        if !project.has(&file) || force {
+            joined.extend(links.many_to_many.iter().map(|link| link.join.clone()));
+        }
         if project.has(&file) && !force {
             notes.push(words.t("skipped", &[("file", &file)]));
             skipped += 1;
@@ -395,7 +418,11 @@ pub fn run_all(project: &Project, force: bool, form: Form) -> Result<(), String>
         }
         seen.push(table);
     }
-    for (join, a, b) in &schema.joins {
+    for (join, a, b) in schema
+        .joins
+        .iter()
+        .filter(|(join, ..)| joined.contains(join))
+    {
         notes.push(words.t("join", &[("table", join), ("a", &a.1), ("b", &b.1)]));
     }
     for (table, column) in &cut {
@@ -509,7 +536,10 @@ fn generate(
         if name == "id" || name == "updated_at" {
             continue;
         }
-        if SECRET.iter().any(|s| name.contains(s)) {
+        let ty = column.ty.rsplit("::").next().unwrap_or_default();
+        // `api_key_id` names a record of `api_keys`, not a key.
+        let to_record = is_key(ty) && target(name).is_some();
+        if !to_record && SECRET.iter().any(|s| name.contains(s)) {
             let fill = if in_key.contains(&name) {
                 ". It is part of the key, so fill it in with `before_save`"
             } else {
@@ -518,11 +548,15 @@ fn generate(
             notes.push(format!("left out `{name}`: it looks secret{fill}"));
             continue;
         }
-        let ty = column.ty.rsplit("::").next().unwrap_or_default();
 
         let field = if ty.starts_with("DateTime") {
-            let field = format!("Field::datetime(\"{name}\").sortable()");
-            timestamps.push(field);
+            // Read-only unless made editable; when a row was made isn't typed.
+            let editable = if name == "created_at" {
+                ""
+            } else {
+                ".editable()"
+            };
+            timestamps.push(format!("Field::datetime(\"{name}\").sortable(){editable}"));
             continue;
         } else if ty == "String" && column.long_text {
             format!("Field::textarea(\"{name}\")")
@@ -843,7 +877,7 @@ fn register(admin: &str, table: &str) -> Option<String> {
     }
     // rustfmt may have put the whole chain on one line, so don't rely on
     // line breaks. It re-wraps the result afterwards.
-    let at = admin.find(".authorize(")?;
+    let at = panel_authorize(admin)?;
     let with_resource = format!(
         "{}.resource({table}::resource())\n        {}",
         &admin[..at],
@@ -861,9 +895,58 @@ fn register(admin: &str, table: &str) -> Option<String> {
     ))
 }
 
+/// Where `.authorize(` is called on the panel itself: outside comments and
+/// strings, and not inside the brackets of a resource declared in the chain.
+fn panel_authorize(admin: &str) -> Option<usize> {
+    let bytes = admin.as_bytes();
+    let (mut at, mut depth) = (0, 0i32);
+    // The depth the chain starts at, once `ActiveAdmin::new` has been seen.
+    let mut chain = None;
+    while at < bytes.len() {
+        let rest = &bytes[at..];
+        if rest.starts_with(b"//") {
+            at += rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
+        } else if rest.starts_with(b"/*") {
+            let end = rest.windows(2).skip(2).position(|two| two == b"*/");
+            at += end.map_or(rest.len(), |end| end + 4);
+        } else if rest[0] == b'"' {
+            let mut end = 1;
+            while end < rest.len() && rest[end] != b'"' {
+                end += if rest[end] == b'\\' { 2 } else { 1 };
+            }
+            at += end + 1;
+        } else if rest.starts_with(b"'\"'") {
+            at += 3;
+        } else {
+            if rest.starts_with(b"ActiveAdmin::new(") {
+                chain = Some(depth);
+            } else if rest.starts_with(b".authorize(") && chain == Some(depth) {
+                return Some(at);
+            }
+            match rest[0] {
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth -= 1,
+                _ => {}
+            }
+            at += 1;
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_panels_own_authorize() {
+        let admin = "// .authorize(old)\nfn a() {\n    ActiveAdmin::new(\"A ( .authorize(\")\n        \
+                     .resource(Resource::new().authorize(rule))\n        /* .authorize( */\n        \
+                     .authorize(is_admin)\n}\n";
+        let at = panel_authorize(admin).unwrap();
+        assert!(admin[at..].starts_with(".authorize(is_admin)"));
+        assert!(panel_authorize("// ActiveAdmin::new(\"A\").authorize(x)\n").is_none());
+    }
 
     const ENTITY: &str = r#"
         pub struct Model {
@@ -964,7 +1047,7 @@ mod tests {
             r#"Field::textarea("notes")"#,
             r#"Field::date("born_on").sortable()"#,
             r#"Field::time("at").sortable()"#,
-            r#"Field::datetime("seen_at").sortable()"#,
+            r#"Field::datetime("seen_at").sortable().editable()"#,
             r#"Field::json("meta")"#,
             r#"Field::boolean("active").filterable()"#,
             r#"Field::number("stock").sortable()"#,

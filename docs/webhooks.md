@@ -55,6 +55,8 @@ A [panel with tenants](permissions.md) adds `tenant`. `action` says more than
 
 - undeclared columns;
 - `password` and `hidden` fields;
+- fields a [role](permissions.md) hides, once that role has applied to a request
+  since the app started;
 - fields with `visible_if`, fields in a panel or tab with `visible_if`, and other
   fields showing the same column;
 - file fields with rules on who may do what with them, inside repeaters and blocks

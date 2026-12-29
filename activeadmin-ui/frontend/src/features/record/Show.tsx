@@ -1,4 +1,5 @@
 import KeyHint from '../../components/KeyHint';
+import { flush } from '../../lib/undo';
 import { ResourceCards } from '../dashboard/Dashboard';
 import PageTitle from '../../components/PageTitle';
 import ResourceAccent from '../../components/ResourceAccent';
@@ -205,7 +206,7 @@ export default function Show({ resource, resources, id, query, onError, pane, pa
             buttons={{
               impersonate: row && !row._trashed && row._can?.impersonate && (
                 <button type="button" className="btn" onClick={() => {
-                  request<{ token: string }>(`${recordUrl}/impersonate`, 'POST')
+                  flush().then(() => request<{ token: string }>(`${recordUrl}/impersonate`, 'POST'))
                     .then(({ token }) => {
                       session.beginImpersonation(token);
                       location.assign(href());

@@ -17,12 +17,13 @@ impl Grants {
     }
 
     fn allows(&self, resource: &str, action: Action) -> bool {
-        self.0
-            .iter()
-            .find(|(name, _)| name == resource)
-            .is_some_and(|(_, actions)| {
-                actions.contains(&Action::Read) && actions.contains(&action)
-            })
+        // Granting a resource again adds to what it was granted.
+        let granted = |wanted: Action| {
+            self.0
+                .iter()
+                .any(|(name, actions)| name == resource && actions.contains(&wanted))
+        };
+        granted(Action::Read) && granted(action)
     }
 }
 
@@ -148,5 +149,19 @@ impl ActiveAdmin {
     pub fn rest_api(mut self, api: RestApi) -> Self {
         self.rest_api = Some(api);
         self
+    }
+}
+
+#[cfg(test)]
+mod grant_tests {
+    use super::*;
+
+    #[test]
+    fn granting_a_resource_again_adds_to_it() {
+        let mut grants = Grants::default();
+        grants.add("products", &[Action::Read]);
+        grants.add("products", &[Action::Update]);
+        assert!(grants.allows("products", Action::Update));
+        assert!(!grants.allows("products", Action::Delete));
     }
 }

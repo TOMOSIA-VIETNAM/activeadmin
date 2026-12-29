@@ -8,6 +8,8 @@ type Props = {
   data: Page;
   /** A page asked for is still on its way. */
   loadingMore?: boolean;
+  /** The last load failed: only the button asks again. */
+  stalled?: boolean;
   perPage: string;
   onPerPage: (size: string) => void;
   onPage: (page: number) => void;
@@ -16,10 +18,10 @@ type Props = {
 };
 
 /** The count of rows under the table, the page size and the way to the next page. */
-export default function Pager({ resource, data, infinite = !!resource.infinite_scroll, loadingMore, perPage, onPerPage, onPage, onCursor }: Props) {
+export default function Pager({ resource, data, infinite = !!resource.infinite_scroll, loadingMore, stalled, perPage, onPerPage, onPage, onCursor }: Props) {
   const { cursors } = data;
   const end = useRef<HTMLDivElement>(null);
-  const wanted = infinite && data.more && !loadingMore;
+  const wanted = infinite && data.more && !loadingMore && !stalled;
   // Reaching the end of the table asks for the next page; the button is for when it can't.
   useEffect(() => {
     const node = end.current;

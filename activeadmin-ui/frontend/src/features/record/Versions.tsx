@@ -44,9 +44,12 @@ export default function Versions({ resource, record, id, version, canRestore, on
   useEffect(() => {
     if (from === undefined) return setDiff(undefined);
     const against = to === CURRENT ? '' : `&to=${to}`;
+    // An answer to an earlier choice may arrive after a later one.
+    let stale = false;
     request<Pick<Entry, 'changes'>>(`${endpoint(resource, id)}/versions/compare?from=${from}${against}`)
-      .then(setDiff)
-      .catch(onError);
+      .then((next) => { if (!stale) setDiff(next); })
+      .catch((error) => { if (!stale) onError(error); });
+    return () => { stale = true; };
   }, [from, to, version]);
 
   if (!versions || versions.length === 0) return null;

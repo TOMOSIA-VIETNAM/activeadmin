@@ -19,6 +19,8 @@ type Entry = Held & {
   /** `leaving`: the page is closing, so the request has to outlive it. */
   send: (leaving: boolean) => Promise<void>;
   failed: (error: unknown) => void;
+  /** Settles once a request under way has been answered. */
+  sent?: Promise<void>;
 };
 
 let last = 0;
@@ -37,8 +39,12 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-async function sendNow(entry: Entry, leaving = false) {
-  if (entry.sending) return;
+function sendNow(entry: Entry, leaving = false): Promise<void> {
+  entry.sent ??= deliver(entry, leaving);
+  return entry.sent;
+}
+
+async function deliver(entry: Entry, leaving: boolean) {
   clearTimeout(entry.timer);
   entry.sending = true;
   publish();
@@ -87,6 +93,11 @@ export function sendAll() {
 }
 
 addEventListener('pagehide', sendAll);
+
+/** Send what is held and wait for the answers: the session is about to change. */
+export async function flush() {
+  await Promise.all([...held.values()].map((entry) => sendNow(entry)));
+}
 
 /** What is held, for the messages. */
 export const useHeld = () => useSyncExternalStore(subscribe, () => snapshot);

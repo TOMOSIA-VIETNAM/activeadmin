@@ -269,3 +269,15 @@ async fn bad_discriminator_declarations_fail_at_mount() {
         );
     }
 }
+
+#[test]
+fn discovery_leaves_the_discriminator_to_the_resource() {
+    let cars = product("cars", "Cars")
+        .discriminator("status", "car")
+        .discover(activeadmin::Discover::all());
+    let admin = ActiveAdmin::new("Fleet").open_by_default().resource(cars);
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let ctx = context().await;
+        let _router = admin.mount(Router::new(), &ctx).unwrap();
+    });
+}

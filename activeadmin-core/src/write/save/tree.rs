@@ -249,7 +249,14 @@ impl<'a> Actor<'a> {
             wanted.insert("_version".into(), version);
         }
         let mut plan = self
-            .plan_update(name, &resource.address(id), &wanted, Write::Patch, None)
+            .plan_update(
+                name,
+                &resource.address(id),
+                &wanted,
+                Write::Patch,
+                None,
+                &[],
+            )
             .await?;
         // A field they may not write is left out of the plan, not refused.
         if input.iter().any(|(key, value)| !written(&plan, key, value)) {
@@ -267,7 +274,14 @@ impl<'a> Actor<'a> {
         for (other, column, old, new) in siblings {
             let input = Map::from_iter([(column.clone(), new.clone())]);
             let mut plan = self
-                .plan_update(name, &resource.address(other), &input, Write::Patch, None)
+                .plan_update(
+                    name,
+                    &resource.address(other),
+                    &input,
+                    Write::Patch,
+                    None,
+                    &[],
+                )
                 .await?;
             if plan.before[&column] != old {
                 return Err(Failure::Stale);

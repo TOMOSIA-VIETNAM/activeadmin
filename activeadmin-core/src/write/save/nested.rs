@@ -41,6 +41,43 @@ enum Change<'a> {
     Delete(Box<Deletion<'a>>),
 }
 
+impl Change<'_> {
+    /// The unique fields this row gives a value that an earlier row of its
+    /// group already gave, as noted in `taken`.
+    fn repeats(&self, taken: &mut HashSet<(String, String)>) -> Vec<String> {
+        let (resource, input, before) = match self {
+            Self::Create(plan) => (plan.whole, &plan.input, None),
+            Self::Update(plan) => (plan.whole, &plan.input, Some(&plan.before)),
+            Self::Delete(_) => return Vec::new(),
+        };
+        let mut repeated = Vec::new();
+        for field in &resource.fields {
+            let Some(unique) = &field.constraints.unique else {
+                continue;
+            };
+            let columns = std::iter::once(&field.key).chain(&unique.within);
+            let changed = columns.clone().any(|column| {
+                input
+                    .get(column)
+                    .is_some_and(|new| before.is_none_or(|old| old[column] != *new))
+            });
+            let held: Vec<Value> = columns
+                .map(|column| {
+                    let value = input.get(column).or_else(|| before.map(|old| &old[column]));
+                    value.cloned().unwrap_or_default()
+                })
+                .collect();
+            if !changed || held[0].is_null() || held[0] == "" {
+                continue;
+            }
+            if !taken.insert((field.key.clone(), Value::from(held).to_string())) {
+                repeated.push(field.key.clone());
+            }
+        }
+        repeated
+    }
+}
+
 struct Deletion<'a> {
     resource: &'a Resource,
     id: Id,
@@ -56,7 +93,7 @@ impl<'a> Actor<'a> {
         input: &Map<String, Value>,
         nested: &Value,
     ) -> Result<Value, Failure> {
-        let mut parent = self.plan_create(name, input, None).await?;
+        let mut parent = self.plan_create(name, input, None, &[]).await?;
         let mut children = self.plan_children(&parent.resource, None, nested).await?;
         let transaction = self.ctx.db.begin().await?;
         let row = self.create_in(&mut parent, &transaction).await?;
@@ -76,7 +113,7 @@ impl<'a> Actor<'a> {
         nested: &Value,
         scope: Option<UpdateScope<'_>>,
     ) -> Result<Value, Failure> {
-        let mut parent = self.plan_update(name, id, input, write, scope).await?;
+        let mut parent = self.plan_update(name, id, input, write, scope, &[]).await?;
         let mut children = self
             .plan_children(&parent.resource, Some(parent.id), nested)
             .await?;
@@ -152,6 +189,20 @@ impl<'a> Actor<'a> {
             if removed > limit || group.rows.len() - removed > limit {
                 return Err(self.nested_error(&group_path, "nested.limit"));
             }
+            // What the rows deleted for good hold is free for the others.
+            let mut leaving = Vec::new();
+            for row in group.rows.iter().filter(|row| row.delete) {
+                let Some(id) = row.id.and_then(|id| allowed.cast(id)) else {
+                    continue;
+                };
+                if allowed.trash.is_none() && may_destroy {
+                    let reach = self.rows(&allowed).await;
+                    if let Some(before) = allowed.repo.find(&self.ctx.db, id, &reach).await? {
+                        leaving.push(before);
+                    }
+                }
+            }
+            let mut taken = HashSet::new();
             for (index, mut input) in group.rows.into_iter().enumerate() {
                 let path = format!("{group_path}.{index}");
                 if let Some(id) = input.id {
@@ -167,14 +218,21 @@ impl<'a> Actor<'a> {
                     }
                 }
                 match self
-                    .plan_child(&group.resource, &group.key, parent_id, input)
+                    .plan_child(&group.resource, &group.key, parent_id, input, &leaving)
                     .await
                 {
-                    Ok(plan) => plans.push(Child {
-                        path,
-                        key: group.key.clone(),
-                        plan,
-                    }),
+                    Ok(plan) => {
+                        // The database can't yet see the other rows of this save.
+                        for field in plan.repeats(&mut taken) {
+                            let message = self.taken(&allowed, &field);
+                            errors.insert(format!("{path}.{field}"), message);
+                        }
+                        plans.push(Child {
+                            path,
+                            key: group.key.clone(),
+                            plan,
+                        });
+                    }
                     Err(failure) => match self.child_failure(&path, failure) {
                         Failure::Invalid(fields) => errors.extend(fields),
                         other => return Err(other),
@@ -195,6 +253,7 @@ impl<'a> Actor<'a> {
         key: &str,
         parent: Option<Id>,
         mut input: ChildInput,
+        leaving: &[Value],
     ) -> Result<Change<'a>, Failure> {
         input.values.remove(key);
         let Some(id) = input.id else {
@@ -208,7 +267,9 @@ impl<'a> Actor<'a> {
                 }
                 None => Some(key),
             };
-            let plan = self.plan_create(name, &input.values, pending).await?;
+            let plan = self
+                .plan_create(name, &input.values, pending, leaving)
+                .await?;
             if let Some(parent) = parent {
                 let chosen = plan.input.get(key);
                 if chosen.and_then(|value| plan.resource.repo.id_as(key, value)) != Some(parent) {
@@ -238,7 +299,7 @@ impl<'a> Actor<'a> {
             .await?
             .ok_or(Failure::NotFound)?;
         let mut plan = self
-            .plan_update(name, &address, &input.values, Write::Patch, None)
+            .plan_update(name, &address, &input.values, Write::Patch, None, leaving)
             .await?;
         if plan.resource.repo.read_id(key, &plan.before) != Some(parent)
             || plan
@@ -358,7 +419,8 @@ impl<'a> Actor<'a> {
                 Change::Delete(plan) => {
                     if plan.resource.trash.is_some() {
                         self.note(plan.resource, plan.id, "delete", None).await;
-                        self.announce(plan.resource, plan.id, "delete", &plan.before);
+                        self.announce(plan.resource, plan.id, "delete", &plan.before)
+                            .await;
                         plan.resource
                             .deleted(self.ctx, self.pid, &plan.before)
                             .await;

@@ -253,21 +253,27 @@ fn queue(state: AppState, admin: Admin, resource: Resource, plan: Plan) -> Resul
             } = plan;
             // Text is written as it's read. A workbook is made of all the rows.
             let (mut rows, mut text) = (Vec::new(), String::new());
-            let mut read = 0;
-            let mut page = 1;
-            loop {
+            if progress.cancelled() {
+                return Ok(None);
+            }
+            // All the rows come from one query: read page by page, a record
+            // added or deleted meanwhile would move the others between pages.
+            let query = query_of(&admin, &state, &resource, &params, ids.as_deref())
+                .await
+                .map_err(|e| e.reason(&admin.lang))?;
+            let mut left = resource
+                .repo
+                .rows(&state.ctx.db, &query, 0, MOST_IN_BACKGROUND)
+                .await
+                .map_err(|e| Error::from(e).reason(&admin.lang))?;
+            progress.set_total(left.len());
+            let mut first = true;
+            while first || !left.is_empty() {
                 if progress.cancelled() {
                     return Ok(None);
                 }
-                let mut query = query_of(&admin, &state, &resource, &params, ids.as_deref())
-                    .await
-                    .map_err(|e| e.reason(&admin.lang))?;
-                query.page = page;
-                let (found, total) = resource
-                    .repo
-                    .list(&state.ctx.db, &query)
-                    .await
-                    .map_err(|e| Error::from(e).reason(&admin.lang))?;
+                let rest = left.split_off(left.len().min(MAX_ROWS as usize));
+                let found = std::mem::replace(&mut left, rest);
                 let count = found.len();
                 let found = presented(&admin, &state, &resource, found)
                     .await
@@ -276,11 +282,11 @@ fn queue(state: AppState, admin: Admin, resource: Resource, plan: Plan) -> Resul
                 match format {
                     ExportFormat::Xlsx => rows.extend(found),
                     ExportFormat::Csv => {
-                        text += &resource.csv(&found, messages, &display, &columns, page == 1);
+                        text += &resource.csv(&found, messages, &display, &columns, first);
                     }
                     ExportFormat::Json => {
                         let items = resource.json(&found, &columns);
-                        if page == 1 {
+                        if first {
                             text.push('[');
                         } else if count > 0 {
                             text.push(',');
@@ -288,13 +294,8 @@ fn queue(state: AppState, admin: Admin, resource: Resource, plan: Plan) -> Resul
                         text += &items[1..items.len() - 1];
                     }
                 }
-                read += count as u64;
-                progress.set_total(total as usize);
                 progress.add_done(count);
-                if count == 0 || read >= total.min(MOST_IN_BACKGROUND) {
-                    break;
-                }
-                page += 1;
+                first = false;
             }
             let body = match format {
                 ExportFormat::Csv => text.into_bytes(),

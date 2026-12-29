@@ -35,7 +35,10 @@ impl Project {
     }
 
     pub fn read(&self, path: &str) -> Result<String, String> {
-        std::fs::read_to_string(self.root.join(path)).map_err(|e| format!("{path}: {e}"))
+        std::fs::read_to_string(self.root.join(path))
+            // Edits look for `\n`; `update` puts the line endings back.
+            .map(|text| text.replace("\r\n", "\n"))
+            .map_err(|e| format!("{path}: {e}"))
     }
 
     pub fn create(&self, path: &str, content: &str) -> Result<(), String> {
@@ -49,7 +52,14 @@ impl Project {
     }
 
     pub fn update(&self, path: &str, content: &str) -> Result<(), String> {
-        std::fs::write(self.root.join(path), content).map_err(|e| format!("{path}: {e}"))?;
+        let full = self.root.join(path);
+        let crlf = std::fs::read_to_string(&full).is_ok_and(|old| old.contains("\r\n"));
+        let content = if crlf {
+            content.replace("\r\n", "\n").replace('\n', "\r\n")
+        } else {
+            content.to_string()
+        };
+        std::fs::write(full, content).map_err(|e| format!("{path}: {e}"))?;
         println!("  update  {path}");
         Ok(())
     }

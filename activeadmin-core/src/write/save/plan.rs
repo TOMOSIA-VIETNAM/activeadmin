@@ -17,6 +17,7 @@ impl<'a> Actor<'a> {
         name: &str,
         sent: &Map<String, Value>,
         pending_parent: Option<&str>,
+        leaving: &[Value],
     ) -> Result<New<'a>, Failure> {
         let resource = self.resource(name, Action::Create).await?;
         let whole = self.whole(&resource)?;
@@ -56,7 +57,7 @@ impl<'a> Actor<'a> {
             .map_err(|e| self.refused(&resource, e))?;
         self.check_new_id(whole, &mut input)?;
         self.check_type(whole, &input)?;
-        self.check_unique(whole, &input, None).await?;
+        self.check_unique(whole, &input, None, leaving).await?;
         if let Some(kind) = &whole.discriminator {
             input.insert(kind.column.clone(), kind.value.as_str().into());
         }
@@ -85,6 +86,7 @@ impl<'a> Actor<'a> {
         sent: &Map<String, Value>,
         write: Write,
         scope: Option<UpdateScope<'_>>,
+        leaving: &[Value],
     ) -> Result<Planned<'a>, Failure> {
         let base = self.resource(name, Action::Update).await?;
         // History and clean-up cover every field: a hook may write one the
@@ -209,7 +211,7 @@ impl<'a> Actor<'a> {
                 return Err(Failure::RecordNotAllowed);
             }
         }
-        self.check_unique(whole, &input, Some((id, &before)))
+        self.check_unique(whole, &input, Some((id, &before)), leaving)
             .await?;
         let published = self
             .publishing(whole, sent, &mut input, Some(&before))

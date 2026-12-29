@@ -45,7 +45,7 @@ impl<'a> Actor<'a> {
             if let Some(action) = published {
                 self.note(&resource, id, action, None).await;
             }
-            self.announce(whole, id, "create", &row);
+            self.announce(whole, id, "create", &row).await;
         }
         resource.saved(self.ctx, self.pid, None, &row, inputs).await;
         Ok(row)
@@ -174,7 +174,7 @@ impl<'a> Actor<'a> {
         self.discard(whole, &before, Some(&row)).await;
         let changes = whole.changes(&before, &row);
         if !changes.is_empty() || published.is_some() {
-            self.announce(whole, id, "update", &row);
+            self.announce(whole, id, "update", &row).await;
         } else if row != before {
             // A column no field shows, such as a position.
             self.publish(whole, id);

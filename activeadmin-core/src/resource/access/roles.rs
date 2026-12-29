@@ -115,6 +115,8 @@ type Read = (Instant, Arc<Vec<Role>>);
 pub struct Roles {
     pub repo: Arc<dyn Repo>,
     cache: Mutex<HashMap<Option<Arc<str>>, Read>>,
+    /// The `(resource, field)` the app itself shows to only some users.
+    guarded: Mutex<HashSet<(String, String)>>,
 }
 
 impl Roles {
@@ -122,6 +124,7 @@ impl Roles {
         Self {
             repo,
             cache: Mutex::default(),
+            guarded: Mutex::default(),
         }
     }
 
@@ -129,6 +132,31 @@ impl Roles {
         self.cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn guarded(&self) -> MutexGuard<'_, HashSet<(String, String)>> {
+        self.guarded
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The fields of `resource` that not everybody who may read it sees: those
+    /// the app guards and those any role hides. `None` while the roles can't
+    /// be read.
+    pub(crate) async fn withheld(&self, ctx: &Context, resource: &str) -> Option<HashSet<String>> {
+        let roles = self.all(ctx).await.ok()?;
+        let mut withheld: HashSet<String> = roles
+            .iter()
+            .filter_map(|role| role.permissions.get(resource))
+            .flat_map(|grant| grant.hidden.iter().cloned())
+            .collect();
+        withheld.extend(
+            self.guarded()
+                .iter()
+                .filter(|(name, _)| name == resource)
+                .map(|(_, field)| field.clone()),
+        );
+        Some(withheld)
     }
 
     /// Read the table again next time.
@@ -233,9 +261,16 @@ impl Roles {
     pub async fn edits(&self, ctx: &Context, pid: &str, resource: &str, field: &str) -> bool {
         match self.grants(ctx, pid, resource).await {
             None => true,
-            Some(grants) => grants
-                .iter()
-                .any(|g| g.actions.contains("update") && !g.readonly.contains(field)),
+            Some(grants) => {
+                // Whoever may update is bound by what their update roles say.
+                // With no right to update, it's the New form being filled, so
+                // the roles that create say which fields take a value.
+                let may_update = grants.iter().any(|g| g.actions.contains("update"));
+                let through = if may_update { "update" } else { "create" };
+                grants
+                    .iter()
+                    .any(|g| g.actions.contains(through) && !g.readonly.contains(field))
+            }
         }
     }
 }
@@ -260,6 +295,9 @@ impl Resource {
             })
         }));
         for field in &mut self.fields {
+            if field.see.is_some() {
+                roles.guarded().insert((name.clone(), field.key.clone()));
+            }
             let (key, was) = (field.key.clone(), field.see.take());
             let (kept, owner) = (roles.clone(), name.clone());
             field.see = Some(Gate::new(move |ctx: Context, pid: String| {
