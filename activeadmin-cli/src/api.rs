@@ -216,7 +216,12 @@ impl Api {
             headers.insert("x-mfa-token", proof);
         }
 
-        let client = Client::builder()
+        let mut client = Client::builder();
+        // Unencrypted is only for this machine, so it must not go by a proxy.
+        if base.scheme() == "http" {
+            client = client.no_proxy();
+        }
+        let client = client
             .timeout(Duration::from_secs(30))
             .redirect(Policy::none())
             .default_headers(headers)

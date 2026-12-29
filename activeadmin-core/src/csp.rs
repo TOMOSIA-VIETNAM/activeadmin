@@ -78,6 +78,7 @@ impl Csp {
                     || bare.starts_with("strict-dynamic")
                     || bare == "*"
                     || bare == "wasm-unsafe-eval"
+                    || (matches!(directive.as_str(), "script-src" | "style-src") && any_host(bare))
                 {
                     return Some(format!(
                         "`{source}` would loosen `{directive}`, which `Csp::strict` is for keeping tight"
@@ -121,6 +122,14 @@ impl Csp {
         ]
         .join("; ")
     }
+}
+
+/// Whether a source names no host of its own: a bare scheme such as `data:` or
+/// `https:`, or any host, as `https://*` does.
+fn any_host(source: &str) -> bool {
+    let rest = source.split_once("://").map_or(source, |(_, rest)| rest);
+    let host = rest.split(['/', ':']).next().unwrap_or(rest);
+    source.ends_with(':') || host == "*"
 }
 
 /// A value nobody can guess, for one page.

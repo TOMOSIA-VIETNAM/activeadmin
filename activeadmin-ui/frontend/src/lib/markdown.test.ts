@@ -57,3 +57,9 @@ test('keeps the boxes of a task list', () => {
   const html = renderMarkdown('- [x] done\n- [ ] not yet');
   assert.match(html, /<input[^>]*type="checkbox"[^>]*>/);
 });
+
+test('a text cannot lay itself over the panel or answer a shortcut', () => {
+  const html = renderMarkdown('<a href="https://evil.example" class="fixed inset-0 bg-white" data-hotkey="save">x</a>\n\n```rust\nfn main() {}\n```');
+  assert.doesNotMatch(html, /fixed|data-hotkey/);
+  assert.match(html, /class="language-rust"/);
+});

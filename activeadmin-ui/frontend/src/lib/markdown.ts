@@ -15,6 +15,12 @@ const here = (address: string) => {
   }
 };
 
+// The panel's stylesheet is on the page, so a class could lay a text over the
+// whole of it. The only one a text needs names a code block's language.
+DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+  if (data.attrName === 'class' && !/^language-\S+$/.test(data.attrValue)) data.keepAttr = false;
+});
+
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   // Links leave the panel, so they open in a tab of their own that can't reach back.
   if (node.tagName === 'A' && node.getAttribute('href')) {
@@ -37,6 +43,8 @@ const forbidden = {
     'video', 'audio', 'source', 'picture', 'track', 'image', 'feimage',
   ],
   FORBID_ATTR: ['style', 'srcset', 'background', 'poster'],
+  // A `data-hotkey` would have a keyboard shortcut press the text's link.
+  ALLOW_DATA_ATTR: false,
 };
 
 /** `text` as clean HTML. */

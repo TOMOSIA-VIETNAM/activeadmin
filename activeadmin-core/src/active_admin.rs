@@ -1309,6 +1309,38 @@ impl ActiveAdmin {
         self.path.strip_suffix('/').unwrap_or(&self.path)
     }
 
+    /// Uploaded files and history are filed under the table's name alone, so
+    /// two tables of that name in different schemas would share them: the
+    /// cleanup of one would delete the other's files.
+    fn check_shared_table_names(&self) -> Result<()> {
+        let kept = self.history.is_some() || self.comments.is_some() || self.versions.is_some();
+        let files = |r: &Resource| {
+            every_field(&r.fields)
+                .into_iter()
+                .any(|(_, field)| field.holds_files() || field.pictures)
+        };
+        let tables: Vec<&Resource> = self.resources.iter().filter(|r| !r.repo.custom()).collect();
+        for (at, one) in tables.iter().enumerate() {
+            for other in &tables[at + 1..] {
+                let schema = |r: &Resource| r.repo.schema().map(|s| s.to_string());
+                let public = |r: &Resource| schema(r).unwrap_or_else(|| "public".into());
+                if one.repo.table() == other.repo.table()
+                    && public(one) != public(other)
+                    && (kept || files(one) || files(other))
+                {
+                    return Err(Error::Message(format!(
+                        "activeadmin: resources `{}` and `{}` are on tables both named `{}` in \
+                         different schemas, which would share uploaded files and history",
+                        one.name,
+                        other.name,
+                        one.repo.table()
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Everything `mount_with` does before it touches a router: check the
     /// declarations, fill in the defaults and load the locales. The HTTP
     /// adapter builds the routes from what this returns.
@@ -1325,6 +1357,7 @@ impl ActiveAdmin {
                 Error::Message(format!("admin resource `{}`: {error}", resource.name))
             })?;
         }
+        self.check_shared_table_names()?;
         if let Some(defaults) = self.field_defaults.take() {
             for resource in &mut self.resources {
                 resource.fields = std::mem::take(&mut resource.fields)

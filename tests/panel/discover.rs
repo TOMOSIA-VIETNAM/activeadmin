@@ -94,3 +94,81 @@ async fn mount_rejects_invalid_discovery_lists() {
         assert!(mounted.is_err(), "{mounted:?}");
     }
 }
+
+/// Tables of one name in two schemas, one with columns that hold secrets.
+macro_rules! documents {
+    ($module:ident, $schema:literal) => {
+        mod $module {
+            use sea_orm::entity::prelude::*;
+
+            #[derive(
+                Clone, Debug, PartialEq, DeriveEntityModel, serde::Serialize, serde::Deserialize,
+            )]
+            #[sea_orm(schema_name = $schema, table_name = "documents")]
+            pub struct Model {
+                #[sea_orm(primary_key)]
+                pub id: i64,
+                pub title: String,
+                pub salt: String,
+                pub pwd_hash: String,
+                pub access_key: String,
+                pub otp_seed: String,
+                pub attachment: String,
+            }
+
+            #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+            pub enum Relation {}
+
+            impl ActiveModelBehavior for ActiveModel {}
+        }
+    };
+}
+documents!(current, "public");
+documents!(archive, "archive");
+
+#[tokio::test]
+async fn discovery_leaves_out_columns_whose_names_say_secret() {
+    let ctx = support::context().await;
+    let resource = Resource::new::<current::Entity, current::ActiveModel>("documents", "Documents")
+        .discover(Discover::all());
+    let app = App {
+        router: ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(resource)
+            .authorize(|_, _| async { true })
+            .mount(Router::new(), &ctx)
+            .unwrap(),
+    };
+    let (_, meta) = app.get("/admin/api/meta").await;
+    let keys: Vec<_> = meta["resources"][0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|field| field["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys, ["title", "attachment"]);
+}
+
+#[tokio::test]
+async fn one_table_name_in_two_schemas_cannot_share_files() {
+    let ctx = support::context().await;
+    let resources = |field: Field| {
+        ActiveAdmin::new("Test")
+            .open_by_default()
+            .resource(
+                Resource::new::<current::Entity, current::ActiveModel>("documents", "Documents")
+                    .field(field),
+            )
+            .resource(
+                Resource::new::<archive::Entity, archive::ActiveModel>("archive", "Archive")
+                    .field(Field::text("title")),
+            )
+            .mount(Router::new(), &ctx)
+    };
+    let error = resources(Field::file("attachment"))
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("different schemas"), "{error}");
+    // With nothing filed under the name, they may share it.
+    let _router = resources(Field::text("title")).unwrap();
+}

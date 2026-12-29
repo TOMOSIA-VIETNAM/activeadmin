@@ -369,3 +369,49 @@ async fn a_list_over_the_limit_is_made_in_the_background_and_kept_to_download() 
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn a_kept_file_is_not_for_someone_who_may_no_longer_read_the_records() {
+    let ctx = context().await;
+    let allowed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let may = allowed.clone();
+    let router = ActiveAdmin::new("Test")
+        .open_by_default()
+        .resource(
+            categories_resource()
+                .export_in_background()
+                .authorize(move |_, _, _| {
+                    let may = may.load(std::sync::atomic::Ordering::SeqCst);
+                    async move { may }
+                }),
+        )
+        .authorize(|_, _| async { true })
+        .mount(Router::new(), &ctx)
+        .unwrap();
+    let app = App { router };
+    ctx.db
+        .execute_unprepared(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10001) \
+             INSERT INTO categories (name) SELECT 'c' || i FROM n",
+        )
+        .await
+        .unwrap();
+    let (status, reply) = app.get(&format!("{CATEGORIES}/export")).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{reply}");
+    let file = format!(
+        "/admin/api/jobs/{}/file",
+        reply["job"]["id"].as_str().unwrap()
+    );
+    let mut status = StatusCode::NOT_FOUND;
+    for _ in 0..400 {
+        status = app.raw("GET", &file, "admin", Vec::new()).await.0;
+        if status == StatusCode::OK {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    assert_eq!(status, StatusCode::OK);
+    allowed.store(false, std::sync::atomic::Ordering::SeqCst);
+    let (status, _, _) = app.raw("GET", &file, "admin", Vec::new()).await;
+    assert!(status.is_client_error(), "{status}");
+}
