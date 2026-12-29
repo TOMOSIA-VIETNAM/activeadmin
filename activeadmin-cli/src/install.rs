@@ -19,12 +19,24 @@ async fn is_admin(ctx: Context, pid: String) -> bool {
     let Ok(user) = user_model::Model::find_by_pid(&ctx.db, &pid).await else {
         return false;
     };
-    std::env::var("ADMIN_EMAILS")
+{VERIFIED}    std::env::var("ADMIN_EMAILS")
         .unwrap_or_default()
         .split(',')
         .any(|email| email.trim().eq_ignore_ascii_case(&user.email))
 }
 "#;
+
+/// Anyone can register any address, so an unverified one proves nothing.
+const VERIFIED: &str = "    // Anyone can register any address: only a verified one counts.
+    if user.email_verified_at.is_none() {
+        return false;
+    }
+";
+
+/// `src/admin/mod.rs` for an app whose users can, or can't, verify an email.
+fn admin_module(verifies: bool) -> String {
+    ADMIN.replace("{VERIFIED}", if verifies { VERIFIED } else { "" })
+}
 
 const HOOK: &str =
     "    async fn after_routes(router: axum::Router, ctx: &AppContext) -> Result<axum::Router> {
@@ -42,6 +54,9 @@ pub fn run(project: &Project) -> Result<(), String> {
                 .to_string(),
         );
     }
+    let verifies = project
+        .read("src/models/_entities/users.rs")
+        .is_ok_and(|users| users.contains("email_verified_at"));
     let cargo = project.read("Cargo.toml")?;
     let lib = project.read("src/lib.rs")?;
     let app = project.read("src/app.rs")?;
@@ -77,7 +92,7 @@ pub fn run(project: &Project) -> Result<(), String> {
         project.update("Cargo.toml", &cargo)?;
     }
     if !project.has("src/admin/mod.rs") {
-        project.create("src/admin/mod.rs", ADMIN)?;
+        project.create("src/admin/mod.rs", &admin_module(verifies))?;
         project.format("src/admin/mod.rs");
     }
     if let Some(lib) = lib {
@@ -98,6 +113,16 @@ pub fn run(project: &Project) -> Result<(), String> {
         "\nInstalled. Next:\n  \
          cargo activeadmin resource <name>\n  \
          ADMIN_EMAILS=you@example.com cargo loco start   # then open /admin"
+    );
+    println!(
+        "\n{}",
+        if verifies {
+            "Only a verified email makes an admin: follow the link Loco emails on sign-up, \
+             or set `email_verified_at` on your own row."
+        } else {
+            "Warning: your users have no `email_verified_at`, so anyone who registers a \
+             listed address first becomes an admin. Create those accounts before listing them."
+        }
     );
     Ok(())
 }
@@ -261,7 +286,12 @@ mod tests {
 
     #[test]
     fn the_admin_of_a_new_app_parses_and_is_not_open() {
-        syn::parse_file(ADMIN).unwrap();
+        for verifies in [true, false] {
+            let admin = admin_module(verifies);
+            syn::parse_file(&admin).unwrap();
+            assert_eq!(admin.contains("email_verified_at"), verifies);
+            assert!(!admin.contains("{VERIFIED}"));
+        }
         assert!(!ADMIN.contains("open_by_default"));
         assert!(ADMIN.contains("use crate::models::users as user_model;"));
     }

@@ -18,6 +18,7 @@ use serde_json::{Map, Value};
 
 use super::{auth::Admin, error::Error, AppState};
 use crate::request_context::RequestState;
+use activeadmin_core::Action;
 use activeadmin_core::{
     resource::{ActionContext, ActionFeedback, ActionResult},
     CustomAction, Id, Resource,
@@ -480,9 +481,11 @@ pub(super) async fn file(
         if e.job.id != id || e.job.pid != admin.pid {
             return None;
         }
-        Some((e.path.clone()?, stored.name.clone()))
+        Some((e.path.clone()?, stored.name.clone(), e.job.resource.clone()))
     });
-    let (path, name) = found.ok_or(Error::NotFound)?;
+    let (path, name, resource) = found.ok_or(Error::NotFound)?;
+    // The right to the records may have been taken away since.
+    admin.resource(&state, &resource, Action::Read).await?;
     let bytes = tokio::fs::read(&path).await.map_err(|_| Error::NotFound)?;
     Ok((
         [

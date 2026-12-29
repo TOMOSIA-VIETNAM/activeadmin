@@ -97,6 +97,7 @@ impl Resource {
             ]
             .iter()
             .any(|part| lower.contains(part))
+            || super::developer::secret_name(key)
             || self.lock.as_deref() == Some(key)
             || self.trash.as_deref() == Some(key)
             || self

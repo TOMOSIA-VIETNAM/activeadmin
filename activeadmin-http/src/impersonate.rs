@@ -36,7 +36,7 @@ pub(super) async fn may(
     let Some(pid) = activeadmin_core::resource::impersonate::pid_of(record) else {
         return false;
     };
-    if (state.active_admin.authorize)(state.ctx.clone(), pid.to_string()).await {
+    if (state.active_admin.authorize)(state.identity.clone(), pid.to_string()).await {
         return false;
     }
     resource

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- `cargo activeadmin install` now lets in only a verified email from
+  `ADMIN_EMAILS`. Apps installed earlier keep their `is_admin`: add the
+  `email_verified_at` check to `src/admin/mod.rs`.
+- `resource --all` leaves out the panel's comment and notification tables.
+- The CLI ignores proxy settings for a plain `http` address on this machine.
+- Markdown keeps no `class` (but a code block's language) and no `data-*`.
+- `discover()` leaves out every column the developer tools treat as secret, such
+  as `salt`, `pin` or `access_key`. Declare a field to show one.
+- `Csp` refuses `data:`, `blob:`, `https:` and any-host sources for scripts and
+  styles.
+- Two resources on tables of one name in different schemas are refused at mount
+  when they would share uploaded files or history.
+- Impersonation asks `authorize` with the identity database, as sign-in does.
+- A background job's file is refused once its user may no longer read the
+  resource.
+- Deleting a role records what it granted.
+
 ## 0.3.1
 
 - The search button and the button that collapses the sidebar are in the header,

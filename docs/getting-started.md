@@ -18,6 +18,9 @@ cargo activeadmin resource product   # manage a table
 ADMIN_EMAILS=you@example.com cargo loco start
 ```
 
+Only a verified email counts: follow the link Loco emails on sign-up, or set
+`email_verified_at` on your own row.
+
 Open `/admin` and sign in with that email. No account yet? Register one:
 
 ```sh
@@ -107,7 +110,10 @@ add `--force`, here or with `resource <name> --force`.
    async fn is_admin(ctx: Context, user_pid: String) -> bool {
        users::Model::find_by_pid(&ctx.db, &user_pid)
            .await
-           .is_ok_and(|user| user.email == "you@example.com")
+           // Anyone can register any address: only a verified one counts.
+           .is_ok_and(|user| {
+               user.email_verified_at.is_some() && user.email == "you@example.com"
+           })
    }
    ```
 

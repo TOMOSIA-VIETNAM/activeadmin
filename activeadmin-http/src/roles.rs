@@ -226,6 +226,14 @@ fn changes(before: Option<&Value>, after: &Map<String, Value>) -> Map<String, Va
         .collect()
 }
 
+/// What a role granted, for the history of its removal.
+fn removed(before: &Value) -> Map<String, Value> {
+    ["name", "superadmin", "permissions"]
+        .into_iter()
+        .map(|key| (key.into(), json!([before[key], Value::Null])))
+        .collect()
+}
+
 /// A role as it would be with `row`, among `others`.
 fn with(others: &[Role], row: &Map<String, Value>, id: Option<&Value>) -> Vec<Role> {
     let mut all: Vec<Role> = others
@@ -330,13 +338,6 @@ pub(super) async fn remove(
     roles.repo.delete(&transaction, id, &Rows::All).await?;
     transaction.commit().await?;
     roles.forget(&state.ctx);
-    note(
-        &state,
-        &admin,
-        id,
-        "delete",
-        Some(changes(Some(&before), &Map::new())),
-    )
-    .await;
+    note(&state, &admin, id, "delete", Some(removed(&before))).await;
     Ok(StatusCode::NO_CONTENT)
 }

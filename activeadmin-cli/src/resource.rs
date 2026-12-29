@@ -127,8 +127,10 @@ struct Schema {
 }
 
 /// The tables the panel keeps for itself, and the migrations'.
-const OWN: [&str; 4] = [
+const OWN: [&str; 6] = [
     "seaql_migrations",
+    "admin_comments",
+    "admin_notifications",
     "admin_mfa",
     "admin_roles",
     webhooks::TABLE,

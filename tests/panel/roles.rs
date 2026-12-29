@@ -204,6 +204,20 @@ async fn changes_to_a_role_count_at_once_and_are_written_to_the_history() {
             ("admin_roles", "update")
         ]
     );
+
+    let (status, _) = app.delete(&format!("{ROLES}/{role}")).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let removed = <admin_changes::Entity as sea_orm::EntityTrait>::find()
+        .all(&ctx.db)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap();
+    let was = serde_json::to_string(&removed.changes).unwrap();
+    assert!(
+        was.contains("Editors") && was.contains("categories"),
+        "{was}"
+    );
 }
 
 #[tokio::test]

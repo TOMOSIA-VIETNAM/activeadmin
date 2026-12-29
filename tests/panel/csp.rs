@@ -136,6 +136,11 @@ async fn refuses_a_policy_that_loosens_it() {
         (Csp::strict().allow("style-src", "unsafe-inline"), "loosen"),
         (Csp::strict().allow("script-src", "'nonce-abc'"), "loosen"),
         (Csp::strict().allow("img-src", "*"), "loosen"),
+        (Csp::strict().allow("script-src", "data:"), "loosen"),
+        (Csp::strict().allow("script-src", "https:"), "loosen"),
+        (Csp::strict().allow("style-src", "blob:"), "loosen"),
+        (Csp::strict().allow("script-src", "https://*"), "loosen"),
+        (Csp::strict().allow("script-src", "*:443"), "loosen"),
         (
             Csp::strict().allow("img-src", "a.com; script-src *"),
             "one source",
