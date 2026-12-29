@@ -22,8 +22,11 @@ function Star({ filled }: { filled: boolean }) {
 function StarsValue({ field, value }: Pick<Shown, 'field' | 'value'>) {
   const { max, value: count } = rating(field, value);
   const label = starsText(field, value);
+  // Up to ten stars stay on one line: a row that may wrap lets a table squeeze its
+  // column to the width of one star. A longer row wraps, but no narrower than ten.
+  const layout = max > 10 ? 'min-w-48 flex-wrap' : 'flex-nowrap';
   return (
-    <span role="img" aria-label={label} title={label} className="inline-flex flex-wrap gap-0.5">
+    <span role="img" aria-label={label} title={label} className={`inline-flex gap-0.5 ${layout}`}>
       {Array.from({ length: max }, (_, index) => <Star key={index} filled={index < Math.floor(count)} />)}
     </span>
   );
