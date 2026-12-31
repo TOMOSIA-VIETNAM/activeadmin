@@ -26,7 +26,7 @@ function UseCases() {
         {USE_CASES.map((c) => (
           <li key={c.id}>
             <a href={`${LIVE}/admin-${c.id}`} target="_blank" rel="noreferrer">
-              <img src={withBase(`/images/use-${c.id}.jpg`)} alt={`Dashboard of the ${c.title} panel`} width="960" height="600" loading="lazy" />
+              <img src={withBase(`/images/use-${c.id}.jpg`)} alt={`Dashboard of the ${c.title} panel`} width="1600" height="1000" loading="lazy" />
               <h3>{c.title}</h3>
               <p>{c.text}</p>
               <span>Open the live demo ↗</span>
@@ -43,8 +43,8 @@ function UseCases() {
           poster={withBase('/images/use-cases-video.jpg')}
           src={withBase('/videos/use-cases.mp4')}
           aria-label="Video of the use cases"
-          width={1920}
-          height={1080}
+          width={2560}
+          height={1440}
         />
       </div>
     </section>
