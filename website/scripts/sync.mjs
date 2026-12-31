@@ -101,6 +101,7 @@ writeFileSync(
   JSON.stringify(
     [
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!$)' },
+      { text: 'Use cases', link: '/#use-cases' },
       { text: 'Roadmap', link: 'https://github.com/TOMOSIA-VIETNAM/activeadmin/blob/main/ROADMAP.md' },
       { text: 'crates.io', link: 'https://crates.io/crates/activeadmin' },
     ],
