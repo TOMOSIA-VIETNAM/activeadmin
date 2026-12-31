@@ -4,7 +4,7 @@ import { FEATURES } from './features';
 
 const LIVE = 'https://activeadmin-demo-0713.onrender.com';
 
-// The six panels of the live demo, one app: path under LIVE and screenshot name.
+// The panels of the live demo: path under LIVE and screenshot name.
 const USE_CASES = [
   { id: 'ecommerce', title: 'E-commerce', text: 'Fulfilment board, product catalog and stock report.' },
   { id: 'saas', title: 'SaaS billing', text: 'Plans, subscriptions, invoices and revenue at risk.' },
@@ -19,7 +19,7 @@ function UseCases() {
     <section className="aa-cases" id="use-cases" aria-labelledby="aa-cases-h">
       <h2 id="aa-cases-h">Use cases</h2>
       <p>
-        Six admin panels from one app. Open any of them and sign in as <code>admin@example.com</code> with password{' '}
+        E-commerce, SaaS, HR, CMS, ERP, education and others. Sign in to a demo as <code>admin@example.com</code> with password{' '}
         <code>demo1234</code>.
       </p>
       <ul className="aa-cases-grid">
@@ -42,7 +42,7 @@ function UseCases() {
           preload="none"
           poster={withBase('/images/use-cases-video.jpg')}
           src={withBase('/videos/use-cases.mp4')}
-          aria-label="The six panels in a 27 second video"
+          aria-label="Video of the use cases"
           width={1920}
           height={1080}
         />
