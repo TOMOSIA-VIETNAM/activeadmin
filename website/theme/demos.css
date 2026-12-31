@@ -1,5 +1,5 @@
 /* Shared */
-.aa-stage h2, .aa-player h2, .aa-full h2 { font-size: clamp(1.8rem, 3.6vw, 2.4rem); letter-spacing: -0.035em; border: 0; margin: 0; padding: 0; }
+.aa-stage h2, .aa-player h2, .aa-full h2, .aa-cases h2 { font-size: clamp(1.8rem, 3.6vw, 2.4rem); letter-spacing: -0.035em; border: 0; margin: 0; padding: 0; }
 .aa-stage, .aa-player { max-width: 1160px; margin: 88px auto 0; padding: 0 24px; text-align: center; }
 .aa-stage > p, .aa-player > p { color: var(--rp-c-text-2); margin: 10px 0 32px; }
 .aa-result-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #0d1220; border-bottom: 1px solid #ffffff14; }
@@ -43,6 +43,23 @@
 @media (max-width: 1000px) { .aa-full-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .aa-full-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .aa-full-grid a, .aa-tabs button { transition: none; } }
+
+/* Use cases: one card per live panel. */
+.aa-cases { max-width: 1160px; margin: 88px auto 0; padding: 0 24px; text-align: center; scroll-margin-top: calc(var(--rp-nav-height, 64px) + 24px); }
+.aa-cases > p { color: var(--rp-c-text-2); margin: 10px 0 32px; }
+.aa-cases code { font-family: var(--rp-font-family-mono); font-size: .9em; color: var(--rp-c-text-1); }
+.aa-cases-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: left; }
+.aa-cases-grid a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 14px; text-decoration: none; color: inherit;
+  background: var(--rp-c-bg-soft); border: 1px solid var(--rp-c-divider); transition: border-color .2s; }
+.aa-cases-grid a:hover { border-color: var(--rp-c-brand-dark); }
+.aa-cases-grid img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--rp-c-divider); }
+.aa-cases-grid h3 { margin: 16px 18px 6px; font-size: 1.05rem; letter-spacing: -0.01em; }
+.aa-cases-grid p { flex: 1; margin: 0 18px; color: var(--rp-c-text-2); font-size: .9rem; line-height: 1.5; }
+.aa-cases-grid span { margin: 12px 18px 16px; color: var(--rp-c-brand-dark); font-size: .9rem; font-weight: 500; }
+.aa-cases-video { margin-top: 32px; }
+@media (max-width: 900px) { .aa-cases-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .aa-cases-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .aa-cases-grid a { transition: none; } }
 
 /* Home footer: link columns, then the licence line. */
 .rp-home-footer { padding-top: 56px; }

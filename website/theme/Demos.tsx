@@ -2,6 +2,55 @@ import { useEffect, useRef, useState } from 'react';
 import { withBase } from '@rspress/core/runtime';
 import { FEATURES } from './features';
 
+const LIVE = 'https://activeadmin-demo-0713.onrender.com';
+
+// The panels of the live demo: path under LIVE and screenshot name.
+const USE_CASES = [
+  { id: 'ecommerce', title: 'E-commerce', text: 'Fulfilment board, product catalog and stock report.' },
+  { id: 'saas', title: 'SaaS billing', text: 'Plans, subscriptions, invoices and revenue at risk.' },
+  { id: 'hr', title: 'HR', text: 'Org chart, attendance map, leave requests and payroll.' },
+  { id: 'cms', title: 'CMS', text: 'Editorial desk, publishing calendar and search preview.' },
+  { id: 'erp', title: 'ERP', text: 'Purchase orders, warehouses and a stock matrix.' },
+  { id: 'education', title: 'Education', text: 'Timetable, enrollments and a gradebook.' },
+];
+
+function UseCases() {
+  return (
+    <section className="aa-cases" id="use-cases" aria-labelledby="aa-cases-h">
+      <h2 id="aa-cases-h">Use cases</h2>
+      <p>
+        E-commerce, SaaS, HR, CMS, ERP, education and others. Sign in to a demo as <code>admin@example.com</code> with password{' '}
+        <code>demo1234</code>.
+      </p>
+      <ul className="aa-cases-grid">
+        {USE_CASES.map((c) => (
+          <li key={c.id}>
+            <a href={`${LIVE}/admin-${c.id}`} target="_blank" rel="noreferrer">
+              <img src={withBase(`/images/use-${c.id}.jpg`)} alt={`Dashboard of the ${c.title} panel`} width="960" height="600" loading="lazy" />
+              <h3>{c.title}</h3>
+              <p>{c.text}</p>
+              <span>Open the live demo ↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="aa-frame aa-cases-video">
+        <video
+          controls
+          muted
+          playsInline
+          preload="none"
+          poster={withBase('/images/use-cases-video.jpg')}
+          src={withBase('/videos/use-cases.mp4')}
+          aria-label="Video of the use cases"
+          width={1920}
+          height={1080}
+        />
+      </div>
+    </section>
+  );
+}
+
 // Seven lines of a real resource. Each line is [indent, parts]; a part is plain text or [kind, text].
 type Part = string | ['s' | 'f' | 'c', string];
 const CODE: Part[][] = [
@@ -123,6 +172,7 @@ function Player() {
 export function Demos() {
   return (
     <>
+      <UseCases />
       <CodeStage />
       <section className="aa-full" aria-labelledby="aa-full-h">
         <h2 id="aa-full-h">Fully featured</h2>
