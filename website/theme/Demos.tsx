@@ -34,6 +34,19 @@ function UseCases() {
           </li>
         ))}
       </ul>
+      <div className="aa-frame aa-cases-video">
+        <video
+          controls
+          muted
+          playsInline
+          preload="none"
+          poster={withBase('/images/use-cases-video.jpg')}
+          src={withBase('/videos/use-cases.mp4')}
+          aria-label="The six panels in a 27 second video"
+          width={1920}
+          height={1080}
+        />
+      </div>
     </section>
   );
 }
